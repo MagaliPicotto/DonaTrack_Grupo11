@@ -4,16 +4,16 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-import donaciones.SegmentoDonacion;
+import donaciones.DonacionIndependiente;
 import enums.TipoPeriodo;
 
 public class PeriodoNecesidad {
     private LocalDate inicioPeriodo;
     private TipoPeriodo tipoPeriodo;
-    private List<SegmentoDonacion> segmentosPeriodo;
+    private List<DonacionIndependiente> segmentosPeriodo;
     private float cantidadSolicitada;
 
-    public PeriodoNecesidad(LocalDate inicioPeriodo, TipoPeriodo tipoPeriodo, List<SegmentoDonacion> segmentosPeriodo,
+    public PeriodoNecesidad(LocalDate inicioPeriodo, TipoPeriodo tipoPeriodo, List<DonacionIndependiente> segmentosPeriodo,
         float cantidadSolicitada) {
         this.inicioPeriodo = inicioPeriodo;
         this.tipoPeriodo = tipoPeriodo;
@@ -37,11 +37,11 @@ public class PeriodoNecesidad {
         this.tipoPeriodo = tipoPeriodo;
     }
 
-    public List<SegmentoDonacion> getSegmentosPeriodo() {
+    public List<DonacionIndependiente> getSegmentosPeriodo() {
         return this.segmentosPeriodo;
     }
 
-    public void setSegmentosPeriodo(List<SegmentoDonacion> segmentosPeriodo) {
+    public void setSegmentosPeriodo(List<DonacionIndependiente> segmentosPeriodo) {
         this.segmentosPeriodo = segmentosPeriodo;
     }
 
@@ -55,7 +55,7 @@ public class PeriodoNecesidad {
 
     public float cantidadCubierta() {
         return (float) this.segmentosPeriodo.stream()
-                .mapToDouble(SegmentoDonacion::cantidadTotal)
+                .mapToDouble(DonacionIndependiente::cantidadTotal)
                 .sum();
     }
 

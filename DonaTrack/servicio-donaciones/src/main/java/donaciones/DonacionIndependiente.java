@@ -8,21 +8,23 @@ import bienes.Bien;
 import enums.EstadoSegmento;
 import necesidades.Necesidad;
 
-public class SegmentoDonacion {
+public class DonacionIndependiente {
     private List<Bien> bienes;
     private Donacion donacion;
     private CriterioSegmentacion criterio;
     private Necesidad necesidad;
     private LocalDate fechaAsignacion;
     private EstadoSegmento estadoSegmento;
+    private LocalDate fechaUltimaModificacion;
+    private String usuarioUltimaModificacion;
 
-    public SegmentoDonacion(List<Bien> bienes, Donacion donacion, CriterioSegmentacion criterio, Necesidad necesidad, LocalDate fechaAsignacion, EstadoSegmento estadoSegmento) {
+    public DonacionIndependiente(List<Bien> bienes, Donacion donacion, CriterioSegmentacion criterio, Necesidad necesidad, LocalDate fechaAsignacion, EstadoSegmento estadoSegmento) {
         this.bienes = bienes != null ? bienes : new ArrayList<>();
         this.donacion = donacion;
         this.criterio = criterio;
         this.necesidad = necesidad;
         this.fechaAsignacion = fechaAsignacion;
-        this.estadoSegmento = estadoSegmento != null ? estadoSegmento : EstadoSegmento.DISPONIBLE;
+        this.estadoSegmento = estadoSegmento != null ? estadoSegmento : EstadoSegmento.EN_DEPOSITO;
     }
 
     public List<Bien> getBienes() {
@@ -73,12 +75,16 @@ public class SegmentoDonacion {
         this.estadoSegmento = estadoSegmento;
     }
 
+
+
+
+    
     public float cantidadTotal() {
         return (float) bienes.stream().mapToDouble(bien -> bien.getCantidad()).sum();
     }
 
     public boolean asignado() {
-        return this.estadoSegmento != EstadoSegmento.DISPONIBLE;
+        return this.estadoSegmento == EstadoSegmento.ASIGNADO;
     }
 
     public void asignar(Necesidad necesidad) {

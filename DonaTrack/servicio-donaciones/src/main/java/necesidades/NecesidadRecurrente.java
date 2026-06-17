@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import categorias.Subcategoria;
-import donaciones.SegmentoDonacion;
+import donaciones.DonacionIndependiente;
 
 public class NecesidadRecurrente extends Necesidad {
     private List<PeriodoNecesidad> historialPeriodos;
@@ -33,7 +33,7 @@ public class NecesidadRecurrente extends Necesidad {
     }
 
     @Override
-    public void asignarSegmento(SegmentoDonacion segmento) {
+    public void asignarSegmento(DonacionIndependiente segmento) {
         this.periodoActual.getSegmentosPeriodo().add(segmento);
     }
 

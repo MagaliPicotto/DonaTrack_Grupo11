@@ -48,8 +48,8 @@ public class GestorDonaciones {
         entidad.registrarNecesidad(necesidad);
     }
 
-    public List<SegmentoDonacion> obtenerSegmentosDisponibles(Necesidad necesidad) {
-        List<SegmentoDonacion> segmentosDisponibles = new ArrayList<>();
+    public List<DonacionIndependiente> obtenerSegmentosDisponibles(Necesidad necesidad) {
+        List<DonacionIndependiente> segmentosDisponibles = new ArrayList<>();
 
         for (Donante donante : this.donantes) {
             for (Donacion donacion : donante.getDonaciones()) {
@@ -71,7 +71,7 @@ public class GestorDonaciones {
     }
 
     public void cubrirNecesidad(Necesidad necesidad) {
-        for (SegmentoDonacion segmento : this.obtenerSegmentosDisponibles(necesidad)) {
+        for (DonacionIndependiente segmento : this.obtenerSegmentosDisponibles(necesidad)) {
             if (necesidad.satisfecha()) {
                 break;
             }
@@ -177,3 +177,4 @@ public class GestorDonaciones {
         this.categorias = categorias;
     }
 }
+

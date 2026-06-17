@@ -1,9 +1,11 @@
 package enums;
 
 public enum EstadoSegmento {
-    DISPONIBLE,
+    EN_DEPOSITO,
     ASIGNADO,
-    VENCIDO,
-    EN_CAMINO,
-    ENTREGADO
+    LISTO_PARA_ENTREGAR,
+    EN_TRASLADO,
+    ENTREGADO,
+    ENTREGA_FALLIDA,
+    VENCIDO
 }
