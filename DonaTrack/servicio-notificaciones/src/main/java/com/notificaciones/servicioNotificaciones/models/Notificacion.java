@@ -1,22 +1,22 @@
 package com.notificaciones.servicioNotificaciones.models;
 
 public class Notificacion {
-    private String destinatario;
+    private Destinatario destinatario;
     private String texto;
     private EstadoNotificacion estado;
 
-    public Notificacion(String destinatario, String texto, EstadoNotificacion estado) {
+    public Notificacion(Destinatario destinatario, String texto, EstadoNotificacion estado) {
         this.destinatario = destinatario;
         this.texto = texto;
         this.estado = estado;
     }
 
     //Getters and Setters
-    public String getDestinatario() {
+    public Destinatario getDestinatario() {
         return destinatario;
     }
 
-    public void setDestinatario(String destinatario) {
+    public void setDestinatario(Destinatario destinatario) {
         this.destinatario = destinatario;
     }
 
