@@ -1,4 +1,4 @@
-package com.notificaciones.servicionotificaciones.models;
+package com.notificaciones.servicioNotificaciones.models;
 
 public class Notificacion {
     private String destinatario;

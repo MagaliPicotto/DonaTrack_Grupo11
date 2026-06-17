@@ -1,4 +1,4 @@
-package com.notificaciones.servicio_notificaciones;
+package com.notificaciones.servicioNotificaciones;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
