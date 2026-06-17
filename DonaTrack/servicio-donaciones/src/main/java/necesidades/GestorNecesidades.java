@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-import donaciones.DonacionIndependiente;
 import donaciones.GestorDonaciones;
 import donaciones.GestorEntidadesBeneficiarias;
 import personas.EntidadBeneficiaria;
@@ -46,10 +45,10 @@ public class GestorNecesidades {
         return insatisfechas;
     }
 
-    
+  /*     
     // Cubre una necesidad usando segmentos disponibles.
     // Si un segmento tiene más cantidad que la necesidad, lo divide.
-    
+ 
     public void cubrirNecesidad(Necesidad necesidad) {
         List<DonacionIndependiente> disponibles = gestorDonaciones.obtenerSegmentosDisponibles(necesidad);
 
@@ -59,19 +58,20 @@ public class GestorNecesidades {
             float restante = necesidad.getCantidadSolicitada() - necesidad.cantidadCubierta();
             float cantidadSegmento = segmento.cantidadTotal();
 
-            /*if (cantidadSegmento > restante) {
+            if (cantidadSegmento > restante) {
                 DonacionIndependiente segmentoResto = segmento.dividir(restante);
                 if (segmentoResto != null) {
                     segmento.getDonacion().getSegmentaciones().add(segmentoResto);
                 }
-            }*/
-
+            
             // REVISAR EL DIVIDIR ¡¡TIRA ERROR !!!
 
             segmento.asignar(necesidad);
             necesidad.asignarSegmento(segmento);
+            }
         }
     }
+*/
 
     public void finalizarPeriodosNecesidadesVencidos() {
         LocalDate hoy = LocalDate.now();
