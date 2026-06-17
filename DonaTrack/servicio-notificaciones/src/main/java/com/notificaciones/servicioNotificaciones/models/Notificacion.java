@@ -5,6 +5,9 @@ public class Notificacion {
     private String texto;
     private EstadoNotificacion estado;
 
+    public Notificacion() {
+    }
+
     public Notificacion(Destinatario destinatario, String texto, EstadoNotificacion estado) {
         this.destinatario = destinatario;
         this.texto = texto;

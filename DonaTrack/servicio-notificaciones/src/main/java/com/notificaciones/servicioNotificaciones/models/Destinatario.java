@@ -6,6 +6,9 @@ public class Destinatario {
     private String apellido;
     private Contacto contacto;
 
+    public Destinatario() {
+    }
+
     public Destinatario(Long idPersona, String nombre, String apellido, Contacto contacto) {
         this.idPersona = idPersona;
         this.nombre = nombre;
