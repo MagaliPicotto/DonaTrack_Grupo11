@@ -1,15 +1,22 @@
 package com.donaciones.serviciodonacionesydonantes.services;
 
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.List;
+
+import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Contacto;
+import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Donante;
+
+import enums.TipoContacto;
 
 public class DonanteService {
     
     private List<Donante> donantes;
-    private GestorImportacionDonantes importador;
+    private ImportacionDonantesService importador;
 
     public DonanteService() {
         this.donantes = new ArrayList<>();
-        this.importador = new GestorImportacionDonantes(this);
+        this.importador = new ImportacionDonantesService(this);
     }
 
     public void crear(Donante donante) {
@@ -45,6 +52,6 @@ public class DonanteService {
 
     public List<Donante> getDonantes() { return donantes; }
     public void setDonantes(List<Donante> donantes) { this.donantes = donantes; }
-    public GestorImportacionDonantes getImportador() { return importador; }
-    public void setImportador(GestorImportacionDonantes importador) { this.importador = importador; }
+    public ImportacionDonantesService getImportador() { return importador; }
+    public void setImportador(ImportacionDonantesService importador) { this.importador = importador; }
 }
