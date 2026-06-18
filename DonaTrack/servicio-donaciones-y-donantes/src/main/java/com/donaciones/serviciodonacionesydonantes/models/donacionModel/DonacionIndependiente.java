@@ -4,8 +4,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonates.models.bienModel.Bien;
-import enums.EstadoSegmento;
+import com.donaciones.serviciodonacionesydonantes.models.bienModel.Bien;
+import com.donaciones.serviciodonacionesydonantes.enums.EstadoSegmento;
 import necesidades.Necesidad;
 
 public class DonacionIndependiente {

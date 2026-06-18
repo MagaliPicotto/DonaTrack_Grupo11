@@ -3,7 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.models.donacionModel;
 import java.time.LocalDate;
 import java.util.Objects;
 
-import categorias.Subcategoria;
+import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Subcategoria;
 
 public class CriterioSegmentacion {
     private Subcategoria subcategoria;
