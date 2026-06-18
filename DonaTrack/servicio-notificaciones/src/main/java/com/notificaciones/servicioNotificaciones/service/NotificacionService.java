@@ -10,11 +10,10 @@ import com.notificaciones.servicioNotificaciones.notificadores.NotificadorFactor
 
 @Service
 public class NotificacionService {
-
     private final NotificadorFactory notificadorFactory;
 
-    public NotificacionService(NotificadorFactory notificadorFactory) {
-        this.notificadorFactory = notificadorFactory;
+    public NotificacionService() {
+        this.notificadorFactory = new NotificadorFactory();
     }
 
     public Notificacion enviar(Notificacion notificacion) {
@@ -22,7 +21,7 @@ public class NotificacionService {
 
         Contacto contacto = notificacion.getDestinatario().getContacto();
         Notificador notificador = notificadorFactory.obtener(contacto.getTipo());
-        notificador.enviarNotificacion(contacto.getDetalle(), notificacion.getTexto());
+        notificador.enviarNotificacion(contacto.getDetalle(), notificacion.getMensaje());
 
         notificacion.setEstado(EstadoNotificacion.ENVIADA);
         return notificacion;

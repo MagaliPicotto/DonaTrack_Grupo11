@@ -11,13 +11,10 @@ public class NotificadorFactory {
     private final NotificadorSMS notificadorSMS;
     private final NotificadorWhatsApp notificadorWhatsApp;
 
-    public NotificadorFactory(
-            NotificadorMail notificadorMail,
-            NotificadorSMS notificadorSMS,
-            NotificadorWhatsApp notificadorWhatsApp) {
-        this.notificadorMail = notificadorMail;
-        this.notificadorSMS = notificadorSMS;
-        this.notificadorWhatsApp = notificadorWhatsApp;
+    public NotificadorFactory() {
+        this.notificadorMail = new NotificadorMail();
+        this.notificadorSMS = new NotificadorSMS();
+        this.notificadorWhatsApp = new NotificadorWhatsApp();
     }
 
     public Notificador obtener(TipoContacto tipo) {
