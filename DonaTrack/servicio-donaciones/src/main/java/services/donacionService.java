@@ -1,4 +1,4 @@
-package donaciones;
+package services;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import categorias.Categoria;
+import donaciones.Donacion;
+import donaciones.DonacionIndependiente;
 import enums.Genero;
 import enums.TipoContacto;
 import enums.TipoDocumento;
@@ -21,12 +23,13 @@ import personas.Persona;
 import personas.PersonaHumana;
 import personas.PersonaJuridica;
 
-public class GestorDonaciones {
+
+public class donacionService {
     private List<Donante> donantes;
     private List<EntidadBeneficiaria> entidadesBeneficiarias;
     private List<Categoria> categorias;
 
-    public GestorDonaciones() {
+    public donacionService() {
         this.donantes = new ArrayList<>();
         this.entidadesBeneficiarias = new ArrayList<>();
         this.categorias = new ArrayList<>();

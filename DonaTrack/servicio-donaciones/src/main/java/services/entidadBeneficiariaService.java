@@ -1,14 +1,14 @@
-package donaciones;
+package services;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import personas.EntidadBeneficiaria;
 
-public class GestorEntidadesBeneficiarias {
+public class entidadBeneficiariaService {
     private List<EntidadBeneficiaria> entidadesBeneficiarias;
 
-    public GestorEntidadesBeneficiarias() {
+    public entidadBeneficiariaService() {
         this.entidadesBeneficiarias = new ArrayList<>();
     }
 
