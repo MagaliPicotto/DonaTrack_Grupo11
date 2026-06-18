@@ -1,6 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.dto;
 
 public class EntidadDto {
+    private int id;
     private String razonSocial;
     private String cuit;
     private String rubro;
@@ -9,6 +10,20 @@ public class EntidadDto {
     private String direccion;
 
     public EntidadDto() {}
+
+    public EntidadDto(int id, String razonSocial, String cuit, String rubro,
+                      String email, String telefono, String direccion) {
+        this.id = id;
+        this.razonSocial = razonSocial;
+        this.cuit = cuit;
+        this.rubro = rubro;
+        this.email = email;
+        this.telefono = telefono;
+        this.direccion = direccion;
+    }
+
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
 
     public String getRazonSocial() { return razonSocial; }
     public void setRazonSocial(String razonSocial) { this.razonSocial = razonSocial; }
