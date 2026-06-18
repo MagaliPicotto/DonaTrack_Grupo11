@@ -3,11 +3,10 @@ package com.donaciones.serviciodonacionesydonantes.models.donacionModel;
 import java.util.ArrayList;
 import java.util.List;
 
-
-import com.donaciones.serviciodonacionesydonates.models.bienModel.Bien;
-import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
+import com.donaciones.serviciodonacionesydonantes.models.bienModel.Bien;
 import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Donante;
 import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaHumana;
+import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
 
 public class Donacion {
     private Donante donante;

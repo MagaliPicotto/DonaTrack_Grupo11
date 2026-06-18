@@ -3,6 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.models.necesidadModel;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
 
 

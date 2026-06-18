@@ -1,0 +1,46 @@
+package com.donaciones.serviciodonacionesydonantes.services;
+
+import com.donaciones.serviciodonacionesydonantes.dto.EntidadDto;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+@Service
+public class EntidadService {
+
+    private final Map<Integer, EntidadDto> entidades = new HashMap<>();
+    private final AtomicInteger idGenerator = new AtomicInteger(1);
+
+    public List<EntidadDto> listar() {
+        return new ArrayList<>(entidades.values());
+    }
+
+    public EntidadDto obtenerPorId(int id) {
+        return entidades.get(id);
+    }
+
+    public EntidadDto crear(EntidadDto dto) {
+        int id = idGenerator.getAndIncrement();
+        EntidadDto nueva = new EntidadDto(id, dto.getRazonSocial(), dto.getCuit(),
+                dto.getRubro(), dto.getEmail(), dto.getTelefono(), dto.getDireccion());
+        entidades.put(id, nueva);
+        return nueva;
+    }
+
+    public EntidadDto modificar(int id, EntidadDto dto) {
+        EntidadDto existente = entidades.get(id);
+        if (existente == null) return null;
+        existente.setRazonSocial(dto.getRazonSocial());
+        existente.setCuit(dto.getCuit());
+        existente.setRubro(dto.getRubro());
+        existente.setEmail(dto.getEmail());
+        existente.setTelefono(dto.getTelefono());
+        existente.setDireccion(dto.getDireccion());
+        return existente;
+    }
+
+    public boolean eliminar(int id) {
+        return entidades.remove(id) != null;
+    }
+}
