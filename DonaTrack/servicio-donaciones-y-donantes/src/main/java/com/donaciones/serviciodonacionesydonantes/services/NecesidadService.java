@@ -1,15 +1,19 @@
 package com.donaciones.serviciodonacionesydonantes.services;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+
+import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
+import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.NecesidadRecurrente;
 
 public class NecesidadService {
 
     private List<Necesidad> necesidades;
     private donacionService gestorDonaciones;
-    private GestorEntidadesBeneficiarias gestorEntidades;
+    private EntidadesService gestorEntidades;
 
-    public GestorNecesidades(GestorDonaciones gestorDonaciones,
-            GestorEntidadesBeneficiarias gestorEntidades) {
+    public NecesidadService(donacionService gestorDonaciones, EntidadesService gestorEntidades) {
         this.necesidades = new ArrayList<>();
         this.gestorDonaciones = gestorDonaciones;
         this.gestorEntidades = gestorEntidades;
@@ -82,8 +86,7 @@ public class NecesidadService {
     public List<Necesidad> getNecesidades() { return necesidades; }
     public void setNecesidades(List<Necesidad> necesidades) { this.necesidades = necesidades; }
     public GestorDonaciones getGestorDonaciones() { return gestorDonaciones; }
-    public void setGestorDonaciones(GestorDonaciones gestorDonaciones) { this.gestorDonaciones = gestorDonaciones; }
-    public GestorEntidadesBeneficiarias getGestorEntidades() { return gestorEntidades; }
-    public void setGestorEntidades(GestorEntidadesBeneficiarias gestorEntidades) { this.gestorEntidades = gestorEntidades; }
-}
+    public void setGestorDonaciones(DonacionesService gestorDonaciones) { this.gestorDonaciones = gestorDonaciones; }
+    public EntidadesService getGestorEntidades() { return gestorEntidades; }
+    public void setGestorEntidades(EntidadesService gestorEntidades) { this.gestorEntidades = gestorEntidades; }
 }

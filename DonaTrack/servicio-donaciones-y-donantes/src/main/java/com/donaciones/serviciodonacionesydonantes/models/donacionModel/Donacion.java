@@ -5,7 +5,7 @@ import java.util.List;
 
 
 import com.donaciones.serviciodonacionesydonates.models.bienModel.Bien;
-import com.donaciones.serviciodonacionesydonantes.models.modelsNecesidades.Necesidad;
+import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Donante;
 import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaHumana;
 
