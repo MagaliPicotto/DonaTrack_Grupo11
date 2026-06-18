@@ -1,16 +1,21 @@
 package personas;
 
-import donaciones.Donacion;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+
+import donaciones.Donacion;
+
 
 public class Donante {
     private Persona persona;
     private List<Donacion> donaciones;
+    private LocalDate ultimaInteraccion; // Para saber cuando el donante uso la plataforma
 
     public Donante(Persona persona, List<Donacion> donaciones) {
         this.persona = persona;
         this.donaciones = donaciones != null ? donaciones : new ArrayList<>();
+        this.ultimaInteraccion = LocalDate.now();
     }
 
     public Persona getPersona() {
@@ -31,6 +36,11 @@ public class Donante {
 
     public void donar(Donacion donacion) {
         this.donaciones.add(donacion);
+        this.ultimaInteraccion = LocalDate.now();
+    }
+
+    public boolean estaInactivoHace(int dias) {
+        return ultimaInteraccion.plusDays(dias).isBefore(LocalDate.now());
     }
 }
 

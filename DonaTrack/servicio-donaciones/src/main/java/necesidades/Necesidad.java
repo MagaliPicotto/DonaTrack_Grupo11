@@ -1,7 +1,7 @@
 package necesidades;
 
 import categorias.Subcategoria;
-import donaciones.SegmentoDonacion;
+import donaciones.DonacionIndependiente;
 
 public abstract class Necesidad {
     protected Subcategoria subcategoria;
@@ -32,7 +32,7 @@ public abstract class Necesidad {
 
     public abstract float getCantidadSolicitada();
 
-    public abstract void asignarSegmento(SegmentoDonacion segmento);
+    public abstract void asignarSegmento(DonacionIndependiente segmento);
 
     public abstract boolean satisfecha();
 }

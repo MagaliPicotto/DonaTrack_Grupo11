@@ -14,10 +14,10 @@ public class Donacion {
     private PersonaHumana admin;
     private String descripcion;
     private List<Bien> bienes;
-    private List<SegmentoDonacion> segmentaciones;
+    private List<DonacionIndependiente> segmentaciones;
 
     public Donacion(Donante donante, PersonaHumana representante, PersonaHumana admin, String descripcion, List<Bien> bienes,
-        List<SegmentoDonacion> segmentaciones) {
+        List<DonacionIndependiente> segmentaciones) {
         this.donante = donante;
         this.representante = representante;
         this.admin = admin;
@@ -66,11 +66,11 @@ public class Donacion {
         this.bienes = bienes;
     }
 
-    public List<SegmentoDonacion> getSegmentaciones() {
+    public List<DonacionIndependiente> getSegmentaciones() {
         return this.segmentaciones;
     }
 
-    public void setSegmentaciones(List<SegmentoDonacion> segmentaciones) {
+    public void setSegmentaciones(List<DonacionIndependiente> segmentaciones) {
         this.segmentaciones = segmentaciones;
     }
 
@@ -79,9 +79,9 @@ public class Donacion {
 
         for (Bien bien : this.bienes) {
             CriterioSegmentacion criterioBien = bien.obtenerCriterioSegmentacion();
-            SegmentoDonacion segmentoExistente = null;
+            DonacionIndependiente segmentoExistente = null;
 
-            for (SegmentoDonacion segmento : this.segmentaciones) {
+            for (DonacionIndependiente segmento : this.segmentaciones) {
                 if (segmento.getCriterio().coincideCon(criterioBien)) {
                     segmentoExistente = segmento;
                     break;
@@ -92,7 +92,7 @@ public class Donacion {
                 List<Bien> bienesSegmento = new ArrayList<>();
                 bienesSegmento.add(bien);
 
-                SegmentoDonacion nuevoSegmento = new SegmentoDonacion(
+                DonacionIndependiente nuevoSegmento = new DonacionIndependiente(
                     bienesSegmento,
                     this,
                     criterioBien,
@@ -107,10 +107,10 @@ public class Donacion {
         }
     }
 
-    public List<SegmentoDonacion> obtenerSegmentosNecesitados(Necesidad necesidad) {
-        List<SegmentoDonacion> segmentosNecesitados = new ArrayList<>();
+    public List<DonacionIndependiente> obtenerSegmentosNecesitados(Necesidad necesidad) {
+        List<DonacionIndependiente> segmentosNecesitados = new ArrayList<>();
 
-        for (SegmentoDonacion segmento : this.segmentaciones) {
+        for (DonacionIndependiente segmento : this.segmentaciones) {
             if (!segmento.asignado()
                 && segmento.getCriterio().getSubcategoria().equals(necesidad.getSubcategoria())) {
                 segmentosNecesitados.add(segmento);

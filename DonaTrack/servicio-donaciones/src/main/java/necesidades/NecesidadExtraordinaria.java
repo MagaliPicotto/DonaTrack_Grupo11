@@ -4,15 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 import categorias.Subcategoria;
-import donaciones.SegmentoDonacion;
+import donaciones.DonacionIndependiente;
 
 public class NecesidadExtraordinaria extends Necesidad {
-    private List<SegmentoDonacion> segmentos;
+    private List<DonacionIndependiente> segmentos;
     private String situacion;
     private float cantidadSolicitada;
 
     public NecesidadExtraordinaria(Subcategoria subcategoria, String descripcion, float cantidadSolicitada,
-        List<SegmentoDonacion> segmentos, String situacion) {
+        List<DonacionIndependiente> segmentos, String situacion) {
         super(subcategoria, descripcion);
         this.segmentos = segmentos != null ? segmentos : new ArrayList<>();
         this.situacion = situacion;
@@ -26,7 +26,7 @@ public class NecesidadExtraordinaria extends Necesidad {
 
     @Override
     public float cantidadCubierta() {
-        return (float) this.segmentos.stream().mapToDouble(SegmentoDonacion::cantidadTotal).sum();
+        return (float) this.segmentos.stream().mapToDouble(DonacionIndependiente::cantidadTotal).sum();
     }
 
     @Override
@@ -35,15 +35,15 @@ public class NecesidadExtraordinaria extends Necesidad {
     }
 
     @Override
-    public void asignarSegmento(SegmentoDonacion segmento) {
+    public void asignarSegmento(DonacionIndependiente segmento) {
         this.segmentos.add(segmento);
     }
 
-    public List<SegmentoDonacion> getSegmentos() {
+    public List<DonacionIndependiente> getSegmentos() {
         return this.segmentos;
     }
 
-    public void setSegmentos(List<SegmentoDonacion> segmentos) {
+    public void setSegmentos(List<DonacionIndependiente> segmentos) {
         this.segmentos = segmentos;
     }
 

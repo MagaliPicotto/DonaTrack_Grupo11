@@ -1,4 +1,4 @@
-package donaciones;
+package services;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import categorias.Categoria;
+import donaciones.Donacion;
+import donaciones.DonacionIndependiente;
 import enums.Genero;
 import enums.TipoContacto;
 import enums.TipoDocumento;
@@ -21,12 +23,13 @@ import personas.Persona;
 import personas.PersonaHumana;
 import personas.PersonaJuridica;
 
-public class GestorDonaciones {
+
+public class donacionService {
     private List<Donante> donantes;
     private List<EntidadBeneficiaria> entidadesBeneficiarias;
     private List<Categoria> categorias;
 
-    public GestorDonaciones() {
+    public donacionService() {
         this.donantes = new ArrayList<>();
         this.entidadesBeneficiarias = new ArrayList<>();
         this.categorias = new ArrayList<>();
@@ -48,8 +51,8 @@ public class GestorDonaciones {
         entidad.registrarNecesidad(necesidad);
     }
 
-    public List<SegmentoDonacion> obtenerSegmentosDisponibles(Necesidad necesidad) {
-        List<SegmentoDonacion> segmentosDisponibles = new ArrayList<>();
+    public List<DonacionIndependiente> obtenerSegmentosDisponibles(Necesidad necesidad) {
+        List<DonacionIndependiente> segmentosDisponibles = new ArrayList<>();
 
         for (Donante donante : this.donantes) {
             for (Donacion donacion : donante.getDonaciones()) {
@@ -71,7 +74,7 @@ public class GestorDonaciones {
     }
 
     public void cubrirNecesidad(Necesidad necesidad) {
-        for (SegmentoDonacion segmento : this.obtenerSegmentosDisponibles(necesidad)) {
+        for (DonacionIndependiente segmento : this.obtenerSegmentosDisponibles(necesidad)) {
             if (necesidad.satisfecha()) {
                 break;
             }
@@ -177,3 +180,4 @@ public class GestorDonaciones {
         this.categorias = categorias;
     }
 }
+

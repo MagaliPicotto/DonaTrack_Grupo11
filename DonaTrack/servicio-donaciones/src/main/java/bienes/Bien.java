@@ -4,7 +4,7 @@ import categorias.Subcategoria;
 import donaciones.CriterioSegmentacion;
 
 public class Bien {
-    protected Subcategoria subcategoria;
+    protected Subcategoria subcategoria; 
     protected String descripcion;
     protected float cantidad;
     protected String rutaFoto;
