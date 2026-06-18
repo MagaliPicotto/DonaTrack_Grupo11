@@ -40,7 +40,6 @@ public class CompatibilidadSemantica extends AlgoritmoAsignacion {
    public List<EntidadBeneficiaria> armarRanking(DonacionIndependiente donacion) {
         // 1. Obtener todas las entidades (en un caso real vendrían de un repositorio/contexto)
         
-        
         List<EntidadBeneficiaria> entidadesValidas = new ArrayList<>(ContextoCompartido.getEntidades());  // ← !!! HAY QUE TRAER LAS ENTIDADES DE LA BD ¡¡¡
 
         // 2. Filtrar las entidades que NO cumplen con los requisitos mínimos
@@ -57,10 +56,9 @@ public class CompatibilidadSemantica extends AlgoritmoAsignacion {
         return entidadesValidas;
     }
 
-    /**
-     * Valida que la entidad tenga al menos una necesidad del mismo bien 
-     * y que la cantidad solicitada NO supere a la donación disponible.
-     */
+     /** Valida que la entidad tenga al menos una necesidad del mismo bien 
+     * y que la cantidad solicitada NO supere a la donación disponible.*/
+    
     private boolean esValidaParaDonacion(EntidadBeneficiaria entidad, DonacionIndependiente donacion) {
         for (Necesidad necesidad : entidad.getNecesidades()) {
             // Verificar mismo tipo de bien y que esté abierta
@@ -74,9 +72,6 @@ public class CompatibilidadSemantica extends AlgoritmoAsignacion {
         return false;
     }
 
-    /**
-     * Algoritmo de ordenamiento de burbujeo según la cercanía de la cantidad.
-     */
     private void burbujeoPorCompatibilidad(List<EntidadBeneficiaria> lista, DonacionIndependiente donacion) {
         int n = lista.size();
         for (int i = 0; i < n - 1; i++) {
