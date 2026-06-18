@@ -1,12 +1,13 @@
-package donaciones;
+package com.donaciones.serviciodonacionesydonantes.models.donacionModel;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import bienes.Bien;
-import necesidades.Necesidad;
-import personas.Donante;
-import personas.PersonaHumana;
+
+import com.donaciones.serviciodonacionesydonates.models.bienModel.Bien;
+import com.donaciones.serviciodonacionesydonantes.models.modelsNecesidades.Necesidad;
+import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Donante;
+import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaHumana;
 
 public class Donacion {
     private Donante donante;
@@ -24,6 +25,9 @@ public class Donacion {
         this.descripcion = descripcion;
         this.bienes = bienes != null ? bienes : new ArrayList<>();
         this.segmentaciones = segmentaciones != null ? segmentaciones : new ArrayList<>();
+    }
+
+    public Donacion() {
     }
 
     public Donante getDonante() {

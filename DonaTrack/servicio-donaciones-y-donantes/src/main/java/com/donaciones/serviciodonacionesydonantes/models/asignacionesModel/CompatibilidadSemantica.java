@@ -1,4 +1,4 @@
-package asignaciones;
+package com.donaciones.serviciodonacionesydonantes.models.asignacionesModel;
  
 import java.util.ArrayList;
 import java.util.List;
