@@ -1,8 +1,8 @@
-package asignaciones;
- 
+package com.donaciones.serviciodonacionesydonantes.models.asignacionesModel;
+
 import java.time.LocalDateTime;
  
-import donaciones.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
 import personas.EntidadBeneficiaria;
  
 public class Asignacion {

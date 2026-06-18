@@ -1,4 +1,4 @@
-package services;
+package com.donaciones.serviciodonacionesydonantes.services;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -7,14 +7,14 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-import categorias.Categoria;
+import com.donaciones.serviciodonacionesydonantes.models.enums.Categoria;
 import donaciones.Donacion;
 import donaciones.DonacionIndependiente;
-import enums.Genero;
-import enums.TipoContacto;
-import enums.TipoDocumento;
-import enums.TipoJuridico;
-import necesidades.Necesidad;
+import com.donaciones.serviciodonacionesydonantes.models.enums.Genero;
+import com.donaciones.serviciodonacionesydonantes.models.enums.TipoContacto;
+import com.donaciones.serviciodonacionesydonantes.models.enums.TipoDocumento;
+import com.donaciones.serviciodonacionesydonantes.models.enums.TipoJuridico;
+import com.donaciones.serviciodonacionesydonantes.models.modelsNecesidades.Necesidad;
 import personas.Contacto;
 import personas.Direccion;
 import personas.Donante;
@@ -23,7 +23,7 @@ import personas.Persona;
 import personas.PersonaHumana;
 import personas.PersonaJuridica;
 
-
+@Service
 public class donacionService {
     private List<Donante> donantes;
     private List<EntidadBeneficiaria> entidadesBeneficiarias;

@@ -1,11 +1,11 @@
-package donaciones;
+package com.donaciones.serviciodonacionesydonantes.models.donacionModel;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-import bienes.Bien;
-import enums.EstadoSegmento;
+import com.donaciones.serviciodonacionesydonantes.models.bienModel.Bien;
+import com.donaciones.serviciodonacionesydonantes.enums.EstadoSegmento;
 import necesidades.Necesidad;
 
 public class DonacionIndependiente {
