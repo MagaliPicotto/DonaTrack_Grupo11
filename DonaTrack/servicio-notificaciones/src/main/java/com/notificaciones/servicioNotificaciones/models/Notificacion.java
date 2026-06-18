@@ -2,16 +2,20 @@ package com.notificaciones.servicioNotificaciones.models;
 
 public class Notificacion {
     private Destinatario destinatario;
-    private String texto;
+    private String mensaje;
     private EstadoNotificacion estado;
 
-    public Notificacion() {
-    }
+    public Notificacion(Long idDestinatario, String mensaje) {
+        // Aca deberia ir la logica para obtener los datos del destinatario
+        // Por ahora voy a hardcodearlo
+        Contacto contacto = new Contacto(TipoContacto.WHATSAPP, "12345678" );
+        Destinatario dest = new Destinatario(
+            idDestinatario, "Juan", "Perez", contacto
+        );
 
-    public Notificacion(Destinatario destinatario, String texto, EstadoNotificacion estado) {
-        this.destinatario = destinatario;
-        this.texto = texto;
-        this.estado = estado;
+        this.destinatario = dest;
+        this.mensaje = mensaje;
+        this.estado = EstadoNotificacion.PENDIENTE;
     }
 
     //Getters and Setters
@@ -23,12 +27,12 @@ public class Notificacion {
         this.destinatario = destinatario;
     }
 
-    public String getTexto() {
-        return texto;
+    public String getMensaje() {
+        return mensaje;
     }
 
-    public void setTexto(String texto) {
-        this.texto = texto;
+    public void setMensaje(String mensaje) {
+        this.mensaje = mensaje;
     }
 
     public EstadoNotificacion getEstado() {

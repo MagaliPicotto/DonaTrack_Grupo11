@@ -4,22 +4,22 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.ResponseEntity;
 
+import com.notificaciones.servicioNotificaciones.dtos.NotificacionDto;
+import com.notificaciones.servicioNotificaciones.responses.NotificacionResponse;
 import com.notificaciones.servicioNotificaciones.models.Notificacion;
-import com.notificaciones.servicioNotificaciones.service.NotificacionService;
 
 @RestController
 @RequestMapping("/notificaciones")
 public class ControllerNotificacion {
-
-    private final NotificacionService notificacionService;
-
-    public ControllerNotificacion(NotificacionService notificacionService) {
-        this.notificacionService = notificacionService;
-    }
+    public ControllerNotificacion() {}
 
     @PostMapping
-    public Notificacion enviar(@RequestBody Notificacion notificacion) {
-        return notificacionService.enviar(notificacion);
+    public ResponseEntity<NotificacionResponse> enviar(@RequestBody NotificacionDto notificacionDto) {
+        Notificacion notificacion = new Notificacion(notificacionDto.getIdDestinatario(), notificacionDto.getMensaje());
+        
+        NotificacionResponse response = new NotificacionResponse(notificacion);
+        return ResponseEntity.ok(response);
     }
 }
