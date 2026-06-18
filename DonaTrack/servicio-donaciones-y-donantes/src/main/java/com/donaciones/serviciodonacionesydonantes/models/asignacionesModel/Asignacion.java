@@ -3,7 +3,8 @@ package com.donaciones.serviciodonacionesydonantes.models.asignacionesModel;
 import java.time.LocalDateTime;
  
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
-import personas.EntidadBeneficiaria;
+import com.donaciones.serviciodonacionesydonantes.models.entidadModel.EntidadBeneficiaria;
+
  
 public class Asignacion {
     private DonacionIndependiente donacion;

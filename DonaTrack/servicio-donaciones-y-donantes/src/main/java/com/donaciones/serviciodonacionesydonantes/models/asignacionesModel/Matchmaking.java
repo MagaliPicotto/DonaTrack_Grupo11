@@ -3,9 +3,11 @@ package com.donaciones.serviciodonacionesydonantes.models.asignacionesModel;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+
+import com.donaciones.serviciodonacionesydonantes.models.donacionModel.Donacion;
+import com.donaciones.serviciodonacionesydonantes.models.entidadModel.EntidadBeneficiaria;
  
-import donaciones.Donacion;
-import personas.EntidadBeneficiaria;
+
  
 public class Matchmaking {
     private Donacion donacion;

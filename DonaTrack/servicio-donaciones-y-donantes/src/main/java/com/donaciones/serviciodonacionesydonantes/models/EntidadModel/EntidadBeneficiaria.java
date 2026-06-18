@@ -5,6 +5,7 @@ package com.donaciones.serviciodonacionesydonantes.models.entidadModel;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaJuridica;
 import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
 
 public class EntidadBeneficiaria {

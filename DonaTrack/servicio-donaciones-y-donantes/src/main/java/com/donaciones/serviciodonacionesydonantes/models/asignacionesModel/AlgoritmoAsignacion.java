@@ -1,9 +1,10 @@
 package com.donaciones.serviciodonacionesydonantes.models.asignacionesModel;
  
 import java.util.List;
+
+import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.models.entidadModel.EntidadBeneficiaria;
  
-import donaciones.DonacionIndependiente;
-import personas.EntidadBeneficiaria;
  
 public abstract class AlgoritmoAsignacion {
  

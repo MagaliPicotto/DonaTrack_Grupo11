@@ -11,10 +11,10 @@ import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesida
 public class NecesidadService {
 
     private List<Necesidad> necesidades;
-    private donacionService gestorDonaciones;
+    private DonacionService gestorDonaciones;
     private EntidadService gestorEntidades;
 
-    public NecesidadService(donacionService gestorDonaciones, EntidadService gestorEntidades) {
+    public NecesidadService(DonacionService gestorDonaciones, EntidadService gestorEntidades) {
         this.necesidades = new ArrayList<>();
         this.gestorDonaciones = gestorDonaciones;
         this.gestorEntidades = gestorEntidades;

@@ -7,29 +7,35 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.models.enums.Categoria;
-import donaciones.Donacion;
-import donaciones.DonacionIndependiente;
+import org.springframework.stereotype.Service;
+
+import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Categoria;
+import com.donaciones.serviciodonacionesydonantes.models.donacionModel.Donacion;
+import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Contacto;
+import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Direccion;
+import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Donante;
+import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Persona;
+import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaHumana;
+import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaJuridica;
+import com.donaciones.serviciodonacionesydonantes.models.entidadModel.EntidadBeneficiaria;
+
+
 import com.donaciones.serviciodonacionesydonantes.models.enums.Genero;
 import com.donaciones.serviciodonacionesydonantes.models.enums.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.models.enums.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.models.enums.TipoJuridico;
-import com.donaciones.serviciodonacionesydonantes.models.modelsNecesidades.Necesidad;
-import personas.Contacto;
-import personas.Direccion;
-import personas.Donante;
-import personas.EntidadBeneficiaria;
-import personas.Persona;
-import personas.PersonaHumana;
-import personas.PersonaJuridica;
+import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.NecesidadRecurrente;
+import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
+
 
 @Service
-public class donacionService {
+public class DonacionService {
     private List<Donante> donantes;
     private List<EntidadBeneficiaria> entidadesBeneficiarias;
     private List<Categoria> categorias;
 
-    public donacionService() {
+    public DonacionService() {
         this.donantes = new ArrayList<>();
         this.entidadesBeneficiarias = new ArrayList<>();
         this.categorias = new ArrayList<>();
@@ -141,11 +147,10 @@ public class donacionService {
                 );
             } else {
                 persona = new PersonaJuridica(
-                    contactos,
                     mail,
                     tipoDocumento,
                     documento,
-                    nombreORazonSocial,
+
                     new ArrayList<>(),
                     TipoJuridico.ONG,
                     ""

@@ -2,10 +2,11 @@ package com.donaciones.serviciodonacionesydonantes.models.asignacionesModel;
  
 import java.util.ArrayList;
 import java.util.List;
- 
-import donaciones.DonacionIndependiente;
-import necesidades.Necesidad;
-import personas.EntidadBeneficiaria;
+
+import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.models.entidadModel.EntidadBeneficiaria;
+import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
+
  
 public class Prioridad extends AlgoritmoAsignacion {
     private DonacionIndependiente donacion;
