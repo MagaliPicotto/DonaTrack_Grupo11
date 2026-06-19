@@ -1,0 +1,47 @@
+package com.donaciones.serviciodonacionesydonantes.models.donanteModel;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.donaciones.serviciodonacionesydonantes.models.donacionModel.Donacion;
+
+
+
+
+public class Donante {
+    private Persona persona;
+    private List<Donacion> donaciones;
+    private LocalDate ultimaInteraccion; // Para saber cuando el donante uso la plataforma
+
+    public Donante(Persona persona, List<Donacion> donaciones) {
+        this.persona = persona;
+        this.donaciones = donaciones != null ? donaciones : new ArrayList<>();
+        this.ultimaInteraccion = LocalDate.now();
+    }
+
+    public Persona getPersona() {
+        return this.persona;
+    }
+
+    public void setPersona(Persona persona) {
+        this.persona = persona;
+    }
+
+    public List<Donacion> getDonaciones() {
+        return this.donaciones;
+    }
+
+    public void setDonaciones(List<Donacion> donaciones) {
+        this.donaciones = donaciones;
+    }
+
+    public void donar(Donacion donacion) {
+        this.donaciones.add(donacion);
+        this.ultimaInteraccion = LocalDate.now();
+    }
+
+    public boolean estaInactivoHace(int dias) {
+        return ultimaInteraccion.plusDays(dias).isBefore(LocalDate.now());
+    }
+}
