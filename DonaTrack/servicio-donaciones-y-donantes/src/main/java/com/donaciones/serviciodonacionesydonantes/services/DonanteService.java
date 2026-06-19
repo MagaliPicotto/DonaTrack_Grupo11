@@ -1,26 +1,52 @@
-
 package com.donaciones.serviciodonacionesydonantes.services;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Contacto;
 import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Donante;
 import com.donaciones.serviciodonacionesydonantes.models.enums.TipoContacto;
 
-
 @Service
 public class DonanteService {
-    
+
     private List<Donante> donantes;
     private ImportacionDonantesService importador;
+
+    @Value("${app.inactividad.dias}")
+    private int diasInactividad;
 
     public DonanteService() {
         this.donantes = new ArrayList<>();
         this.importador = new ImportacionDonantesService(this);
+    }
+
+    @Scheduled(cron = "${app.inactividad.cron}")
+    public void notificarDonantesInactivos() {
+        NotificacionClient notificacionClient = new NotificacionClient();
+
+        for (Donante donante : donantes) {
+            if (donante.getDonaciones().isEmpty()
+                    || !donante.estaInactivoHace(diasInactividad)
+                    || donante.isNotificadoPorInactividad()) {
+                continue;
+            }
+
+            try {
+                Long idDestinatario = Long.parseLong(donante.getPersona().getDocumento());
+                String mensaje = "Hace más de " + diasInactividad
+                        + " días que no realizás una donación. ¡Tu ayuda puede hacer la diferencia!";
+
+                notificacionClient.enviarNotificacion(idDestinatario, mensaje);
+                donante.setNotificadoPorInactividad(true);
+            } catch (RuntimeException e) {
+            }
+        }
     }
 
     public void crear(Donante donante) {
