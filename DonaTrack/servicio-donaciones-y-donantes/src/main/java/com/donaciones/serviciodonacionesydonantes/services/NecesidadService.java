@@ -12,6 +12,7 @@ import com.donaciones.serviciodonacionesydonantes.models.enums.TipoPeriodo;
 import com.donaciones.serviciodonacionesydonantes.models.enums.Unidad;
 import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.NecesidadRecurrente;
+import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.NecesidadExtraordinaria;
 
 public class NecesidadService {
     private List<Necesidad> necesidades;
@@ -34,6 +35,19 @@ public class NecesidadService {
         entidad.registrarNecesidad(necesidad);
         this.necesidades.add(necesidad);
         
+        return necesidad;
+    }
+
+    public NecesidadExtraordinaria crearNecesidadExtraordinaria(String documentoEntidad, String descripcion, float cantidad, String nombreSubcategoria, String situacion) {
+        EntidadBeneficiaria entidad = this.gestorEntidades.obtener(documentoEntidad);
+        if (entidad == null) return null;
+
+        Subcategoria subcategoria = new Subcategoria(nombreSubcategoria, new Categoria("Categoria", TipoBien.COMUN), Unidad.GRAMOS);
+
+        NecesidadExtraordinaria necesidad = new NecesidadExtraordinaria(this.necesidades.size(), subcategoria, descripcion, cantidad, new ArrayList<>(), situacion);
+        entidad.registrarNecesidad(necesidad);
+        this.necesidades.add(necesidad);
+
         return necesidad;
     }
 

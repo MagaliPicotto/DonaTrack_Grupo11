@@ -11,8 +11,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.donaciones.serviciodonacionesydonantes.dto.NecesidadRecurrenteDto;
+import com.donaciones.serviciodonacionesydonantes.dto.NecesidadExtraordinariaDto;
 import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.NecesidadRecurrente;
+import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.NecesidadExtraordinaria;
 import com.donaciones.serviciodonacionesydonantes.services.NecesidadService;
 
 @RestController
@@ -43,6 +45,19 @@ class NecesidadController {
             dto.getDescripcion(), 
             dto.getCantidad(), 
             dto.getNombreSubcategoria()        
+        );
+        
+        return ResponseEntity.ok(necesidad);
+    }
+
+    @PostMapping("/extraordinaria")
+    public ResponseEntity<NecesidadExtraordinaria> crearExtraordinaria(@RequestBody NecesidadExtraordinariaDto dto) {
+        NecesidadExtraordinaria necesidad = necesidadService.crearNecesidadExtraordinaria(
+            dto.getDocumentoEntidad(), 
+            dto.getDescripcion(), 
+            dto.getCantidad(), 
+            dto.getNombreSubcategoria(),
+            dto.getSituacion()
         );
         
         return ResponseEntity.ok(necesidad);
