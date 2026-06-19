@@ -58,6 +58,11 @@ public class AsignacionService {
     }
  
     public Asignacion asignar(EntidadBeneficiaria entidad) {
+        NotificacionClient notificacionClient = new NotificacionClient();
+        Long idDestinatario = Long.valueOf(entidad.getPersonaJuridica().getDocumento());
+
+        notificacionClient.enviarNotificacion(idDestinatario, "Se te ha asignado una donación");
+        
         return new Asignacion(null, entidad, LocalDateTime.now());
     }
  

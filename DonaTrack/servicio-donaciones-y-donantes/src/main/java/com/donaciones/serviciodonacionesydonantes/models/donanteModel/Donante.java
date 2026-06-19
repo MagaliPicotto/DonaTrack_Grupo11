@@ -1,6 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.models.donanteModel;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,12 +13,14 @@ import com.donaciones.serviciodonacionesydonantes.models.donacionModel.Donacion;
 public class Donante {
     private Persona persona;
     private List<Donacion> donaciones;
-    private LocalDate ultimaInteraccion; // Para saber cuando el donante uso la plataforma
+    private LocalDate ultimaInteraccion;
+    private boolean notificadoPorInactividad;
 
     public Donante(Persona persona, List<Donacion> donaciones) {
         this.persona = persona;
         this.donaciones = donaciones != null ? donaciones : new ArrayList<>();
         this.ultimaInteraccion = LocalDate.now();
+        this.notificadoPorInactividad = false;
     }
 
     public Persona getPersona() {
@@ -39,9 +42,26 @@ public class Donante {
     public void donar(Donacion donacion) {
         this.donaciones.add(donacion);
         this.ultimaInteraccion = LocalDate.now();
+        this.notificadoPorInactividad = false;
     }
 
     public boolean estaInactivoHace(int dias) {
-        return ultimaInteraccion.plusDays(dias).isBefore(LocalDate.now());
+        return ChronoUnit.DAYS.between(ultimaInteraccion, LocalDate.now()) >= dias;
+    }
+
+    public LocalDate getUltimaInteraccion() {
+        return ultimaInteraccion;
+    }
+
+    public void setUltimaInteraccion(LocalDate ultimaInteraccion) {
+        this.ultimaInteraccion = ultimaInteraccion;
+    }
+
+    public boolean isNotificadoPorInactividad() {
+        return notificadoPorInactividad;
+    }
+
+    public void setNotificadoPorInactividad(boolean notificadoPorInactividad) {
+        this.notificadoPorInactividad = notificadoPorInactividad;
     }
 }
