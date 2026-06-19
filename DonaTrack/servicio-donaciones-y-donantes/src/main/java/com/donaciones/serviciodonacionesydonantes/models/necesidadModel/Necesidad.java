@@ -5,10 +5,12 @@ import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionI
 
 
 public abstract class Necesidad {
+    protected int id;
     protected Subcategoria subcategoria;
     protected String descripcion;
 
-    public Necesidad(Subcategoria subcategoria, String descripcion) {
+    public Necesidad(int id, Subcategoria subcategoria, String descripcion) {
+        this.id = id;
         this.subcategoria = subcategoria;
         this.descripcion = descripcion;
     }
@@ -27,6 +29,14 @@ public abstract class Necesidad {
 
     public void setDescripcion(String descripcion) {
         this.descripcion = descripcion;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
     }
 
     public abstract float cantidadCubierta();

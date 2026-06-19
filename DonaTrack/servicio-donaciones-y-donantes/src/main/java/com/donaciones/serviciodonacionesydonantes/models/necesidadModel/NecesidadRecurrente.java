@@ -5,18 +5,24 @@ import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
-
-
+import com.donaciones.serviciodonacionesydonantes.models.enums.TipoPeriodo;
 
 public class NecesidadRecurrente extends Necesidad {
     private List<PeriodoNecesidad> historialPeriodos;
     private PeriodoNecesidad periodoActual;
 
-    public NecesidadRecurrente(Subcategoria subcategoria, String descripcion,
+    public NecesidadRecurrente(int id, Subcategoria subcategoria, String descripcion,
         List<PeriodoNecesidad> historialPeriodos, PeriodoNecesidad periodoActual) {
-        super(subcategoria, descripcion);
+        super(id, subcategoria, descripcion);
         this.historialPeriodos = historialPeriodos != null ? historialPeriodos : new ArrayList<>();
         this.periodoActual = periodoActual;
+    }
+
+
+    public NecesidadRecurrente(int id, Subcategoria subcategoria, String descripcion, TipoPeriodo tipoPeriodo, float cantidad) {
+        super(id, subcategoria, descripcion);
+        this.historialPeriodos = new ArrayList<>();
+        this.periodoActual = new PeriodoNecesidad(tipoPeriodo, cantidad);
     }
 
     @Override

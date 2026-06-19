@@ -24,6 +24,13 @@ public class PeriodoNecesidad {
         this.cantidadSolicitada = cantidadSolicitada;
     }
 
+    public PeriodoNecesidad(TipoPeriodo tipoPeriodo, float cantidad) {
+        this.tipoPeriodo = tipoPeriodo;
+        this.cantidadSolicitada = cantidad;
+        this.inicioPeriodo = LocalDate.now();
+        this.segmentosPeriodo = new ArrayList<>();
+    }
+
     public LocalDate getInicioPeriodo() {
         return this.inicioPeriodo;
     }

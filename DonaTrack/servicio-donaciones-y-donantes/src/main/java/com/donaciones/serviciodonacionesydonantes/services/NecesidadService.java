@@ -4,25 +4,37 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Categoria;
+import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.models.entidadModel.EntidadBeneficiaria;
+import com.donaciones.serviciodonacionesydonantes.models.enums.TipoBien;
+import com.donaciones.serviciodonacionesydonantes.models.enums.TipoPeriodo;
+import com.donaciones.serviciodonacionesydonantes.models.enums.Unidad;
 import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.NecesidadRecurrente;
 
 public class NecesidadService {
-
     private List<Necesidad> necesidades;
     private DonacionService gestorDonaciones;
     private EntidadService gestorEntidades;
 
-    public NecesidadService(DonacionService gestorDonaciones, EntidadService gestorEntidades) {
+    public NecesidadService() {
         this.necesidades = new ArrayList<>();
-        this.gestorDonaciones = gestorDonaciones;
-        this.gestorEntidades = gestorEntidades;
+        this.gestorDonaciones = new DonacionService();
+        this.gestorEntidades = new EntidadService();
     }
 
-    public void crear(EntidadBeneficiaria entidad, Necesidad necesidad) {
+    public NecesidadRecurrente crearNecesidadRecurrente(String documentoEntidad, String descripcion, float cantidad, String nombreSubcategoria) {
+        EntidadBeneficiaria entidad = this.gestorEntidades.obtener(documentoEntidad);
+        if (entidad == null) return null;
+
+        Subcategoria subcategoria = new Subcategoria(nombreSubcategoria, new Categoria("Categoria", TipoBien.COMUN), Unidad.GRAMOS);
+
+        NecesidadRecurrente necesidad = new NecesidadRecurrente(this.necesidades.size(), subcategoria, descripcion, TipoPeriodo.SEMANAL, cantidad);
         entidad.registrarNecesidad(necesidad);
         this.necesidades.add(necesidad);
+        
+        return necesidad;
     }
 
     public void modificar(Necesidad necesidad) {
@@ -34,7 +46,14 @@ public class NecesidadService {
     }
 
     public List<Necesidad> obtener() {
-        return new ArrayList<>(this.necesidades);
+        return this.necesidades;
+    }
+
+    public Necesidad obtener(int id) {
+        return this.necesidades.stream()
+                .filter(n -> n.getId() == id)
+                .findFirst()
+                .orElse(null);
     }
 
     public List<Necesidad> obtenerNecesidadesInsatisfechas() {
