@@ -25,7 +25,7 @@ import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaJur
 import com.donaciones.serviciodonacionesydonantes.services.DonanteService;
 
 @RestController
-@RequestMapping("/api/donantes")
+@RequestMapping("/donantes")
 public class DonanteController {
 
     private final DonanteService gestorDonantes;
