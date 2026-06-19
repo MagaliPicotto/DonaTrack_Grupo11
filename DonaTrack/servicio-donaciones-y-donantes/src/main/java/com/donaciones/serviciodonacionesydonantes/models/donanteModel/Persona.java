@@ -3,7 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.models.donanteModel;
 import java.util.ArrayList;
 import java.util.List;
 
-import enums.TipoDocumento;
+import com.donaciones.serviciodonacionesydonantes.models.enums.TipoDocumento;
 
 public abstract class Persona {
     private List<Contacto> contactos;

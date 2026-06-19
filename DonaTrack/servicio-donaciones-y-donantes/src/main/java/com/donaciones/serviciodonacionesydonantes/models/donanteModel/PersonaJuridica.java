@@ -3,8 +3,8 @@ package com.donaciones.serviciodonacionesydonantes.models.donanteModel;
 import java.util.ArrayList;
 import java.util.List;
 
-import enums.TipoDocumento;
-import enums.TipoJuridico;
+import com.donaciones.serviciodonacionesydonantes.models.enums.TipoDocumento;
+import com.donaciones.serviciodonacionesydonantes.models.enums.TipoJuridico;
 
 public class PersonaJuridica extends Persona {
     private String razonSocial;

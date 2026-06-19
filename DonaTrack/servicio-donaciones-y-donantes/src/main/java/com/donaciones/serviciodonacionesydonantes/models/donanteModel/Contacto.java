@@ -1,6 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.models.donanteModel;
 
-import enums.TipoContacto;
+import com.donaciones.serviciodonacionesydonantes.models.enums.TipoContacto;
 
 
 

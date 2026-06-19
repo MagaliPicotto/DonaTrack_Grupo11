@@ -7,7 +7,7 @@ import java.util.List;
 import com.donaciones.serviciodonacionesydonantes.models.bienModel.Bien;
 import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
 
-import enums.EstadoSegmento;
+import com.donaciones.serviciodonacionesydonantes.models.enums.EstadoSegmento;
 
 
 

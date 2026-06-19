@@ -1,6 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.models.categoriaModel;
 
-import enums.TipoBien;
+import com.donaciones.serviciodonacionesydonantes.models.enums.TipoBien;
 
 public class Categoria {
     private String nombre;
