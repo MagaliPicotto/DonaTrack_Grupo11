@@ -16,6 +16,10 @@ public class EntidadService {
 
     private final List<EntidadBeneficiaria> entidades = new ArrayList<>();
 
+    public List<EntidadBeneficiaria> getEntidades() {
+        return this.entidades;
+    }
+
     public List<EntidadDto> listar() {
         List<EntidadDto> dtos = new ArrayList<>();
         for (int i = 0; i < entidades.size(); i++) {
