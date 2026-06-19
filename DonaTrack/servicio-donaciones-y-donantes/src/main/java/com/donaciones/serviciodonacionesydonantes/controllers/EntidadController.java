@@ -15,13 +15,18 @@ public class EntidadController {
     @Autowired
     private EntidadService entidadService;
 
-    // GET /entidades  → lista todas
+    // GET  → lista todas las entidades
     @GetMapping
     public List<EntidadDto> listar() {
         return entidadService.listar();
     }
+    // Para obtener aquellas entidades que tienen necesiades insatisfechas
+    @GetMapping("/insatisfechas")
+    public List<EntidadDto> obtenerConNecesidadesInsatisfechas() {
+    return entidadService.obtenerConNecesidadesInsatisfechas();
+}
 
-    // GET /entidades/123  → una sola
+    // GET /entidades/123  → Para encontrar segun ID
     @GetMapping("/{id}")
     public ResponseEntity<EntidadDto> obtener(@PathVariable int id) {
         EntidadDto entidad = entidadService.obtenerPorId(id);
@@ -29,14 +34,14 @@ public class EntidadController {
         return ResponseEntity.ok(entidad);
     }
 
-    // POST /entidades  → crea
+    // POST /entidades  → Para crear las entidades
     @PostMapping
     public ResponseEntity<EntidadDto> crear(@RequestBody EntidadDto dto) {
         EntidadDto creada = entidadService.crear(dto);
         return ResponseEntity.status(201).body(creada);
     }
 
-    // PUT /entidades/123  → modifica
+    // PUT   → Para modificar las entidades segun el id
     @PutMapping("/{id}")
     public ResponseEntity<EntidadDto> modificar(@PathVariable int id,
                                                 @RequestBody EntidadDto dto) {
@@ -45,7 +50,7 @@ public class EntidadController {
         return ResponseEntity.ok(actualizada);
     }
 
-    // DELETE /entidades/123  → elimina
+    // DELETE → Para borrar alguna entidad segun el id
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable int id) {
         boolean borrada = entidadService.eliminar(id);

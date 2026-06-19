@@ -43,4 +43,19 @@ public class EntidadService {
     public boolean eliminar(int id) {
         return entidades.remove(id) != null;
     }
+
+    public List<EntidadDto> obtenerConNecesidadesInsatisfechas() {
+    List<EntidadDto> resultado = new ArrayList<>();
+    for (EntidadDto entidad : entidades.values()) {
+        if (tieneNecesidadesInsatisfechas(entidad)) {
+            resultado.add(entidad);
+        }
+    }
+    return resultado;
+} 
+
+private boolean tieneNecesidadesInsatisfechas(EntidadDto entidad) {
+
+   return false; // placeholder hasta que conectemos los services
+}
 }
