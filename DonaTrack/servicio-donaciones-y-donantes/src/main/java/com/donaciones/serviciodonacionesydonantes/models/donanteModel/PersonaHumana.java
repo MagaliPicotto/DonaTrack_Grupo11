@@ -4,8 +4,8 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.util.List;
 
-import enums.Genero;
-import enums.TipoDocumento;
+import com.donaciones.serviciodonacionesydonantes.models.enums.Genero;
+import com.donaciones.serviciodonacionesydonantes.models.enums.TipoDocumento;
 
 public class PersonaHumana extends Persona {
     private String nombre;

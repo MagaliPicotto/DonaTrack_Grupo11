@@ -19,14 +19,12 @@ import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Persona;
 import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaHumana;
 import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaJuridica;
 import com.donaciones.serviciodonacionesydonantes.models.entidadModel.EntidadBeneficiaria;
-
-
 import com.donaciones.serviciodonacionesydonantes.models.enums.Genero;
 import com.donaciones.serviciodonacionesydonantes.models.enums.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.models.enums.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.models.enums.TipoJuridico;
-import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.NecesidadRecurrente;
 import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
+import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.NecesidadRecurrente;
 
 
 @Service
@@ -95,7 +93,7 @@ public class DonacionService {
 
         for (EntidadBeneficiaria entidad : this.entidadesBeneficiarias) {
             for (Necesidad necesidad : entidad.getNecesidades()) {
-                if (necesidad instanceof necesidades.NecesidadRecurrente necesidadRecurrente) {
+                if (necesidad instanceof NecesidadRecurrente necesidadRecurrente) {
                     if (!necesidadRecurrente.getPeriodoActual().calcularFinPeriodo().isAfter(hoy)) {
                         necesidadRecurrente.finalizarPeriodo();
                     }
@@ -147,10 +145,11 @@ public class DonacionService {
                 );
             } else {
                 persona = new PersonaJuridica(
+                    contactos,
                     mail,
                     tipoDocumento,
                     documento,
-
+                    nombreORazonSocial,
                     new ArrayList<>(),
                     TipoJuridico.ONG,
                     ""

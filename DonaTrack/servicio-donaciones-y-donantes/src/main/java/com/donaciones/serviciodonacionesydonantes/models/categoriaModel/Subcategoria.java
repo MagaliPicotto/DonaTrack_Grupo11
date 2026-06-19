@@ -1,6 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.models.categoriaModel;
 
-import enums.Unidad;
+import com.donaciones.serviciodonacionesydonantes.models.enums.Unidad;
 
 public class Subcategoria {
     private String nombre;
