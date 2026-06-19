@@ -7,8 +7,8 @@ import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Contacto;
 import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Donante;
+import com.donaciones.serviciodonacionesydonantes.models.enums.TipoContacto;
 
-import enums.TipoContacto;
 
 
 public class DonanteService {

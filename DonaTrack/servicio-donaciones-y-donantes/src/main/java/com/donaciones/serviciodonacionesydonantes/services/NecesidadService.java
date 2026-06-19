@@ -39,8 +39,10 @@ public class NecesidadService {
 
     public List<Necesidad> obtenerNecesidadesInsatisfechas() {
         List<Necesidad> insatisfechas = new ArrayList<>();
-        for (EntidadBeneficiaria entidad : EntidadService.obtener()) {
-            insatisfechas.addAll(entidad.obtenerNecesidadesInsatisfechas());
+        for (Necesidad necesidad : this.necesidades) {
+            if (!necesidad.satisfecha()) {
+                insatisfechas.add(necesidad);
+            }
         }
         return insatisfechas;
     }

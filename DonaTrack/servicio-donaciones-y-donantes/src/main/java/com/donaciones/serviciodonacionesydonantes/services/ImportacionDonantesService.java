@@ -12,11 +12,10 @@ import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Donante;
 import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Persona;
 import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaHumana;
 import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaJuridica;
-
-import enums.Genero;
-import enums.TipoContacto;
-import enums.TipoDocumento;
-import enums.TipoJuridico;
+import com.donaciones.serviciodonacionesydonantes.models.enums.Genero;
+import com.donaciones.serviciodonacionesydonantes.models.enums.TipoContacto;
+import com.donaciones.serviciodonacionesydonantes.models.enums.TipoDocumento;
+import com.donaciones.serviciodonacionesydonantes.models.enums.TipoJuridico;
 
 public class ImportacionDonantesService {
    

@@ -1,10 +1,14 @@
 package com.donaciones.serviciodonacionesydonantes.services;
 
-import com.donaciones.serviciodonacionesydonantes.dto.EntidadDto;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import org.springframework.stereotype.Service;
 
-import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
+import com.donaciones.serviciodonacionesydonantes.dto.EntidadDto;
 
 @Service
 public class EntidadService {
@@ -16,8 +20,9 @@ public class EntidadService {
         return new ArrayList<>(entidades.values());
     }
 
-    public EntidadDto obtenerPorId(int id) {
-        return entidades.get(id);
+    public EntidadDto obtener() {
+        List<EntidadDto> conNecesidades = obtenerConNecesidadesInsatisfechas();
+        return conNecesidades.isEmpty() ? null : conNecesidades.get(0);
     }
 
     public EntidadDto crear(EntidadDto dto) {
