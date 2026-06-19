@@ -10,11 +10,12 @@ import com.donaciones.serviciodonacionesydonantes.dto.NotificacionDto;
 public class NotificacionClient {
 
     private final RestTemplate restTemplate;
-    private final String url;
 
-    public NotificacionClient(@Value("${app.notificaciones.url}") String url) {
+    @Value("${app.notificaciones.url}")
+    private String url;
+
+    public NotificacionClient() {
         this.restTemplate = new RestTemplate();
-        this.url = url;
     }
 
     public void enviarNotificacion(Long idDestinatario, String mensaje) {
