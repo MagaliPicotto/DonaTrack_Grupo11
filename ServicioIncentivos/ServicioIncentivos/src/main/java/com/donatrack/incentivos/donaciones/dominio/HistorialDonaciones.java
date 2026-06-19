@@ -1,4 +1,4 @@
-package com.donatrack.incentivos.estadisticas.dominio;
+package com.donatrack.incentivos.donaciones.dominio;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -19,39 +19,6 @@ public class HistorialDonaciones {
 
     public void setDonaciones(List<DonacionResumen> donaciones) {
         this.donaciones = List.copyOf(donaciones);
-    }
-
-    public boolean tieneRachaDeMeses(int cantidadMeses) {
-        if (cantidadMeses <= 0 || donaciones.isEmpty()) {
-            return false;
-        }
-
-        List<YearMonth> mesesConDonaciones = donaciones.stream()
-            .map(donacion -> YearMonth.from(donacion.getFechaDonacion()))
-            .distinct()
-            .sorted()
-            .toList();
-
-        int rachaActual = 1;
-        for (int i = 1; i < mesesConDonaciones.size(); i++) {
-            YearMonth mesAnterior = mesesConDonaciones.get(i - 1);
-            YearMonth mesActual = mesesConDonaciones.get(i);
-
-            if (mesAnterior.plusMonths(1).equals(mesActual)) {
-                rachaActual++;
-                if (rachaActual >= cantidadMeses) {
-                    return true;
-                }
-            } else {
-                rachaActual = 1;
-            }
-        }
-
-        return rachaActual >= cantidadMeses;
-    }
-
-    public boolean donacionConBienes(int cantidadBienes) {
-        return donaciones.stream().anyMatch(donacion -> donacion.getCantidadBienes() >= cantidadBienes);
     }
 
     public int obtenerUltimaRachaMeses() {

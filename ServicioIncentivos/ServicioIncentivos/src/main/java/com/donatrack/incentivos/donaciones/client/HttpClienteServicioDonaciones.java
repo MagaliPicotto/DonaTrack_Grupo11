@@ -1,10 +1,10 @@
-package com.donatrack.incentivos.shared.client;
+package com.donatrack.incentivos.donaciones.client;
 
-import com.donatrack.incentivos.estadisticas.dominio.DonacionResumen;
-import com.donatrack.incentivos.estadisticas.dominio.EstadoDonacion;
-import com.donatrack.incentivos.estadisticas.dominio.HistorialDonaciones;
-import com.donatrack.incentivos.shared.client.dto.DonacionHistorialItem;
-import com.donatrack.incentivos.shared.config.ServicioDonacionesProperties;
+import com.donatrack.incentivos.donaciones.client.dto.DonacionHistorialItem;
+import com.donatrack.incentivos.donaciones.dominio.DonacionResumen;
+import com.donatrack.incentivos.donaciones.dominio.EstadoDonacion;
+import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
+import com.donatrack.incentivos.config.ServicioDonacionesProperties;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.core.ParameterizedTypeReference;
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 @Component
-public class HttpClienteDonaciones implements ClienteDonaciones {
+public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones {
 
     private static final ParameterizedTypeReference<List<DonacionHistorialItem>> HISTORIAL_RESPONSE =
         new ParameterizedTypeReference<>() {
@@ -20,7 +20,7 @@ public class HttpClienteDonaciones implements ClienteDonaciones {
 
     private final RestClient restClient;
 
-    public HttpClienteDonaciones(RestClient.Builder restClientBuilder, ServicioDonacionesProperties properties) {
+    public HttpClienteServicioDonaciones(RestClient.Builder restClientBuilder, ServicioDonacionesProperties properties) {
         this.restClient = restClientBuilder.baseUrl(properties.getUrl()).build();
     }
 

@@ -8,10 +8,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.donatrack.incentivos.misiones.dominio.EstadoMisionActual;
 import com.donatrack.incentivos.misiones.dominio.Mision;
-import com.donatrack.incentivos.misiones.dto.MisionDisponibleResponse;
 import com.donatrack.incentivos.misiones.dto.EstadoMisionActualResponse;
+import com.donatrack.incentivos.misiones.dto.MisionDisponibleResponse;
 import com.donatrack.incentivos.misiones.service.GestorMisionesService;
 
 @RestController
@@ -26,7 +25,7 @@ public class MisionesController {
 
     @PatchMapping("/actual")
     public EstadoMisionActualResponse actualizarEstadoMisionActual(@PathVariable Long idDonante) {
-        return construirRespuestaEstado(gestorMisionesService.actualizarEstadoMisionActual(idDonante));
+        return gestorMisionesService.actualizarEstadoMisionActual(idDonante);
     }
 
     @GetMapping("/disponibles")
@@ -38,17 +37,7 @@ public class MisionesController {
 
     @GetMapping("/actual")
     public EstadoMisionActualResponse getEstadoMisionActual(@PathVariable Long idDonante) {
-        return construirRespuestaEstado(gestorMisionesService.getEstadoMisionActual(idDonante));
-    }
-
-    private EstadoMisionActualResponse construirRespuestaEstado(EstadoMisionActual estadoMisionActual) {
-        return new EstadoMisionActualResponse(
-            estadoMisionActual.getMision().getDescripcion(),
-            estadoMisionActual.getMision().getInsignia().getTextoDescriptivo(),
-            estadoMisionActual.getObjetivo(),
-            estadoMisionActual.getProgresoActual(),
-            estadoMisionActual.isCompletada()
-        );
+        return gestorMisionesService.getEstadoMisionActual(idDonante);
     }
 
     private MisionDisponibleResponse construirRespuestaMisionDisponible(Mision mision) {

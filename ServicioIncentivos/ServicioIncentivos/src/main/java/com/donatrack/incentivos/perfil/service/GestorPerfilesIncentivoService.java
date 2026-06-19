@@ -5,25 +5,20 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
+import com.donatrack.incentivos.misiones.dominio.CategoriaDonante;
+import com.donatrack.incentivos.misiones.dominio.Mision;
 import com.donatrack.incentivos.perfil.dominio.PerfilIncentivoDonante;
 
 @Service
 public class GestorPerfilesIncentivoService {
 
-    private final CatalogoMisiones catalogoMisiones;
     private final List<PerfilIncentivoDonante> perfiles = new ArrayList<>();
 
-    public GestorPerfilesIncentivoService(CatalogoMisiones catalogoMisiones) {
-        this.catalogoMisiones = catalogoMisiones;
-    }
-
-    public PerfilIncentivoDonante crearPerfilIncentivo(Long idDonante) {
-        var categoriaInicial = catalogoMisiones.siguienteCategoria(null);
+    public PerfilIncentivoDonante crearPerfilIncentivo(Long idDonante, CategoriaDonante categoriaInicial, Mision misionInicial) {
         PerfilIncentivoDonante perfil = new PerfilIncentivoDonante(
             idDonante,
             categoriaInicial,
-            categoriaInicial.siguienteMision(null),
+            misionInicial,
             true,
             new ArrayList<>()
         );

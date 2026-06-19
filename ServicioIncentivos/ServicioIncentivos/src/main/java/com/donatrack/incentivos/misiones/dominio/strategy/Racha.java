@@ -1,6 +1,6 @@
 package com.donatrack.incentivos.misiones.dominio.strategy;
 
-import com.donatrack.incentivos.estadisticas.dominio.HistorialDonaciones;
+import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
 import com.donatrack.incentivos.misiones.dominio.Insignia;
 import com.donatrack.incentivos.misiones.dominio.Mision;
 

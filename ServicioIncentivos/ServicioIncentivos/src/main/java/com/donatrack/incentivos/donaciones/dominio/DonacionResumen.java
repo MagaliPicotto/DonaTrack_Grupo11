@@ -1,4 +1,4 @@
-package com.donatrack.incentivos.estadisticas.dominio;
+package com.donatrack.incentivos.donaciones.dominio;
 
 import java.time.LocalDate;
 

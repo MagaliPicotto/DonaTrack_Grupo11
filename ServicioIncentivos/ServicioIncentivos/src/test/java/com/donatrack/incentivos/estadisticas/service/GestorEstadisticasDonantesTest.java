@@ -2,27 +2,40 @@ package com.donatrack.incentivos.estadisticas.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.donatrack.incentivos.donaciones.client.ClienteServicioDonaciones;
+import com.donatrack.incentivos.donaciones.dominio.DonacionResumen;
+import com.donatrack.incentivos.donaciones.dominio.EstadoDonacion;
+import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
 import com.donatrack.incentivos.estadisticas.dto.AnaliticaDonanteResponse;
 import com.donatrack.incentivos.estadisticas.dto.ComparacionResponse;
 import com.donatrack.incentivos.estadisticas.dto.EvolucionPeriodoResponse;
-import com.donatrack.incentivos.estadisticas.dominio.DonacionResumen;
-import com.donatrack.incentivos.estadisticas.dominio.EstadoDonacion;
-import com.donatrack.incentivos.estadisticas.dominio.HistorialDonaciones;
-import com.donatrack.incentivos.shared.client.ClienteDonaciones;
+import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
+import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
+import com.donatrack.incentivos.ranking.service.GestorRankingService;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class GestorEstadisticasDonantesTest {
 
-    private final ClienteDonaciones clienteDonaciones = (idDonante, desde, hasta) -> new HistorialDonaciones(List.of(
+    private final ClienteServicioDonaciones clienteDonaciones = (idDonante, desde, hasta) -> new HistorialDonaciones(List.of(
         new DonacionResumen("Ropa", 3, LocalDate.of(2026, 1, 10), EstadoDonacion.ENTREGADA, 10L),
         new DonacionResumen("Alimentos", 2, LocalDate.of(2026, 1, 20), EstadoDonacion.EN_DEPOSITO, 11L),
         new DonacionResumen("Ropa", 5, LocalDate.of(2026, 2, 5), EstadoDonacion.ENTREGADA, 10L),
         new DonacionResumen("Utiles", 1, LocalDate.of(2026, 2, 18), EstadoDonacion.ENTREGADA, 12L)
     ));
 
-    private final GestorEstadisticasDonantes service = new GestorEstadisticasDonantes(clienteDonaciones);
+    private final CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
+    private final GestorPerfilesIncentivoService gestorPerfilesIncentivoService =
+        new GestorPerfilesIncentivoService();
+    private final GestorRankingService gestorRankingService = new GestorRankingService(gestorPerfilesIncentivoService);
+    private final GestorEstadisticasDonantes service =
+        new GestorEstadisticasDonantes(clienteDonaciones, gestorRankingService);
+
+    GestorEstadisticasDonantesTest() {
+        var categoriaInicial = catalogoMisiones.primeraCategoria();
+        gestorPerfilesIncentivoService.crearPerfilIncentivo(99L, categoriaInicial, categoriaInicial.primeraMision());
+    }
 
     @Test
     void debeCalcularAnaliticaGeneral() {
@@ -31,6 +44,7 @@ class GestorEstadisticasDonantesTest {
         assertEquals(4, response.totalDonaciones());
         assertEquals(11, response.totalBienesDonados());
         assertEquals(3, response.organizacionesAyudadas());
+        assertEquals(1, response.posicionRanking());
     }
 
     @Test

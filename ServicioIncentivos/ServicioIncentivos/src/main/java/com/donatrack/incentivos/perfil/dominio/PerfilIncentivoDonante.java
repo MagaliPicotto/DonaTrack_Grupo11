@@ -1,6 +1,7 @@
 package com.donatrack.incentivos.perfil.dominio;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -90,7 +91,13 @@ public class PerfilIncentivoDonante {
     public List<Insignia> getInsigniasObtenidas() {
         return misionesCompletadas.stream()
             .map(MisionCompletada::getInsignia)
-            .distinct()
             .collect(Collectors.toList());
+    }
+
+    public int obtenerCantidadMisionesCompletadasDelMes(int mes, int anio) {
+        YearMonth periodo = YearMonth.of(anio, mes);
+        return (int) misionesCompletadas.stream()
+            .filter(misionCompletada -> YearMonth.from(misionCompletada.getFechaCompletada()).equals(periodo))
+            .count();
     }
 }

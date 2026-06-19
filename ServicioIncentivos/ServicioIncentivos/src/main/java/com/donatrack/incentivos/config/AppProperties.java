@@ -1,4 +1,4 @@
-package com.donatrack.incentivos.shared.config;
+package com.donatrack.incentivos.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;

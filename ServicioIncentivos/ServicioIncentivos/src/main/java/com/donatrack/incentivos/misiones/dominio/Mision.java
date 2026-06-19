@@ -2,7 +2,7 @@ package com.donatrack.incentivos.misiones.dominio;
 
 import java.util.Objects;
 
-import com.donatrack.incentivos.estadisticas.dominio.HistorialDonaciones;
+import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
 
 public abstract class Mision {
 

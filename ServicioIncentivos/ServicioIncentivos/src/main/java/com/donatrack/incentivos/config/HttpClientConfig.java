@@ -1,4 +1,4 @@
-package com.donatrack.incentivos.shared.config;
+package com.donatrack.incentivos.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

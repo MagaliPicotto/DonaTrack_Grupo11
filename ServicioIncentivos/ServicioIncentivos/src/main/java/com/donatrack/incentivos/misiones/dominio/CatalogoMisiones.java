@@ -51,13 +51,13 @@ public class CatalogoMisiones {
         this.categoriasDonante = List.copyOf(categoriasDonante);
     }
 
-    public CategoriaDonante siguienteCategoria(Categoria categoriaActual) {
-        if (categoriaActual == null) {
-            return categoriasDonante.isEmpty() ? null : categoriasDonante.get(0);
-        }
+    public CategoriaDonante primeraCategoria() {
+        return categoriasDonante.isEmpty() ? null : categoriasDonante.get(0);
+    }
 
+    public CategoriaDonante siguienteCategoria(CategoriaDonante categoriaActual) {
         for (int i = 0; i < categoriasDonante.size(); i++) {
-            if (categoriasDonante.get(i).getNombre() == categoriaActual && i + 1 < categoriasDonante.size()) {
+            if (categoriasDonante.get(i).getNombre() == categoriaActual.getNombre() && i + 1 < categoriasDonante.size()) {
                 return categoriasDonante.get(i + 1);
             }
         }

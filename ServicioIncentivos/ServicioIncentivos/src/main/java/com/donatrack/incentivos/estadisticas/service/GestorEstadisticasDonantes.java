@@ -8,19 +8,22 @@ import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 
-import com.donatrack.incentivos.estadisticas.dominio.HistorialDonaciones;
+import com.donatrack.incentivos.donaciones.client.ClienteServicioDonaciones;
+import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
 import com.donatrack.incentivos.estadisticas.dto.AnaliticaDonanteResponse;
 import com.donatrack.incentivos.estadisticas.dto.ComparacionResponse;
 import com.donatrack.incentivos.estadisticas.dto.EvolucionPeriodoResponse;
-import com.donatrack.incentivos.shared.client.ClienteDonaciones;
+import com.donatrack.incentivos.ranking.service.GestorRankingService;
 
 @Service
 public class GestorEstadisticasDonantes {
 
-    private final ClienteDonaciones clienteDonaciones;
+    private final ClienteServicioDonaciones clienteDonaciones;
+    private final GestorRankingService gestorRankingService;
 
-    public GestorEstadisticasDonantes(ClienteDonaciones clienteDonaciones) {
+    public GestorEstadisticasDonantes(ClienteServicioDonaciones clienteDonaciones, GestorRankingService gestorRankingService) {
         this.clienteDonaciones = clienteDonaciones;
+        this.gestorRankingService = gestorRankingService;
     }
 
     public AnaliticaDonanteResponse getEstadisticasDonante(Long idDonante) {
@@ -29,7 +32,8 @@ public class GestorEstadisticasDonantes {
         return new AnaliticaDonanteResponse(
             historial.obtenerTotalDonaciones(null, null),
             historial.obtenerTotalBienesDonados(null, null),
-            historial.obtenerTotalOrganizacionesAyudadas(null, null)
+            historial.obtenerTotalOrganizacionesAyudadas(null, null),
+            gestorRankingService.obtenerPosicionRankingActual(idDonante)
         );
     }
 

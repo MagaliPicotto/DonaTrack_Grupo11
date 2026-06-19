@@ -5,48 +5,43 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.donatrack.incentivos.estadisticas.dominio.HistorialDonaciones;
+import com.donatrack.incentivos.donaciones.client.ClienteServicioDonaciones;
+import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
 import com.donatrack.incentivos.misiones.dominio.CategoriaDonante;
-import com.donatrack.incentivos.misiones.dominio.EstadoMisionActual;
 import com.donatrack.incentivos.misiones.dominio.Mision;
+import com.donatrack.incentivos.misiones.dto.EstadoMisionActualResponse;
 import com.donatrack.incentivos.perfil.dominio.PerfilIncentivoDonante;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
-import com.donatrack.incentivos.shared.client.ClienteDonaciones;
 
 @Service
 public class GestorMisionesService {
 
     private final CatalogoMisiones catalogoMisiones;
     private final GestorPerfilesIncentivoService gestorPerfilesIncentivoService;
-    private final ClienteDonaciones clienteDonaciones;
+    private final ClienteServicioDonaciones clienteDonaciones;
 
     public GestorMisionesService(
         CatalogoMisiones catalogoMisiones,
         GestorPerfilesIncentivoService gestorPerfilesIncentivoService,
-        ClienteDonaciones clienteDonaciones
+        ClienteServicioDonaciones clienteDonaciones
     ) {
         this.catalogoMisiones = catalogoMisiones;
         this.gestorPerfilesIncentivoService = gestorPerfilesIncentivoService;
         this.clienteDonaciones = clienteDonaciones;
     }
 
-    public EstadoMisionActual actualizarEstadoMisionActual(Long idDonante) {
+    public EstadoMisionActualResponse actualizarEstadoMisionActual(Long idDonante) {
         PerfilIncentivoDonante perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(idDonante);
         HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesDonante(idDonante, null, null);
         Mision mision = perfil.getMisionActual();
 
         if (mision.estaCompleta(historial)) {
             perfil.completarMisionActual(LocalDate.now());
-            avanzarPerfil(perfil);
+            avanzarMision(perfil);
         }
 
-        return new EstadoMisionActual(
-            mision,
-            mision.medirProgreso(historial),
-            mision.objetivo(),
-            mision.estaCompleta(historial)
-        );
+        return construirEstadoMisionActual(mision, historial);
     }
 
     public List<Mision> getMisionesDisponibles(Long idDonante) {
@@ -58,20 +53,25 @@ public class GestorMisionesService {
             .toList();
     }
 
-    public EstadoMisionActual getEstadoMisionActual(Long idDonante) {
+    public EstadoMisionActualResponse getEstadoMisionActual(Long idDonante) {
         PerfilIncentivoDonante perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(idDonante);
         HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesDonante(idDonante, null, null);
         Mision mision = perfil.getMisionActual();
 
-        return new EstadoMisionActual(
-            mision,
-            mision.medirProgreso(historial),
+        return construirEstadoMisionActual(mision, historial);
+    }
+
+    private EstadoMisionActualResponse construirEstadoMisionActual(Mision mision, HistorialDonaciones historial) {
+        return new EstadoMisionActualResponse(
+            mision.getDescripcion(),
+            mision.getInsignia().getTextoDescriptivo(),
             mision.objetivo(),
+            mision.medirProgreso(historial),
             mision.estaCompleta(historial)
         );
     }
 
-    private void avanzarPerfil(PerfilIncentivoDonante perfil) {
+    private void avanzarMision(PerfilIncentivoDonante perfil) {
         Mision siguienteMision = perfil.getCategoria().siguienteMision(perfil.getMisionActual());
         if (siguienteMision != null) {
             perfil.asignarNuevaMision(siguienteMision);
@@ -79,10 +79,10 @@ public class GestorMisionesService {
         }
 
         if (perfil.getCategoria().categoriaCompleta(perfil.getMisionesCompletadas())) {
-            CategoriaDonante siguienteCategoria = catalogoMisiones.siguienteCategoria(perfil.getCategoria().getNombre());
+            CategoriaDonante siguienteCategoria = catalogoMisiones.siguienteCategoria(perfil.getCategoria());
             if (siguienteCategoria != null) {
                 perfil.pasarCategoria(siguienteCategoria);
-                perfil.asignarNuevaMision(siguienteCategoria.getMisiones().get(0));
+                perfil.asignarNuevaMision(siguienteCategoria.primeraMision());
                 return;
             }
         }

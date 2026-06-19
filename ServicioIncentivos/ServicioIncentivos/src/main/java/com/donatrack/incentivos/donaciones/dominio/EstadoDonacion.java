@@ -1,4 +1,4 @@
-package com.donatrack.incentivos.estadisticas.dominio;
+package com.donatrack.incentivos.donaciones.dominio;
 
 public enum EstadoDonacion {
     EN_DEPOSITO,

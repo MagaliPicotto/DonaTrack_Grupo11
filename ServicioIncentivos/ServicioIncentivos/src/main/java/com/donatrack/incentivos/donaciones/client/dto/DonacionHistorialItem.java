@@ -1,4 +1,4 @@
-package com.donatrack.incentivos.shared.client.dto;
+package com.donatrack.incentivos.donaciones.client.dto;
 
 import java.time.LocalDate;
 

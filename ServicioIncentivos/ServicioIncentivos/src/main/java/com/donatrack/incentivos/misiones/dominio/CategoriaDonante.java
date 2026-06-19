@@ -44,11 +44,11 @@ public class CategoriaDonante {
         );
     }
 
-    public Mision siguienteMision(Mision misionActual) {
-        if (misionActual == null) {
-            return misiones.isEmpty() ? null : misiones.get(0);
-        }
+    public Mision primeraMision() {
+        return misiones.isEmpty() ? null : misiones.get(0);
+    }
 
+    public Mision siguienteMision(Mision misionActual) {
         for (int i = 0; i < misiones.size(); i++) {
             if (misiones.get(i).equals(misionActual) && i + 1 < misiones.size()) {
                 return misiones.get(i + 1);
