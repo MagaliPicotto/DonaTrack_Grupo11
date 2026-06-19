@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.donaciones.serviciodonacionesydonantes.dto.NecesidadExtraordinariaDto;
+import com.donaciones.serviciodonacionesydonantes.dto.NecesidadRecurrenteDto;
 import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Categoria;
 import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.models.entidadModel.EntidadBeneficiaria;
@@ -11,10 +13,8 @@ import com.donaciones.serviciodonacionesydonantes.models.enums.TipoBien;
 import com.donaciones.serviciodonacionesydonantes.models.enums.TipoPeriodo;
 import com.donaciones.serviciodonacionesydonantes.models.enums.Unidad;
 import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
-import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.NecesidadRecurrente;
 import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.NecesidadExtraordinaria;
-import com.donaciones.serviciodonacionesydonantes.dto.NecesidadRecurrenteDto;
-import com.donaciones.serviciodonacionesydonantes.dto.NecesidadExtraordinariaDto;
+import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.NecesidadRecurrente;
 
 public class NecesidadService {
     private List<Necesidad> necesidades;
@@ -101,44 +101,6 @@ public class NecesidadService {
                 .findFirst()
                 .orElse(null);
     }
-
-    public List<Necesidad> obtenerNecesidadesInsatisfechas() {
-        List<Necesidad> insatisfechas = new ArrayList<>();
-        for (Necesidad necesidad : this.necesidades) {
-            if (!necesidad.satisfecha()) {
-                insatisfechas.add(necesidad);
-            }
-        }
-        return insatisfechas;
-    }
-
-  /*     
-    // Cubre una necesidad usando segmentos disponibles.
-    // Si un segmento tiene más cantidad que la necesidad, lo divide.
- 
-    public void cubrirNecesidad(Necesidad necesidad) {
-        List<DonacionIndependiente> disponibles = gestorDonaciones.obtenerSegmentosDisponibles(necesidad);
-
-        for (DonacionIndependiente segmento : disponibles) {
-            if (necesidad.satisfecha()) break;
-
-            float restante = necesidad.getCantidadSolicitada() - necesidad.cantidadCubierta();
-            float cantidadSegmento = segmento.cantidadTotal();
-
-            if (cantidadSegmento > restante) {
-                DonacionIndependiente segmentoResto = segmento.dividir(restante);
-                if (segmentoResto != null) {
-                    segmento.getDonacion().getSegmentaciones().add(segmentoResto);
-                }
-            
-            // REVISAR EL DIVIDIR ¡¡TIRA ERROR !!!
-
-            segmento.asignar(necesidad);
-            necesidad.asignarSegmento(segmento);
-            }
-        }
-    }
-*/
 
     public void finalizarPeriodosNecesidadesVencidos() {
         LocalDate hoy = LocalDate.now();
