@@ -56,4 +56,8 @@ public class DonanteService {
     public void setDonantes(List<Donante> donantes) { this.donantes = donantes; }
     public ImportacionDonantesService getImportador() { return importador; }
     public void setImportador(ImportacionDonantesService importador) { this.importador = importador; }
+
+    public DonanteService getDonanteById(int id) {
+        throw new UnsupportedOperationException("Not supported yet.");
+    }
 }

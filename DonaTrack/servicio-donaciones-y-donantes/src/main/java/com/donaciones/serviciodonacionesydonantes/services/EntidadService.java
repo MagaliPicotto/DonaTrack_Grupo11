@@ -63,4 +63,8 @@ private boolean tieneNecesidadesInsatisfechas(EntidadDto entidad) {
 
    return false; // placeholder hasta que conectemos los services
 }
+
+    public EntidadDto obtenerPorId(int id) {
+        throw new UnsupportedOperationException("Not supported yet.");
+    }
 }

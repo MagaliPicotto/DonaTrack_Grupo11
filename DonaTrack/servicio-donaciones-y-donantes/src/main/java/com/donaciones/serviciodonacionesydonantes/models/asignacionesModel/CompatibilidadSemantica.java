@@ -37,12 +37,12 @@ public class CompatibilidadSemantica extends AlgoritmoAsignacion {
         this.necesidad = necesidad; 
     }
  
- 
+
     @Override
    public List<EntidadBeneficiaria> armarRanking(DonacionIndependiente donacion) {
         // 1. Obtener todas las entidades (en un caso real vendrían de un repositorio/contexto)
         
-        List<EntidadBeneficiaria> entidadesValidas = new ArrayList<>(ContextoCompartido.getEntidades());  // ← !!! HAY QUE TRAER LAS ENTIDADES DE LA BD ¡¡¡
+        List<EntidadBeneficiaria> entidadesValidas = new ArrayList<>();  //ContextoCompartido.getEntidades() ← !!! HAY QUE TRAER LAS ENTIDADES DE LA BD ¡¡¡
 
         // 2. Filtrar las entidades que NO cumplen con los requisitos mínimos
         // Debe coincidir el bien y la cantidad de la donación debe ser MAYOR O IGUAL a la necesidad
@@ -60,7 +60,10 @@ public class CompatibilidadSemantica extends AlgoritmoAsignacion {
 
      /** Valida que la entidad tenga al menos una necesidad del mismo bien 
      * y que la cantidad solicitada NO supere a la donación disponible.*/
+   
+
     
+     
     private boolean esValidaParaDonacion(EntidadBeneficiaria entidad, DonacionIndependiente donacion) {
         for (Necesidad necesidad : entidad.getNecesidades()) {
             // Verificar mismo tipo de bien y que esté abierta
