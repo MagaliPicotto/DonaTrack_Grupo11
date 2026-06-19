@@ -5,12 +5,14 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.stereotype.Service;
+
 import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Contacto;
 import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Donante;
 import com.donaciones.serviciodonacionesydonantes.models.enums.TipoContacto;
 
 
-
+@Service
 public class DonanteService {
     
     private List<Donante> donantes;
@@ -57,7 +59,7 @@ public class DonanteService {
     public ImportacionDonantesService getImportador() { return importador; }
     public void setImportador(ImportacionDonantesService importador) { this.importador = importador; }
 
-    public DonanteService getDonanteById(int id) {
+    public Donante getDonanteById(String id) {
         throw new UnsupportedOperationException("Not supported yet.");
     }
 }
