@@ -14,6 +14,8 @@ import com.donaciones.serviciodonacionesydonantes.models.enums.Unidad;
 import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.NecesidadRecurrente;
 import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.NecesidadExtraordinaria;
+import com.donaciones.serviciodonacionesydonantes.dto.NecesidadRecurrenteDto;
+import com.donaciones.serviciodonacionesydonantes.dto.NecesidadExtraordinariaDto;
 
 public class NecesidadService {
     private List<Necesidad> necesidades;
@@ -52,12 +54,42 @@ public class NecesidadService {
         return necesidad;
     }
 
-    public void modificar(Necesidad necesidad) {
-        // la referencia ya está en la lista
+    public NecesidadRecurrente modificarNecesidadRecurrente(int id, NecesidadRecurrenteDto dto) {
+        Necesidad necesidad = obtener(id);
+        if (necesidad instanceof NecesidadRecurrente recurrente) {
+            recurrente.setDescripcion(dto.getDescripcion());
+            recurrente.getSubcategoria().setNombre(dto.getNombreSubcategoria());
+            recurrente.getPeriodoActual().setCantidadSolicitada(dto.getCantidad());
+            return recurrente;
+        }
+        return null;
     }
 
-    public void eliminar(Necesidad necesidad) {
+    public NecesidadExtraordinaria modificarNecesidadExtraordinaria(int id, NecesidadExtraordinariaDto dto) {
+        Necesidad necesidad = obtener(id);
+        if (necesidad instanceof NecesidadExtraordinaria extraordinaria) {
+            extraordinaria.setDescripcion(dto.getDescripcion());
+            extraordinaria.getSubcategoria().setNombre(dto.getNombreSubcategoria());
+            extraordinaria.setCantidadSolicitada(dto.getCantidad());
+            extraordinaria.setSituacion(dto.getSituacion());
+            return extraordinaria;
+        }
+        return null;
+    }
+
+    public boolean eliminar(int id) {
+        Necesidad necesidad = obtener(id);
+        if (necesidad == null) return false;
+        
         this.necesidades.remove(necesidad);
+        
+        for (EntidadBeneficiaria entidad : this.gestorEntidades.getEntidades()) {
+            if (entidad.getNecesidades() != null && entidad.getNecesidades().contains(necesidad)) {
+                entidad.getNecesidades().remove(necesidad);
+                break;
+            }
+        }
+        return true;
     }
 
     public List<Necesidad> obtener() {
