@@ -6,6 +6,7 @@ import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Categoria;
 import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Subcategoria;
+import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.models.entidadModel.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.models.enums.TipoBien;
 import com.donaciones.serviciodonacionesydonantes.models.enums.TipoPeriodo;
@@ -80,7 +81,7 @@ public class NecesidadService {
         return insatisfechas;
     }
 
-  /*     
+      
     // Cubre una necesidad usando segmentos disponibles.
     // Si un segmento tiene más cantidad que la necesidad, lo divide.
  
@@ -106,7 +107,7 @@ public class NecesidadService {
             }
         }
     }
-*/
+
 
     public void finalizarPeriodosNecesidadesVencidos() {
         LocalDate hoy = LocalDate.now();

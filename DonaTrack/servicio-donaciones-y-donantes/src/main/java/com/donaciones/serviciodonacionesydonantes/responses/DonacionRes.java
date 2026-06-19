@@ -1,5 +1,5 @@
 package com.donaciones.serviciodonacionesydonantes.responses;
 
-public class DonanteRes {
+public class DonacionRes {
     
 }

@@ -26,7 +26,7 @@ public class EntidadDto {
     public void setId(int id) { this.id = id; }
 
     public String getRazonSocial() { return razonSocial; }
-    public void setRazonSocial(String razonSocial) { this.razonSocial = razonSocial; }
+    public void setRazonSocial(String razonSocial) { this.razonSocial = razonSocial;}
 
     public String getCuit() { return cuit; }
     public void setCuit(String cuit) { this.cuit = cuit; }
