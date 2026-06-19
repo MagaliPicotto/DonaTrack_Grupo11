@@ -11,6 +11,7 @@ import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
 import com.donatrack.incentivos.misiones.dominio.CategoriaDonante;
 import com.donatrack.incentivos.misiones.dominio.Mision;
 import com.donatrack.incentivos.misiones.dto.EstadoMisionActualResponse;
+import com.donatrack.incentivos.notificaciones.client.ClienteServicioNotificaciones;
 import com.donatrack.incentivos.perfil.dominio.PerfilIncentivoDonante;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 
@@ -20,15 +21,18 @@ public class GestorMisionesService {
     private final CatalogoMisiones catalogoMisiones;
     private final GestorPerfilesIncentivoService gestorPerfilesIncentivoService;
     private final ClienteServicioDonaciones clienteDonaciones;
+    private final ClienteServicioNotificaciones clienteServicioNotificaciones;
 
     public GestorMisionesService(
         CatalogoMisiones catalogoMisiones,
         GestorPerfilesIncentivoService gestorPerfilesIncentivoService,
-        ClienteServicioDonaciones clienteDonaciones
+        ClienteServicioDonaciones clienteDonaciones,
+        ClienteServicioNotificaciones clienteServicioNotificaciones
     ) {
         this.catalogoMisiones = catalogoMisiones;
         this.gestorPerfilesIncentivoService = gestorPerfilesIncentivoService;
         this.clienteDonaciones = clienteDonaciones;
+        this.clienteServicioNotificaciones = clienteServicioNotificaciones;
     }
 
     public EstadoMisionActualResponse actualizarEstadoMisionActual(Long idDonante) {
@@ -37,8 +41,21 @@ public class GestorMisionesService {
         Mision mision = perfil.getMisionActual();
 
         if (mision.estaCompleta(historial)) {
+            CategoriaDonante categoriaAnterior = perfil.getCategoria();
             perfil.completarMisionActual(LocalDate.now());
+            clienteServicioNotificaciones.enviarNotificacion(
+                idDonante,
+                "Completaste la mision " + mision.getDescripcion()
+                    + " y ganaste la insignia " + mision.getInsignia().getTextoDescriptivo()
+            );
             avanzarMision(perfil);
+
+            if (!perfil.getCategoria().getNombre().equals(categoriaAnterior.getNombre())) {
+                clienteServicioNotificaciones.enviarNotificacion(
+                    idDonante,
+                    "Cambiaste a la categoria: " + perfil.getCategoria().getNombre().name()
+                );
+            }
         }
 
         return construirEstadoMisionActual(mision, historial);

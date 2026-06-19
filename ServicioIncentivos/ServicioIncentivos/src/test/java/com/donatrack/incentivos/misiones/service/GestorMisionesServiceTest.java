@@ -3,6 +3,7 @@ package com.donatrack.incentivos.misiones.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import com.donatrack.incentivos.donaciones.dominio.EstadoDonacion;
 import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
 import com.donatrack.incentivos.misiones.dto.EstadoMisionActualResponse;
+import com.donatrack.incentivos.notificaciones.client.ClienteServicioNotificaciones;
 import com.donatrack.incentivos.perfil.dominio.PerfilIncentivoDonante;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 
@@ -22,6 +24,9 @@ class GestorMisionesServiceTest {
         new DonacionResumen("Ropa", 5, LocalDate.of(2026, 1, 10), EstadoDonacion.ENTREGADA, 10L),
         new DonacionResumen("Alimentos", 3, LocalDate.of(2026, 2, 10), EstadoDonacion.ENTREGADA, 11L)
     ));
+    private final List<String> notificacionesEnviadas = new ArrayList<>();
+    private final ClienteServicioNotificaciones clienteServicioNotificaciones =
+        (idDestinatario, mensaje) -> notificacionesEnviadas.add(idDestinatario + ":" + mensaje);
 
     @Test
     void debeObtenerProgresoDeMisionActual() {
@@ -29,7 +34,12 @@ class GestorMisionesServiceTest {
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         perfiles.crearPerfilIncentivo(9L, categoriaInicial, categoriaInicial.primeraMision());
-        GestorMisionesService service = new GestorMisionesService(catalogoMisiones, perfiles, clienteDonaciones);
+        GestorMisionesService service = new GestorMisionesService(
+            catalogoMisiones,
+            perfiles,
+            clienteDonaciones,
+            clienteServicioNotificaciones
+        );
 
         EstadoMisionActualResponse progreso = service.getEstadoMisionActual(9L);
 
@@ -45,7 +55,12 @@ class GestorMisionesServiceTest {
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         perfiles.crearPerfilIncentivo(10L, categoriaInicial, categoriaInicial.primeraMision());
-        GestorMisionesService service = new GestorMisionesService(catalogoMisiones, perfiles, clienteDonaciones);
+        GestorMisionesService service = new GestorMisionesService(
+            catalogoMisiones,
+            perfiles,
+            clienteDonaciones,
+            clienteServicioNotificaciones
+        );
 
         EstadoMisionActualResponse progreso = service.actualizarEstadoMisionActual(10L);
         PerfilIncentivoDonante perfil = perfiles.getPerfilIncentivo(10L);
@@ -55,6 +70,36 @@ class GestorMisionesServiceTest {
         assertEquals(1, perfil.getMisionesCompletadas().size());
         assertEquals("Donante constante", perfil.getMisionActual().getDescripcion());
         assertEquals(List.of("Manos generosas"), perfiles.getInsignias(10L));
+        assertEquals(
+            List.of("10:Completaste la mision Primer gran aporte y ganaste la insignia Manos generosas"),
+            notificacionesEnviadas
+        );
+    }
+
+    @Test
+    void debeEnviarNotificacionCuandoCambiaDeCategoria() {
+        CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
+        GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
+        var categoriaInicial = catalogoMisiones.primeraCategoria();
+        perfiles.crearPerfilIncentivo(12L, categoriaInicial, categoriaInicial.primeraMision());
+        GestorMisionesService service = new GestorMisionesService(
+            catalogoMisiones,
+            perfiles,
+            clienteDonaciones,
+            clienteServicioNotificaciones
+        );
+
+        service.actualizarEstadoMisionActual(12L);
+        service.actualizarEstadoMisionActual(12L);
+
+        assertEquals(
+            List.of(
+                "12:Completaste la mision Primer gran aporte y ganaste la insignia Manos generosas",
+                "12:Completaste la mision Donante constante y ganaste la insignia Constancia solidaria",
+                "12:Cambiaste a la categoria: SOSTENEDOR"
+            ),
+            notificacionesEnviadas
+        );
     }
 
     @Test
@@ -66,7 +111,12 @@ class GestorMisionesServiceTest {
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         perfiles.crearPerfilIncentivo(11L, categoriaInicial, categoriaInicial.primeraMision());
-        GestorMisionesService service = new GestorMisionesService(catalogoMisiones, perfiles, clienteSinProgreso);
+        GestorMisionesService service = new GestorMisionesService(
+            catalogoMisiones,
+            perfiles,
+            clienteSinProgreso,
+            clienteServicioNotificaciones
+        );
 
         EstadoMisionActualResponse progreso = service.actualizarEstadoMisionActual(11L);
 
