@@ -1,4 +1,4 @@
-package com.donaciones.serviciodonacionesydonantes.models.enums;
+package com.donaciones.serviciodonacionesydonantes.persona.models;
 
 public enum TipoContacto {
     WHATSAPP,
