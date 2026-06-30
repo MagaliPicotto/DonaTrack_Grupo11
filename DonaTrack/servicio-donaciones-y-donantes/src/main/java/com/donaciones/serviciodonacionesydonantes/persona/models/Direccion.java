@@ -9,6 +9,10 @@ public class Direccion {
     private String departamento;
     private String codigoPostal;
 
+    public Direccion(String calle) {
+        this(calle, 0, "Sin ciudad", "Sin provincia", "Sin pais", null, null);
+    }
+
     public Direccion(String calle, int numero, String ciudad, String provincia, String pais, String departamento, String codigoPostal) {
         this.calle = calle;
         this.numero = numero;

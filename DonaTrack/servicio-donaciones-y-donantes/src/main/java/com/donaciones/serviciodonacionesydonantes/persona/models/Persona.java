@@ -5,7 +5,7 @@ import java.util.List;
 public abstract class Persona {
     private List<Contacto> contactos;
     private Direccion direccion;
-    private Documento documento;
+    private  Documento documento;
 
     protected Persona(List<Contacto> contactos, Direccion direccion, Documento documento) {
         this.contactos = contactos;
@@ -51,7 +51,6 @@ public abstract class Persona {
                 return contacto;
             }
         }
-
         return null;
     }
 }
