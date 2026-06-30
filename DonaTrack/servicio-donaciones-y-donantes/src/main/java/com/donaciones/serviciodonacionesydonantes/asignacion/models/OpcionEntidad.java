@@ -4,9 +4,8 @@ import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBenefici
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 
 public class OpcionEntidad {
-
-    private EntidadBeneficiaria entidad;
-    private Necesidad necesidad;
+    private final EntidadBeneficiaria entidad;
+    private final Necesidad necesidad;
 
     public OpcionEntidad(EntidadBeneficiaria entidad, Necesidad necesidad) {
         this.entidad = entidad;
@@ -14,10 +13,10 @@ public class OpcionEntidad {
     }
 
     public EntidadBeneficiaria getEntidad() {
-        return entidad;
+        return this.entidad;
     }
 
     public Necesidad getNecesidad() {
-        return necesidad;
+        return this.necesidad;
     }
 }
