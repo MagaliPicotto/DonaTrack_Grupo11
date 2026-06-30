@@ -4,26 +4,23 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AlgoritmoAsignacion;
+import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionesPosibles;
+import com.donaciones.serviciodonacionesydonantes.asignacion.models.CompatibilidadSemantica;
+import com.donaciones.serviciodonacionesydonantes.asignacion.models.Prioridad;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
-import com.donaciones.serviciodonacionesydonantes.models.asignacionesModel.Asignacion;
-import com.donaciones.serviciodonacionesydonantes.models.asignacionesModel.CompatibilidadSemantica;
-import com.donaciones.serviciodonacionesydonantes.models.asignacionesModel.Prioridad;
-import com.donaciones.serviciodonacionesydonantes.models.donacionModel.Donacion;
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
+import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.services.NotificacionClient;
 
 public class AsignacionService {
-
-    private DonacionIndependiente donacion;
     private List<AsignacionesPosibles> asignacionesPosibles;
     private List<Asignacion> asignacionesRealizadas;
     private NotificacionClient notificador;
     private List<AlgoritmoAsignacion> algoritmos;
- 
-     public AsignacionService(List<AsignacionesPosibles> asignacionesPosibles,
+
+    public AsignacionService(List<AsignacionesPosibles> asignacionesPosibles,
                             List<Asignacion> asignacionesRealizadas,
                             NotificacionClient notificador) {
         this.asignacionesPosibles = asignacionesPosibles;
@@ -31,8 +28,8 @@ public class AsignacionService {
         this.notificador = notificador;
 
         this.algoritmos = new ArrayList<>(algoritmos);
-        this.algoritmos.add(new Prioridad(donacion, this));
-        this.algoritmos.add(new CompatibilidadSemantica(donacion));
+        this.algoritmos.add(new Prioridad(this));
+        this.algoritmos.add(new CompatibilidadSemantica());
     }
     public void agregarAsignacionesPosibles(AsignacionesPosibles asignacionesPosibles) {
         this.asignacionesPosibles.add(asignacionesPosibles);
@@ -98,5 +95,4 @@ public class AsignacionService {
     public void setAlgoritmos(List<AlgoritmoAsignacion> algoritmos) {
         this.algoritmos = algoritmos;
     }
- 
 }

@@ -6,7 +6,6 @@ import java.util.List;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.services.AsignacionService;
 
 public class AsignacionesPosibles {
 
@@ -15,7 +14,6 @@ public class AsignacionesPosibles {
     private List<OpcionEntidad> entidades;
 
     public AsignacionesPosibles(DonacionIndependiente donacion,
-                                AsignacionService gestorAsignacion,
                                 GestorEntidadesBeneficiarias gestorEntidades,
                                 List<OpcionEntidad> entidades) {
         this.donacion = donacion;
@@ -32,7 +30,7 @@ public class AsignacionesPosibles {
         List<List<OpcionEntidad>> rankings = new ArrayList<>();
 
         for (AlgoritmoAsignacion algoritmo : algoritmos) {
-            List<OpcionEntidad> ranking = algoritmo.armarRanking(donacion);
+            List<OpcionEntidad> ranking = algoritmo.armarRanking(this.donacion, this.gestorEntidades.getEntidadesBeneficiarias());
             rankings.add(ranking);
         }
 
