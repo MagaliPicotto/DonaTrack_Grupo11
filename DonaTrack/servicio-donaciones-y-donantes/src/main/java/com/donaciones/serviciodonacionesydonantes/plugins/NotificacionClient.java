@@ -1,4 +1,4 @@
-package com.donaciones.serviciodonacionesydonantes.services;
+package com.donaciones.serviciodonacionesydonantes.plugins;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
