@@ -1,10 +1,10 @@
-package com.donaciones.serviciodonacionesydonantes.models.entidadModel;
+package com.donaciones.serviciodonacionesydonantes.entidad.models;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaJuridica;
-import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
+import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
+import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
 
 public class EntidadBeneficiaria {
     private PersonaJuridica personaJuridica;
@@ -31,20 +31,19 @@ public class EntidadBeneficiaria {
         this.necesidades = necesidades;
     }
 
-    public void registrarNecesidad(Necesidad necesidad){
+    public void agregarNecesidad(Necesidad necesidad){
         this.necesidades.add(necesidad);
     }
 
     public List<Necesidad> obtenerNecesidadesInsatisfechas() {
-        List<Necesidad> necesidadesNoSatisfechas = new ArrayList<>();
-
+        List<Necesidad> necesidadesInsatisfechas = new ArrayList<>();
+        
         for (Necesidad necesidad : this.necesidades) {
-            if (!necesidad.satisfecha()) {
-                necesidadesNoSatisfechas.add(necesidad);
+            if (!necesidad.estaSatisfecha()) {
+                necesidadesInsatisfechas.add(necesidad);
             }
         }
-
-        return necesidadesNoSatisfechas;
+        
+        return necesidadesInsatisfechas;
     }
 }
-
