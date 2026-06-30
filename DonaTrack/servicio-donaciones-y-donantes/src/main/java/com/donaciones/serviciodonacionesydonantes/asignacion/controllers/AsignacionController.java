@@ -1,4 +1,4 @@
-package com.donaciones.serviciodonacionesydonantes.controllers;
+package com.donaciones.serviciodonacionesydonantes.asignacion.controllers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,21 +10,22 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donaciones.serviciodonacionesydonantes.asignacion.models.AlgoritmoAsignacion;
+import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.dto.asignacionDto.AsignacionResponseDTO;
 import com.donaciones.serviciodonacionesydonantes.dto.asignacionDto.ConfirmarAsignacionRequestDTO;
 import com.donaciones.serviciodonacionesydonantes.dto.asignacionDto.EntidadBeneficiariaDTO;
 import com.donaciones.serviciodonacionesydonantes.dto.asignacionDto.RankingAlgoritmoDTO;
 import com.donaciones.serviciodonacionesydonantes.dto.asignacionDto.RankingResponseDTO;
-import com.donaciones.serviciodonacionesydonantes.models.asignacionesModel.AlgoritmoAsignacion;
+import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.models.asignacionesModel.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.models.asignacionesModel.CompatibilidadSemantica;
 import com.donaciones.serviciodonacionesydonantes.models.asignacionesModel.Prioridad;
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.Donacion;
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Donante;
-import com.donaciones.serviciodonacionesydonantes.models.entidadModel.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.services.AsignacionService;
 import com.donaciones.serviciodonacionesydonantes.services.DonacionService;
+
 
 @RestController
 @RequestMapping("/api/asignaciones")
