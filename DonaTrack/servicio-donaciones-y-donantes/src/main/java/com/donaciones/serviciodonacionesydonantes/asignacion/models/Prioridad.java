@@ -9,33 +9,21 @@ import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionI
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 
 public class Prioridad extends AlgoritmoAsignacion {
-    private static final int mesesTrimestre = 3;
-    private DonacionIndependiente donacion;
-    private AsignacionService gestorAsignacion;
+    private final AsignacionService gestorAsignacion;
 
-
-    public Prioridad(DonacionIndependiente donacion , AsignacionService gestorAsignacion) {
-        this.donacion = donacion;
+    public Prioridad(AsignacionService gestorAsignacion) {
         this.gestorAsignacion = gestorAsignacion;
-    }
-
-    public DonacionIndependiente getDonacion() { 
-        return donacion; 
-    }
-    
-    public void setDonacion(DonacionIndependiente donacion) { 
-        this.donacion = donacion; 
     }
 
     @Override
     public List<OpcionEntidad> armarRanking(DonacionIndependiente donacion, List<EntidadBeneficiaria> entidades) {
-        List<OpcionEntidad> ranking = filtrarEntidades(entidades);
+        List<OpcionEntidad> ranking = filtrarEntidades(donacion, entidades);
 
         ranking.sort((o1, o2) -> {
             EntidadBeneficiaria entidad1 = o1.getEntidad();
             EntidadBeneficiaria entidad2 = o2.getEntidad();
-            int cantDonaciones = gestorAsignacion.obtenerCantDonaciones(entidad1);
-            int cantDonaciones2 = gestorAsignacion.obtenerCantDonaciones(entidad2);
+            int cantDonaciones = this.gestorAsignacion.obtenerCantDonaciones(entidad1);
+            int cantDonaciones2 = this.gestorAsignacion.obtenerCantDonaciones(entidad2);
 
             return Integer.compare(cantDonaciones, cantDonaciones2);
         });
@@ -44,8 +32,8 @@ public class Prioridad extends AlgoritmoAsignacion {
     }
 
     @Override
-    protected List<OpcionEntidad> filtrarEntidades(List<EntidadBeneficiaria> entidades) {
-        String nombreSubcategoriaDonacion = this.donacion.getCriterio().getSubcategoria().getNombre();
+    protected List<OpcionEntidad> filtrarEntidades(DonacionIndependiente donacion, List<EntidadBeneficiaria> entidades) {
+        String nombreSubcategoriaDonacion = donacion.getCriterio().getSubcategoria().getNombre();
         List<OpcionEntidad> opciones = new ArrayList<>();
 
         for (EntidadBeneficiaria entidad : entidades) {

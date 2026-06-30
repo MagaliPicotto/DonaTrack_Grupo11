@@ -12,5 +12,5 @@ public abstract class AlgoritmoAsignacion {
         para recibir la donación, según el criterio propio del algoritmo.
      */
     public abstract List<OpcionEntidad> armarRanking(DonacionIndependiente donacion, List<EntidadBeneficiaria> entidades);
-    protected abstract List<OpcionEntidad> filtrarEntidades(List<EntidadBeneficiaria> entidades);
+    protected abstract List<OpcionEntidad> filtrarEntidades(DonacionIndependiente donacion, List<EntidadBeneficiaria> entidades);
 }

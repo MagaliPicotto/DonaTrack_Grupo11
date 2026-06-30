@@ -9,21 +9,8 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
  
 
  
-public class CompatibilidadSemantica extends AlgoritmoAsignacion {
-    private DonacionIndependiente donacion; 
- 
-    public CompatibilidadSemantica(DonacionIndependiente donacion) {
-        this.donacion = donacion;
-    }
-
-    public DonacionIndependiente getDonacion() { 
-        return donacion; 
-    }
-
-    public void setDonacion(DonacionIndependiente donacion) {
-        this.donacion = donacion; 
-    }
-
+public class CompatibilidadSemantica extends AlgoritmoAsignacion { 
+    public CompatibilidadSemantica() {}
 
     @Override
     public List<OpcionEntidad> armarRanking(DonacionIndependiente donacion, List<EntidadBeneficiaria> entidades) {
@@ -34,7 +21,7 @@ public class CompatibilidadSemantica extends AlgoritmoAsignacion {
         // 2. Filtrar las entidades que NO cumplen con los requisitos mínimos
         // Debe coincidir el bien y la cantidad de la donación debe ser MAYOR O IGUAL a la necesidad
         
-        List<OpcionEntidad> entidadesValidas = filtrarEntidades(entidadesTotales);
+        List<OpcionEntidad> entidadesValidas = filtrarEntidades(donacion, entidadesTotales);
 
         // 3. Aplicar Algoritmo de Burbujeo (Bubble Sort) para ordenar de mayor a menor prioridad
         burbujeoPorCompatibilidad(entidadesValidas, donacion);
@@ -75,8 +62,8 @@ public class CompatibilidadSemantica extends AlgoritmoAsignacion {
     }
     
     @Override
-    protected List<OpcionEntidad> filtrarEntidades(List<EntidadBeneficiaria> entidades) {
-        String nombreSubcategoriaDonacion = this.donacion.getCriterio().getSubcategoria().getNombre();
+    protected List<OpcionEntidad> filtrarEntidades(DonacionIndependiente donacion, List<EntidadBeneficiaria> entidades) {
+        String nombreSubcategoriaDonacion = donacion.getCriterio().getSubcategoria().getNombre();
         List<OpcionEntidad> opciones = new ArrayList<>();
 
         for (EntidadBeneficiaria entidad : entidades) {
