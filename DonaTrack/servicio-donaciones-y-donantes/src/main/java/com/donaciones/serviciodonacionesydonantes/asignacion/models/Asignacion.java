@@ -12,10 +12,10 @@ public class Asignacion {
     private LocalDateTime fecha;
     private Necesidad necesidad;
 
-    public Asignacion(DonacionIndependiente donacion, EntidadBeneficiaria entidad, LocalDateTime fecha, Necesidad necesidad) {
+    public Asignacion(DonacionIndependiente donacion, EntidadBeneficiaria entidad, Necesidad necesidad) {
         this.donacion = donacion;
         this.entidad = entidad;
-        this.fecha = fecha;
+        this.fecha = LocalDateTime.now();
         this.necesidad = necesidad;
     }
 

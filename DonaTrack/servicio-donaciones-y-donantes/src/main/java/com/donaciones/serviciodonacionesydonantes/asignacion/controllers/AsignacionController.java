@@ -10,31 +10,30 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donaciones.serviciodonacionesydonantes.asignacion.dto.AsignacionResponseDTO;
+import com.donaciones.serviciodonacionesydonantes.asignacion.dto.ConfirmarAsignacionRequestDTO;
+import com.donaciones.serviciodonacionesydonantes.asignacion.dto.EntidadBeneficiariaDTO;
+import com.donaciones.serviciodonacionesydonantes.asignacion.dto.RankingAlgoritmoDTO;
+import com.donaciones.serviciodonacionesydonantes.asignacion.dto.RankingResponseDTO;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AlgoritmoAsignacion;
+import com.donaciones.serviciodonacionesydonantes.asignacion.models.CompatibilidadSemantica;
+import com.donaciones.serviciodonacionesydonantes.asignacion.models.Prioridad;
+import com.donaciones.serviciodonacionesydonantes.asignacion.services.AsignacionService;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
-import com.donaciones.serviciodonacionesydonantes.dto.asignacionDto.AsignacionResponseDTO;
-import com.donaciones.serviciodonacionesydonantes.dto.asignacionDto.ConfirmarAsignacionRequestDTO;
-import com.donaciones.serviciodonacionesydonantes.dto.asignacionDto.EntidadBeneficiariaDTO;
-import com.donaciones.serviciodonacionesydonantes.dto.asignacionDto.RankingAlgoritmoDTO;
-import com.donaciones.serviciodonacionesydonantes.dto.asignacionDto.RankingResponseDTO;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
-import com.donaciones.serviciodonacionesydonantes.models.asignacionesModel.Asignacion;
-import com.donaciones.serviciodonacionesydonantes.models.asignacionesModel.CompatibilidadSemantica;
-import com.donaciones.serviciodonacionesydonantes.models.asignacionesModel.Prioridad;
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.Donacion;
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.services.AsignacionService;
-import com.donaciones.serviciodonacionesydonantes.services.DonacionService;
+import com.donaciones.serviciodonacionesydonantes.services.GestorDonacionesService;
 
 
 @RestController
 @RequestMapping("/api/asignaciones")
 public class AsignacionController {
 
-    private final DonacionService donacionService;
+    private final GestorDonacionesService donacionService;
 
     // DonacionService tiene @Service, Spring lo inyecta solo
-    public AsignacionController(DonacionService donacionService) {
+    public AsignacionController(GestorDonacionesService donacionService) {
         this.donacionService = donacionService;
     }
 
@@ -45,7 +44,7 @@ public class AsignacionController {
     public ResponseEntity<List<RankingResponseDTO>> obtenerRanking() {
         List<RankingResponseDTO> resultado = new ArrayList<>();
 
-        for (Donante donante : donacionService.getDonantes()) {
+        for (Donante donante : GestorDonacionesService.getDonantes()) {
             for (Donacion donacion : donante.getDonaciones()) {
                 for (DonacionIndependiente segmento : donacion.getSegmentaciones()) {
 
@@ -64,7 +63,7 @@ public class AsignacionController {
                     List<List<EntidadBeneficiaria>> resultadosPorAlgoritmo = new ArrayList<>();
 
                     for (AlgoritmoAsignacion algoritmo : algoritmos) {
-                        List<EntidadBeneficiaria> ranking = algoritmo.armarRanking(segmento);
+                        List<OpcionEntidad> ranking = algoritmo.armarRanking(segmento);
                         resultadosPorAlgoritmo.add(ranking);
 
                         rankingsPorAlgoritmo.add(new RankingAlgoritmoDTO(
@@ -147,7 +146,7 @@ public class AsignacionController {
     private EntidadBeneficiariaDTO toEntidadDTO(EntidadBeneficiaria entidad) {
         return new EntidadBeneficiariaDTO(
                 entidad.getPersonaJuridica().getRazonSocial(),
-                entidad.getPersonaJuridica().getDocumento(),
+                entidad.getPersonaJuridica().getDocumento().getDetalle(),
                 entidad.obtenerNecesidadesInsatisfechas().size()
         );
     }

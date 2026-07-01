@@ -8,14 +8,20 @@ import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidade
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
 
 public class AsignacionesPosibles {
+    private final int id;
     private DonacionIndependiente donacion;
     private GestorEntidadesBeneficiarias gestorEntidades;
     private List<OpcionEntidad> entidades;
 
-    public AsignacionesPosibles(DonacionIndependiente donacion, List<AlgoritmoAsignacion> algoritmos) {
+    public AsignacionesPosibles(DonacionIndependiente donacion, List<AlgoritmoAsignacion> algoritmos, int id) {
+        this.id = id;
         this.donacion = donacion;
         this.gestorEntidades = new GestorEntidadesBeneficiarias();
         this.entidades = obtenerEntidadesPosibles(algoritmos);
+    }
+
+    public int getId() {
+        return id;
     }
 
     public DonacionIndependiente getDonacionIndependiente() {
@@ -84,20 +90,16 @@ public class AsignacionesPosibles {
         return union;
     }
 
+    public OpcionEntidad obtenerOpcionEntidad(int index) {
+        return this.entidades.get(index);
+    }
+
     public DonacionIndependiente getDonacion() {
         return donacion;
     }
 
     public void setDonacion(DonacionIndependiente donacion) {
         this.donacion = donacion;
-    }
-
-    public GestorEntidadesBeneficiarias getGestorEntidades() {
-        return gestorEntidades;
-    }
-
-    public void setGestorEntidades(GestorEntidadesBeneficiarias gestorEntidades) {
-        this.gestorEntidades = gestorEntidades;
     }
 
     public List<OpcionEntidad> getEntidades() {
