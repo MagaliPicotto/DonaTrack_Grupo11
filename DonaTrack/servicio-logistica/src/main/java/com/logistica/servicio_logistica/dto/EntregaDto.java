@@ -1,10 +1,10 @@
-package com.donaciones.serviciodonacionesydonantes.logistica.dto;
+package com.logistica.servicio_logistica.dto;
 
 import java.util.Date;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.logistica.models.Entrega;
-import com.donaciones.serviciodonacionesydonantes.logistica.models.EstadoEntrega;
+import com.logistica.servicio_logistica.models.Entrega;
+import com.logistica.servicio_logistica.models.EstadoEntrega;
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 

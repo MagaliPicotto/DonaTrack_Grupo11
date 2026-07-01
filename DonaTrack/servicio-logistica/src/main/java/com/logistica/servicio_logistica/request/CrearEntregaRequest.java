@@ -1,4 +1,4 @@
-package com.donaciones.serviciodonacionesydonantes.logistica.request;
+package com.logistica.servicio_logistica.request;
 
 import java.util.Date;
 import java.util.List;

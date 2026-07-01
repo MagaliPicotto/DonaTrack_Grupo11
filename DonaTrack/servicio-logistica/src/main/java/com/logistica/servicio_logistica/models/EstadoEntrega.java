@@ -1,4 +1,4 @@
-package com.donaciones.serviciodonacionesydonantes.logistica.models;
+package com.logistica.servicio_logistica.models;
 
 public enum EstadoEntrega {
     EN_TRASLADO,
