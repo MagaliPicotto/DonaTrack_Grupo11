@@ -2,6 +2,7 @@ package com.donaciones.serviciodonacionesydonantes.asignacion.services;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.time.LocalDateTime;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AlgoritmoAsignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
@@ -12,7 +13,7 @@ import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBenefici
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
-import com.donaciones.serviciodonacionesydonantes.services.NotificacionClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
 public class AsignacionService {
     private List<AsignacionesPosibles> asignacionesPosibles;
@@ -62,9 +63,13 @@ public class AsignacionService {
         // TODO: implementar lógica
     }
 
-    public int obtenerCantDonaciones(EntidadBeneficiaria entidad) {
+    public int obtenerCantAsignaciones(EntidadBeneficiaria entidad, Integer mesesAtras) {
+        final LocalDateTime fechaLimite = mesesAtras != null ?
+            LocalDateTime.now().minusMonths(mesesAtras) : null;
+
         return (int) asignacionesRealizadas.stream()
-            .filter(asignacion -> asignacion.getEntidad().equals(entidad))
+            .filter(asignacion -> asignacion.getEntidad().equals(entidad) &&
+                    (fechaLimite == null || asignacion.getFecha().isAfter(fechaLimite)))
             .count();
     }
 

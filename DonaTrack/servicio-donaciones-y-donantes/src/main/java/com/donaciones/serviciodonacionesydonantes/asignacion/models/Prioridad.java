@@ -10,6 +10,8 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 
 public class Prioridad extends AlgoritmoAsignacion {
     private final AsignacionService gestorAsignacion;
+    private final int limiteOpciones = 10;
+    private final int mesesAtras = 3;
 
     public Prioridad(AsignacionService gestorAsignacion) {
         this.gestorAsignacion = gestorAsignacion;
@@ -22,12 +24,17 @@ public class Prioridad extends AlgoritmoAsignacion {
         ranking.sort((o1, o2) -> {
             EntidadBeneficiaria entidad1 = o1.getEntidad();
             EntidadBeneficiaria entidad2 = o2.getEntidad();
-            int cantDonaciones = this.gestorAsignacion.obtenerCantDonaciones(entidad1);
-            int cantDonaciones2 = this.gestorAsignacion.obtenerCantDonaciones(entidad2);
+            // Obtener cantidad de asignaciones del último trimestre (3 meses)
+            int cantAsignaciones = this.gestorAsignacion.obtenerCantAsignaciones(entidad1, this.mesesAtras);
+            int cantAsignaciones2 = this.gestorAsignacion.obtenerCantAsignaciones(entidad2, this.mesesAtras);
 
-            return Integer.compare(cantDonaciones, cantDonaciones2);
+            return Integer.compare(cantAsignaciones, cantAsignaciones2);
         });
-        
+
+        if (ranking.size() > this.limiteOpciones) {
+            return ranking.subList(0, this.limiteOpciones);
+        }
+
         return ranking;
     }
 
