@@ -1,7 +1,7 @@
-package com.donaciones.serviciodonacionesydonantes.logistica.controllers;
+package com.logistica.servicio_logistica.controllers;
 
-import com.donaciones.serviciodonacionesydonantes.logistica.models.Entrega;
-import com.donaciones.serviciodonacionesydonantes.logistica.service.EntregaService;
+import com.logistica.servicio_logistica.models.Entrega;
+import com.logistica.servicio_logistica.service.EntregaService;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -9,10 +9,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import com.donaciones.serviciodonacionesydonantes.logistica.dto.EntregaDto;
-import com.donaciones.serviciodonacionesydonantes.logistica.request.AgregarDonacionRequest;
-import com.donaciones.serviciodonacionesydonantes.logistica.request.CrearEntregaRequest;
-import com.donaciones.serviciodonacionesydonantes.logistica.service.EntregaService;
+import com.logistica.servicio_logistica.dto.EntregaDto;
+import com.logistica.servicio_logistica.request.AgregarDonacionRequest;
+import com.logistica.servicio_logistica.request.CrearEntregaRequest;
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
 
 @RestController

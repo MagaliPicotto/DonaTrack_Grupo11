@@ -1,125 +1,114 @@
 package com.donaciones.serviciodonacionesydonantes.donante.controllers;
 
+import java.io.IOException;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
-import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
-import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
+import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.donante.services.DonanteService;
-import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
-import com.donaciones.serviciodonacionesydonantes.dto.donanteDto.DonanteHumanoRequestDTO;
-import com.donaciones.serviciodonacionesydonantes.dto.donanteDto.DonanteResponseDTO;
-
+import com.donaciones.serviciodonacionesydonantes.donante.services.ImportacionDonantesService;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
+import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 
 @RestController
 @RequestMapping("/donantes")
 public class DonanteController {
 
-    private final DonanteService gestorDonantes;
+    private final DonanteService donanteService;
+    private final ImportacionDonantesService importacionDonantesService = null;
 
-    // Spring inyecta GestorDonantes automáticamente (necesita @Service en esa clase)
-    public DonanteController(DonanteService gestorDonantes) {
-        this.gestorDonantes = gestorDonantes;
+    public DonanteController(DonanteService donanteService) {
+        this.donanteService = donanteService;
     }
 
-    // GET /api/donantes → lista todos
+    // — ABM básico —
+
+    @PostMapping
+    public ResponseEntity<Void> crear(@RequestBody CrearDonanteDTO request) {
+        donanteService.crear(request);
+        return ResponseEntity.ok().build();
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Void> modificar(@PathVariable int id,
+                                          @RequestBody CrearDonanteDTO request) {
+        donanteService.modificar(id, request);
+        return ResponseEntity.ok().build();
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable int id) {
+        donanteService.eliminar(id);
+        return ResponseEntity.ok().build();
+    }
+
     @GetMapping
-    public ResponseEDonaTrack/servicio-donaciones-y-donantes/src/main/java/com/donaciones/serviciodonacionesydonantes/modelsntity<List<DonanteResponseDTO>> obtenerTodos() {
-        List<DonanteResponseDTO> respuesta = gestorDonantes.obtener().stream()
-                .map(this::toResponseDTO)
-                .toList();
-        return ResponseEntity.ok(respuesta);
+    public ResponseEntity<List<Donante>> listar() {
+        return ResponseEntity.ok(donanteService.listar());
     }
 
-    // GET /api/donantes/{documento} → busca uno por documento
-    @GetMapping("/{documento}")
-    public ResponseEntity<DonanteResponseDTO> obtenerPorDocumento(@PathVariable String documento) {
-        Donante donante = gestorDonantes.getDonanteById(documento);
-        if (donante == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(toResponseDTO(donante));
+    // — Búsquedas —
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Donante> buscarPorId(@PathVariable int id) {
+        return ResponseEntity.ok(donanteService.buscarPorId(id));
     }
 
-    // POST /api/donantes → crea donante
-    @PostMapping()
-    public ResponseEntity<CrearDonanteDTO> crear(@RequestBody CrearDonanteDTO request) {
-        Donante nuevo = gestorDonantes.crearDonante(request);
-
-        return ResponseEntity.status(201).body(toResponseDTO(nuevo));
+    @GetMapping("/buscar")
+    public ResponseEntity<Donante> buscarPorDocumento(@RequestParam int id) {
+        return ResponseEntity.ok(donanteService.buscarPorId(id));
     }
 
-    // PUT /api/donantes/{documento} → modifica
-    @PutMapping("/{documento}")
-    public ResponseEntity<DonanteResponseDTO> actualizar(
-            @PathVariable String documento,
-            @RequestBody DonanteHumanoRequestDTO request) {
+    // — Contactos —
 
-        Donante donante = gestorDonantes.getDonanteById(documento);
-        if (donante == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        Persona persona = donante.getPersona();
-        persona.setDocumento(request.documento());
-        persona.setTipoDocumento(request.tipoDocumento());
-
-        if (persona instanceof PersonaHumana humana) {
-            humana.setNombre(request.nombre());
-            humana.setApellido(request.apellido());
-            humana.setGenero(request.genero());
-            humana.setFechaNacimiento(request.fechaNacimiento());
-        }
-
-        gestorDonantes.modificar(donante);
-        return ResponseEntity.ok(toResponseDTO(donante));
+    @PostMapping("/{id}/contactos")
+    public ResponseEntity<Void> agregarContacto(@PathVariable int id,
+                                                @RequestBody Contacto contacto) {
+        donanteService.agregarContacto(id, contacto);
+        return ResponseEntity.ok().build();
     }
 
-    // DELETE /api/donantes/{documento} → elimina
-    @DeleteMapping("/{documento}")
-    public ResponseEntity<Void> eliminar(@PathVariable String documento) {
-        Donante donante = gestorDonantes.getDonanteById(documento);
-        if (donante == null) {
-            return ResponseEntity.notFound().build();
-        }
-        gestorDonantes.eliminar(donante);
-        return ResponseEntity.noContent().build();
+    @DeleteMapping("/{id}/contactos/{tipoContacto}")
+    public ResponseEntity<Void> eliminarContacto(@PathVariable int id,
+                                                 @PathVariable TipoContacto tipoContacto) {
+        donanteService.eliminarContacto(id, tipoContacto);
+        return ResponseEntity.ok().build();
     }
 
-    // Convierte Donante → DonanteResponseDTO
-    private DonanteResponseDTO toResponseDTO(Donante donante) {
-        Persona persona = donante.getPersona();
+   /* @PatchMapping("/{id}/contactos/{tipoContacto}/predeterminado")
+    public ResponseEntity<Void> cambiarContactoPredeterminado(@PathVariable int id,
+                                                              @PathVariable TipoContacto tipoContacto) {
+        donanteService.cambiarContactoPredeterminado(id, tipoContacto);
+        return ResponseEntity.ok().build();
+    }*/
 
-        String tipo = persona instanceof PersonaHumana ? "HUMANA" : "JURIDICA";
-        String nombre = persona instanceof PersonaHumana h
-                ? h.getNombre() + " " + h.getApellido()
-                : ((PersonaJuridica) persona).getRazonSocial();
+    // — Dirección —
 
-        List<ContactoDto> contactos = persona.getContactos().stream()
-                .map(c -> new ContactoDto(c.getTipo(), c.getDetalle()))
-                .toList();
+    @PatchMapping("/{id}/direccion")
+    public ResponseEntity<Void> actualizarDireccion(@PathVariable int id,
+                                                    @RequestBody Direccion direccion) {
+        donanteService.actualizarDireccion(id, direccion);
+        return ResponseEntity.ok().build();
+    }
 
-        return new DonanteResponseDTO(
-                tipo,
-                persona.getTipoDocumento().name(),
-                persona.getDocumento(),
-                nombre,
-                contactos,
-                donante.getDonaciones().size());
+    // — Importación —
+
+    @PostMapping("/importar")
+    public ResponseEntity<Void> importarCSV(@RequestParam String archivo) throws IOException {
+        importacionDonantesService.importar(archivo);
+        return ResponseEntity.ok().build();
     }
 }

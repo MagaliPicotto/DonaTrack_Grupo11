@@ -1,6 +1,5 @@
 package com.donaciones.serviciodonacionesydonantes.donante.services;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -99,9 +98,6 @@ public class DonanteService {
         }
     }
 
-    public void importarCSV(String archivo) throws IOException {
-        this.importador.importar(archivo);
-    }
 
     // — métodos privados —
 
@@ -188,7 +184,37 @@ public class DonanteService {
         );
     }
 
-    // — getters y setters —
+    public Donante buscarPorDocumento(String documento) {
+    return donantes.stream()
+            .filter(d -> d.getPersona().getDocumento().getDetalle().equalsIgnoreCase(documento))
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("No se encontró donante con documento: " + documento));
+    }
+
+    public void agregarContacto(int id, Contacto contacto) {
+        Donante donante = buscarPorId(id);
+        donante.getPersona().agregarContacto(contacto);
+    }
+
+    public void eliminarContacto(int id, TipoContacto tipoContacto) {
+        Donante donante = buscarPorId(id);
+        Contacto contacto = donante.getPersona().getContactos().stream()
+                .filter(c -> c.getTipo() == tipoContacto)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró contacto de tipo: " + tipoContacto));
+        donante.getPersona().eliminarContacto(contacto);
+    }
+
+    /*public void cambiarContactoPredeterminado(int id, TipoContacto tipoContacto) {
+        Donante donante = buscarPorId(id);
+        donante.getPersona().getContactos()
+                .forEach(c -> c.setEsPredeterminado(c.getTipo() == tipoContacto));
+    }*/
+
+    public void actualizarDireccion(int id, Direccion direccion) {
+        Donante donante = buscarPorId(id);
+        donante.getPersona().setDireccion(direccion);
+    }
 
     public List<Donante> getDonantes() { return donantes; }
     public void setDonantes(List<Donante> donantes) { this.donantes = donantes; }

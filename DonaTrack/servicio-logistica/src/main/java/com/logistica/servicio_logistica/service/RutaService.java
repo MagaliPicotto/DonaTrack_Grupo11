@@ -1,10 +1,10 @@
-package com.donaciones.serviciodonacionesydonantes.logistica.service;
+package com.logistica.servicio_logistica.service;
 
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.donaciones.serviciodonacionesydonantes.logistica.models.Ruta;
+import com.logistica.servicio_logistica.models.Ruta;
 
 @Service
 public class RutaService {
