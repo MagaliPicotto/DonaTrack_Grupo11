@@ -6,23 +6,24 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Contacto;
-import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Direccion;
-import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Donante;
-import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Persona;
-import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaHumana;
-import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaJuridica;
-import com.donaciones.serviciodonacionesydonantes.models.enums.Genero;
-import com.donaciones.serviciodonacionesydonantes.models.enums.TipoContacto;
-import com.donaciones.serviciodonacionesydonantes.models.enums.TipoDocumento;
-import com.donaciones.serviciodonacionesydonantes.models.enums.TipoJuridico;
+import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Genero;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
+import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
+import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
+import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
+import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
+import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 
 public class ImportacionDonantesService {
-   
-    private DonanteService gestorDonantes;
 
-    public ImportacionDonantesService(DonanteService gestorDonantes) {
-        this.gestorDonantes = gestorDonantes;
+    private DonanteService donanteService;
+
+    public ImportacionDonantesService(DonanteService donanteService) {
+        this.donanteService = donanteService;
     }
 
     public void importar(String archivo) throws IOException {
@@ -42,40 +43,72 @@ public class ImportacionDonantesService {
             String email = columnas[4].trim();
             String telefono = columnas.length > 5 ? columnas[5].trim() : null;
 
-            Donante donanteExistente = gestorDonantes.buscarPorEmail(email);
+            Donante donanteExistente = donanteService.buscarPorEmail(email);
 
             if (donanteExistente != null) {
-                actualizarDatosPersona(donanteExistente.getPersona(), tipoDocumento,
-                        documento, nombreORazonSocial);
+                actualizarDatosPersona(donanteExistente.getPersona(), tipoDocumento, documento, nombreORazonSocial);
             } else {
-                Contacto mail = new Contacto(TipoContacto.MAIL, email);
-                List<Contacto> contactos = new ArrayList<>();
-                contactos.add(mail);
-                if (telefono != null && !telefono.isEmpty()) {
-                    contactos.add(new Contacto(TipoContacto.TELEFONO_FIJO, telefono));
-                }
-
-                Persona persona;
-                if ("HUMANA".equals(tipoPersona)) {
-                    String[] partes = nombreORazonSocial.split(" ", 2);
-                    persona = new PersonaHumana(contactos, mail, tipoDocumento, documento,
-                            partes[0], partes.length > 1 ? partes[1] : "",
-                            null, Genero.OTRO,
-                            new Direccion("", 0, "", "", "", "", ""));
-                } else {
-                    persona = new PersonaJuridica(contactos, mail, tipoDocumento, documento,
-                            nombreORazonSocial, new ArrayList<>(), TipoJuridico.ONG, "");
-                }
-
-                gestorDonantes.crear(new Donante(persona, new ArrayList<>()));
+                Donante nuevoDonante = construirDonante(tipoPersona, tipoDocumento, documento, nombreORazonSocial, email, telefono);
+                donanteService.getDonantes().add(nuevoDonante);
             }
         }
     }
 
+    private Donante construirDonante(String tipoPersona, TipoDocumento tipoDocumento, String documento,
+                                     String nombreORazonSocial, String email, String telefono) {
+        List<Contacto> contactos = construirContactos(email, telefono);
+        Documento doc = new Documento(tipoDocumento, documento);
+
+        Persona persona = switch (tipoPersona) {
+            case "HUMANA" -> construirPersonaHumana(contactos, doc, nombreORazonSocial);
+            case "JURIDICA" -> construirPersonaJuridica(contactos, doc, nombreORazonSocial);
+            default -> throw new IllegalArgumentException("Tipo de persona no válido: " + tipoPersona);
+        };
+
+        return new Donante(persona, new ArrayList<>(), donanteService.getDonantes().size() + 1);
+    }
+
+    private PersonaHumana construirPersonaHumana(List<Contacto> contactos, Documento documento,
+                                                  String nombreCompleto) {
+        String[] partes = nombreCompleto.split(" ", 2);
+        return new PersonaHumana(
+                contactos,
+                new Direccion("", 0, "", "", "", "", ""),
+                documento,
+                partes[0],
+                partes.length > 1 ? partes[1] : "",
+                null,
+                Genero.OTRO
+        );
+    }
+
+    private PersonaJuridica construirPersonaJuridica(List<Contacto> contactos, Documento documento,
+                                                      String razonSocial) {
+        return new PersonaJuridica(
+                contactos,
+                new Direccion("", 0, "", "", "", "", ""),
+                documento,
+                razonSocial,
+                new ArrayList<>(),
+                TipoJuridico.ONG,
+                ""
+        );
+    }
+
+    private List<Contacto> construirContactos(String email, String telefono) {
+        List<Contacto> contactos = new ArrayList<>();
+        contactos.add(new Contacto(TipoContacto.MAIL, email, true));
+        if (telefono != null && !telefono.isEmpty()) {
+            contactos.add(new Contacto(TipoContacto.MAIL, telefono, false));
+        }
+        return contactos;
+    }
+
     private void actualizarDatosPersona(Persona persona, TipoDocumento tipoDocumento,
-            String documento, String nombreORazonSocial) {
-        persona.setTipoDocumento(tipoDocumento);
-        persona.setDocumento(documento);
+                                         String documento, String nombreORazonSocial) {
+        persona.getDocumento().setTipo(tipoDocumento);
+        persona.getDocumento().setDetalle(documento);
+
         if (persona instanceof PersonaHumana humana) {
             String[] partes = nombreORazonSocial.split(" ", 2);
             humana.setNombre(partes[0]);
@@ -85,6 +118,6 @@ public class ImportacionDonantesService {
         }
     }
 
-    public DonanteService getGestorDonantes() { return gestorDonantes; }
-    public void setGestorDonantes(DonanteService gestorDonantes) { this.gestorDonantes = gestorDonantes; }
+    public DonanteService getDonanteService() { return donanteService; }
+    public void setDonanteService(DonanteService donanteService) { this.donanteService = donanteService; }
 }
