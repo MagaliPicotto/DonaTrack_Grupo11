@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.stereotype.Service;
+
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AlgoritmoAsignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionesPosibles;
@@ -15,7 +17,9 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionInde
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 import com.donaciones.serviciodonacionesydonantes.services.GestorDonacionesService;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 
+@Service
 public class AsignacionService {
     private List<AsignacionesPosibles> asignacionesPosibles;
     private List<Asignacion> asignacionesRealizadas;
@@ -81,7 +85,16 @@ public class AsignacionService {
     }
 
     private void notificarAsignacion(DonacionIndependiente donacion, EntidadBeneficiaria entidad) {
-        // TODO: implementar lógica
+        Contacto contactoEntidad = entidad.getPersonaJuridica().obtenerContactoPredeterminado();
+        Contacto contactoDonante = donacion.getDonacion().getDonante().getPersona().obtenerContactoPredeterminado();
+
+        String subcategoria = donacion.getCriterioSegmentacion().getSubcategoria().getNombre();
+
+        String mensajeEntidad = "Se ha asignado una donación de " + subcategoria + " a su entidad.";
+        String mensajeDonante = "Su donación de " + subcategoria + " ha sido asignada a " + entidad.getPersonaJuridica().getRazonSocial() + ".";
+
+        this.notificador.enviarNotificacion(contactoEntidad, mensajeEntidad);
+        this.notificador.enviarNotificacion(contactoDonante, mensajeDonante);
     }
 
     public void cargarFotos() {
