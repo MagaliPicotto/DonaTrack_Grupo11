@@ -2,6 +2,8 @@ package com.donaciones.serviciodonacionesydonantes.logistica.service;
 
 import java.util.List;
 
+import org.springframework.stereotype.Service;
+
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.logistica.models.Camion;
 import com.donaciones.serviciodonacionesydonantes.logistica.models.Entrega;
@@ -9,6 +11,7 @@ import com.donaciones.serviciodonacionesydonantes.logistica.request.CrearEntrega
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 
+@Service
 public class EntregaService {
 
     private List<Entrega> entregas;

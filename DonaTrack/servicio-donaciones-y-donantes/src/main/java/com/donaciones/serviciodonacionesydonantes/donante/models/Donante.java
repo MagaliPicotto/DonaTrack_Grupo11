@@ -5,8 +5,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.donaciones.serviciodonacionesydonantes.models.donacionModel.Donacion;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
-import com.donaciones.serviciodonacionesydonantes.donacion.models.Donacion;
 
 
 public class Donante {

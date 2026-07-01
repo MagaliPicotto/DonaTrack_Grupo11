@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
@@ -21,6 +22,8 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.donante.services.DonanteService;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
+import com.donaciones.serviciodonacionesydonantes.dto.donanteDto.DonanteHumanoRequestDTO;
+import com.donaciones.serviciodonacionesydonantes.dto.donanteDto.DonanteResponseDTO;
 
 
 @RestController

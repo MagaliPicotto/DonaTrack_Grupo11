@@ -2,8 +2,11 @@ package com.donaciones.serviciodonacionesydonantes.logistica.service;
 
 import java.util.List;
 
+import org.springframework.stereotype.Service;
+
 import com.donaciones.serviciodonacionesydonantes.logistica.models.Ruta;
 
+@Service
 public class RutaService {
 
     private List<Ruta> rutas;
