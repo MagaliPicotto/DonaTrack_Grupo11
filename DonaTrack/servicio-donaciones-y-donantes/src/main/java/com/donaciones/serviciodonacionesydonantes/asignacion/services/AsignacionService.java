@@ -14,26 +14,36 @@ import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionI
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
+import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonacionesService;
 
 public class AsignacionService {
     private List<AsignacionesPosibles> asignacionesPosibles;
     private List<Asignacion> asignacionesRealizadas;
     private NotificacionClient notificador;
     private List<AlgoritmoAsignacion> algoritmos;
+    private final GestorDonacionesService gestorDonaciones;
 
-    public AsignacionService(List<AsignacionesPosibles> asignacionesPosibles,
-                            List<Asignacion> asignacionesRealizadas,
-                            NotificacionClient notificador) {
+    public AsignacionService(List<AsignacionesPosibles> asignacionesPosibles, List<Asignacion> asignacionesRealizadas) {
         this.asignacionesPosibles = asignacionesPosibles;
         this.asignacionesRealizadas = asignacionesRealizadas;
-        this.notificador = notificador;
+        this.notificador = new NotificacionClient();
+        this.gestorDonaciones = new GestorDonacionesService();
 
         this.algoritmos = new ArrayList<>(algoritmos);
         this.algoritmos.add(new Prioridad(this));
         this.algoritmos.add(new CompatibilidadSemantica());
     }
-    public void agregarAsignacionesPosibles(AsignacionesPosibles asignacionesPosibles) {
-        this.asignacionesPosibles.add(asignacionesPosibles);
+    
+    public void agregarAsignacionesPosibles() {
+        LocalDateTime inicio = LocalDateTime.now().minusDays(1).withHour(0).withMinute(0).withSecond(0).withNano(0);
+        LocalDateTime fin = LocalDateTime.now().minusDays(1).withHour(23).withMinute(59).withSecond(59).withNano(999999999);
+
+        List<DonacionIndependiente> donacionesUltDia = gestorDonaciones.obtenerDonacionesPorFecha(inicio, fin);
+
+        for (DonacionIndependiente donacion : donacionesUltDia) {
+            AsignacionesPosibles asignacion = new AsignacionesPosibles(donacion, algoritmos);
+            this.asignacionesPosibles.add(asignacion);
+        }
     }
 
     public void asignarDonacion(DonacionIndependiente donacion, EntidadBeneficiaria entidadBeneficiaria, Necesidad necesidad) {
