@@ -4,7 +4,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
-import com.donaciones.serviciodonacionesydonantes.dto.NotificacionDto;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
+import com.donaciones.serviciodonacionesydonantes.plugins.dto.NotificadorDTO;
 
 @Service
 public class NotificacionClient {
@@ -18,10 +19,19 @@ public class NotificacionClient {
         this.restTemplate = new RestTemplate();
     }
 
-    public void enviarNotificacion(Long idDestinatario, String mensaje) {
+    public void enviarNotificacion(Contacto contacto, String mensaje) {
         String endpoint = url + "/notificaciones";
+
+        String tipoContacto;
+
+        switch (contacto.getTipo()) {
+            case MAIL -> tipoContacto = "EMAIL";
+            case WHATSAPP -> tipoContacto = "WHATSAPP";
+            case SMS -> tipoContacto = "SMS";
+            default -> throw new IllegalArgumentException("Tipo de contacto no soportado: " + contacto.getTipo());
+        }
         
-        NotificacionDto requestBody = new NotificacionDto(idDestinatario, mensaje);
+        NotificadorDTO requestBody = new NotificadorDTO(tipoContacto, contacto.getDetalle(), mensaje);
 
         try {
             restTemplate.postForEntity(endpoint, requestBody, Void.class);

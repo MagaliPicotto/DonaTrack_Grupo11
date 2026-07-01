@@ -11,6 +11,7 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.models.Compatibilid
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.OpcionEntidad;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Prioridad;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 import com.donaciones.serviciodonacionesydonantes.services.GestorDonacionesService;
@@ -65,6 +66,12 @@ public class AsignacionService {
         }
     }
 
+    public List<AsignacionesPosibles> obtenerAsignacionesPosiblesDonacion(String idDonante) {
+        return this.asignacionesPosibles.stream()
+            .filter(a -> a.getDonacion().getDonacion().getDonante().getId().equals(idDonante))
+            .toList();
+    }
+
     public List<AlgoritmoAsignacion> getAlgoritmos() {
         return algoritmos;
     }
@@ -105,14 +112,6 @@ public class AsignacionService {
 
     public void setAsignacionesRealizadas(List<Asignacion> asignacionesRealizadas) {
         this.asignacionesRealizadas = asignacionesRealizadas;
-    }
-
-    public NotificacionClient getNotificador() {
-        return this.notificador;
-    }
-
-    public void setNotificador(NotificacionClient notificador) {
-        this.notificador = notificador;
     }
 
     public void setAlgoritmos(List<AlgoritmoAsignacion> algoritmos) {
