@@ -51,24 +51,22 @@ public class ImportacionDonantesService {
             if (donanteExistente != null) {
                 actualizarDatosPersona(donanteExistente.getPersona(), tipoDocumento, documento, nombreORazonSocial);
             } else {
-                Donante nuevoDonante = construirDonante(tipoPersona, tipoDocumento, documento, nombreORazonSocial, email, telefono);
-                donanteService.getDonantes().add(nuevoDonante);
+                Persona persona = construirPersona(tipoPersona, tipoDocumento, documento, nombreORazonSocial, email, telefono);
+                donanteService.registrar(persona);
             }
         }
     }
 
-    private Donante construirDonante(String tipoPersona, TipoDocumento tipoDocumento, String documento,
+    private Persona construirPersona(String tipoPersona, TipoDocumento tipoDocumento, String documento,
                                      String nombreORazonSocial, String email, String telefono) {
         List<Contacto> contactos = construirContactos(email, telefono);
         Documento doc = new Documento(tipoDocumento, documento);
 
-        Persona persona = switch (tipoPersona) {
+        return switch (tipoPersona) {
             case "HUMANA" -> construirPersonaHumana(contactos, doc, nombreORazonSocial);
             case "JURIDICA" -> construirPersonaJuridica(contactos, doc, nombreORazonSocial);
             default -> throw new IllegalArgumentException("Tipo de persona no válido: " + tipoPersona);
         };
-
-        return new Donante(persona, new ArrayList<>(), donanteService.getDonantes().size() + 1);
     }
 
     private PersonaHumana construirPersonaHumana(List<Contacto> contactos, Documento documento,

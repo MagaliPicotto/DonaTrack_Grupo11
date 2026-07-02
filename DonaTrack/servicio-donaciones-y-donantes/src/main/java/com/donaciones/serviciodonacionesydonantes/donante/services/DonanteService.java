@@ -40,7 +40,10 @@ public class DonanteService {
     }
 
     public void crear(CrearDonanteDTO request) {
-        Persona persona = construirPersona(request);
+        registrar(construirPersona(request));
+    }
+
+    public void registrar(Persona persona) {
         Donante donante = new Donante(persona, new ArrayList<>(), donantes.size() + 1);
         this.donantes.add(donante);
     }
@@ -56,7 +59,7 @@ public class DonanteService {
         this.donantes.remove(donante);
     }
 
-    public List<Donante> getDonantes() {
+    public List<Donante> listar() {
         return new ArrayList<>(this.donantes);
     }
 

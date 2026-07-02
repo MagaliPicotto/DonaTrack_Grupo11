@@ -97,8 +97,8 @@ public class DonanteController {
         return ResponseEntity.ok().build();
     } catch (IllegalArgumentException e) {
         return ResponseEntity.badRequest().build();
+        }
     }
-}
 
     // — Dirección —
 
