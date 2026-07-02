@@ -22,7 +22,7 @@ import com.donaciones.serviciodonacionesydonantes.donante.services.ImportacionDo
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
-
+import com.donaciones.serviciodonacionesydonantes.donante.dto.CambiarContacto;
 @RestController
 @RequestMapping("/donantes")
 public class DonanteController {
@@ -87,13 +87,18 @@ public class DonanteController {
         donanteService.eliminarContacto(id, tipoContacto);
         return ResponseEntity.ok().build();
     }
-
-   /* @PatchMapping("/{id}/contactos/{tipoContacto}/predeterminado")
-    public ResponseEntity<Void> cambiarContactoPredeterminado(@PathVariable int id,
-                                                              @PathVariable TipoContacto tipoContacto) {
-        donanteService.cambiarContactoPredeterminado(id, tipoContacto);
+    
+    @PatchMapping("/{id}/contacto-predeterminado")
+    public ResponseEntity<Void> cambiarContactoPredeterminado(
+        @PathVariable int id,
+        @RequestBody CambiarContacto request) {
+    try {
+        donanteService.cambiarContactoPredeterminado(id, request.tipo());
         return ResponseEntity.ok().build();
-    }*/
+    } catch (IllegalArgumentException e) {
+        return ResponseEntity.badRequest().build();
+    }
+}
 
     // — Dirección —
 

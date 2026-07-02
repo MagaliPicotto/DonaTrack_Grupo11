@@ -24,6 +24,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
+
 @Service
 public class DonanteService {
 
@@ -205,11 +206,10 @@ public class DonanteService {
         donante.getPersona().eliminarContacto(contacto);
     }
 
-    /*public void cambiarContactoPredeterminado(int id, TipoContacto tipoContacto) {
-        Donante donante = buscarPorId(id);
-        donante.getPersona().getContactos()
-                .forEach(c -> c.setEsPredeterminado(c.getTipo() == tipoContacto));
-    }*/
+    public void cambiarContactoPredeterminado(int id, TipoContacto tipoContacto) {
+    Donante donante = buscarPorId(id);
+    donante.getPersona().cambiarContactoPredeterminado(tipoContacto);
+}
 
     public void actualizarDireccion(int id, Direccion direccion) {
         Donante donante = buscarPorId(id);

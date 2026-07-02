@@ -53,4 +53,17 @@ public abstract class Persona {
         }
         return null;
     }
+    public void cambiarContactoPredeterminado(TipoContacto tipo) {
+    boolean existe = this.contactos.stream()
+        .anyMatch(c -> c.getTipo() == tipo);
+
+    if (!existe) {
+        throw new IllegalArgumentException(
+            "No se encontró un contacto del tipo: " + tipo);
+    }
+
+    this.contactos.forEach(c ->
+        c.setEsPredeterminado(c.getTipo() == tipo)
+    );
+}
 }
