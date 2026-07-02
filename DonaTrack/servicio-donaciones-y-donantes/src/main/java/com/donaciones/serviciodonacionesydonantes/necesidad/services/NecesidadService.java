@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.stereotype.Service;
+
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
 import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Categoria;
@@ -17,6 +19,7 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadExtraordinaria;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadRecurrente;
 
+@Service
 public class NecesidadService {
     private List<Necesidad> necesidades;
     private GestorEntidadesBeneficiarias gestorEntidades; 

@@ -6,6 +6,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.stereotype.Service;
+
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
@@ -18,6 +20,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 
+@Service
 public class ImportacionDonantesService {
 
     private DonanteService donanteService;

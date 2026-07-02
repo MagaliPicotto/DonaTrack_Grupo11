@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import org.springframework.stereotype.Service;
+
 import com.donaciones.serviciodonacionesydonantes.entidad.dto.EntidadBeneficiariaDto;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
@@ -12,6 +14,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 
+@Service
 public class GestorEntidadesBeneficiarias {
     private final List<EntidadBeneficiaria> entidadesBeneficiarias;
 
