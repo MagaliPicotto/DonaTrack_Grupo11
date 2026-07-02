@@ -56,7 +56,7 @@ public class DonanteService {
         this.donantes.remove(donante);
     }
 
-    public List<Donante> listar() {
+    public List<Donante> getDonantes() {
         return new ArrayList<>(this.donantes);
     }
 
@@ -216,7 +216,7 @@ public class DonanteService {
         donante.getPersona().setDireccion(direccion);
     }
 
-    public List<Donante> getDonantes() { return donantes; }
+    
     public void setDonantes(List<Donante> donantes) { this.donantes = donantes; }
 
     public ImportacionDonantesService getImportador() { return importador; }
