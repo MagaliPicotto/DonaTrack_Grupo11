@@ -1,18 +1,24 @@
 package com.notificaciones.servicioNotificaciones.dtos;
 
 public class NotificacionDto {
-    private Long idDestinatario;
+    private String tipoContacto;
+    private String detalleContacto;
     private String mensaje;
 
     public NotificacionDto() {}
 
-    public NotificacionDto(Long idDestinatario, String mensaje) {
-        this.idDestinatario = idDestinatario;
+    public NotificacionDto(String tipoContacto, String detalleContacto, String mensaje) {
+        this.tipoContacto = tipoContacto;
+        this.detalleContacto = detalleContacto;
         this.mensaje = mensaje;
     }
 
-    public Long getIdDestinatario() {
-        return idDestinatario;
+    public String getTipoContacto() {
+        return tipoContacto;
+    }
+
+    public String getDetalleContacto() {
+        return detalleContacto;
     }
 
     public String getMensaje() {
