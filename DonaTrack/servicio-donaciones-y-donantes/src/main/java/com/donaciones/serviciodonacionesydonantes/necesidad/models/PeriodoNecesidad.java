@@ -4,8 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.models.enums.TipoPeriodo;
+import com.donaciones.serviciodonacionesydonantes.bien.models.DonacionIndependiente;
 
 
 

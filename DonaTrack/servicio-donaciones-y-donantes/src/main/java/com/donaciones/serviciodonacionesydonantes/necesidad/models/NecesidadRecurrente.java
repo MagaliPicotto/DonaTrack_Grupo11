@@ -3,9 +3,8 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Subcategoria;
+import com.donaciones.serviciodonacionesydonantes.bien.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.models.enums.TipoPeriodo;
 
 public class NecesidadRecurrente extends Necesidad {
     private List<PeriodoNecesidad> historialPeriodos;
