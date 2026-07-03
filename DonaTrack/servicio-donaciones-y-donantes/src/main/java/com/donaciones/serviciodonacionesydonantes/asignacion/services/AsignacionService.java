@@ -32,7 +32,7 @@ public class AsignacionService {
         this.notificador = new NotificacionClient();
         this.gestorDonaciones = new GestorDonacionesService();
 
-        this.algoritmos = new ArrayList<>(algoritmos);
+        this.algoritmos = new ArrayList<>();
         this.algoritmos.add(new Prioridad(this));
         this.algoritmos.add(new CompatibilidadSemantica());
     }
