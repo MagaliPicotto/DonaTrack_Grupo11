@@ -11,6 +11,7 @@ import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.DireccionDto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.DocumentoDto;
+import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaHumanaResponseDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
@@ -72,11 +73,14 @@ public class DonanteService {
                 .orElse(null);
     }
 
-    public Donante buscarPorDocumento(String documento) {
+    public PersonaHumanaResponseDTO buscarPersonaHumanaPorDocumento(String documento) {
         return donantes.stream()
-                .filter(d -> d.getPersona().getDocumento().getDetalle().equalsIgnoreCase(documento))
+                .map(d -> buscarPersonaHumanaPorDocumentoEnPersona(d.getPersona(), documento))
+                .filter(java.util.Objects::nonNull)
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No se encontró donante con documento: " + documento));
+                .map(this::toPersonaHumanaResponseDTO)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No se encontró persona humana con documento: " + documento));
     }
 
     public void agregarContacto(int id, Contacto contacto) {
@@ -215,5 +219,63 @@ public class DonanteService {
         return new Documento(
                 TipoDocumento.valueOf(String.valueOf(dto.tipo()).toUpperCase()),
                 dto.detalle());
+    }
+
+    private PersonaHumana buscarPersonaHumanaPorDocumentoEnPersona(Persona persona, String documento) {
+        if (persona instanceof PersonaHumana humana && documentoCoincide(humana.getDocumento(), documento)) {
+            return humana;
+        }
+
+        if (persona instanceof PersonaJuridica juridica) {
+            return juridica.getRepresentantes().stream()
+                    .filter(r -> documentoCoincide(r.getDocumento(), documento))
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        return null;
+    }
+
+    private PersonaHumanaResponseDTO toPersonaHumanaResponseDTO(PersonaHumana humana) {
+        return new PersonaHumanaResponseDTO(
+                humana.getContactos().stream()
+                        .map(c -> new ContactoDto(
+                                c.getTipo().name(),
+                                c.getDetalle(),
+                                c.esPredeterminado()))
+                        .toList(),
+                toDireccionDto(humana.getDireccion()),
+                toDocumentoDto(humana.getDocumento()),
+                humana.getNombre(),
+                humana.getApellido(),
+                humana.getFechaNacimiento(),
+                humana.getGenero());
+    }
+
+    private DireccionDto toDireccionDto(Direccion direccion) {
+        if (direccion == null) {
+            return null;
+        }
+        return new DireccionDto(
+                direccion.getCalle(),
+                direccion.getNumero(),
+                direccion.getCiudad(),
+                direccion.getProvincia(),
+                direccion.getPais(),
+                direccion.getDepartamento(),
+                direccion.getCodigoPostal());
+    }
+
+    private DocumentoDto toDocumentoDto(Documento documento) {
+        if (documento == null) {
+            return null;
+        }
+        return new DocumentoDto(documento.getTipo().name(), documento.getDetalle());
+    }
+
+    private boolean documentoCoincide(Documento documento, String valor) {
+        return documento != null
+                && documento.getDetalle() != null
+                && documento.getDetalle().equalsIgnoreCase(valor);
     }
 }

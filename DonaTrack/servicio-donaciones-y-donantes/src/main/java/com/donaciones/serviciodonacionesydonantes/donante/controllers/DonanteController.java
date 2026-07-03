@@ -15,14 +15,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donaciones.serviciodonacionesydonantes.donante.dto.CambiarContacto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
+import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaHumanaResponseDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.donante.services.DonanteService;
 import com.donaciones.serviciodonacionesydonantes.donante.services.ImportacionDonantesService;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
-import com.donaciones.serviciodonacionesydonantes.donante.dto.CambiarContacto;
 
 @RestController
 @RequestMapping("/donantes")
@@ -65,13 +66,14 @@ public class DonanteController {
 
     // — Búsquedas —
 
-    @GetMapping("/{id}")
-    public ResponseEntity<Donante> buscarPorId(@PathVariable int id) {
-        return ResponseEntity.ok(donanteService.buscarPorId(id));
+    @GetMapping("/personas-humanas")
+    public ResponseEntity<PersonaHumanaResponseDTO> buscarPersonaHumanaPorDocumento(
+            @RequestParam String documento) {
+        return ResponseEntity.ok(donanteService.buscarPersonaHumanaPorDocumento(documento));
     }
 
-    @GetMapping("/buscar")
-    public ResponseEntity<Donante> buscarPorDocumento(@RequestParam int id) {
+    @GetMapping("/{id}")
+    public ResponseEntity<Donante> buscarPorId(@PathVariable int id) {
         return ResponseEntity.ok(donanteService.buscarPorId(id));
     }
 
