@@ -23,15 +23,18 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CambiarContacto;
+
 @RestController
 @RequestMapping("/donantes")
 public class DonanteController {
 
     private final DonanteService donanteService;
-    private final ImportacionDonantesService importacionDonantesService = null;
+    private final ImportacionDonantesService importacionDonantesService;
 
-    public DonanteController(DonanteService donanteService) {
+    public DonanteController(DonanteService donanteService,
+            ImportacionDonantesService importacionDonantesService) {
         this.donanteService = donanteService;
+        this.importacionDonantesService = importacionDonantesService;
     }
 
     // — ABM básico —
@@ -44,7 +47,7 @@ public class DonanteController {
 
     @PutMapping("/{id}")
     public ResponseEntity<Void> modificar(@PathVariable int id,
-                                          @RequestBody CrearDonanteDTO request) {
+            @RequestBody CrearDonanteDTO request) {
         donanteService.modificar(id, request);
         return ResponseEntity.ok().build();
     }
@@ -76,27 +79,27 @@ public class DonanteController {
 
     @PostMapping("/{id}/contactos")
     public ResponseEntity<Void> agregarContacto(@PathVariable int id,
-                                                @RequestBody Contacto contacto) {
+            @RequestBody Contacto contacto) {
         donanteService.agregarContacto(id, contacto);
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{id}/contactos/{tipoContacto}")
     public ResponseEntity<Void> eliminarContacto(@PathVariable int id,
-                                                 @PathVariable TipoContacto tipoContacto) {
+            @PathVariable TipoContacto tipoContacto) {
         donanteService.eliminarContacto(id, tipoContacto);
         return ResponseEntity.ok().build();
     }
-    
+
     @PatchMapping("/{id}/contacto-predeterminado")
     public ResponseEntity<Void> cambiarContactoPredeterminado(
-        @PathVariable int id,
-        @RequestBody CambiarContacto request) {
-    try {
-        donanteService.cambiarContactoPredeterminado(id, request.tipo());
-        return ResponseEntity.ok().build();
-    } catch (IllegalArgumentException e) {
-        return ResponseEntity.badRequest().build();
+            @PathVariable int id,
+            @RequestBody CambiarContacto request) {
+        try {
+            donanteService.cambiarContactoPredeterminado(id, request.tipo());
+            return ResponseEntity.ok().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
         }
     }
 
@@ -104,7 +107,7 @@ public class DonanteController {
 
     @PatchMapping("/{id}/direccion")
     public ResponseEntity<Void> actualizarDireccion(@PathVariable int id,
-                                                    @RequestBody Direccion direccion) {
+            @RequestBody Direccion direccion) {
         donanteService.actualizarDireccion(id, direccion);
         return ResponseEntity.ok().build();
     }
