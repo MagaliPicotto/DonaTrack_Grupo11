@@ -1,21 +1,12 @@
 package com.logistica.servicio_logistica.request;
 
-import io.swagger.v3.oas.annotations.media.Schema;
-
 /**
- * Solo se envía el id de la donación (administrada por el servicio de
- * donaciones); este servicio no tiene acceso a su clase de dominio.
+ * @deprecated Ya no se usa: no existe forma de agregar donaciones a una
+ * entrega ya creada, ni por un usuario ni por ningún otro proceso. La carga
+ * de una entrega queda fija al armarla en GestorEntregas.crearEntregas().
+ * No se pudo eliminar este archivo automáticamente porque esta sesión no
+ * tiene acceso a una shell; borrarlo manualmente del proyecto.
  */
-@Schema(description = "Id de la donación a sumar a la carga de una entrega")
+@Deprecated
 public class AgregarDonacionRequest {
-
-    @Schema(description = "Id de la donación en el servicio de donaciones", example = "1")
-    private Long idDonacion;
-
-    public AgregarDonacionRequest(Long idDonacion) {
-        this.idDonacion = idDonacion;
-    }
-
-    public Long getIdDonacion() { return idDonacion; }
-    public void setIdDonacion(Long idDonacion) { this.idDonacion = idDonacion; }
 }

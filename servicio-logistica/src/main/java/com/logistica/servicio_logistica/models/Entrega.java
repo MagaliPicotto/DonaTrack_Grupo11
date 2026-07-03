@@ -8,7 +8,13 @@ public class Entrega {
 
     private Long id;
     private Date fechaEntrega;
+
+    /**
+     * Camión asignado a esta entrega. Es null hasta que GestorRuta.generarRutas()
+     * arme las rutas del día y le asigne un camión.
+     */
     private Camion camion;
+
     private Direccion direccion;
 
     /**
@@ -30,10 +36,6 @@ public class Entrega {
         this.carga = carga != null ? carga : new ArrayList<>();
         this.historialEstadoEntrega = new ArrayList<>();
         this.historialEstadoEntrega.add(new EstadoEntrega(new Date(), TipoEstadoEntrega.PENDIENTE));
-    }
-
-    public void agregarDonacion(Long idDonacion) {
-        this.carga.add(idDonacion);
     }
 
     public void modificarEstado(TipoEstadoEntrega nuevoEstado) {

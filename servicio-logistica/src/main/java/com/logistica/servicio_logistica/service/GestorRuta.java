@@ -3,6 +3,7 @@ package com.logistica.servicio_logistica.service;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.logistica.servicio_logistica.models.Entrega;
@@ -23,6 +24,18 @@ public class GestorRuta {
     }
 
     /**
+     * Disparador nocturno (horario de baja carga): arma primero las entregas
+     * del día siguiente a partir de las donaciones asignadas y, a
+     * continuación, genera las rutas del día para esas entregas. El horario
+     * es ajustable; 2 AM es un valor por defecto razonable.
+     */
+    @Scheduled(cron = "0 0 2 * * *")
+    public void generarEnviosYRutasNocturnas() {
+        gestorEntregas.crearEntregas();
+        generarRutas();
+    }
+
+    /**
      * Genera las rutas del día a partir de las entregas pendientes y los
      * camiones disponibles en {@link GestorEntregas}.
      *
@@ -32,7 +45,12 @@ public class GestorRuta {
         throw new UnsupportedOperationException("generarRutas() todavía no está implementado");
     }
 
-    public void iniciarRuta(String patente) {
+    /**
+     * Inicia la ruta del camión con la patente indicada: marca todas sus
+     * entregas como EN_TRASLADO y devuelve el primer destino que le
+     * corresponde al transportista.
+     */
+    public Entrega iniciarRuta(String patente) {
         Ruta ruta = this.rutas.stream()
                 .filter(r -> r.getCamion() != null && patente.equals(r.getCamion().getPatente()))
                 .findFirst()
@@ -46,6 +64,8 @@ public class GestorRuta {
         if (!this.rutasDelDia.contains(ruta)) {
             this.rutasDelDia.add(ruta);
         }
+
+        return ruta.obtenerProximaEntrega();
     }
 
     public Entrega proximaEntrega(int idRuta) {
@@ -53,6 +73,16 @@ public class GestorRuta {
             throw new IllegalArgumentException("No se encontró la ruta con id: " + idRuta);
         }
         return this.rutas.get(idRuta).obtenerProximaEntrega();
+    }
+
+    /**
+     * Flujo del transportista: informa el resultado de una entrega (ENTREGADA
+     * o NO_RECIBIDA) y devuelve directamente la próxima entrega pendiente de
+     * la misma ruta (o null si ya no quedan).
+     */
+    public Entrega informarResultadoEntrega(int idRuta, Long idEntrega, String resultado) {
+        this.gestorEntregas.actualizarEstadoEntrega(idEntrega, resultado);
+        return proximaEntrega(idRuta);
     }
 
     public List<Ruta> getRutas() { return rutas; }

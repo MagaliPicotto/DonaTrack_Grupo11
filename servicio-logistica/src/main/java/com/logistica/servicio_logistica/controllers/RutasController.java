@@ -6,12 +6,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.logistica.servicio_logistica.dto.EntregaDto;
 import com.logistica.servicio_logistica.models.Entrega;
 import com.logistica.servicio_logistica.models.Ruta;
+import com.logistica.servicio_logistica.request.ActualizarEstadoEntregaRequest;
 import com.logistica.servicio_logistica.service.GestorRuta;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -55,34 +57,29 @@ public class RutasController {
         return ResponseEntity.ok(gestorRuta.getRutasDelDia());
     }
 
-    @Operation(
-            summary = "Generar las rutas del día",
-            description = "Dispara la generación de rutas a partir de las entregas pendientes y los camiones disponibles. "
-                    + "Todavía no está implementado (ver GestorRuta.generarRutas())."
-    )
-    @ApiResponses({
-            @ApiResponse(responseCode = "500", description = "No implementado: lanza UnsupportedOperationException")
-    })
-    @PostMapping("/generar")
-    public ResponseEntity<Void> generarRutas() {
-        gestorRuta.generarRutas();
-        return ResponseEntity.ok().build();
-    }
+    // No hay endpoint para generar rutas a pedido: GestorRuta.generarRutas()
+    // se dispara solo, de madrugada, junto con GestorEntregas.crearEntregas()
+    // (ver GestorRuta.generarEnviosYRutasNocturnas()).
 
     @Operation(
             summary = "Iniciar la ruta de un camión",
-            description = "Marca en traslado (EN_TRASLADO) todas las entregas de la ruta asociada al camión con la patente indicada."
+            description = "Marca en traslado (EN_TRASLADO) todas las entregas de la ruta asociada al camión con la patente indicada "
+                    + "y devuelve el primer destino que le corresponde al transportista."
     )
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Ruta iniciada correctamente"),
+            @ApiResponse(responseCode = "200", description = "Ruta iniciada, se devuelve el primer destino"),
+            @ApiResponse(responseCode = "204", description = "Ruta iniciada pero no tiene entregas"),
             @ApiResponse(responseCode = "400", description = "No existe una ruta para la patente indicada")
     })
     @PostMapping("/{patente}/iniciar")
-    public ResponseEntity<Void> iniciarRuta(
+    public ResponseEntity<EntregaDto> iniciarRuta(
             @Parameter(description = "Patente del camión cuya ruta se quiere iniciar", required = true)
             @PathVariable String patente) {
-        gestorRuta.iniciarRuta(patente);
-        return ResponseEntity.ok().build();
+        Entrega primerDestino = gestorRuta.iniciarRuta(patente);
+        if (primerDestino == null) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.ok(new EntregaDto(primerDestino));
     }
 
     @Operation(
@@ -103,5 +100,29 @@ public class RutasController {
             return ResponseEntity.noContent().build();
         }
         return ResponseEntity.ok(new EntregaDto(entrega));
+    }
+
+    @Operation(
+            summary = "Informar el resultado de una entrega y obtener la próxima",
+            description = "Pensado para la app del transportista: registra si la entrega se concretó (ENTREGADA) o no (NO_RECIBIDA) "
+                    + "y devuelve en la misma respuesta la próxima entrega pendiente de la ruta."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Resultado registrado, se devuelve la próxima entrega"),
+            @ApiResponse(responseCode = "204", description = "Resultado registrado, no quedan más entregas en la ruta"),
+            @ApiResponse(responseCode = "400", description = "Id de ruta o de entrega inexistente, o estado inválido")
+    })
+    @PostMapping("/{idRuta}/entregas/{idEntrega}/resultado")
+    public ResponseEntity<EntregaDto> informarResultadoEntrega(
+            @Parameter(description = "Id (índice) de la ruta que está haciendo el transportista", required = true)
+            @PathVariable int idRuta,
+            @Parameter(description = "Id de la entrega que se acaba de intentar", required = true)
+            @PathVariable Long idEntrega,
+            @RequestBody ActualizarEstadoEntregaRequest request) {
+        Entrega proximaEntrega = gestorRuta.informarResultadoEntrega(idRuta, idEntrega, request.getNuevoEstado());
+        if (proximaEntrega == null) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.ok(new EntregaDto(proximaEntrega));
     }
 }

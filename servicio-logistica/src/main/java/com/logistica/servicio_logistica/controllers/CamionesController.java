@@ -34,7 +34,7 @@ public class CamionesController {
 
     @Operation(
             summary = "Listar camiones disponibles",
-            description = "Devuelve todos los camiones dados de alta en el servicio, con su patente y su volumen/altura/carga actuales."
+            description = "Devuelve todos los camiones dados de alta en el servicio, con su patente y su capacidad (volumen/altura/carga)."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Listado de camiones obtenido correctamente")
@@ -46,7 +46,8 @@ public class CamionesController {
 
     @Operation(
             summary = "Dar de alta un camión",
-            description = "Registra un nuevo camión disponible para armar rutas, indicando su patente y su volumen/altura/carga."
+            description = "Registra un nuevo camión disponible para armar rutas, indicando su patente y su capacidad (volumen/altura/carga). "
+                    + "Esa capacidad se usa para decidir cómo se agrupan las donaciones en entregas y, más adelante, cómo se arman las rutas."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Camión agregado correctamente")

@@ -11,7 +11,6 @@ import java.util.stream.Collectors;
 
 import com.logistica.servicio_logistica.dto.EntregaDto;
 import com.logistica.servicio_logistica.request.ActualizarEstadoEntregaRequest;
-import com.logistica.servicio_logistica.request.AgregarDonacionRequest;
 import com.logistica.servicio_logistica.request.AgregarDonacionesAsignadasRequest;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,9 +30,14 @@ public class EntregasController {
         this.gestorEntregas = gestorEntregas;
     }
 
-    // No hay endpoint para crear entregas: GestorEntregas.crearEntrega() se
-    // ejecuta internamente (batch de madrugada) antes de generar las rutas
-    // del día, no a pedido de un cliente HTTP.
+    // No hay endpoint para crear entregas: GestorEntregas.crearEntregas() arma
+    // las entregas del día siguiente automáticamente a partir del pool de
+    // donaciones asignadas (ver /donaciones-asignadas), disparado de noche por
+    // GestorRuta.generarEnviosYRutasNocturnas(). No es a pedido de un cliente HTTP.
+
+    // Tampoco hay forma de agregar donaciones a una entrega ya creada: una vez
+    // armada, su carga queda fija. Ni un usuario ni ningún otro proceso puede
+    // modificarla después.
 
     @Operation(
             summary = "Listar entregas",
@@ -67,20 +71,19 @@ public class EntregasController {
     }
 
     @Operation(
-            summary = "Agregar una donación a una entrega",
-            description = "Suma el id de una donación (administrada por el servicio de donaciones) a la carga de una entrega ya creada."
+            summary = "Obtener el estado de la entrega de una donación",
+            description = "Busca la entrega que tiene la donación indicada dentro de su carga y devuelve su estado actual (y el resto de sus datos)."
     )
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Donación agregada a la entrega"),
-            @ApiResponse(responseCode = "400", description = "No existe una entrega con el id indicado")
+            @ApiResponse(responseCode = "200", description = "Entrega encontrada"),
+            @ApiResponse(responseCode = "400", description = "Ninguna entrega tiene esa donación en su carga")
     })
-    @PostMapping("/{idEntrega}/donaciones")
-    public ResponseEntity<Void> agregarDonacion(
-            @Parameter(description = "Id de la entrega a la que se le agrega la donación", required = true)
-            @PathVariable Long idEntrega,
-            @RequestBody AgregarDonacionRequest request) {
-        gestorEntregas.agregarDonacion(request.getIdDonacion(), idEntrega);
-        return ResponseEntity.ok().build();
+    @GetMapping("/donaciones/{idDonacion}")
+    public ResponseEntity<EntregaDto> getEntregaPorDonacion(
+            @Parameter(description = "Id de la donación a buscar", required = true)
+            @PathVariable Long idDonacion) {
+        Entrega entrega = gestorEntregas.buscarEntregaPorDonacion(idDonacion);
+        return ResponseEntity.ok(new EntregaDto(entrega));
     }
 
     @Operation(
@@ -102,7 +105,7 @@ public class EntregasController {
 
     @Operation(
             summary = "Registrar donaciones asignadas",
-            description = "Recibe donaciones ya asignadas para traslado (volumen, altura, carga y dirección de destino) y las suma al pool interno que después se usa para generar las rutas."
+            description = "Recibe donaciones ya asignadas para traslado (volumen, altura, carga y dirección de destino) y las suma al pool interno que después se usa para generar las entregas y rutas."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Donaciones asignadas registradas correctamente")

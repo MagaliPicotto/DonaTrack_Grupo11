@@ -2,19 +2,19 @@ package com.logistica.servicio_logistica.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(description = "Datos para dar de alta un camión disponible para reparto")
+@Schema(description = "Datos para dar de alta un camión disponible para reparto, con su capacidad máxima")
 public class CrearCamionRequest {
 
     @Schema(description = "Patente del camión", example = "AB123CD")
     private String patente;
 
-    @Schema(description = "Volumen actual ocupado en el camión", example = "0")
+    @Schema(description = "Volumen máximo (capacidad) del camión", example = "50")
     private int volumen;
 
-    @Schema(description = "Altura actual ocupada en el camión", example = "0")
+    @Schema(description = "Altura máxima (capacidad) del camión", example = "3")
     private int altura;
 
-    @Schema(description = "Carga (peso) actual del camión", example = "0")
+    @Schema(description = "Carga (peso) máxima que soporta el camión", example = "1000")
     private int carga;
 
     public CrearCamionRequest(String patente, int volumen, int altura, int carga) {
