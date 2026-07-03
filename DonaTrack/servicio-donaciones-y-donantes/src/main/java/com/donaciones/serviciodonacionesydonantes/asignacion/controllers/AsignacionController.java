@@ -1,4 +1,4 @@
-    package com.donaciones.serviciodonacionesydonantes.asignacion.controllers;
+package com.donaciones.serviciodonacionesydonantes.asignacion.controllers;
 
 import java.util.List;
 
@@ -13,7 +13,6 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionesPosibles;
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.AsignacionService;
 
-
 @RestController
 @RequestMapping("/asignaciones")
 public class AsignacionController {
@@ -24,7 +23,7 @@ public class AsignacionController {
     }
 
     @GetMapping("/posibles")
-    public ResponseEntity<List<AsignacionesPosibles>> getAsignacionesPosibles(@RequestParam String idDonante) {
+    public ResponseEntity<List<AsignacionesPosibles>> getAsignacionesPosibles(@RequestParam Integer idDonante) {
         return ResponseEntity.ok(asignacionService.obtenerAsignacionesPosiblesDonacion(idDonante));
     }
 

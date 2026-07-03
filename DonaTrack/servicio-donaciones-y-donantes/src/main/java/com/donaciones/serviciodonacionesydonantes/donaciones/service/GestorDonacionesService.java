@@ -46,7 +46,7 @@ public class GestorDonacionesService {
         return donacionesIndependientes.stream()
             .filter(donacionIndependiente -> perteneceAlDonante(donacionIndependiente, idDonante))
             .filter(donacionIndependiente -> fechaDentroDeRango(
-                donacionIndependiente.getFechaAsignacion(),
+                donacionIndependiente.getFecha(),
                 fechaDesde,
                 fechaHasta
             ))
@@ -73,7 +73,7 @@ public class GestorDonacionesService {
         return donacionesIndependientes.stream()
             .filter(donacionIndependiente -> perteneceALaPersona(donacionIndependiente, tipoDocumento, documento))
             .filter(donacionIndependiente -> fechaDentroDeRango(
-                donacionIndependiente.getFechaAsignacion(),
+                donacionIndependiente.getFecha(),
                 fechaDesde,
                 fechaHasta
             ))

@@ -25,7 +25,7 @@ class NecesidadController {
     public NecesidadController() {
         this.necesidadService = new NecesidadService();
     }
-    
+
     @GetMapping("/{id}")
     public ResponseEntity<Necesidad> obtener(@PathVariable int id) {
         Necesidad necesidad = necesidadService.obtenerNecesidad(id);
@@ -36,25 +36,26 @@ class NecesidadController {
     @PostMapping("/recurrente")
     public ResponseEntity<NecesidadRecurrente> crear(@RequestBody NecesidadRecurrenteDto dto) {
         NecesidadRecurrente necesidad = necesidadService.crearNecesidadRecurrente(
-            dto.getDocumentoEntidad(), 
-            dto.getDescripcion(), 
-            dto.getCantidad(), 
-            dto.getNombreSubcategoria()        
+            dto.getDocumentoEntidad(),
+            dto.getDescripcion(),
+            dto.getCantidad(),
+            dto.getNombreSubcategoria(),
+            dto.getTipoPeriodo()
         );
-        
+
         return ResponseEntity.ok(necesidad);
     }
 
     @PostMapping("/extraordinaria")
     public ResponseEntity<NecesidadExtraordinaria> crearExtraordinaria(@RequestBody NecesidadExtraordinariaDto dto) {
         NecesidadExtraordinaria necesidad = necesidadService.crearNecesidadExtraordinaria(
-            dto.getDocumentoEntidad(), 
-            dto.getDescripcion(), 
-            dto.getCantidad(), 
+            dto.getDocumentoEntidad(),
+            dto.getDescripcion(),
+            dto.getCantidad(),
             dto.getNombreSubcategoria(),
             dto.getSituacion()
         );
-        
+
         return ResponseEntity.ok(necesidad);
     }
 

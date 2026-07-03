@@ -8,7 +8,6 @@ import java.util.List;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.Donacion;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
 
-
 public class Donante {
     private Persona persona;
     private List<Donacion> donaciones;
@@ -74,4 +73,3 @@ public class Donante {
         this.notificadoPorInactividad = notificadoPorInactividad;
     }
 }
-

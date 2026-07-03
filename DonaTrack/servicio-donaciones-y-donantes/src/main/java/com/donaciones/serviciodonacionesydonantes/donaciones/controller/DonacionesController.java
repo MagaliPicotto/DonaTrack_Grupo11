@@ -149,7 +149,7 @@ public class DonacionesController {
             donacion.getCriterio().getSubcategoria().getNombre(),
             donacion.cantidadTotal(),
             donacion.getEstado().name(),
-            donacion.getFechaAsignacion(),
+            donacion.getFecha(),
             donacion.getCriterio().getFechaVencimiento()
         );
     }

@@ -3,9 +3,9 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Subcategoria;
+import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
+import com.donaciones.serviciodonacionesydonantes.bien.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.models.enums.TipoPeriodo;
 
 public class NecesidadRecurrente extends Necesidad {
     private List<PeriodoNecesidad> historialPeriodos;
@@ -18,7 +18,6 @@ public class NecesidadRecurrente extends Necesidad {
         this.periodoActual = periodoActual;
     }
 
-
     public NecesidadRecurrente(int id, Subcategoria subcategoria, String descripcion, TipoPeriodo tipoPeriodo, float cantidad) {
         super(id, subcategoria, descripcion);
         this.historialPeriodos = new ArrayList<>();
@@ -27,37 +26,52 @@ public class NecesidadRecurrente extends Necesidad {
 
     @Override
     public boolean estaSatisfecha() {
-        return this.periodoActual.satisfecha();
+        return this.periodoActual != null && this.periodoActual.estaSatisfecha();
     }
 
     @Override
-    public float getCantidadCubierta() {
-        return this.periodoActual.cantidadCubierta();
+    public float cantidadCubierta() {
+        return this.periodoActual == null ? 0 : this.periodoActual.cantidadCubierta();
     }
 
     @Override
     public float getCantidadSolicitada() {
-        return this.periodoActual.getCantidadSolicitada();
+        return this.periodoActual == null ? 0 : this.periodoActual.getCantidadSolicitada();
+    }
+
+    public void agregarAsignacion(Asignacion asignacion) {
+        if (this.periodoActual == null) {
+            return;
+        }
+        this.periodoActual.agregarAsignacion(asignacion);
+        actualizarEstado();
     }
 
     @Override
     public void asignarSegmento(DonacionIndependiente segmento) {
-        this.periodoActual.getSegmentosPeriodo().add(segmento);
+        if (segmento == null) {
+            return;
+        }
+        agregarAsignacion(new Asignacion(segmento, null, this));
     }
 
-    public boolean satisfechaPeriodo(PeriodoNecesidad periodo) {
-        return periodo.satisfecha();
+    public boolean estaSatisfechaPeriodo(PeriodoNecesidad periodo) {
+        return periodo != null && periodo.estaSatisfecha();
     }
 
     public void finalizarPeriodo() {
-        this.historialPeriodos.add(this.periodoActual);
+        if (this.periodoActual == null) {
+            return;
+        }
 
+        this.historialPeriodos.add(this.periodoActual);
         this.periodoActual = new PeriodoNecesidad(
-                this.periodoActual.calcularFinPeriodo().plusDays(1),
-                this.periodoActual.getTipoPeriodo(),
-                new ArrayList<>(),
-                this.periodoActual.getCantidadSolicitada()
+            this.periodoActual.calcularFinPeriodo().plusDays(1),
+            this.periodoActual.getPeriodo(),
+            new ArrayList<>(),
+            this.periodoActual.getCantidadSolicitada()
         );
+        actualizarEstado();
     }
 
     public List<PeriodoNecesidad> getHistorialPeriodos() {
@@ -65,7 +79,7 @@ public class NecesidadRecurrente extends Necesidad {
     }
 
     public void setHistorialPeriodos(List<PeriodoNecesidad> historialPeriodos) {
-        this.historialPeriodos = historialPeriodos;
+        this.historialPeriodos = historialPeriodos != null ? historialPeriodos : new ArrayList<>();
     }
 
     public PeriodoNecesidad getPeriodoActual() {
@@ -74,7 +88,6 @@ public class NecesidadRecurrente extends Necesidad {
 
     public void setPeriodoActual(PeriodoNecesidad periodoActual) {
         this.periodoActual = periodoActual;
+        actualizarEstado();
     }
-    
 }
-

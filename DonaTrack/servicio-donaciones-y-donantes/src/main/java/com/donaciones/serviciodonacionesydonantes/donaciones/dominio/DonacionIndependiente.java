@@ -12,10 +12,7 @@ public class DonacionIndependiente {
     private List<Bien> bienes;
     private Donacion donacion;
     private CriterioSegmentacion criterio;
-    private Necesidad necesidad;
-    private LocalDate fechaAsignacion;
-    private TipoEstadoDonacion estado;
-    private LocalDate fechaUltimaModificacion;
+    private LocalDate fecha;
     private String usuarioUltimaModificacion;
     private List<EstadoDonacion> historialEstados;
 
@@ -24,19 +21,21 @@ public class DonacionIndependiente {
         List<Bien> bienes,
         Donacion donacion,
         CriterioSegmentacion criterio,
-        Necesidad necesidad,
-        LocalDate fechaAsignacion,
-        TipoEstadoDonacion estado
+        LocalDate fecha,
+        String usuarioUltimaModificacion,
+        List<EstadoDonacion> historialEstados
     ) {
         this.id = id;
         this.bienes = bienes != null ? bienes : new ArrayList<>();
         this.donacion = donacion;
         this.criterio = criterio;
-        this.necesidad = necesidad;
-        this.fechaAsignacion = fechaAsignacion;
-        this.estado = estado != null ? estado : TipoEstadoDonacion.EN_DEPOSITO;
-        this.historialEstados = new ArrayList<>();
-        this.historialEstados.add(new EstadoDonacion(LocalDate.now(), this.estado));
+        this.fecha = fecha != null ? fecha : LocalDate.now();
+        this.usuarioUltimaModificacion = usuarioUltimaModificacion;
+        this.historialEstados = historialEstados != null ? historialEstados : new ArrayList<>();
+
+        if (this.historialEstados.isEmpty()) {
+            this.historialEstados.add(new EstadoDonacion(this.fecha, TipoEstadoDonacion.EN_DEPOSITO));
+        }
     }
 
     public Integer getId() {
@@ -71,36 +70,20 @@ public class DonacionIndependiente {
         this.criterio = criterio;
     }
 
-    public Necesidad getNecesidad() {
-        return this.necesidad;
+    public LocalDate getFecha() {
+        return this.fecha;
     }
 
-    public void setNecesidad(Necesidad necesidad) {
-        this.necesidad = necesidad;
-    }
-
-    public LocalDate getFechaAsignacion() {
-        return this.fechaAsignacion;
-    }
-
-    public void setFechaAsignacion(LocalDate fechaAsignacion) {
-        this.fechaAsignacion = fechaAsignacion;
+    public void setFecha(LocalDate fecha) {
+        this.fecha = fecha;
     }
 
     public TipoEstadoDonacion getEstado() {
-        return this.estado;
+        return this.historialEstados.get(this.historialEstados.size() - 1).getTipoEstado();
     }
 
     public void setEstado(TipoEstadoDonacion estado) {
         this.cambiarEstado(estado);
-    }
-
-    public LocalDate getFechaUltimaModificacion() {
-        return this.fechaUltimaModificacion;
-    }
-
-    public void setFechaUltimaModificacion(LocalDate fechaUltimaModificacion) {
-        this.fechaUltimaModificacion = fechaUltimaModificacion;
     }
 
     public String getUsuarioUltimaModificacion() {
@@ -124,25 +107,16 @@ public class DonacionIndependiente {
     }
 
     public boolean asignado() {
-        return this.estado == TipoEstadoDonacion.ASIGNADO;
+        return this.getEstado() == TipoEstadoDonacion.ASIGNADO;
     }
 
     public EstadoDonacion cambiarEstado(TipoEstadoDonacion nuevoEstado) {
-        this.estado = nuevoEstado;
-        this.fechaUltimaModificacion = LocalDate.now();
-
-        EstadoDonacion nuevoHistorial = new EstadoDonacion(
-            this.fechaUltimaModificacion,
-            nuevoEstado
-        );
+        EstadoDonacion nuevoHistorial = new EstadoDonacion(LocalDate.now(), nuevoEstado);
         this.historialEstados.add(nuevoHistorial);
-
         return nuevoHistorial;
     }
 
     public void asignar(Necesidad necesidad) {
-        this.necesidad = necesidad;
-        this.fechaAsignacion = LocalDate.now();
         this.cambiarEstado(TipoEstadoDonacion.ASIGNADO);
     }
 }
