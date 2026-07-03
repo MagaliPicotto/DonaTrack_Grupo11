@@ -21,17 +21,17 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionResponse;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.RegistrarDonacionRequest;
-import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonacionesService;
+import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
 @RestController
 public class DonacionesController {
 
-    private final GestorDonacionesService gestorDonacionesService;
+    private final GestorDonaciones gestorDonaciones;
 
-    public DonacionesController(GestorDonacionesService gestorDonacionesService) {
-        this.gestorDonacionesService = gestorDonacionesService;
+    public DonacionesController(GestorDonaciones gestorDonaciones) {
+        this.gestorDonaciones = gestorDonaciones;
     }
 
     @PostMapping("/donantes/{idDonante}/donaciones")
@@ -39,7 +39,7 @@ public class DonacionesController {
         @PathVariable Integer idDonante,
         @RequestBody RegistrarDonacionRequest request
     ) {
-        Donacion donacionRegistrada = gestorDonacionesService.registrarDonacion(idDonante, construirDonacion(request));
+        Donacion donacionRegistrada = gestorDonaciones.crearDonacion(idDonante, construirDonacion(request));
 
         return donacionRegistrada.getSegmentaciones().stream()
             .map(segmento -> construirRespuestaDonacion(segmento, idDonante))
@@ -52,7 +52,7 @@ public class DonacionesController {
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta
     ) {
-        return gestorDonacionesService.obtenerDonacionesIndependientes(idDonante, fechaDesde, fechaHasta).stream()
+        return gestorDonaciones.obtenerDonacionesIndependientes(idDonante, fechaDesde, fechaHasta).stream()
             .map(donacion -> construirRespuestaDonacion(donacion, idDonante))
             .toList();
     }
@@ -64,7 +64,7 @@ public class DonacionesController {
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta
     ) {
-        return gestorDonacionesService.obtenerDonacionesIndependientesPersona(
+        return gestorDonaciones.obtenerDonacionesIndependientesPersona(
                 tipoDocumento,
                 documento,
                 fechaDesde,
@@ -81,7 +81,7 @@ public class DonacionesController {
 
     @GetMapping("/donaciones-independientes/{id}")
     public DonacionResponse getDonacionIndependiente(@PathVariable Integer id) {
-        DonacionIndependiente donacion = gestorDonacionesService.buscarDonacionIndependiente(id);
+        DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
         Integer idDonante = donacion.getDonacion() == null || donacion.getDonacion().getDonante() == null
             ? null
             : donacion.getDonacion().getDonante().getId();
@@ -110,7 +110,6 @@ public class DonacionesController {
         return new Donacion(
             null,
             representante,
-            null,
             request.descripcion(),
             bienes,
             new ArrayList<>()
@@ -130,6 +129,9 @@ public class DonacionesController {
                 bienRequest.descripcion(),
                 bienRequest.cantidad(),
                 bienRequest.rutaFoto(),
+                0f,
+                0f,
+                0f,
                 bienRequest.fechaVencimiento()
             );
             case USABLE, COMUN -> new BienUsable(
@@ -137,6 +139,9 @@ public class DonacionesController {
                 bienRequest.descripcion(),
                 bienRequest.cantidad(),
                 bienRequest.rutaFoto(),
+                0f,
+                0f,
+                0f,
                 bienRequest.usado()
             );
         };
@@ -149,7 +154,7 @@ public class DonacionesController {
             donacion.getCriterio().getSubcategoria().getNombre(),
             donacion.cantidadTotal(),
             donacion.getEstado().name(),
-            donacion.getFecha(),
+            gestorDonaciones.obtenerFechaAsignacion(donacion.getId()),
             donacion.getCriterio().getFechaVencimiento()
         );
     }

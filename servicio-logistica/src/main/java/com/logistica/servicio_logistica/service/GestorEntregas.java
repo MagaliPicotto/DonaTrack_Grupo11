@@ -31,17 +31,10 @@ public class GestorEntregas {
 
     /**
      * Arma las entregas del día siguiente a partir del pool de donaciones ya
-     * asignadas (ver {@link #agregarDonaciones}). Agrupa las donaciones por
-     * dirección de destino y, si un grupo no entra en un solo camión según la
-     * capacidad máxima disponible (volumen/altura/carga), lo reparte en más
-     * de una entrega. Las entregas se crean sin camión asignado: eso lo hace
-     * {@code GestorRuta.generarRutas()} al armar las rutas del día.
-     *
-     * No se expone como endpoint REST: la dispara automáticamente
-     * {@code GestorRuta.generarEnviosYRutasNocturnas()} en un horario de baja
-     * carga (madrugada), justo antes de generar las rutas.
+     * asignadas. Las entregas se crean sin camión: eso lo hace
+     * {@link com.logistica.servicio_logistica.service.GestorRuta#generarRutas()}.
      */
-    public List<Entrega> crearEntregas() {
+    public List<Entrega> crearEntrega() {
         List<Entrega> nuevasEntregas = new ArrayList<>();
         Date fechaEntrega = manana();
 
@@ -50,16 +43,12 @@ public class GestorEntregas {
         for (List<DonacionAsignada> grupo : porDireccion.values()) {
             for (List<DonacionAsignada> lote : dividirSegunCapacidad(grupo)) {
                 Direccion direccion = lote.get(0).getDireccionAsignada();
-                List<Long> idsDonaciones = lote.stream()
-                        .map(DonacionAsignada::getIdDonacion)
-                        .collect(Collectors.toList());
-
                 Entrega nuevaEntrega = new Entrega(
                         (long) (entregas.size() + 1),
                         fechaEntrega,
-                        null, // el camión se asigna al generar las rutas
+                        null,
                         direccion,
-                        idsDonaciones
+                        new ArrayList<>(lote)
                 );
                 this.entregas.add(nuevaEntrega);
                 nuevasEntregas.add(nuevaEntrega);
@@ -98,12 +87,6 @@ public class GestorEntregas {
                 String.valueOf(direccion.getCodigoPostal()));
     }
 
-    /**
-     * Divide un grupo de donaciones (misma dirección) en lotes que no superen
-     * la capacidad máxima (volumen/altura/carga) de los camiones disponibles.
-     * Si todavía no hay camiones dados de alta, no se aplica ningún límite y
-     * se devuelve un único lote con todo el grupo.
-     */
     private List<List<DonacionAsignada>> dividirSegunCapacidad(List<DonacionAsignada> donaciones) {
         int capVolumen = capacidadMaxima(Camion::getVolumen);
         int capAltura = capacidadMaxima(Camion::getAltura);
@@ -151,15 +134,16 @@ public class GestorEntregas {
     }
 
     public void asignarDestinos(Direccion destino) {
-        // TODO: implementar lógica de asignación de destinos a donaciones pendientes
+        if (destino == null) {
+            throw new IllegalArgumentException("El destino no puede ser nulo");
+        }
+        for (DonacionAsignada donacion : donaciones) {
+            if (donacion.getDireccionAsignada() == null) {
+                donacion.setDireccionAsignada(destino);
+            }
+        }
     }
 
-    /**
-     * Registra en el pool de donaciones asignadas las donaciones que ya fueron
-     * decididas para traslado. Estos datos llegan por API con el peso, altura,
-     * volumen y dirección de destino ya calculados, desde el servicio externo
-     * de donaciones (servicio-donaciones-y-donantes).
-     */
     public void agregarDonaciones(List<DonacionAsignada> nuevasDonaciones) {
         if (nuevasDonaciones == null) {
             return;
@@ -174,14 +158,10 @@ public class GestorEntregas {
                 .orElseThrow(() -> new IllegalArgumentException("No se encontró la entrega con id: " + idEntrega));
     }
 
-    /**
-     * Busca la entrega que tiene la donación indicada dentro de su carga.
-     * Sirve para que, dada una donación, se pueda consultar el estado de la
-     * entrega en la que quedó incluida.
-     */
     public Entrega buscarEntregaPorDonacion(Long idDonacion) {
         return entregas.stream()
-                .filter(e -> e.getCarga().contains(idDonacion))
+                .filter(e -> e.getCarga().stream()
+                        .anyMatch(donacion -> donacion.getIdDonacion().equals(idDonacion)))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(
                         "No se encontró una entrega que contenga la donación con id: " + idDonacion));

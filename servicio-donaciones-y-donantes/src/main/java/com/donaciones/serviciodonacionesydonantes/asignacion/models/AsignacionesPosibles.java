@@ -3,9 +3,9 @@ package com.donaciones.serviciodonacionesydonantes.asignacion.models;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
-import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
 
 public class AsignacionesPosibles {
     private final int id;
@@ -13,10 +13,15 @@ public class AsignacionesPosibles {
     private GestorEntidadesBeneficiarias gestorEntidades;
     private List<OpcionEntidad> entidades;
 
-    public AsignacionesPosibles(DonacionIndependiente donacion, List<AlgoritmoAsignacion> algoritmos, int id) {
+    public AsignacionesPosibles(
+        DonacionIndependiente donacion,
+        List<AlgoritmoAsignacion> algoritmos,
+        GestorEntidadesBeneficiarias gestorEntidades,
+        int id
+    ) {
         this.id = id;
         this.donacion = donacion;
-        this.gestorEntidades = new GestorEntidadesBeneficiarias();
+        this.gestorEntidades = gestorEntidades;
         this.entidades = obtenerEntidadesPosibles(algoritmos);
     }
 
@@ -24,31 +29,50 @@ public class AsignacionesPosibles {
         return id;
     }
 
-    public DonacionIndependiente getDonacionIndependiente() {
-        return this.donacion;
+    public DonacionIndependiente getDonacion() {
+        return donacion;
     }
 
-    public List<OpcionEntidad> getOpcionesEntidades() {
-        return this.entidades;
+    public void setDonacion(DonacionIndependiente donacion) {
+        this.donacion = donacion;
     }
 
-    private List<OpcionEntidad> obtenerEntidadesPosibles(List<AlgoritmoAsignacion> algoritmos) {
-        List<List<OpcionEntidad>> rankings = obtenerRankigsAlgoritmos(algoritmos);
+    public GestorEntidadesBeneficiarias getGestorEntidades() {
+        return gestorEntidades;
+    }
+
+    public void setGestorEntidades(GestorEntidadesBeneficiarias gestorEntidades) {
+        this.gestorEntidades = gestorEntidades;
+    }
+
+    public List<OpcionEntidad> getEntidades() {
+        return entidades;
+    }
+
+    public void setEntidades(List<OpcionEntidad> entidades) {
+        this.entidades = entidades;
+    }
+
+    public List<OpcionEntidad> obtenerEntidadesPosibles(List<AlgoritmoAsignacion> algoritmos) {
+        List<List<OpcionEntidad>> rankings = obtenerRankingsAlgoritmos(algoritmos);
         return filtrarRankings(rankings);
     }
 
-    private List<List<OpcionEntidad>> obtenerRankigsAlgoritmos(List<AlgoritmoAsignacion> algoritmos) {
+    public List<List<OpcionEntidad>> obtenerRankingsAlgoritmos(List<AlgoritmoAsignacion> algoritmos) {
         List<List<OpcionEntidad>> rankings = new ArrayList<>();
 
         for (AlgoritmoAsignacion algoritmo : algoritmos) {
-            List<OpcionEntidad> ranking = algoritmo.armarRanking(this.donacion, this.gestorEntidades.getEntidadesBeneficiarias());
+            List<OpcionEntidad> ranking = algoritmo.armarRanking(
+                this.donacion,
+                this.gestorEntidades.getEntidadesBeneficiarias()
+            );
             rankings.add(ranking);
         }
 
         return rankings;
     }
 
-    private List<OpcionEntidad> filtrarRankings(List<List<OpcionEntidad>> rankings) {
+    public List<OpcionEntidad> filtrarRankings(List<List<OpcionEntidad>> rankings) {
         if (rankings.isEmpty()) {
             return new ArrayList<>();
         }
@@ -68,17 +92,17 @@ public class AsignacionesPosibles {
         }
 
         if (coincidencias.isEmpty()) {
-            return unionRankings(rankings);
+            return unionRanking(rankings);
         }
 
         return coincidencias;
     }
 
-    private boolean contieneEntidad(List<OpcionEntidad> ranking, EntidadBeneficiaria entidad) {
+    public boolean contieneEntidad(List<OpcionEntidad> ranking, EntidadBeneficiaria entidad) {
         return ranking.stream().anyMatch(o -> o.getEntidad().equals(entidad));
     }
 
-    private List<OpcionEntidad> unionRankings(List<List<OpcionEntidad>> rankings) {
+    public List<OpcionEntidad> unionRanking(List<List<OpcionEntidad>> rankings) {
         List<OpcionEntidad> union = new ArrayList<>();
         for (List<OpcionEntidad> ranking : rankings) {
             for (OpcionEntidad opcion : ranking) {
@@ -92,21 +116,5 @@ public class AsignacionesPosibles {
 
     public OpcionEntidad obtenerOpcionEntidad(int index) {
         return this.entidades.get(index);
-    }
-
-    public DonacionIndependiente getDonacion() {
-        return donacion;
-    }
-
-    public void setDonacion(DonacionIndependiente donacion) {
-        this.donacion = donacion;
-    }
-
-    public List<OpcionEntidad> getEntidades() {
-        return entidades;
-    }
-
-    public void setEntidades(List<OpcionEntidad> entidades) {
-        this.entidades = entidades;
     }
 }

@@ -1,4 +1,4 @@
-package com.donaciones.serviciodonacionesydonantes.necesidad.services;
+package com.donaciones.serviciodonacionesydonantes.necesidad.service;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -21,15 +21,20 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadRecu
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.TipoPeriodo;
 
 @Service
-public class NecesidadService {
+public class GestorNecesidades {
     private List<Necesidad> necesidades;
     private int ultimoId;
     private GestorEntidadesBeneficiarias gestorEntidades;
 
-    public NecesidadService() {
+    public GestorNecesidades() {
         this.necesidades = new ArrayList<>();
         this.ultimoId = 0;
         this.gestorEntidades = new GestorEntidadesBeneficiarias();
+    }
+
+    public NecesidadRecurrente crearNecesidadRecurrente(String documentoEntidad, String descripcion, float cantidad,
+        String nombreSubcategoria) {
+        return crearNecesidadRecurrente(documentoEntidad, descripcion, cantidad, nombreSubcategoria, TipoPeriodo.SEMANAL);
     }
 
     public NecesidadRecurrente crearNecesidadRecurrente(String documentoEntidad, String descripcion, float cantidad,
@@ -107,7 +112,7 @@ public class NecesidadService {
         return null;
     }
 
-    public boolean eliminar(int id) {
+    public boolean eliminarNecesidad(int id) {
         Necesidad necesidad = obtenerNecesidad(id);
         if (necesidad == null) {
             return false;

@@ -42,6 +42,7 @@ public class EntidadBeneficiaria {
             if (!necesidad.estaSatisfecha()) {
                 necesidadesInsatisfechas.add(necesidad);
             }
+
         }
         
         return necesidadesInsatisfechas;

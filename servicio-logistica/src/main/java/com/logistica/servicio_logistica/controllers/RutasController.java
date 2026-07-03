@@ -58,7 +58,7 @@ public class RutasController {
     }
 
     // No hay endpoint para generar rutas a pedido: GestorRuta.generarRutas()
-    // se dispara solo, de madrugada, junto con GestorEntregas.crearEntregas()
+    // se dispara solo, de madrugada, junto con GestorEntregas.crearEntrega()
     // (ver GestorRuta.generarEnviosYRutasNocturnas()).
 
     @Operation(

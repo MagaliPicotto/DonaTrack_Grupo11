@@ -30,7 +30,7 @@ public class EntregasController {
         this.gestorEntregas = gestorEntregas;
     }
 
-    // No hay endpoint para crear entregas: GestorEntregas.crearEntregas() arma
+    // No hay endpoint para crear entregas: GestorEntregas.crearEntrega() arma
     // las entregas del día siguiente automáticamente a partir del pool de
     // donaciones asignadas (ver /donaciones-asignadas), disparado de noche por
     // GestorRuta.generarEnviosYRutasNocturnas(). No es a pedido de un cliente HTTP.

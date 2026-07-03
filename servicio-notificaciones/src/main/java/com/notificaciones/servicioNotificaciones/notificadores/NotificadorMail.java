@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
+import com.notificaciones.servicioNotificaciones.models.EstadoNotificacion;
 import com.notificaciones.servicioNotificaciones.models.Notificacion;
 
 import jakarta.mail.MessagingException;

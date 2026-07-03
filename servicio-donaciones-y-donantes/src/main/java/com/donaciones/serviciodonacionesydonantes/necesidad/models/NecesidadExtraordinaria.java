@@ -51,14 +51,6 @@ public class NecesidadExtraordinaria extends Necesidad {
         }
     }
 
-    @Override
-    public void asignarSegmento(DonacionIndependiente segmento) {
-        if (segmento == null) {
-            return;
-        }
-        agregarAsignacion(new Asignacion(segmento, null, this));
-    }
-
     public List<Asignacion> getAsignaciones() {
         return this.asignaciones;
     }

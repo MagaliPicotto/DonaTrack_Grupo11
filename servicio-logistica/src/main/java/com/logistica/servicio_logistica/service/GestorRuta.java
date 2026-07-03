@@ -1,11 +1,15 @@
 package com.logistica.servicio_logistica.service;
 
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.Iterator;
 import java.util.List;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import com.logistica.servicio_logistica.models.Camion;
+import com.logistica.servicio_logistica.models.DonacionAsignada;
 import com.logistica.servicio_logistica.models.Entrega;
 import com.logistica.servicio_logistica.models.Ruta;
 import com.logistica.servicio_logistica.models.TipoEstadoEntrega;
@@ -23,33 +27,82 @@ public class GestorRuta {
         this.gestorEntregas = gestorEntregas;
     }
 
-    /**
-     * Disparador nocturno (horario de baja carga): arma primero las entregas
-     * del día siguiente a partir de las donaciones asignadas y, a
-     * continuación, genera las rutas del día para esas entregas. El horario
-     * es ajustable; 2 AM es un valor por defecto razonable.
-     */
     @Scheduled(cron = "0 0 2 * * *")
     public void generarEnviosYRutasNocturnas() {
-        gestorEntregas.crearEntregas();
+        gestorEntregas.crearEntrega();
         generarRutas();
     }
 
     /**
-     * Genera las rutas del día a partir de las entregas pendientes y los
-     * camiones disponibles en {@link GestorEntregas}.
-     *
-     * TODO: pendiente de implementación.
+     * Genera las rutas del día asignando camiones a las entregas pendientes
+     * según la capacidad disponible de cada uno.
      */
     public void generarRutas() {
-        throw new UnsupportedOperationException("generarRutas() todavía no está implementado");
+        List<Entrega> entregasPendientes = gestorEntregas.getEntregas().stream()
+                .filter(e -> e.getCamion() == null)
+                .filter(e -> e.getEstadoActual() == TipoEstadoEntrega.PENDIENTE)
+                .toList();
+
+        if (entregasPendientes.isEmpty()) {
+            return;
+        }
+
+        List<Camion> camiones = gestorEntregas.getCamionesDisponibles();
+        if (camiones.isEmpty()) {
+            throw new IllegalStateException("No hay camiones disponibles para generar rutas");
+        }
+
+        List<Entrega> pendientes = new ArrayList<>(entregasPendientes);
+        Date fechaRuta = entregasPendientes.get(0).getFechaEntrega();
+
+        for (Camion camion : camiones) {
+            if (pendientes.isEmpty()) {
+                break;
+            }
+
+            List<Entrega> entregasRuta = new ArrayList<>();
+            int volumenUsado = 0;
+            int alturaUsada = 0;
+            int cargaUsada = 0;
+
+            Iterator<Entrega> iterador = pendientes.iterator();
+            while (iterador.hasNext()) {
+                Entrega entrega = iterador.next();
+                int volumenEntrega = 0;
+                int alturaEntrega = 0;
+                int cargaEntrega = 0;
+
+                for (DonacionAsignada donacion : entrega.getCarga()) {
+                    volumenEntrega += donacion.getVolumen();
+                    alturaEntrega += donacion.getAltura();
+                    cargaEntrega += donacion.getCarga();
+                }
+
+                boolean cabeEnCamion = volumenUsado + volumenEntrega <= camion.getVolumen()
+                        && alturaUsada + alturaEntrega <= camion.getAltura()
+                        && cargaUsada + cargaEntrega <= camion.getCarga();
+
+                if (entregasRuta.isEmpty() || cabeEnCamion) {
+                    entrega.setCamion(camion);
+                    entregasRuta.add(entrega);
+                    volumenUsado += volumenEntrega;
+                    alturaUsada += alturaEntrega;
+                    cargaUsada += cargaEntrega;
+                    iterador.remove();
+                }
+            }
+
+            if (!entregasRuta.isEmpty()) {
+                this.rutas.add(new Ruta(camion, fechaRuta, entregasRuta));
+            }
+        }
+
+        if (!pendientes.isEmpty()) {
+            throw new IllegalStateException(
+                    "No se pudieron asignar todas las entregas pendientes con los camiones disponibles");
+        }
     }
 
-    /**
-     * Inicia la ruta del camión con la patente indicada: marca todas sus
-     * entregas como EN_TRASLADO y devuelve el primer destino que le
-     * corresponde al transportista.
-     */
     public Entrega iniciarRuta(String patente) {
         Ruta ruta = this.rutas.stream()
                 .filter(r -> r.getCamion() != null && patente.equals(r.getCamion().getPatente()))
@@ -75,11 +128,6 @@ public class GestorRuta {
         return this.rutas.get(idRuta).obtenerProximaEntrega();
     }
 
-    /**
-     * Flujo del transportista: informa el resultado de una entrega (ENTREGADA
-     * o NO_RECIBIDA) y devuelve directamente la próxima entrega pendiente de
-     * la misma ruta (o null si ya no quedan).
-     */
     public Entrega informarResultadoEntrega(int idRuta, Long idEntrega, String resultado) {
         this.gestorEntregas.actualizarEstadoEntrega(idEntrega, resultado);
         return proximaEntrega(idRuta);

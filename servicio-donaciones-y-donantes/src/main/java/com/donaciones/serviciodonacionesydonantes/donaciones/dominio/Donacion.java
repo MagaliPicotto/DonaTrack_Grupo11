@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
+import com.donaciones.serviciodonacionesydonantes.bien.models.CriterioSegmentacion;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
@@ -12,7 +13,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 public class Donacion {
     private Donante donante;
     private PersonaHumana representante;
-    private PersonaHumana admin;
+    private LocalDate fecha;
     private String descripcion;
     private List<Bien> bienes;
     private List<DonacionIndependiente> segmentaciones;
@@ -20,20 +21,20 @@ public class Donacion {
     public Donacion(
         Donante donante,
         PersonaHumana representante,
-        PersonaHumana admin,
         String descripcion,
         List<Bien> bienes,
         List<DonacionIndependiente> segmentaciones
     ) {
         this.donante = donante;
         this.representante = representante;
-        this.admin = admin;
         this.descripcion = descripcion;
         this.bienes = bienes != null ? bienes : new ArrayList<>();
         this.segmentaciones = segmentaciones != null ? segmentaciones : new ArrayList<>();
     }
 
     public Donacion() {
+        this.bienes = new ArrayList<>();
+        this.segmentaciones = new ArrayList<>();
     }
 
     public Donante getDonante() {
@@ -52,12 +53,12 @@ public class Donacion {
         this.representante = representante;
     }
 
-    public PersonaHumana getAdmin() {
-        return this.admin;
+    public LocalDate getFecha() {
+        return this.fecha;
     }
 
-    public void setAdmin(PersonaHumana admin) {
-        this.admin = admin;
+    public void setFecha(LocalDate fecha) {
+        this.fecha = fecha;
     }
 
     public String getDescripcion() {
@@ -85,15 +86,14 @@ public class Donacion {
     }
 
     public void segmentar() {
+        if (this.fecha == null) {
+            this.fecha = LocalDate.now();
+        }
+
         this.segmentaciones = new ArrayList<>();
 
         for (Bien bien : this.bienes) {
-            var criterioBien = bien.obtenerCriterioSegmentacion();
-            CriterioSegmentacion criterio = new CriterioSegmentacion(
-                criterioBien.getSubcategoria(),
-                criterioBien.getFechaVencimiento(),
-                criterioBien.getUsado()
-            );
+            CriterioSegmentacion criterio = bien.obtenerCriterioSegmentacion();
             DonacionIndependiente segmentoExistente = null;
 
             for (DonacionIndependiente segmento : this.segmentaciones) {
@@ -112,7 +112,7 @@ public class Donacion {
                     bienesSegmento,
                     this,
                     criterio,
-                    LocalDate.now(),
+                    this.fecha,
                     null,
                     new ArrayList<>()
                 );

@@ -1,23 +1,36 @@
 package com.donaciones.serviciodonacionesydonantes.bien.models;
 
-public abstract class Bien{
+public abstract class Bien {
 
     protected Subcategoria subCategoria;
     protected String descripcion;
     protected Float cantidad;
     protected String rutaFoto;
+    protected Float peso;
+    protected Float altura;
+    protected Float volumen;
 
-    public Bien(Subcategoria subCategoria, String descripcion, Float cantidad, String rutaFoto){
-    this.subCategoria = subCategoria;
-    this.descripcion = descripcion;
-    this.cantidad = cantidad;
-    this.rutaFoto = rutaFoto;
+    public Bien(
+        Subcategoria subCategoria,
+        String descripcion,
+        Float cantidad,
+        String rutaFoto,
+        Float peso,
+        Float altura,
+        Float volumen
+    ) {
+        this.subCategoria = subCategoria;
+        this.descripcion = descripcion;
+        this.cantidad = cantidad;
+        this.rutaFoto = rutaFoto;
+        this.peso = peso;
+        this.altura = altura;
+        this.volumen = volumen;
     }
-    
-    // Metodo abstracto para que cada criterio lo implemente
+
     public abstract CriterioSegmentacion obtenerCriterioSegmentacion();
-    
-        public Subcategoria getSubCategoria() {
+
+    public Subcategoria getSubCategoria() {
         return subCategoria;
     }
 
@@ -47,5 +60,29 @@ public abstract class Bien{
 
     public void setRutaFoto(String rutaFoto) {
         this.rutaFoto = rutaFoto;
+    }
+
+    public Float getPeso() {
+        return peso;
+    }
+
+    public void setPeso(Float peso) {
+        this.peso = peso;
+    }
+
+    public Float getAltura() {
+        return altura;
+    }
+
+    public void setAltura(Float altura) {
+        this.altura = altura;
+    }
+
+    public Float getVolumen() {
+        return volumen;
+    }
+
+    public void setVolumen(Float volumen) {
+        this.volumen = volumen;
     }
 }

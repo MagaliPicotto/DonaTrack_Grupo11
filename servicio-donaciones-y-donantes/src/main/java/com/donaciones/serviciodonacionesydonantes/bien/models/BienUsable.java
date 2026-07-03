@@ -4,9 +4,18 @@ public class BienUsable extends Bien {
 
     private Boolean usado;
 
-    public BienUsable(Subcategoria subcategoria, String descripcion, Float cantidad, String rutaFoto, Boolean usado){
-    super(subcategoria, descripcion, cantidad, rutaFoto);
-    this.usado = usado;
+    public BienUsable(
+        Subcategoria subCategoria,
+        String descripcion,
+        Float cantidad,
+        String rutaFoto,
+        Float peso,
+        Float altura,
+        Float volumen,
+        Boolean usado
+    ) {
+        super(subCategoria, descripcion, cantidad, rutaFoto, peso, altura, volumen);
+        this.usado = usado;
     }
 
     @Override
@@ -15,10 +24,10 @@ public class BienUsable extends Bien {
     }
 
     public Boolean getUsado() {
-    return usado;
+        return usado;
     }
 
     public void setUsado(Boolean usado) {
-    this.usado = usado;
+        this.usado = usado;
     }
 }

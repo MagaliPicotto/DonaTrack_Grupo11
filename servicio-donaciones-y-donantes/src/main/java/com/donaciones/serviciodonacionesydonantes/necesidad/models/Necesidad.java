@@ -2,7 +2,6 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Subcategoria;
-import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
 
 public abstract class Necesidad {
     protected int id;
@@ -50,19 +49,13 @@ public abstract class Necesidad {
         this.estadoNecesidad = estadoNecesidad;
     }
 
-    public float getCantidadCubierta() {
-        return cantidadCubierta();
-    }
-
     public abstract float cantidadCubierta();
 
-    public abstract float getCantidadSolicitada();
+    public abstract boolean estaSatisfecha();
 
     public abstract void agregarAsignacion(Asignacion asignacion);
 
-    public abstract void asignarSegmento(DonacionIndependiente segmento);
-
-    public abstract boolean estaSatisfecha();
+    public abstract float getCantidadSolicitada();
 
     protected void actualizarEstado() {
         this.estadoNecesidad = estaSatisfecha() ? EstadoNecesidad.SATISFECHA : EstadoNecesidad.PENDIENTE;

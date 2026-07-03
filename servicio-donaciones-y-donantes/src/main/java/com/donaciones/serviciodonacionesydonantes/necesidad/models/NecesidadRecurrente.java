@@ -5,7 +5,6 @@ import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Subcategoria;
-import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
 
 public class NecesidadRecurrente extends Necesidad {
     private List<PeriodoNecesidad> historialPeriodos;
@@ -45,14 +44,6 @@ public class NecesidadRecurrente extends Necesidad {
         }
         this.periodoActual.agregarAsignacion(asignacion);
         actualizarEstado();
-    }
-
-    @Override
-    public void asignarSegmento(DonacionIndependiente segmento) {
-        if (segmento == null) {
-            return;
-        }
-        agregarAsignacion(new Asignacion(segmento, null, this));
     }
 
     public boolean estaSatisfechaPeriodo(PeriodoNecesidad periodo) {

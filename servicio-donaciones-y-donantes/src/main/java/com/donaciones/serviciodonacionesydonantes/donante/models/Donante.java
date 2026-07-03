@@ -11,15 +11,17 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
 public class Donante {
     private Persona persona;
     private List<Donacion> donaciones;
-    private LocalDate ultimaInteraccion;
-    private boolean notificadoPorInactividad;
+    private LocalDate ultimaInactivacion;
+    private boolean notificacionesActivadas;
+    private boolean notificadoInactividad;
     private int id;
 
     public Donante(Persona persona, List<Donacion> donaciones, int id) {
         this.persona = persona;
         this.donaciones = donaciones != null ? donaciones : new ArrayList<>();
-        this.ultimaInteraccion = LocalDate.now();
-        this.notificadoPorInactividad = false;
+        this.ultimaInactivacion = LocalDate.now();
+        this.notificacionesActivadas = true;
+        this.notificadoInactividad = false;
         this.id = id;
     }
 
@@ -35,7 +37,7 @@ public class Donante {
         this.id = id;
     }
 
-    public int getId(){
+    public int getId() {
         return this.id;
     }
 
@@ -49,27 +51,47 @@ public class Donante {
 
     public void agregarDonacion(Donacion donacion) {
         this.donaciones.add(donacion);
-        this.ultimaInteraccion = LocalDate.now();
-        this.notificadoPorInactividad = false;
+        this.ultimaInactivacion = LocalDate.now();
+        this.notificadoInactividad = false;
+    }
+
+    public boolean estaActivoHace(int dias) {
+        return ChronoUnit.DAYS.between(ultimaInactivacion, LocalDate.now()) < dias;
     }
 
     public boolean estaInactivoHace(int dias) {
-        return ChronoUnit.DAYS.between(ultimaInteraccion, LocalDate.now()) >= dias;
+        return !estaActivoHace(dias);
+    }
+
+    public LocalDate getUltimaInactivacion() {
+        return ultimaInactivacion;
+    }
+
+    public void setUltimaInactivacion(LocalDate ultimaInactivacion) {
+        this.ultimaInactivacion = ultimaInactivacion;
     }
 
     public LocalDate getUltimaInteraccion() {
-        return ultimaInteraccion;
+        return ultimaInactivacion;
     }
 
     public void setUltimaInteraccion(LocalDate ultimaInteraccion) {
-        this.ultimaInteraccion = ultimaInteraccion;
+        this.ultimaInactivacion = ultimaInteraccion;
     }
 
-    public boolean isNotificadoPorInactividad() {
-        return notificadoPorInactividad;
+    public boolean isNotificacionesActivadas() {
+        return notificacionesActivadas;
     }
 
-    public void setNotificadoPorInactividad(boolean notificadoPorInactividad) {
-        this.notificadoPorInactividad = notificadoPorInactividad;
+    public void setNotificacionesActivadas(boolean notificacionesActivadas) {
+        this.notificacionesActivadas = notificacionesActivadas;
+    }
+
+    public boolean isNotificadoInactividad() {
+        return notificadoInactividad;
+    }
+
+    public void setNotificadoInactividad(boolean notificadoInactividad) {
+        this.notificadoInactividad = notificadoInactividad;
     }
 }

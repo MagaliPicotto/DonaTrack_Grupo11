@@ -31,7 +31,7 @@ public class EntregaDto {
     @Schema(description = "Historial completo de cambios de estado de la entrega")
     private List<EstadoEntrega> historialEstadoEntrega;
 
-    @Schema(description = "Ids de las donaciones (del servicio de donaciones) que forman la carga de la entrega")
+    @Schema(description = "Ids de las donaciones que forman la carga de la entrega")
     private List<Long> carga;
 
     public EntregaDto(Entrega entrega) {
@@ -41,7 +41,9 @@ public class EntregaDto {
         this.patenteCamion = entrega.getCamion() != null ? entrega.getCamion().getPatente() : null;
         this.estadoActual = entrega.getEstadoActual();
         this.historialEstadoEntrega = entrega.getHistorialEstadoEntrega();
-        this.carga = entrega.getCarga();
+        this.carga = entrega.getCarga().stream()
+                .map(donacion -> donacion.getIdDonacion())
+                .toList();
     }
 
     public Long getId() { return id; }

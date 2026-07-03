@@ -24,10 +24,10 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 @Service
 public class ImportacionDonantesService {
 
-    private final DonanteService donanteService;
+    private final GestorDonantes gestorDonantes;
 
-    public ImportacionDonantesService(DonanteService donanteService) {
-        this.donanteService = donanteService;
+    public ImportacionDonantesService(GestorDonantes gestorDonantes) {
+        this.gestorDonantes = gestorDonantes;
     }
 
     public void importar(MultipartFile archivo) throws IOException {
@@ -73,12 +73,12 @@ public class ImportacionDonantesService {
         CrearDonanteDTO request = construirDonante(
                 tipoPersona, tipoDocumento, documento, nombreORazonSocial, email, telefono);
 
-        Donante donanteExistente = donanteService.buscarPorEmail(email);
+        Donante donanteExistente = gestorDonantes.buscarPorEmail(email);
 
         if (donanteExistente != null) {
-            donanteService.modificar(donanteExistente.getId(), request);
+            gestorDonantes.modificar(donanteExistente.getId(), request);
         } else {
-            donanteService.crear(request);
+            gestorDonantes.crear(request);
         }
     }
 

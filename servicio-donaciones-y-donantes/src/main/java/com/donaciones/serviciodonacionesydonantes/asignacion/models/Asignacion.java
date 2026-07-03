@@ -2,52 +2,52 @@ package com.donaciones.serviciodonacionesydonantes.asignacion.models;
 
 import java.time.LocalDateTime;
 
-import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 
 public class Asignacion {
     private DonacionIndependiente donacion;
     private EntidadBeneficiaria entidad;
-    private LocalDateTime fecha;
     private Necesidad necesidad;
+    private LocalDateTime fecha;
 
     public Asignacion(DonacionIndependiente donacion, EntidadBeneficiaria entidad, Necesidad necesidad) {
         this.donacion = donacion;
         this.entidad = entidad;
-        this.fecha = LocalDateTime.now();
         this.necesidad = necesidad;
+        this.fecha = LocalDateTime.now();
     }
 
     public DonacionIndependiente getDonacion() {
-        return donacion; 
+        return donacion;
     }
 
     public void setDonacion(DonacionIndependiente donacion) {
-        this.donacion = donacion; 
+        this.donacion = donacion;
     }
 
     public EntidadBeneficiaria getEntidad() {
-        return entidad; 
+        return entidad;
     }
 
-    public void setEntidad(EntidadBeneficiaria entidad) { 
-        this.entidad = entidad; 
+    public void setEntidad(EntidadBeneficiaria entidad) {
+        this.entidad = entidad;
     }
 
-    public LocalDateTime getFecha() { 
-        return fecha; 
-    }
-
-    public void setFecha(LocalDateTime fecha) { 
-        this.fecha = fecha; 
-    }
-
-    public Necesidad getNecesidad(){
+    public Necesidad getNecesidad() {
         return this.necesidad;
     }
 
-    public void setNecesidad (Necesidad necesidad){
+    public void setNecesidad(Necesidad necesidad) {
         this.necesidad = necesidad;
+    }
+
+    public LocalDateTime getFecha() {
+        return fecha;
+    }
+
+    public void setFecha(LocalDateTime fecha) {
+        this.fecha = fecha;
     }
 }

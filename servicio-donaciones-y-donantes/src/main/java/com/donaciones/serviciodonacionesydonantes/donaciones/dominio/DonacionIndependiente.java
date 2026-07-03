@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
-import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
+import com.donaciones.serviciodonacionesydonantes.bien.models.CriterioSegmentacion;
 
 public class DonacionIndependiente {
     private Integer id;
@@ -82,10 +82,6 @@ public class DonacionIndependiente {
         return this.historialEstados.get(this.historialEstados.size() - 1).getTipoEstado();
     }
 
-    public void setEstado(TipoEstadoDonacion estado) {
-        this.cambiarEstado(estado);
-    }
-
     public String getUsuarioUltimaModificacion() {
         return this.usuarioUltimaModificacion;
     }
@@ -103,20 +99,18 @@ public class DonacionIndependiente {
     }
 
     public float cantidadTotal() {
-        return (float) bienes.stream().mapToDouble(bien -> bien.getCantidad()).sum();
+        return (float) bienes.stream().mapToDouble(Bien::getCantidad).sum();
     }
 
     public boolean asignado() {
-        return this.getEstado() == TipoEstadoDonacion.ASIGNADO;
+        return this.getEstado() == TipoEstadoDonacion.ASIGNADO
+            || this.getEstado() == TipoEstadoDonacion.LISTO_PARA_ENTREGAR
+            || this.getEstado() == TipoEstadoDonacion.EN_TRASLADO
+            || this.getEstado() == TipoEstadoDonacion.ENTREGADO;
     }
 
-    public EstadoDonacion cambiarEstado(TipoEstadoDonacion nuevoEstado) {
-        EstadoDonacion nuevoHistorial = new EstadoDonacion(LocalDate.now(), nuevoEstado);
-        this.historialEstados.add(nuevoHistorial);
-        return nuevoHistorial;
-    }
-
-    public void asignar(Necesidad necesidad) {
-        this.cambiarEstado(TipoEstadoDonacion.ASIGNADO);
+    public EstadoDonacion cambiarEstado(EstadoDonacion nuevoEstado) {
+        this.historialEstados.add(nuevoEstado);
+        return nuevoEstado;
     }
 }

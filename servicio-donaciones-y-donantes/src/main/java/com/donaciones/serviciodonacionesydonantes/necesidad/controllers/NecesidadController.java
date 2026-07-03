@@ -15,27 +15,27 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadRecurre
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadExtraordinaria;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadRecurrente;
-import com.donaciones.serviciodonacionesydonantes.necesidad.services.NecesidadService;
+import com.donaciones.serviciodonacionesydonantes.necesidad.service.GestorNecesidades;
 
 @RestController
 @RequestMapping("/necesidades")
 class NecesidadController {
-    private final NecesidadService necesidadService;
+    private final GestorNecesidades gestorNecesidades;
 
     public NecesidadController() {
-        this.necesidadService = new NecesidadService();
+        this.gestorNecesidades = new GestorNecesidades();
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Necesidad> obtener(@PathVariable int id) {
-        Necesidad necesidad = necesidadService.obtenerNecesidad(id);
+        Necesidad necesidad = gestorNecesidades.obtenerNecesidad(id);
         if (necesidad == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(necesidad);
     }
 
     @PostMapping("/recurrente")
     public ResponseEntity<NecesidadRecurrente> crear(@RequestBody NecesidadRecurrenteDto dto) {
-        NecesidadRecurrente necesidad = necesidadService.crearNecesidadRecurrente(
+        NecesidadRecurrente necesidad = gestorNecesidades.crearNecesidadRecurrente(
             dto.getDocumentoEntidad(),
             dto.getDescripcion(),
             dto.getCantidad(),
@@ -48,7 +48,7 @@ class NecesidadController {
 
     @PostMapping("/extraordinaria")
     public ResponseEntity<NecesidadExtraordinaria> crearExtraordinaria(@RequestBody NecesidadExtraordinariaDto dto) {
-        NecesidadExtraordinaria necesidad = necesidadService.crearNecesidadExtraordinaria(
+        NecesidadExtraordinaria necesidad = gestorNecesidades.crearNecesidadExtraordinaria(
             dto.getDocumentoEntidad(),
             dto.getDescripcion(),
             dto.getCantidad(),
@@ -61,21 +61,21 @@ class NecesidadController {
 
     @PutMapping("/recurrente/{id}")
     public ResponseEntity<NecesidadRecurrente> modificarRecurrente(@PathVariable int id, @RequestBody NecesidadRecurrenteDto dto) {
-        NecesidadRecurrente modificada = necesidadService.modificarNecesidadRecurrente(id, dto);
+        NecesidadRecurrente modificada = gestorNecesidades.modificarNecesidadRecurrente(id, dto);
         if (modificada == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(modificada);
     }
 
     @PutMapping("/extraordinaria/{id}")
     public ResponseEntity<NecesidadExtraordinaria> modificarExtraordinaria(@PathVariable int id, @RequestBody NecesidadExtraordinariaDto dto) {
-        NecesidadExtraordinaria modificada = necesidadService.modificarNecesidadExtraordinaria(id, dto);
+        NecesidadExtraordinaria modificada = gestorNecesidades.modificarNecesidadExtraordinaria(id, dto);
         if (modificada == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(modificada);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable int id) {
-        boolean eliminada = necesidadService.eliminar(id);
+        boolean eliminada = gestorNecesidades.eliminarNecesidad(id);
         if (!eliminada) return ResponseEntity.notFound().build();
         return ResponseEntity.noContent().build();
     }

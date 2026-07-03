@@ -3,17 +3,17 @@ package com.donaciones.serviciodonacionesydonantes.asignacion.models;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.asignacion.services.AsignacionService;
+import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 
 public class Prioridad extends AlgoritmoAsignacion {
-    private final AsignacionService gestorAsignacion;
+    private final GestorAsignacion gestorAsignacion;
     private final int limiteOpciones = 10;
     private final int mesesAtras = 3;
 
-    public Prioridad(AsignacionService gestorAsignacion) {
+    public Prioridad(GestorAsignacion gestorAsignacion) {
         this.gestorAsignacion = gestorAsignacion;
     }
 
@@ -25,8 +25,8 @@ public class Prioridad extends AlgoritmoAsignacion {
             EntidadBeneficiaria entidad1 = o1.getEntidad();
             EntidadBeneficiaria entidad2 = o2.getEntidad();
             // Obtener cantidad de asignaciones del último trimestre (3 meses)
-            int cantAsignaciones = this.gestorAsignacion.obtenerCantAsignaciones(entidad1, this.mesesAtras);
-            int cantAsignaciones2 = this.gestorAsignacion.obtenerCantAsignaciones(entidad2, this.mesesAtras);
+            int cantAsignaciones = this.gestorAsignacion.obtenerCantDonaciones(entidad1, this.mesesAtras);
+            int cantAsignaciones2 = this.gestorAsignacion.obtenerCantDonaciones(entidad2, this.mesesAtras);
 
             return Integer.compare(cantAsignaciones, cantAsignaciones2);
         });

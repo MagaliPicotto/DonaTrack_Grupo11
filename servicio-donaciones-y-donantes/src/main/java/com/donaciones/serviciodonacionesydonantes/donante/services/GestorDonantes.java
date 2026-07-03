@@ -26,7 +26,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
 @Service
-public class DonanteService {
+public class GestorDonantes {
     private List<Donante> donantes;
     private int ultimoId;
 
@@ -35,7 +35,7 @@ public class DonanteService {
 
     private final NotificacionClient notificacionClient;
 
-    public DonanteService(NotificacionClient notificacionClient) {
+    public GestorDonantes(NotificacionClient notificacionClient) {
         this.donantes = new ArrayList<>();
         this.ultimoId = 0;
         this.notificacionClient = notificacionClient;
@@ -124,10 +124,10 @@ public class DonanteService {
     }
 
     @Scheduled(cron = "${app.inactividad.cron}")
-    public void notificarDonantesInactivos() {
+    public void notificarDonanteInactivo() {
         for (Donante donante : donantes) {
             if (!donante.estaInactivoHace(diasInactividad)
-                    || donante.isNotificadoPorInactividad()) {
+                    || donante.isNotificadoInactividad()) {
                 continue;
             }
 
@@ -137,7 +137,7 @@ public class DonanteService {
                         + " días que no interactuás con la plataforma. ¡Tu ayuda puede hacer la diferencia!";
 
                 notificacionClient.enviarNotificacion(contacto, mensaje);
-                donante.setNotificadoPorInactividad(true);
+                donante.setNotificadoInactividad(true);
             } catch (RuntimeException e) {
                 System.err.println("Error al notificar inactividad del donante " + donante.getId() + ": " + e.getMessage());
             }

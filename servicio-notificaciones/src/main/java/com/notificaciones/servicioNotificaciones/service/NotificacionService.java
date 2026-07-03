@@ -5,6 +5,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.notificaciones.servicioNotificaciones.models.Contacto;
+import com.notificaciones.servicioNotificaciones.models.EstadoNotificacion;
 import com.notificaciones.servicioNotificaciones.models.Notificacion;
 import com.notificaciones.servicioNotificaciones.models.TipoContacto;
 import com.notificaciones.servicioNotificaciones.notificadores.Notificador;
@@ -21,8 +23,8 @@ public class NotificacionService {
     }
 
     public Notificacion enviarNotificacion(String tipoContacto, String detalleContacto, String mensaje) {
-        TipoContacto tipo = Contacto.obtenerTipoContacto(tipoContacto);
-        Contacto contacto = new Contacto(tipo, detalleContacto);
+        Contacto contacto = new Contacto(tipoContacto, detalleContacto);
+        TipoContacto tipo = contacto.getTipo();
         Notificacion notificacion = new Notificacion(contacto, mensaje);
         notificacion.setEstado(EstadoNotificacion.PENDIENTE);
 

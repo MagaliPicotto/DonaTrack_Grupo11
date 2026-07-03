@@ -11,30 +11,30 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionesPosibles;
-import com.donaciones.serviciodonacionesydonantes.asignacion.services.AsignacionService;
+import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 
 @RestController
 @RequestMapping("/asignaciones")
 public class AsignacionController {
-    private final AsignacionService asignacionService;
+    private final GestorAsignacion gestorAsignacion;
 
-    public AsignacionController(AsignacionService asignacionService) {
-        this.asignacionService = asignacionService;
+    public AsignacionController(GestorAsignacion gestorAsignacion) {
+        this.gestorAsignacion = gestorAsignacion;
     }
 
     @GetMapping("/posibles")
     public ResponseEntity<List<AsignacionesPosibles>> getAsignacionesPosibles(@RequestParam Integer idDonante) {
-        return ResponseEntity.ok(asignacionService.obtenerAsignacionesPosiblesDonacion(idDonante));
+        return ResponseEntity.ok(gestorAsignacion.obtenerAsignacionesPosiblesDonacion(idDonante));
     }
 
     @GetMapping("/realizadas")
     public ResponseEntity<List<Asignacion>> getAsignacionesRealizadas() {
-        return ResponseEntity.ok(asignacionService.getAsignacionesRealizadas());
+        return ResponseEntity.ok(gestorAsignacion.getAsignacionesRealizadas());
     }
 
     @PostMapping("/asignar")
     public ResponseEntity<Void> asignarDonacion(@RequestParam int idAsigPos, @RequestParam int indexEntidad) {
-        asignacionService.asignarDonacion(idAsigPos, indexEntidad);
+        gestorAsignacion.asignarDonacion(idAsigPos, indexEntidad);
         return ResponseEntity.ok().build();
     }
 }
