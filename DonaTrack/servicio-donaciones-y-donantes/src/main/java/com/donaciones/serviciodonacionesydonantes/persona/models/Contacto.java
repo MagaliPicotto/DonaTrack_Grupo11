@@ -35,7 +35,7 @@ public class Contacto {
         return this.esPredeterminado;
     }
 
-    public void setEsPredeterminado() {
+    public void toggleEsPredeterminado() {
         this.esPredeterminado = !this.esPredeterminado;
     }
 }

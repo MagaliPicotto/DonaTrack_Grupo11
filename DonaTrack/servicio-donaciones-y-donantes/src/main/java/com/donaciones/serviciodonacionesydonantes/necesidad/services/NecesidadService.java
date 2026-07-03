@@ -6,26 +6,28 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.donaciones.serviciodonacionesydonantes.bien.models.Categoria;
+import com.donaciones.serviciodonacionesydonantes.bien.models.Subcategoria;
+import com.donaciones.serviciodonacionesydonantes.bien.models.TipoBien;
+import com.donaciones.serviciodonacionesydonantes.bien.models.Unidad;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
-import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Categoria;
-import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Subcategoria;
-import com.donaciones.serviciodonacionesydonantes.models.enums.TipoBien;
-import com.donaciones.serviciodonacionesydonantes.models.enums.TipoPeriodo;
-import com.donaciones.serviciodonacionesydonantes.models.enums.Unidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadExtraordinariaDto;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadRecurrenteDto;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadExtraordinaria;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadRecurrente;
+import com.donaciones.serviciodonacionesydonantes.necesidad.models.TipoPeriodo;
 
 @Service
 public class NecesidadService {
     private List<Necesidad> necesidades;
+    private int ultimoId;
     private GestorEntidadesBeneficiarias gestorEntidades; 
 
     public NecesidadService() {
         this.necesidades = new ArrayList<>();
+        this.ultimoId = 0;
         this.gestorEntidades = new GestorEntidadesBeneficiarias();
     }
 
@@ -35,7 +37,9 @@ public class NecesidadService {
 
         Subcategoria subcategoria = new Subcategoria(nombreSubcategoria, new Categoria("Categoria", TipoBien.COMUN), Unidad.GRAMOS);
 
-        NecesidadRecurrente necesidad = new NecesidadRecurrente(this.necesidades.size(), subcategoria, descripcion, TipoPeriodo.SEMANAL, cantidad);
+        this.ultimoId++;
+        NecesidadRecurrente necesidad = new NecesidadRecurrente(this.ultimoId, subcategoria, descripcion, TipoPeriodo.SEMANAL, cantidad);
+        
         entidad.agregarNecesidad(necesidad);
         this.necesidades.add(necesidad);
         
@@ -48,7 +52,9 @@ public class NecesidadService {
 
         Subcategoria subcategoria = new Subcategoria(nombreSubcategoria, new Categoria("Categoria", TipoBien.COMUN), Unidad.GRAMOS);
 
-        NecesidadExtraordinaria necesidad = new NecesidadExtraordinaria(this.necesidades.size(), subcategoria, descripcion, cantidad, new ArrayList<>(), situacion);
+        this.ultimoId++;
+        NecesidadExtraordinaria necesidad = new NecesidadExtraordinaria(this.ultimoId, subcategoria, descripcion, cantidad, new ArrayList<>(), situacion);
+        
         entidad.agregarNecesidad(necesidad);
         this.necesidades.add(necesidad);
 

@@ -16,12 +16,12 @@ public class CompatibilidadSemantica extends AlgoritmoAsignacion {
     public List<OpcionEntidad> armarRanking(DonacionIndependiente donacion, List<EntidadBeneficiaria> entidades) {
         // 1. Obtener todas las entidades (en un caso real vendrían de un repositorio/contexto)
         
-        List<EntidadBeneficiaria> entidadesTotales = new ArrayList<>(); // ← !!! HAY QUE TRAER LAS ENTIDADES DE LA BD ¡¡¡
+        // List<EntidadBeneficiaria> entidadesTotales = new ArrayList<>(); // ← !!! HAY QUE TRAER LAS ENTIDADES DE LA BD ¡¡¡
 
         // 2. Filtrar las entidades que NO cumplen con los requisitos mínimos
         // Debe coincidir el bien y la cantidad de la donación debe ser MAYOR O IGUAL a la necesidad
         
-        List<OpcionEntidad> entidadesValidas = filtrarEntidades(donacion, entidadesTotales);
+        List<OpcionEntidad> entidadesValidas = filtrarEntidades(donacion, entidades);
 
         // 3. Aplicar Algoritmo de Burbujeo (Bubble Sort) para ordenar de mayor a menor prioridad
         burbujeoPorCompatibilidad(entidadesValidas, donacion);

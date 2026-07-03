@@ -1,8 +1,10 @@
 package com.donaciones.serviciodonacionesydonantes.asignacion.services;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 
@@ -12,11 +14,10 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignaciones
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.CompatibilidadSemantica;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.OpcionEntidad;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Prioridad;
-import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonacionesService;
+import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
-import com.donaciones.serviciodonacionesydonantes.services.GestorDonacionesService;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 
 @Service
@@ -27,22 +28,27 @@ public class AsignacionService {
     private List<AlgoritmoAsignacion> algoritmos;
     private final GestorDonacionesService gestorDonaciones;
 
-    public AsignacionService(List<AsignacionesPosibles> asignacionesPosibles, List<Asignacion> asignacionesRealizadas) {
+    public AsignacionService(
+        List<AsignacionesPosibles> asignacionesPosibles,
+        List<Asignacion> asignacionesRealizadas,
+        GestorDonacionesService gestorDonaciones
+    ) {
         this.asignacionesPosibles = asignacionesPosibles;
         this.asignacionesRealizadas = asignacionesRealizadas;
         this.notificador = new NotificacionClient();
-        this.gestorDonaciones = new GestorDonacionesService();
+        this.gestorDonaciones = gestorDonaciones;
 
-        this.algoritmos = new ArrayList<>(algoritmos);
+        this.algoritmos = new ArrayList<>();
         this.algoritmos.add(new Prioridad(this));
         this.algoritmos.add(new CompatibilidadSemantica());
     }
 
     public void agregarAsignacionesPosibles() {
-        LocalDateTime inicio = LocalDateTime.now().minusDays(1).withHour(0).withMinute(0).withSecond(0).withNano(0);
-        LocalDateTime fin = LocalDateTime.now().minusDays(1).withHour(23).withMinute(59).withSecond(59).withNano(999999999);
+        LocalDate fechaAyer = LocalDate.now().minusDays(1);
 
-        List<DonacionIndependiente> donacionesUltDia = gestorDonaciones.obtenerDonacionesPorFecha(inicio, fin);
+        List<DonacionIndependiente> donacionesUltDia = gestorDonaciones.getDonacionesIndependientes().stream()
+            .filter(donacion -> fechaAyer.equals(donacion.getFecha()))
+            .toList();
 
         for (DonacionIndependiente donacion : donacionesUltDia) {
             AsignacionesPosibles asignacion = new AsignacionesPosibles(donacion, algoritmos, asignacionesPosibles.size() + 1);
@@ -60,19 +66,17 @@ public class AsignacionService {
             throw new IllegalArgumentException("No se encontró la asignación con el ID proporcionado.");
         }
 
-        else {
-            OpcionEntidad opcion = seleccionado.obtenerOpcionEntidad(indexEntidad);
+        OpcionEntidad opcion = seleccionado.obtenerOpcionEntidad(indexEntidad);
 
-            Asignacion nuevaAsignacion = new Asignacion(seleccionado.getDonacion(), opcion.getEntidad(), opcion.getNecesidad());
-            this.asignacionesRealizadas.add(nuevaAsignacion);
+        Asignacion nuevaAsignacion = new Asignacion(seleccionado.getDonacion(), opcion.getEntidad(), opcion.getNecesidad());
+        this.asignacionesRealizadas.add(nuevaAsignacion);
 
-            notificarAsignacion(seleccionado.getDonacion(), opcion.getEntidad());
-        }
+        notificarAsignacion(seleccionado.getDonacion(), opcion.getEntidad());
     }
 
-    public List<AsignacionesPosibles> obtenerAsignacionesPosiblesDonacion(String idDonante) {
+    public List<AsignacionesPosibles> obtenerAsignacionesPosiblesDonacion(Integer idDonante) {
         return this.asignacionesPosibles.stream()
-            .filter(a -> a.getDonacion().getDonacion().getDonante().getId().equals(idDonante))
+            .filter(a -> Objects.equals(a.getDonacion().getDonacion().getDonante().getId(), idDonante))
             .toList();
     }
 
@@ -88,7 +92,7 @@ public class AsignacionService {
         Contacto contactoEntidad = entidad.getPersonaJuridica().obtenerContactoPredeterminado();
         Contacto contactoDonante = donacion.getDonacion().getDonante().getPersona().obtenerContactoPredeterminado();
 
-        String subcategoria = donacion.getCriterioSegmentacion().getSubcategoria().getNombre();
+        String subcategoria = donacion.getCriterio().getSubcategoria().getNombre();
 
         String mensajeEntidad = "Se ha asignado una donación de " + subcategoria + " a su entidad.";
         String mensajeDonante = "Su donación de " + subcategoria + " ha sido asignada a " + entidad.getPersonaJuridica().getRazonSocial() + ".";

@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.dominio;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -111,9 +112,9 @@ public class Donacion {
                     bienesSegmento,
                     this,
                     criterio,
+                    LocalDate.now(),
                     null,
-                    null,
-                    null
+                    new ArrayList<>()
                 );
                 this.segmentaciones.add(nuevoSegmento);
             } else {

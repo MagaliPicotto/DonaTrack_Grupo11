@@ -3,9 +3,8 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Subcategoria;
+import com.donaciones.serviciodonacionesydonantes.bien.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.models.enums.TipoPeriodo;
 
 public class NecesidadRecurrente extends Necesidad {
     private List<PeriodoNecesidad> historialPeriodos;
@@ -17,7 +16,6 @@ public class NecesidadRecurrente extends Necesidad {
         this.historialPeriodos = historialPeriodos != null ? historialPeriodos : new ArrayList<>();
         this.periodoActual = periodoActual;
     }
-
 
     public NecesidadRecurrente(int id, Subcategoria subcategoria, String descripcion, TipoPeriodo tipoPeriodo, float cantidad) {
         super(id, subcategoria, descripcion);
@@ -75,6 +73,4 @@ public class NecesidadRecurrente extends Necesidad {
     public void setPeriodoActual(PeriodoNecesidad periodoActual) {
         this.periodoActual = periodoActual;
     }
-    
 }
-
