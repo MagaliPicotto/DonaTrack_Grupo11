@@ -2,29 +2,27 @@ package com.logistica.servicio_logistica.models;
 
 public class Camion {
 
-    private int patente;
-    private Capacidad capacidad;
-    private EstadoEntrega estado;
+    private String patente;
+    private int volumen;
+    private int altura;
+    private int carga;
 
-    public Camion(int patente, Capacidad capacidad) {
+    public Camion(String patente, int volumen, int altura, int carga) {
         this.patente = patente;
-        this.capacidad = capacidad;
-        this.estado = EstadoEntrega.PENDIENTE;
+        this.volumen = volumen;
+        this.altura = altura;
+        this.carga = carga;
     }
 
-    public void setEstado(EstadoEntrega estado) {
-        this.estado = estado;
-    }
+    public String getPatente() { return patente; }
+    public void setPatente(String patente) { this.patente = patente; }
 
-    public void iniciarRuta() {
-        this.estado = EstadoEntrega.EN_TRASLADO;
-    }
+    public int getVolumen() { return volumen; }
+    public void setVolumen(int volumen) { this.volumen = volumen; }
 
-    public int getPatente() { return patente; }
-    public void setPatente(int patente) { this.patente = patente; }
+    public int getAltura() { return altura; }
+    public void setAltura(int altura) { this.altura = altura; }
 
-    public Capacidad getCapacidad() { return capacidad; }
-    public void setCapacidad(Capacidad capacidad) { this.capacidad = capacidad; }
-
-    public EstadoEntrega getEstado() { return estado; }
+    public int getCarga() { return carga; }
+    public void setCarga(int carga) { this.carga = carga; }
 }

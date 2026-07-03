@@ -15,6 +15,15 @@ public class Ruta {
         this.entregas = entregas;
     }
 
+    public Entrega obtenerProximaEntrega() {
+        if (this.entregas == null) return null;
+        return this.entregas.stream()
+                .filter(e -> e.getEstadoActual() == TipoEstadoEntrega.PENDIENTE
+                        || e.getEstadoActual() == TipoEstadoEntrega.EN_TRASLADO)
+                .findFirst()
+                .orElse(null);
+    }
+
     public Camion getCamion() { return camion; }
     public void setCamion(Camion camion) { this.camion = camion; }
 

@@ -1,15 +1,17 @@
 package com.logistica.servicio_logistica.request;
 
-import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
-
+/**
+ * Solo se envía el id de la donación (administrada por el servicio de
+ * donaciones); este servicio no tiene acceso a su clase de dominio.
+ */
 public class AgregarDonacionRequest {
 
-    private DonacionIndependiente donacion;
+    private Long idDonacion;
 
-    public AgregarDonacionRequest(DonacionIndependiente donacion) {
-        this.donacion = donacion;
+    public AgregarDonacionRequest(Long idDonacion) {
+        this.idDonacion = idDonacion;
     }
 
-    public DonacionIndependiente getDonacion() { return donacion; }
-    public void setDonacion(DonacionIndependiente donacion) { this.donacion = donacion; }
+    public Long getIdDonacion() { return idDonacion; }
+    public void setIdDonacion(Long idDonacion) { this.idDonacion = idDonacion; }
 }
