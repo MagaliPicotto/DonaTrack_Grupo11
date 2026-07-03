@@ -43,7 +43,7 @@ public class GestorMisionesService {
         if (mision.estaCompleta(historial)) {
             CategoriaDonante categoriaAnterior = perfil.getCategoria();
             perfil.completarMisionActual(LocalDate.now());
-            clienteServicioNotificaciones.enviarNotificacion(
+            notificarDonante(
                 idDonante,
                 "Completaste la mision " + mision.getDescripcion()
                     + " y ganaste la insignia " + mision.getInsignia().getTextoDescriptivo()
@@ -51,7 +51,7 @@ public class GestorMisionesService {
             avanzarMision(perfil);
 
             if (!perfil.getCategoria().getNombre().equals(categoriaAnterior.getNombre())) {
-                clienteServicioNotificaciones.enviarNotificacion(
+                notificarDonante(
                     idDonante,
                     "Cambiaste a la categoria: " + perfil.getCategoria().getNombre().name()
                 );
@@ -105,5 +105,10 @@ public class GestorMisionesService {
         }
 
         perfil.asignarNuevaMision(null);
+    }
+
+    private void notificarDonante(Long idDonante, String mensaje) {
+        var contacto = clienteDonaciones.obtenerContactoPredeterminado(idDonante);
+        clienteServicioNotificaciones.enviarNotificacion(contacto.tipo(), contacto.detalle(), mensaje);
     }
 }

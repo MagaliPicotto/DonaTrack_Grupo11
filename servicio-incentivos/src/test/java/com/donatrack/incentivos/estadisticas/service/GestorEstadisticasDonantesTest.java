@@ -3,6 +3,7 @@ package com.donatrack.incentivos.estadisticas.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.donatrack.incentivos.donaciones.client.ClienteServicioDonaciones;
+import com.donatrack.incentivos.donaciones.dominio.ContactoDonante;
 import com.donatrack.incentivos.donaciones.dominio.DonacionResumen;
 import com.donatrack.incentivos.donaciones.dominio.EstadoDonacion;
 import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
@@ -18,12 +19,22 @@ import org.junit.jupiter.api.Test;
 
 class GestorEstadisticasDonantesTest {
 
-    private final ClienteServicioDonaciones clienteDonaciones = (idDonante, desde, hasta) -> new HistorialDonaciones(List.of(
-        new DonacionResumen("Ropa", 3, LocalDate.of(2026, 1, 10), EstadoDonacion.ENTREGADA, 10L),
-        new DonacionResumen("Alimentos", 2, LocalDate.of(2026, 1, 20), EstadoDonacion.EN_DEPOSITO, 11L),
-        new DonacionResumen("Ropa", 5, LocalDate.of(2026, 2, 5), EstadoDonacion.ENTREGADA, 10L),
-        new DonacionResumen("Utiles", 1, LocalDate.of(2026, 2, 18), EstadoDonacion.ENTREGADA, 12L)
-    ));
+    private final ClienteServicioDonaciones clienteDonaciones = new ClienteServicioDonaciones() {
+        @Override
+        public HistorialDonaciones obtenerDonacionesDonante(Long idDonante, LocalDate desde, LocalDate hasta) {
+            return new HistorialDonaciones(List.of(
+                new DonacionResumen("Ropa", 3, LocalDate.of(2026, 1, 10), EstadoDonacion.ENTREGADA, 10L),
+                new DonacionResumen("Alimentos", 2, LocalDate.of(2026, 1, 20), EstadoDonacion.EN_DEPOSITO, 11L),
+                new DonacionResumen("Ropa", 5, LocalDate.of(2026, 2, 5), EstadoDonacion.ENTREGADA, 10L),
+                new DonacionResumen("Utiles", 1, LocalDate.of(2026, 2, 18), EstadoDonacion.ENTREGADA, 12L)
+            ));
+        }
+
+        @Override
+        public ContactoDonante obtenerContactoPredeterminado(Long idDonante) {
+            return new ContactoDonante("MAIL", "donante@test.com");
+        }
+    };
 
     private final CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
     private final GestorPerfilesIncentivoService gestorPerfilesIncentivoService =

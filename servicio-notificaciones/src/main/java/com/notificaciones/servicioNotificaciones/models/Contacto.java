@@ -28,4 +28,13 @@ public class Contacto {
     public void setDetalle(String detalle) {
         this.detalle = detalle;
     }
+
+    public static TipoContacto obtenerTipoContacto(String tipoContactoStr) {
+        return switch (tipoContactoStr.toUpperCase()) {
+            case "EMAIL", "MAIL" -> TipoContacto.MAIL;
+            case "WHATSAPP" -> TipoContacto.WHATSAPP;
+            case "SMS" -> TipoContacto.SMS;
+            default -> throw new IllegalArgumentException("Tipo de contacto no soportado: " + tipoContactoStr);
+        };
+    }
 }

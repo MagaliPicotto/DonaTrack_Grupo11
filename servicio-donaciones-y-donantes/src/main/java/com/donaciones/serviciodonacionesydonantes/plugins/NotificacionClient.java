@@ -11,12 +11,11 @@ import com.donaciones.serviciodonacionesydonantes.plugins.dto.NotificadorDTO;
 public class NotificacionClient {
 
     private final RestTemplate restTemplate;
+    private final String url;
 
-    @Value("${app.notificaciones.url}")
-    private String url;
-
-    public NotificacionClient() {
+    public NotificacionClient(@Value("${app.notificaciones.url}") String url) {
         this.restTemplate = new RestTemplate();
+        this.url = url;
     }
 
     public void enviarNotificacion(Contacto contacto, String mensaje) {
@@ -25,7 +24,7 @@ public class NotificacionClient {
         String tipoContacto;
 
         switch (contacto.getTipo()) {
-            case MAIL -> tipoContacto = "EMAIL";
+            case MAIL -> tipoContacto = "MAIL";
             case WHATSAPP -> tipoContacto = "WHATSAPP";
             case SMS -> tipoContacto = "SMS";
             default -> throw new IllegalArgumentException("Tipo de contacto no soportado: " + contacto.getTipo());

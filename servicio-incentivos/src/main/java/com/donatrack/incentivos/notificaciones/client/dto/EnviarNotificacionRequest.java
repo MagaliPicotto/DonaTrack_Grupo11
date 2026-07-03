@@ -1,7 +1,8 @@
 package com.donatrack.incentivos.notificaciones.client.dto;
 
 public record EnviarNotificacionRequest(
-    Long idDestinatario,
+    String tipoContacto,
+    String detalleContacto,
     String mensaje
 ) {
 }

@@ -33,9 +33,12 @@ public class DonanteService {
     @Value("${app.inactividad.dias}")
     private int diasInactividad;
 
-    public DonanteService() {
+    private final NotificacionClient notificacionClient;
+
+    public DonanteService(NotificacionClient notificacionClient) {
         this.donantes = new ArrayList<>();
         this.ultimoId = 0;
+        this.notificacionClient = notificacionClient;
     }
 
     public void crear(CrearDonanteDTO request) {
@@ -111,25 +114,32 @@ public class DonanteService {
         donante.getPersona().setDireccion(direccion);
     }
 
+    public Contacto obtenerContactoPredeterminado(int id) {
+        Donante donante = buscarPorId(id);
+        Contacto contacto = donante.getPersona().obtenerContactoPredeterminado();
+        if (contacto == null) {
+            throw new IllegalArgumentException("El donante no tiene contacto predeterminado");
+        }
+        return contacto;
+    }
+
     @Scheduled(cron = "${app.inactividad.cron}")
     public void notificarDonantesInactivos() {
-        NotificacionClient notificacionClient = new NotificacionClient();
-
         for (Donante donante : donantes) {
-            if (donante.getDonaciones().isEmpty()
-                    || !donante.estaInactivoHace(diasInactividad)
+            if (!donante.estaInactivoHace(diasInactividad)
                     || donante.isNotificadoPorInactividad()) {
                 continue;
             }
 
             try {
-                Long idDestinatario = Long.parseLong(donante.getPersona().getDocumento().getDetalle());
+                Contacto contacto = donante.getPersona().obtenerContactoPredeterminado();
                 String mensaje = "Hace más de " + diasInactividad
-                        + " días que no realizás una donación. ¡Tu ayuda puede hacer la diferencia!";
+                        + " días que no interactuás con la plataforma. ¡Tu ayuda puede hacer la diferencia!";
 
-                // notificacionClient.enviarNotificacion(idDestinatario, mensaje);
+                notificacionClient.enviarNotificacion(contacto, mensaje);
                 donante.setNotificadoPorInactividad(true);
             } catch (RuntimeException e) {
+                System.err.println("Error al notificar inactividad del donante " + donante.getId() + ": " + e.getMessage());
             }
         }
     }

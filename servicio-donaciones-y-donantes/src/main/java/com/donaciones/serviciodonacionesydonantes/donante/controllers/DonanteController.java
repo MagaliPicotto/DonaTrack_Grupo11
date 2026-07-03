@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CambiarContacto;
+import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaHumanaResponseDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
@@ -75,6 +76,16 @@ public class DonanteController {
     @GetMapping("/{id}")
     public ResponseEntity<Donante> buscarPorId(@PathVariable int id) {
         return ResponseEntity.ok(donanteService.buscarPorId(id));
+    }
+
+    @GetMapping("/{id}/contacto-predeterminado")
+    public ResponseEntity<ContactoDto> obtenerContactoPredeterminado(@PathVariable int id) {
+        Contacto contacto = donanteService.obtenerContactoPredeterminado(id);
+        return ResponseEntity.ok(new ContactoDto(
+            contacto.getTipo().name(),
+            contacto.getDetalle(),
+            contacto.esPredeterminado()
+        ));
     }
 
     @PostMapping("/{id}/contactos")

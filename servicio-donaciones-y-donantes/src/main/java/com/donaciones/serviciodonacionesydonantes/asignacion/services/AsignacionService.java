@@ -24,18 +24,19 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 public class AsignacionService {
     private List<AsignacionesPosibles> asignacionesPosibles;
     private List<Asignacion> asignacionesRealizadas;
-    private NotificacionClient notificador;
+    private final NotificacionClient notificador;
     private List<AlgoritmoAsignacion> algoritmos;
     private final GestorDonacionesService gestorDonaciones;
 
     public AsignacionService(
         List<AsignacionesPosibles> asignacionesPosibles,
         List<Asignacion> asignacionesRealizadas,
-        GestorDonacionesService gestorDonaciones
+        GestorDonacionesService gestorDonaciones,
+        NotificacionClient notificador
     ) {
         this.asignacionesPosibles = asignacionesPosibles;
         this.asignacionesRealizadas = asignacionesRealizadas;
-        this.notificador = new NotificacionClient();
+        this.notificador = notificador;
         this.gestorDonaciones = gestorDonaciones;
 
         this.algoritmos = new ArrayList<>();

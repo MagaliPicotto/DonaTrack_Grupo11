@@ -16,14 +16,17 @@ import com.notificaciones.servicioNotificaciones.service.NotificacionService;
 public class ControllerNotificacion {
     private final NotificacionService notificacionService;
 
-    public ControllerNotificacion() {
-        this.notificacionService = new NotificacionService();
+    public ControllerNotificacion(NotificacionService notificacionService) {
+        this.notificacionService = notificacionService;
     }
 
     @PostMapping
     public ResponseEntity<NotificacionResponse> enviar(@RequestBody NotificacionDto notificacionDto) {
-        Notificacion notificacion = new Notificacion(notificacionDto.getIdDestinatario(), notificacionDto.getMensaje());
-        notificacion = this.notificacionService.enviar(notificacion);
+        Notificacion notificacion = this.notificacionService.enviarNotificacion(
+            notificacionDto.getTipoContacto(),
+            notificacionDto.getDetalleContacto(),
+            notificacionDto.getMensaje()
+        );
 
         NotificacionResponse response = new NotificacionResponse(notificacion);
         return ResponseEntity.ok(response);

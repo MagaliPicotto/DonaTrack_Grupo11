@@ -1,6 +1,8 @@
 package com.donatrack.incentivos.donaciones.client;
 
+import com.donatrack.incentivos.donaciones.client.dto.ContactoDonanteItem;
 import com.donatrack.incentivos.donaciones.client.dto.DonacionHistorialItem;
+import com.donatrack.incentivos.donaciones.dominio.ContactoDonante;
 import com.donatrack.incentivos.donaciones.dominio.DonacionResumen;
 import com.donatrack.incentivos.donaciones.dominio.EstadoDonacion;
 import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
@@ -49,6 +51,20 @@ public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones 
                 .toList();
 
         return new HistorialDonaciones(donaciones);
+    }
+
+    @Override
+    public ContactoDonante obtenerContactoPredeterminado(Long idDonante) {
+        ContactoDonanteItem contacto = restClient.get()
+            .uri("/donantes/{idDonante}/contacto-predeterminado", idDonante)
+            .retrieve()
+            .body(ContactoDonanteItem.class);
+
+        if (contacto == null) {
+            throw new IllegalStateException("No se pudo obtener el contacto del donante " + idDonante);
+        }
+
+        return new ContactoDonante(contacto.tipo(), contacto.detalle());
     }
 
     private DonacionResumen mapearDonacion(DonacionHistorialItem item) {
