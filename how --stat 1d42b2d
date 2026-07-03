@@ -1,0 +1,24 @@
+[33mc4919f1[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mrefactor_donaciones_donacion[m[33m)[m HEAD@{0}: reset: moving to c4919f1
+[33mc4919f1[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mrefactor_donaciones_donacion[m[33m)[m HEAD@{1}: commit: actualizacion
+[33m1d42b2d[m HEAD@{2}: commit: actualizacion
+[33m8735099[m HEAD@{3}: pull origin refactor_donaciones_donacion: Fast-forward
+[33m6eb08ee[m HEAD@{4}: commit (merge): pusheada
+[33m9f5ca78[m HEAD@{5}: commit: fin donaciones
+[33mcc250c9[m[33m ([m[1;32mrefactor_donaciones[m[33m)[m HEAD@{6}: checkout: moving from refactor_donaciones to refactor_donaciones_donacion
+[33mcc250c9[m[33m ([m[1;32mrefactor_donaciones[m[33m)[m HEAD@{7}: checkout: moving from main to refactor_donaciones
+[33m03ec211[m[33m ([m[1;32mmain[m[33m)[m HEAD@{8}: pull origin main: Fast-forward
+[33mc8c513f[m HEAD@{9}: reset: moving to HEAD
+[33mc8c513f[m HEAD@{10}: pull origin main: Fast-forward
+[33m10a16da[m HEAD@{11}: checkout: moving from Servicio-incentivos to main
+[33mb28dae4[m[33m ([m[1;31morigin/Servicio-incentivos[m[33m, [m[1;32mServicio-incentivos[m[33m)[m HEAD@{12}: commit: fin
+[33m302942c[m HEAD@{13}: checkout: moving from main to Servicio-incentivos
+[33m10a16da[m HEAD@{14}: pull origin main: Fast-forward
+[33mcf84738[m HEAD@{15}: checkout: moving from Servicio-incentivos to main
+[33m302942c[m HEAD@{16}: commit: servicioIncentivoTerminado
+[33m3e3f53c[m HEAD@{17}: commit: gestor misiones, perfilIncentivo, gestroEstadisticas
+[33mcf84738[m HEAD@{18}: checkout: moving from main to Servicio-incentivos
+[33mcf84738[m HEAD@{19}: commit: eliminarOut
+[33m9a7e777[m HEAD@{20}: commit: donacionesYGestorDonacion
+[33m8c31b52[m HEAD@{21}: pull origin main: Fast-forward
+[33mb90282c[m HEAD@{22}: pull origin main: Fast-forward
+[33mf96d592[m HEAD@{23}: clone: from utn:MagaliPicotto/DonaTrack_Grupo10.git
