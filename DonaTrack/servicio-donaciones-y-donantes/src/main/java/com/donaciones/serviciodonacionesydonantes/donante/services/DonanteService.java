@@ -26,14 +26,15 @@ import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
 @Service
 public class DonanteService {
-
     private List<Donante> donantes;
+    private int ultimoId;
 
     @Value("${app.inactividad.dias}")
     private int diasInactividad;
 
     public DonanteService() {
         this.donantes = new ArrayList<>();
+        this.ultimoId = 0;
     }
 
     public void crear(CrearDonanteDTO request) {
@@ -130,7 +131,8 @@ public class DonanteService {
     }
 
     private void registrar(Persona persona) {
-        Donante donante = new Donante(persona, new ArrayList<>(), donantes.size() + 1);
+        this.ultimoId++;
+        Donante donante = new Donante(persona, new ArrayList<>(), this.ultimoId);
         this.donantes.add(donante);
     }
 
