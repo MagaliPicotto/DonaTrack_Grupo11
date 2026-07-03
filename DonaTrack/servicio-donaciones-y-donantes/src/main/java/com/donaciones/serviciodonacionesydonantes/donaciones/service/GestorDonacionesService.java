@@ -1,207 +1,129 @@
-package com.donaciones.serviciodonacionesydonantes.services;
+package com.donaciones.serviciodonacionesydonantes.donaciones.service;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 
-import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
-import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Categoria;
-import com.donaciones.serviciodonacionesydonantes.models.donacionModel.Donacion;
-import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Contacto;
-import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Direccion;
-import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Donante;
-import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Persona;
-import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaHumana;
-import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaJuridica;
-import com.donaciones.serviciodonacionesydonantes.models.entidadModel.EntidadBeneficiaria;
-import com.donaciones.serviciodonacionesydonantes.models.enums.Genero;
-import com.donaciones.serviciodonacionesydonantes.models.enums.TipoContacto;
-import com.donaciones.serviciodonacionesydonantes.models.enums.TipoDocumento;
-import com.donaciones.serviciodonacionesydonantes.models.enums.TipoJuridico;
-import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
-import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.NecesidadRecurrente;
-import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
-import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadRecurrente;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.Donacion;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
+import com.donaciones.serviciodonacionesydonantes.donante.services.DonanteService;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
-import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
-
 
 @Service
 public class GestorDonacionesService {
-    private List<Donante> donantes;
-    private List<EntidadBeneficiaria> entidadesBeneficiarias;
-    private List<Categoria> categorias;
 
+    private final DonanteService donanteService;
+    private final List<DonacionIndependiente> donacionesIndependientes;
 
-    public GestorDonacionesService() {
-        this.donantes = new ArrayList<>();
-        this.entidadesBeneficiarias = new ArrayList<>();
-        this.categorias = new ArrayList<>();
+    public GestorDonacionesService(DonanteService donanteService) {
+        this.donanteService = donanteService;
+        this.donacionesIndependientes = new ArrayList<>();
     }
 
-    public Donacion donaciones(){
-        return new Donacion();
-    }
+    public Donacion registrarDonacion(Integer idDonante, Donacion donacion) {
+        Donante donante = donanteService.buscarPorId(idDonante);
 
-    public void registrarDonante(Donante donante) {
-        this.donantes.add(donante);
-    }
+        donacion.setDonante(donante);
+        donacion.segmentar();
+        donante.agregarDonacion(donacion);
 
-    public void registrarEntidadBeneficiaria(EntidadBeneficiaria entidad) {
-        this.entidadesBeneficiarias.add(entidad);
-    }
-
-    public void registrarDonacion(Donante donante, Donacion donacion) {
-        donante.donar(donacion);
-    }
-
-    public void registrarNecesidad(EntidadBeneficiaria entidad, Necesidad necesidad) {
-        entidad.registrarNecesidad(necesidad);
-    }
-
-    public List<DonacionIndependiente> obtenerSegmentosDisponibles(Necesidad necesidad) {
-        List<DonacionIndependiente> segmentosDisponibles = new ArrayList<>();
-
-        for (Donante donante : this.donantes) {
-            for (Donacion donacion : donante.getDonaciones()) {
-                segmentosDisponibles.addAll(donacion.obtenerSegmentosNecesitados(necesidad));
-            }
+        for (DonacionIndependiente donacionIndependiente : donacion.getSegmentaciones()) {
+            donacionIndependiente.setId(donacionesIndependientes.size() + 1);
+            donacionesIndependientes.add(donacionIndependiente);
         }
 
-        return segmentosDisponibles;
+        return donacion;
     }
 
-    public List<Necesidad> obtenerNecesidadesInsatisfechas() {
-        List<Necesidad> necesidadesInsatisfechas = new ArrayList<>();
+    public List<DonacionIndependiente> obtenerDonacionesIndependientes(Integer idDonante, LocalDate fechaDesde, LocalDate fechaHasta) {
+        return donacionesIndependientes.stream()
+            .filter(donacionIndependiente -> perteneceAlDonante(donacionIndependiente, idDonante))
+            .filter(donacionIndependiente -> fechaDentroDeRango(
+                donacionIndependiente.getFecha(),
+                fechaDesde,
+                fechaHasta
+            ))
+            .toList();
+    }
 
-        for (EntidadBeneficiaria entidad : this.entidadesBeneficiarias) {
-            necesidadesInsatisfechas.addAll(entidad.obtenerNecesidadesInsatisfechas());
+    public List<DonacionIndependiente> obtenerDonacionesIndependientesPersona(
+        TipoDocumento tipoDocumento,
+        String documento,
+        LocalDate fechaDesde,
+        LocalDate fechaHasta
+    ) {
+        return donacionesIndependientes.stream()
+            .filter(donacionIndependiente -> perteneceALaPersona(donacionIndependiente, tipoDocumento, documento))
+            .filter(donacionIndependiente -> fechaDentroDeRango(
+                donacionIndependiente.getFecha(),
+                fechaDesde,
+                fechaHasta
+            ))
+            .toList();
+    }
+
+    public DonacionIndependiente buscarDonacionIndependiente(Integer idDonacion) {
+        return donacionesIndependientes.stream()
+            .filter(donacionIndependiente -> Objects.equals(donacionIndependiente.getId(), idDonacion))
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("No existe la donacion independiente con id " + idDonacion));
+    }
+
+    public List<DonacionIndependiente> getDonacionesIndependientes() {
+        return donacionesIndependientes;
+    }
+
+    private boolean perteneceAlDonante(DonacionIndependiente donacionIndependiente, Integer idDonante) {
+        return Objects.equals(donacionIndependiente.getDonacion().getDonante().getId(), idDonante);
+    }
+
+    private boolean perteneceALaPersona(
+        DonacionIndependiente donacionIndependiente,
+        TipoDocumento tipoDocumento,
+        String documento
+    ) {
+        Persona persona = obtenerPersonaReferencia(donacionIndependiente);
+        if (persona == null || persona.getDocumento() == null) {
+            return false;
         }
 
-        return necesidadesInsatisfechas;
+        return persona.getDocumento().getTipo() == tipoDocumento
+            && persona.getDocumento().getDetalle().equalsIgnoreCase(documento);
     }
 
-    public void cubrirNecesidad(Necesidad necesidad) {
-        for (DonacionIndependiente segmento : this.obtenerSegmentosDisponibles(necesidad)) {
-            if (necesidad.estaSatisfecha()) {
-                break;
-            }
+    private Persona obtenerPersonaReferencia(DonacionIndependiente donacionIndependiente) {
+        Persona personaDonante = donacionIndependiente.getDonacion().getDonante().getPersona();
 
-            segmento.asignar(necesidad);
-            necesidad.asignarSegmento(segmento);
+        if (personaDonante instanceof PersonaHumana) {
+            return personaDonante;
         }
-    }
 
-    public void finalizarPeriodosNecesidadesVencidos() {
-        LocalDate hoy = LocalDate.now();
-
-        for (EntidadBeneficiaria entidad : this.entidadesBeneficiarias) {
-            for (Necesidad necesidad : entidad.getNecesidades()) {
-                if (necesidad instanceof NecesidadRecurrente necesidadRecurrente) {
-                    if (!necesidadRecurrente.getPeriodoActual().calcularFinPeriodo().isAfter(hoy)) {
-                        necesidadRecurrente.finalizarPeriodo();
-                    }
-                }
-            }
+        if (personaDonante instanceof PersonaJuridica) {
+            return donacionIndependiente.getDonacion().getRepresentante();
         }
+
+        return null;
     }
 
-    public void importarDonantesCSV(String archivo) throws IOException {
-        List<String> lineas = Files.readAllLines(Path.of(archivo));
-
-        for (int i = 1; i < lineas.size(); i++) {
-            String linea = lineas.get(i).trim();
-            if (linea.isEmpty()) {
-                continue;
-            }
-
-            String[] columnas = linea.split(",");
-            if (columnas.length < 5) {
-                continue;
-            }
-
-            String tipoPersona = columnas[0].trim().toUpperCase();
-            TipoDocumento tipoDocumento = TipoDocumento.valueOf(columnas[1].trim().toUpperCase());
-            String documento = columnas[2].trim();
-            String nombreORazonSocial = columnas[3].trim();
-            String email = columnas[4].trim();
-
-            Contacto mail = new Contacto(TipoContacto.MAIL, email);
-            List<Contacto> contactos = new ArrayList<>();
-            contactos.add(mail);
-
-            Persona persona;
-            if ("HUMANA".equals(tipoPersona)) {
-                String[] partesNombre = nombreORazonSocial.split(" ", 2);
-                String nombre = partesNombre[0];
-                String apellido = partesNombre.length > 1 ? partesNombre[1] : "";
-
-                persona = new PersonaHumana(
-                    contactos,
-                    mail,
-                    tipoDocumento,
-                    documento,
-                    nombre,
-                    apellido,
-                    LocalDate.now(),
-                    Genero.OTRO,
-                    new Direccion("", 0, "", "", "", "", "")
-                );
-            } else {
-                persona = new PersonaJuridica(
-                    contactos,
-                    mail,
-                    tipoDocumento,
-                    documento,
-                    nombreORazonSocial,
-                    new ArrayList<>(),
-                    TipoJuridico.ONG,
-                    ""
-                );
-            }
-
-            this.registrarDonante(new Donante(persona, new ArrayList<>()));
+    private boolean fechaDentroDeRango(LocalDate fecha, LocalDate fechaDesde, LocalDate fechaHasta) {
+        if (fechaDesde == null && fechaHasta == null) {
+            return true;
         }
-    }
 
-    public List<Donante> getDonantes() {
-        return this.donantes;
-    }
+        if (fecha == null) {
+            return false;
+        }
 
-    public void setDonantes(List<Donante> donantes) {
-        this.donantes = donantes;
-    }
+        boolean cumpleDesde = fechaDesde == null || !fecha.isBefore(fechaDesde);
+        boolean cumpleHasta = fechaHasta == null || !fecha.isAfter(fechaHasta);
 
-    public List<EntidadBeneficiaria> getEntidadesBeneficiarias() {
-        return this.entidadesBeneficiarias;
-    }
-
-    public void setEntidadesBeneficiarias(List<EntidadBeneficiaria> entidadesBeneficiarias) {
-        this.entidadesBeneficiarias = entidadesBeneficiarias;
-    }
-
-    public List<Categoria> getCategorias() {
-        return this.categorias;
-    }
-
-    public void setCategorias(List<Categoria> categorias) {
-        this.categorias = categorias;
-    }
-
-    public List<DonacionIndependiente> obtenerDonacionesPorFecha(LocalDateTime inicio, LocalDateTime fin) {
-        return new ArrayList<>(); // Implementación pendiente
+        return cumpleDesde && cumpleHasta;
     }
 }
-

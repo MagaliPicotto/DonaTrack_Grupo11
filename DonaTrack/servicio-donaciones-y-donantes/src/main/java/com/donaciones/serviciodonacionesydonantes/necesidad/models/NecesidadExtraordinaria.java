@@ -4,8 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.bien.models.Subcategoria;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
-
+import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
 
 public class NecesidadExtraordinaria extends Necesidad {
     private List<DonacionIndependiente> segmentos;
@@ -59,6 +58,4 @@ public class NecesidadExtraordinaria extends Necesidad {
     public void setSituacion(String situacion) {
         this.situacion = situacion;
     }
-
-
 }
