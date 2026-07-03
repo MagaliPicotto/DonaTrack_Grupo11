@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
-import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
  
 
@@ -77,3 +77,4 @@ public class CompatibilidadSemantica extends AlgoritmoAsignacion {
         return opciones;
     }
 }
+

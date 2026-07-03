@@ -1,9 +1,9 @@
-package com.donaciones.serviciodonacionesydonantes.models.donacionModel;
+package com.donaciones.serviciodonacionesydonantes.donaciones.dominio;
 
 import java.time.LocalDate;
 import java.util.Objects;
 
-import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Subcategoria;
+import com.donaciones.serviciodonacionesydonantes.bien.models.Subcategoria;
 
 public class CriterioSegmentacion {
     private Subcategoria subcategoria;

@@ -1,7 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 
 import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Subcategoria;
-import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
 
 
 public abstract class Necesidad {
@@ -47,3 +47,4 @@ public abstract class Necesidad {
 
     public abstract boolean estaSatisfecha();
 }
+

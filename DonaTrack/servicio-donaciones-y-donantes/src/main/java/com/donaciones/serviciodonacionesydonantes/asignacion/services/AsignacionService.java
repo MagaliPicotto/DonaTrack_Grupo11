@@ -14,7 +14,7 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.models.OpcionEntida
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Prioridad;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 import com.donaciones.serviciodonacionesydonantes.services.GestorDonacionesService;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;

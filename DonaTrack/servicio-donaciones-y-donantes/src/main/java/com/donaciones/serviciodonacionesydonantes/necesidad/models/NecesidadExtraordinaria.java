@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.models.categoriaModel.Subcategoria;
-import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
 
 
 public class NecesidadExtraordinaria extends Necesidad {
@@ -62,3 +62,4 @@ public class NecesidadExtraordinaria extends Necesidad {
 
 
 }
+

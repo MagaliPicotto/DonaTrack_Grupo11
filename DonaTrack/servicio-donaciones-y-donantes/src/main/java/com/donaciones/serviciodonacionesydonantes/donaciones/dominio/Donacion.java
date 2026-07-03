@@ -1,12 +1,12 @@
-package com.donaciones.serviciodonacionesydonantes.models.donacionModel;
+package com.donaciones.serviciodonacionesydonantes.donaciones.dominio;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.models.bienModel.Bien;
-import com.donaciones.serviciodonacionesydonantes.models.donanteModel.Donante;
-import com.donaciones.serviciodonacionesydonantes.models.donanteModel.PersonaHumana;
-import com.donaciones.serviciodonacionesydonantes.models.necesidadModel.Necesidad;
+import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
+import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
+import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
+import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 
 public class Donacion {
     private Donante donante;
@@ -16,8 +16,14 @@ public class Donacion {
     private List<Bien> bienes;
     private List<DonacionIndependiente> segmentaciones;
 
-    public Donacion(Donante donante, PersonaHumana representante, PersonaHumana admin, String descripcion, List<Bien> bienes,
-        List<DonacionIndependiente> segmentaciones) {
+    public Donacion(
+        Donante donante,
+        PersonaHumana representante,
+        PersonaHumana admin,
+        String descripcion,
+        List<Bien> bienes,
+        List<DonacionIndependiente> segmentaciones
+    ) {
         this.donante = donante;
         this.representante = representante;
         this.admin = admin;
@@ -81,11 +87,16 @@ public class Donacion {
         this.segmentaciones = new ArrayList<>();
 
         for (Bien bien : this.bienes) {
-            CriterioSegmentacion criterioBien = bien.obtenerCriterioSegmentacion();
+            var criterioBien = bien.obtenerCriterioSegmentacion();
+            CriterioSegmentacion criterio = new CriterioSegmentacion(
+                criterioBien.getSubcategoria(),
+                criterioBien.getFechaVencimiento(),
+                criterioBien.getUsado()
+            );
             DonacionIndependiente segmentoExistente = null;
 
             for (DonacionIndependiente segmento : this.segmentaciones) {
-                if (segmento.getCriterio().coincideCon(criterioBien)) {
+                if (segmento.getCriterio().coincideCon(criterio)) {
                     segmentoExistente = segmento;
                     break;
                 }
@@ -96,9 +107,10 @@ public class Donacion {
                 bienesSegmento.add(bien);
 
                 DonacionIndependiente nuevoSegmento = new DonacionIndependiente(
+                    this.segmentaciones.size() + 1,
                     bienesSegmento,
                     this,
-                    criterioBien,
+                    criterio,
                     null,
                     null,
                     null
@@ -115,7 +127,7 @@ public class Donacion {
 
         for (DonacionIndependiente segmento : this.segmentaciones) {
             if (!segmento.asignado()
-                && segmento.getCriterio().getSubcategoria().equals(necesidad.getSubcategoria())) {
+                && segmento.getCriterio().getSubcategoria().getNombre().equals(necesidad.getSubcategoria().getNombre())) {
                 segmentosNecesitados.add(segmento);
             }
         }

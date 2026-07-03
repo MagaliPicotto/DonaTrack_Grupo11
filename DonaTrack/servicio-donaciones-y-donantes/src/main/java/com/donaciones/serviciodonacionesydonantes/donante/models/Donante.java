@@ -5,7 +5,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.models.donacionModel.Donacion;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.Donacion;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
 
 
@@ -74,3 +74,4 @@ public class Donante {
         this.notificadoPorInactividad = notificadoPorInactividad;
     }
 }
+
