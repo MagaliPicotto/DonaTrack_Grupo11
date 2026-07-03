@@ -1,18 +1,34 @@
 package com.logistica.servicio_logistica.models;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Dirección propia de servicio-logistica. Se define localmente (en vez de
  * reutilizar la clase del servicio de donaciones) porque este servicio no
  * tiene acceso a los archivos de los otros servicios.
  */
+@Schema(description = "Dirección de entrega o de asignación de una donación")
 public class Direccion {
 
+    @Schema(description = "Calle", example = "Av. Siempre Viva")
     private String calle;
+
+    @Schema(description = "Número de la calle", example = "742")
     private int numero;
+
+    @Schema(description = "Ciudad", example = "Springfield")
     private String ciudad;
+
+    @Schema(description = "Provincia", example = "Buenos Aires")
     private String provincia;
+
+    @Schema(description = "País", example = "Argentina")
     private String pais;
+
+    @Schema(description = "Departamento o piso/depto, opcional", example = "1A")
     private String departamento;
+
+    @Schema(description = "Código postal", example = "1900")
     private String codigoPostal;
 
     public Direccion() {

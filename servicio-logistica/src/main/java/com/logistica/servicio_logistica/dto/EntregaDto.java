@@ -8,14 +8,30 @@ import com.logistica.servicio_logistica.models.Entrega;
 import com.logistica.servicio_logistica.models.EstadoEntrega;
 import com.logistica.servicio_logistica.models.TipoEstadoEntrega;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "Datos de una entrega: dirección, camión asignado, carga y estado")
 public class EntregaDto {
 
+    @Schema(description = "Id de la entrega", example = "1")
     private Long id;
+
+    @Schema(description = "Fecha estimada/pactada de entrega")
     private Date fechaEntrega;
+
+    @Schema(description = "Dirección de destino de la entrega")
     private Direccion direccion;
+
+    @Schema(description = "Patente del camión asignado a la entrega", example = "AB123CD")
     private String patenteCamion;
+
+    @Schema(description = "Estado actual de la entrega (último del historial)")
     private TipoEstadoEntrega estadoActual;
+
+    @Schema(description = "Historial completo de cambios de estado de la entrega")
     private List<EstadoEntrega> historialEstadoEntrega;
+
+    @Schema(description = "Ids de las donaciones (del servicio de donaciones) que forman la carga de la entrega")
     private List<Long> carga;
 
     public EntregaDto(Entrega entrega) {

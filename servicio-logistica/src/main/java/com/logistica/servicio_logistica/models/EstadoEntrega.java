@@ -2,9 +2,15 @@ package com.logistica.servicio_logistica.models;
 
 import java.util.Date;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "Un cambio de estado dentro del historial de una entrega")
 public class EstadoEntrega {
 
+    @Schema(description = "Fecha en la que se produjo el cambio de estado")
     private Date fechaCambio;
+
+    @Schema(description = "Tipo de estado al que cambió la entrega")
     private TipoEstadoEntrega tipoEstado;
 
     public EstadoEntrega(Date fechaCambio, TipoEstadoEntrega tipoEstado) {

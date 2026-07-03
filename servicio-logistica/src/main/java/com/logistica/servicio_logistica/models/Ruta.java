@@ -3,10 +3,18 @@ package com.logistica.servicio_logistica.models;
 import java.util.Date;
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "Ruta de reparto: un camión, una fecha y las entregas que debe realizar")
 public class Ruta {
 
+    @Schema(description = "Camión asignado a la ruta")
     private Camion camion;
+
+    @Schema(description = "Fecha de la ruta")
     private Date fecha;
+
+    @Schema(description = "Entregas que componen la ruta, en orden")
     private List<Entrega> entregas;
 
     public Ruta(Camion camion, Date fecha, List<Entrega> entregas) {

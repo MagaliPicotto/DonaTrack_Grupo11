@@ -1,10 +1,20 @@
 package com.logistica.servicio_logistica.models;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "Camión disponible para armar rutas de reparto")
 public class Camion {
 
+    @Schema(description = "Patente del camión", example = "AB123CD")
     private String patente;
+
+    @Schema(description = "Volumen actual ocupado en el camión", example = "0")
     private int volumen;
+
+    @Schema(description = "Altura actual ocupada en el camión", example = "0")
     private int altura;
+
+    @Schema(description = "Carga (peso) actual del camión", example = "0")
     private int carga;
 
     public Camion(String patente, int volumen, int altura, int carga) {
