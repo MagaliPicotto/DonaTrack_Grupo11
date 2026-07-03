@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.asignacion.services;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,12 +13,11 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignaciones
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.CompatibilidadSemantica;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.OpcionEntidad;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Prioridad;
-import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
-import com.donaciones.serviciodonacionesydonantes.services.GestorDonacionesService;
+import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonacionesService;
+import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
+import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
 @Service
 public class AsignacionService {
@@ -27,11 +27,11 @@ public class AsignacionService {
     private List<AlgoritmoAsignacion> algoritmos;
     private final GestorDonacionesService gestorDonaciones;
 
-    public AsignacionService(List<AsignacionesPosibles> asignacionesPosibles, List<Asignacion> asignacionesRealizadas) {
+    public AsignacionService(List<AsignacionesPosibles> asignacionesPosibles, List<Asignacion> asignacionesRealizadas, GestorDonacionesService gestorDonacionesService) {
         this.asignacionesPosibles = asignacionesPosibles;
         this.asignacionesRealizadas = asignacionesRealizadas;
         this.notificador = new NotificacionClient();
-        this.gestorDonaciones = new GestorDonacionesService();
+        this.gestorDonaciones = gestorDonacionesService;
 
         this.algoritmos = new ArrayList<>(algoritmos);
         this.algoritmos.add(new Prioridad(this));
@@ -39,10 +39,10 @@ public class AsignacionService {
     }
 
     public void agregarAsignacionesPosibles() {
-        LocalDateTime inicio = LocalDateTime.now().minusDays(1).withHour(0).withMinute(0).withSecond(0).withNano(0);
-        LocalDateTime fin = LocalDateTime.now().minusDays(1).withHour(23).withMinute(59).withSecond(59).withNano(999999999);
+        LocalDate inicio = LocalDate.now().minusDays(1);
+        LocalDate fin = LocalDate.now();
 
-        List<DonacionIndependiente> donacionesUltDia = gestorDonaciones.obtenerDonacionesPorFecha(inicio, fin);
+        List<DonacionIndependiente> donacionesUltDia = this.gestorDonaciones.obtenerDonacionesIndependientesPorDia(inicio, fin);
 
         for (DonacionIndependiente donacion : donacionesUltDia) {
             AsignacionesPosibles asignacion = new AsignacionesPosibles(donacion, algoritmos, asignacionesPosibles.size() + 1);
@@ -72,7 +72,7 @@ public class AsignacionService {
 
     public List<AsignacionesPosibles> obtenerAsignacionesPosiblesDonacion(String idDonante) {
         return this.asignacionesPosibles.stream()
-            .filter(a -> a.getDonacion().getDonacion().getDonante().getId().equals(idDonante))
+            .filter(a -> String.valueOf(a.getDonacion().getDonacion().getDonante().getId()).equals(idDonante))
             .toList();
     }
 
@@ -88,7 +88,7 @@ public class AsignacionService {
         Contacto contactoEntidad = entidad.getPersonaJuridica().obtenerContactoPredeterminado();
         Contacto contactoDonante = donacion.getDonacion().getDonante().getPersona().obtenerContactoPredeterminado();
 
-        String subcategoria = donacion.getCriterioSegmentacion().getSubcategoria().getNombre();
+        String subcategoria = donacion.getCriterio().getSubcategoria().getNombre();
 
         String mensajeEntidad = "Se ha asignado una donación de " + subcategoria + " a su entidad.";
         String mensajeDonante = "Su donación de " + subcategoria + " ha sido asignada a " + entidad.getPersonaJuridica().getRazonSocial() + ".";
