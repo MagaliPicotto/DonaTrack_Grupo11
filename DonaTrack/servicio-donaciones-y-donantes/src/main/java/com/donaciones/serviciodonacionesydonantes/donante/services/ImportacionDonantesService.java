@@ -1,12 +1,14 @@
 package com.donaciones.serviciodonacionesydonantes.donante.services;
 
+import java.io.BufferedReader;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
@@ -28,39 +30,59 @@ public class ImportacionDonantesService {
         this.donanteService = donanteService;
     }
 
-    public void importar(String archivo) throws IOException {
-        List<String> lineas = Files.readAllLines(Path.of(archivo));
+    public void importar(MultipartFile archivo) throws IOException {
+        if (archivo == null || archivo.isEmpty()) {
+            throw new IllegalArgumentException("Debe enviarse un archivo csv");
+        }
 
-        for (int i = 1; i < lineas.size(); i++) {
-            String linea = lineas.get(i).trim();
-            if (linea.isEmpty())
-                continue;
+        String nombreArchivo = archivo.getOriginalFilename() == null
+                ? ""
+                : archivo.getOriginalFilename().toLowerCase();
 
-            String[] columnas = linea.split(",");
-            if (columnas.length < 5)
-                continue;
+        if (!nombreArchivo.endsWith(".csv")) {
+            throw new IllegalArgumentException("Formato no soportado. Solo se admiten archivos .csv");
+        }
 
-            String tipoPersona = columnas[0].trim().toUpperCase();
-            TipoDocumento tipoDocumento = TipoDocumento.valueOf(columnas[1].trim().toUpperCase());
-            String documento = columnas[2].trim();
-            String nombreORazonSocial = columnas[3].trim();
-            String email = columnas[4].trim();
-            String telefono = columnas.length > 5 ? columnas[5].trim() : null;
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(archivo.getInputStream(), StandardCharsets.UTF_8))) {
+            List<String> lineas = reader.lines().toList();
 
-            CrearDonanteDTO request = construirRequest(
-                    tipoPersona, tipoDocumento, documento, nombreORazonSocial, email, telefono);
+            for (int i = 1; i < lineas.size(); i++) {
+                String linea = lineas.get(i).trim();
+                if (linea.isEmpty()) {
+                    continue;
+                }
 
-            Donante donanteExistente = donanteService.buscarPorEmail(email);
-
-            if (donanteExistente != null) {
-                donanteService.modificar(donanteExistente.getId(), request);
-            } else {
-                donanteService.crear(request);
+                procesarColumnas(linea.split(","));
             }
         }
     }
 
-    private CrearDonanteDTO construirRequest(String tipoPersona, TipoDocumento tipoDocumento, String documento,
+    private void procesarColumnas(String[] columnas) {
+        if (columnas.length < 5) {
+            return;
+        }
+
+        String tipoPersona = columnas[0].trim().toUpperCase();
+        TipoDocumento tipoDocumento = TipoDocumento.valueOf(columnas[1].trim().toUpperCase());
+        String documento = columnas[2].trim();
+        String nombreORazonSocial = columnas[3].trim();
+        String email = columnas[4].trim();
+        String telefono = columnas.length > 5 ? columnas[5].trim() : null;
+
+        CrearDonanteDTO request = construirDonante(
+                tipoPersona, tipoDocumento, documento, nombreORazonSocial, email, telefono);
+
+        Donante donanteExistente = donanteService.buscarPorEmail(email);
+
+        if (donanteExistente != null) {
+            donanteService.modificar(donanteExistente.getId(), request);
+        } else {
+            donanteService.crear(request);
+        }
+    }
+
+    private CrearDonanteDTO construirDonante(String tipoPersona, TipoDocumento tipoDocumento, String documento,
             String nombreORazonSocial, String email, String telefono) {
         PersonaDto personaGenerica = new PersonaDto(
                 construirContactos(email, telefono),
@@ -85,7 +107,7 @@ public class ImportacionDonantesService {
                     null,
                     new PersonaJuridicaRequestDTO(nombreORazonSocial, List.of(), "ONG", ""),
                     personaGenerica);
-            default -> throw new IllegalArgumentException("Tipo de persona no válido: " + tipoPersona);
+            default -> throw new IllegalArgumentException("Tipo de persona no valido: " + tipoPersona);
         };
     }
 
@@ -93,7 +115,7 @@ public class ImportacionDonantesService {
         List<ContactoDto> contactos = new ArrayList<>();
         contactos.add(new ContactoDto("MAIL", email, true));
         if (telefono != null && !telefono.isEmpty()) {
-            contactos.add(new ContactoDto("MAIL", telefono, false));
+            contactos.add(new ContactoDto("WHATSAPP", telefono, false));
         }
         return contactos;
     }

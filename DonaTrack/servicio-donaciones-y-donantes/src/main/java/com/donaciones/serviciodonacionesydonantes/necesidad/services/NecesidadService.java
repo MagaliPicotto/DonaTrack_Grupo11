@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Categoria;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.bien.models.TipoBien;
@@ -23,7 +24,7 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.models.TipoPeriodo;
 public class NecesidadService {
     private List<Necesidad> necesidades;
     private int ultimoId;
-    private GestorEntidadesBeneficiarias gestorEntidades; 
+    private GestorEntidadesBeneficiarias gestorEntidades;
 
     public NecesidadService() {
         this.necesidades = new ArrayList<>();
@@ -31,30 +32,49 @@ public class NecesidadService {
         this.gestorEntidades = new GestorEntidadesBeneficiarias();
     }
 
-    public NecesidadRecurrente crearNecesidadRecurrente(String documentoEntidad, String descripcion, float cantidad, String nombreSubcategoria) {
+    public NecesidadRecurrente crearNecesidadRecurrente(String documentoEntidad, String descripcion, float cantidad,
+        String nombreSubcategoria, TipoPeriodo tipoPeriodo) {
         EntidadBeneficiaria entidad = this.gestorEntidades.obtenerPorDocumento(documentoEntidad);
-        if (entidad == null) return null;
+        if (entidad == null) {
+            return null;
+        }
 
         Subcategoria subcategoria = new Subcategoria(nombreSubcategoria, new Categoria("Categoria", TipoBien.COMUN), Unidad.GRAMOS);
 
         this.ultimoId++;
-        NecesidadRecurrente necesidad = new NecesidadRecurrente(this.ultimoId, subcategoria, descripcion, TipoPeriodo.SEMANAL, cantidad);
-        
+        NecesidadRecurrente necesidad = new NecesidadRecurrente(
+            this.ultimoId,
+            subcategoria,
+            descripcion,
+            tipoPeriodo == null ? TipoPeriodo.SEMANAL : tipoPeriodo,
+            cantidad
+        );
+
         entidad.agregarNecesidad(necesidad);
         this.necesidades.add(necesidad);
-        
+
         return necesidad;
     }
 
-    public NecesidadExtraordinaria crearNecesidadExtraordinaria(String documentoEntidad, String descripcion, float cantidad, String nombreSubcategoria, String situacion) {
+    public NecesidadExtraordinaria crearNecesidadExtraordinaria(String documentoEntidad, String descripcion, float cantidad,
+        String nombreSubcategoria, String situacion) {
         EntidadBeneficiaria entidad = this.gestorEntidades.obtenerPorDocumento(documentoEntidad);
-        if (entidad == null) return null;
+        if (entidad == null) {
+            return null;
+        }
 
         Subcategoria subcategoria = new Subcategoria(nombreSubcategoria, new Categoria("Categoria", TipoBien.COMUN), Unidad.GRAMOS);
 
         this.ultimoId++;
-        NecesidadExtraordinaria necesidad = new NecesidadExtraordinaria(this.ultimoId, subcategoria, descripcion, cantidad, new ArrayList<>(), situacion);
-        
+        NecesidadExtraordinaria necesidad = new NecesidadExtraordinaria(
+            this.ultimoId,
+            subcategoria,
+            descripcion,
+            cantidad,
+            new ArrayList<Asignacion>(),
+            situacion
+        );
+
         entidad.agregarNecesidad(necesidad);
         this.necesidades.add(necesidad);
 
@@ -67,6 +87,9 @@ public class NecesidadService {
             recurrente.setDescripcion(dto.getDescripcion());
             recurrente.getSubcategoria().setNombre(dto.getNombreSubcategoria());
             recurrente.getPeriodoActual().setCantidadSolicitada(dto.getCantidad());
+            if (dto.getTipoPeriodo() != null) {
+                recurrente.getPeriodoActual().setPeriodo(dto.getTipoPeriodo());
+            }
             return recurrente;
         }
         return null;
@@ -86,10 +109,12 @@ public class NecesidadService {
 
     public boolean eliminar(int id) {
         Necesidad necesidad = obtenerNecesidad(id);
-        if (necesidad == null) return false;
-        
+        if (necesidad == null) {
+            return false;
+        }
+
         this.necesidades.remove(necesidad);
-        
+
         for (EntidadBeneficiaria entidad : this.gestorEntidades.getEntidadesBeneficiarias()) {
             if (entidad.getNecesidades() != null && entidad.getNecesidades().contains(necesidad)) {
                 entidad.getNecesidades().remove(necesidad);
@@ -101,9 +126,9 @@ public class NecesidadService {
 
     public Necesidad obtenerNecesidad(int id) {
         return this.necesidades.stream()
-                .filter(n -> n.getId() == id)
-                .findFirst()
-                .orElse(null);
+            .filter(n -> n.getId() == id)
+            .findFirst()
+            .orElse(null);
     }
 
     public void finalizarPeriodosNecesidadesVencidos() {
@@ -118,5 +143,5 @@ public class NecesidadService {
     }
 
     public List<Necesidad> getNecesidades() { return necesidades; }
-    public void setNecesidades(List<Necesidad> necesidades) { this.necesidades = necesidades;}
+    public void setNecesidades(List<Necesidad> necesidades) { this.necesidades = necesidades; }
 }

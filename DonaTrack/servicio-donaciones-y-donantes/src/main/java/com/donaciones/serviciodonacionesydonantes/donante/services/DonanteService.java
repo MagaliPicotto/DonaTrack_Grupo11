@@ -73,14 +73,14 @@ public class DonanteService {
                 .orElse(null);
     }
 
-    public PersonaHumanaResponseDTO buscarPersonaHumanaPorDocumento(String documento) {
+    public PersonaHumanaResponseDTO buscarPersonaHumanaPorDocumento(TipoDocumento tipoDocumento, String documento) {
         return donantes.stream()
-                .map(d -> buscarPersonaHumanaPorDocumentoEnPersona(d.getPersona(), documento))
+                .map(d -> buscarPersonaHumanaPorDocumentoEnPersona(d.getPersona(), tipoDocumento, documento))
                 .filter(java.util.Objects::nonNull)
                 .findFirst()
                 .map(this::toPersonaHumanaResponseDTO)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "No se encontró persona humana con documento: " + documento));
+                        "No se encontro persona humana con tipo de documento " + tipoDocumento + " y documento: " + documento));
     }
 
     public void agregarContacto(int id, Contacto contacto) {
@@ -221,14 +221,14 @@ public class DonanteService {
                 dto.detalle());
     }
 
-    private PersonaHumana buscarPersonaHumanaPorDocumentoEnPersona(Persona persona, String documento) {
-        if (persona instanceof PersonaHumana humana && documentoCoincide(humana.getDocumento(), documento)) {
+    private PersonaHumana buscarPersonaHumanaPorDocumentoEnPersona(Persona persona, TipoDocumento tipoDocumento, String documento) {
+        if (persona instanceof PersonaHumana humana && documentoCoincide(humana.getDocumento(), tipoDocumento, documento)) {
             return humana;
         }
 
         if (persona instanceof PersonaJuridica juridica) {
             return juridica.getRepresentantes().stream()
-                    .filter(r -> documentoCoincide(r.getDocumento(), documento))
+                    .filter(r -> documentoCoincide(r.getDocumento(), tipoDocumento, documento))
                     .findFirst()
                     .orElse(null);
         }
@@ -273,9 +273,12 @@ public class DonanteService {
         return new DocumentoDto(documento.getTipo().name(), documento.getDetalle());
     }
 
-    private boolean documentoCoincide(Documento documento, String valor) {
+    private boolean documentoCoincide(Documento documento, TipoDocumento tipoDocumento, String valor) {
         return documento != null
+                && documento.getTipo() == tipoDocumento
                 && documento.getDetalle() != null
                 && documento.getDetalle().equalsIgnoreCase(valor);
     }
 }
+
+

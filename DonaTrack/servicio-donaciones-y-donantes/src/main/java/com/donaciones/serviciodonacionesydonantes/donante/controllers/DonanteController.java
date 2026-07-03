@@ -3,6 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.donante.controllers;
 import java.io.IOException;
 import java.util.List;
 
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CambiarContacto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
@@ -24,6 +26,7 @@ import com.donaciones.serviciodonacionesydonantes.donante.services.ImportacionDo
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
+import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
 @RestController
 @RequestMapping("/donantes")
@@ -37,8 +40,6 @@ public class DonanteController {
         this.donanteService = donanteService;
         this.importacionDonantesService = importacionDonantesService;
     }
-
-    // — ABM básico —
 
     @PostMapping
     public ResponseEntity<Void> crear(@RequestBody CrearDonanteDTO request) {
@@ -64,20 +65,17 @@ public class DonanteController {
         return ResponseEntity.ok(donanteService.listar());
     }
 
-    // — Búsquedas —
-
     @GetMapping("/personas-humanas")
     public ResponseEntity<PersonaHumanaResponseDTO> buscarPersonaHumanaPorDocumento(
+            @RequestParam TipoDocumento tipoDocumento,
             @RequestParam String documento) {
-        return ResponseEntity.ok(donanteService.buscarPersonaHumanaPorDocumento(documento));
+        return ResponseEntity.ok(donanteService.buscarPersonaHumanaPorDocumento(tipoDocumento, documento));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Donante> buscarPorId(@PathVariable int id) {
         return ResponseEntity.ok(donanteService.buscarPorId(id));
     }
-
-    // — Contactos —
 
     @PostMapping("/{id}/contactos")
     public ResponseEntity<Void> agregarContacto(@PathVariable int id,
@@ -105,8 +103,6 @@ public class DonanteController {
         }
     }
 
-    // — Dirección —
-
     @PatchMapping("/{id}/direccion")
     public ResponseEntity<Void> actualizarDireccion(@PathVariable int id,
             @RequestBody Direccion direccion) {
@@ -114,10 +110,8 @@ public class DonanteController {
         return ResponseEntity.ok().build();
     }
 
-    // — Importación —
-
-    @PostMapping("/importar")
-    public ResponseEntity<Void> importarCSV(@RequestParam String archivo) throws IOException {
+    @PostMapping(value = "/csv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Void> importarCSV(@RequestParam("archivo") MultipartFile archivo) throws IOException {
         importacionDonantesService.importar(archivo);
         return ResponseEntity.ok().build();
     }
