@@ -6,6 +6,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import com.notificaciones.servicioNotificaciones.models.Notificacion;
+
 @Component
 public class NotificadorSMS extends Notificador {
 

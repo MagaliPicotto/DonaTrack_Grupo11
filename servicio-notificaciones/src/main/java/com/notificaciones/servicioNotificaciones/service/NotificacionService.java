@@ -5,8 +5,6 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.notificaciones.servicioNotificaciones.models.Contacto;
-import com.notificaciones.servicioNotificaciones.models.EstadoNotificacion;
 import com.notificaciones.servicioNotificaciones.models.Notificacion;
 import com.notificaciones.servicioNotificaciones.models.TipoContacto;
 import com.notificaciones.servicioNotificaciones.notificadores.Notificador;

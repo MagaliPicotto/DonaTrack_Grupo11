@@ -3,30 +3,44 @@ package com.logistica.servicio_logistica.dto;
 import java.util.Date;
 import java.util.List;
 
+import com.logistica.servicio_logistica.models.Direccion;
 import com.logistica.servicio_logistica.models.Entrega;
 import com.logistica.servicio_logistica.models.EstadoEntrega;
-import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
+import com.logistica.servicio_logistica.models.TipoEstadoEntrega;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "Datos de una entrega: dirección, camión asignado, carga y estado")
 public class EntregaDto {
 
+    @Schema(description = "Id de la entrega", example = "1")
     private Long id;
+
+    @Schema(description = "Fecha estimada/pactada de entrega")
     private Date fechaEntrega;
+
+    @Schema(description = "Dirección de destino de la entrega")
     private Direccion direccion;
-    private EstadoEntrega estado;
-    private String idEntidadDestino; // ← LO PUSE EN STRING PQ MAPEA CON EL DOCUEMNTO DE LA PERSONA JURIDICA 
-    private String nombreEntidadDestino;
-    private int patentesCamion;
-    private List<DonacionIndependiente> carga;
+
+    @Schema(description = "Patente del camión asignado a la entrega", example = "AB123CD")
+    private String patenteCamion;
+
+    @Schema(description = "Estado actual de la entrega (último del historial)")
+    private TipoEstadoEntrega estadoActual;
+
+    @Schema(description = "Historial completo de cambios de estado de la entrega")
+    private List<EstadoEntrega> historialEstadoEntrega;
+
+    @Schema(description = "Ids de las donaciones (del servicio de donaciones) que forman la carga de la entrega")
+    private List<Long> carga;
 
     public EntregaDto(Entrega entrega) {
         this.id = entrega.getId();
         this.fechaEntrega = entrega.getFechaEntrega();
         this.direccion = entrega.getDireccion();
-        this.estado = entrega.getEstado();
-        this.idEntidadDestino = entrega.getEntidadDestino().getPersonaJuridica().getDocumento().getDetalle();
-        this.nombreEntidadDestino = entrega.getEntidadDestino().getPersonaJuridica().getRazonSocial();
-        this.patentesCamion = entrega.getCamion().getPatente();
+        this.patenteCamion = entrega.getCamion() != null ? entrega.getCamion().getPatente() : null;
+        this.estadoActual = entrega.getEstadoActual();
+        this.historialEstadoEntrega = entrega.getHistorialEstadoEntrega();
         this.carga = entrega.getCarga();
     }
 
@@ -39,18 +53,17 @@ public class EntregaDto {
     public Direccion getDireccion() { return direccion; }
     public void setDireccion(Direccion direccion) { this.direccion = direccion; }
 
-    public EstadoEntrega getEstado() { return estado; }
-    public void setEstado(EstadoEntrega estado) { this.estado = estado; }
+    public String getPatenteCamion() { return patenteCamion; }
+    public void setPatenteCamion(String patenteCamion) { this.patenteCamion = patenteCamion; }
 
-    public String getIdEntidadDestino() { return idEntidadDestino; }
-    public void setIdEntidadDestino(String idEntidadDestino) { this.idEntidadDestino = idEntidadDestino; }
+    public TipoEstadoEntrega getEstadoActual() { return estadoActual; }
+    public void setEstadoActual(TipoEstadoEntrega estadoActual) { this.estadoActual = estadoActual; }
 
-    public String getNombreEntidadDestino() { return nombreEntidadDestino; }
-    public void setNombreEntidadDestino(String nombreEntidadDestino) { this.nombreEntidadDestino = nombreEntidadDestino; }
+    public List<EstadoEntrega> getHistorialEstadoEntrega() { return historialEstadoEntrega; }
+    public void setHistorialEstadoEntrega(List<EstadoEntrega> historialEstadoEntrega) {
+        this.historialEstadoEntrega = historialEstadoEntrega;
+    }
 
-    public int getPatentesCamion() { return patentesCamion; }
-    public void setPatentesCamion(int patentesCamion) { this.patentesCamion = patentesCamion; }
-
-    public List<DonacionIndependiente> getCarga() { return carga; }
-    public void setCarga(List<DonacionIndependiente> carga) { this.carga = carga; }
+    public List<Long> getCarga() { return carga; }
+    public void setCarga(List<Long> carga) { this.carga = carga; }
 }

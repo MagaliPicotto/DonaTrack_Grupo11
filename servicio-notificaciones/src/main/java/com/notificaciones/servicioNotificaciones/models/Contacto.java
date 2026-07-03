@@ -4,11 +4,8 @@ public class Contacto {
     private TipoContacto tipo;
     private String detalle;
 
-    public Contacto() {
-    }
-
-    public Contacto(TipoContacto tipo, String detalle) {
-        this.tipo = tipo;
+    public Contacto(String tipoContactoStr, String detalle) {
+        this.tipo = obtenerTipoContacto(tipoContactoStr);
         this.detalle = detalle;
     }
 

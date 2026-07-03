@@ -7,8 +7,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.notificaciones.servicioNotificaciones.dtos.NotificacionDto;
-import com.notificaciones.servicioNotificaciones.models.Notificacion;
-import com.notificaciones.servicioNotificaciones.responses.NotificacionResponse;
 import com.notificaciones.servicioNotificaciones.service.NotificacionService;
 
 @RestController
@@ -28,7 +26,6 @@ public class ControllerNotificacion {
             notificacionDto.getMensaje()
         );
 
-        NotificacionResponse response = new NotificacionResponse(notificacion);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok("Notificación enviada correctamente");
     }
 }

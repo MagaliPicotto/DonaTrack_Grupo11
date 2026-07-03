@@ -53,6 +53,17 @@ public class GestorDonacionesService {
             .toList();
     }
 
+    public List<DonacionIndependiente> obtenerDonacionesIndependientesPorDia(LocalDate fechaDesde, LocalDate fechaHasta) {
+        return donacionesIndependientes.stream()
+            .filter(donacionIndependiente -> fechaDentroDeRango(
+                donacionIndependiente.getFechaAsignacion(),
+                fechaDesde,
+                fechaHasta
+            ))
+            .toList();
+    }
+
+
     public List<DonacionIndependiente> obtenerDonacionesIndependientesPersona(
         TipoDocumento tipoDocumento,
         String documento,

@@ -24,7 +24,6 @@ public class NotificadorMail extends Notificador {
     public void enviarNotificacion(Notificacion notificacion) {
         String detalleContacto = notificacion.getContacto().getDetalle();
         String textoNotificacion = notificacion.getMensaje();
-
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -39,8 +38,12 @@ public class NotificadorMail extends Notificador {
             helper.setText(htmlContent, true);
 
             mailSender.send(message);
-        } catch (MessagingException e) {
+
+            notificacion.setEstado(EstadoNotificacion.ENVIADA);
+        } 
+        catch (MessagingException e) {
             System.err.println("Error al enviar el correo: " + e.getMessage());
+            notificacion.setEstado(EstadoNotificacion.FALLIDA);
             throw new RuntimeException("No se pudo enviar el correo", e);
         }
     }

@@ -1,35 +1,49 @@
 package com.logistica.servicio_logistica.models;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-
-import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
-import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 
 public class Entrega {
 
     private Long id;
     private Date fechaEntrega;
+
+    /**
+     * Camión asignado a esta entrega. Es null hasta que GestorRuta.generarRutas()
+     * arme las rutas del día y le asigne un camión.
+     */
     private Camion camion;
+
     private Direccion direccion;
-    private List<DonacionIndependiente> carga;
-    private EstadoEntrega estado;
-    private EntidadBeneficiaria entidadDestino;
+
+    /**
+     * Ids de las donaciones (administradas por servicio-donaciones-y-donantes)
+     * que forman parte de esta entrega. Este servicio no tiene acceso a las
+     * clases de dominio de ese servicio, por lo que solo se guarda la
+     * referencia por id en vez del objeto completo.
+     */
+    private List<Long> carga;
+
+    private List<EstadoEntrega> historialEstadoEntrega;
 
     public Entrega(Long id, Date fechaEntrega, Camion camion, Direccion direccion,
-                   List<DonacionIndependiente> carga, EntidadBeneficiaria entidadDestino) {
+                   List<Long> carga) {
         this.id = id;
         this.fechaEntrega = fechaEntrega;
         this.camion = camion;
         this.direccion = direccion;
-        this.carga = carga;
-        this.estado = EstadoEntrega.PENDIENTE;
-        this.entidadDestino = entidadDestino;
+        this.carga = carga != null ? carga : new ArrayList<>();
+        this.historialEstadoEntrega = new ArrayList<>();
+        this.historialEstadoEntrega.add(new EstadoEntrega(new Date(), TipoEstadoEntrega.PENDIENTE));
     }
 
-    public void agregarDoancion(DonacionIndependiente donacion) {
-        this.carga.add(donacion);
+    public void modificarEstado(TipoEstadoEntrega nuevoEstado) {
+        this.historialEstadoEntrega.add(new EstadoEntrega(new Date(), nuevoEstado));
+    }
+
+    public TipoEstadoEntrega getEstadoActual() {
+        return this.historialEstadoEntrega.get(this.historialEstadoEntrega.size() - 1).getTipoEstado();
     }
 
     public Long getId() { return id; }
@@ -44,12 +58,11 @@ public class Entrega {
     public Direccion getDireccion() { return direccion; }
     public void setDireccion(Direccion direccion) { this.direccion = direccion; }
 
-    public List<DonacionIndependiente> getCarga() { return carga; }
-    public void setCarga(List<DonacionIndependiente> carga) { this.carga = carga; }
+    public List<Long> getCarga() { return carga; }
+    public void setCarga(List<Long> carga) { this.carga = carga; }
 
-    public EstadoEntrega getEstado() { return estado; }
-    public void setEstado(EstadoEntrega estado) { this.estado = estado; }
-
-    public EntidadBeneficiaria getEntidadDestino() { return entidadDestino; }
-    public void setEntidadDestino(EntidadBeneficiaria entidadDestino) { this.entidadDestino = entidadDestino; }
+    public List<EstadoEntrega> getHistorialEstadoEntrega() { return historialEstadoEntrega; }
+    public void setHistorialEstadoEntrega(List<EstadoEntrega> historialEstadoEntrega) {
+        this.historialEstadoEntrega = historialEstadoEntrega;
+    }
 }

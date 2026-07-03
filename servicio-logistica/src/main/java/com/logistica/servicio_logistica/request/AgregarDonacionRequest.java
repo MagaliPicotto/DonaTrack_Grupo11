@@ -1,15 +1,12 @@
 package com.logistica.servicio_logistica.request;
 
-import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
-
+/**
+ * @deprecated Ya no se usa: no existe forma de agregar donaciones a una
+ * entrega ya creada, ni por un usuario ni por ningún otro proceso. La carga
+ * de una entrega queda fija al armarla en GestorEntregas.crearEntregas().
+ * No se pudo eliminar este archivo automáticamente porque esta sesión no
+ * tiene acceso a una shell; borrarlo manualmente del proyecto.
+ */
+@Deprecated
 public class AgregarDonacionRequest {
-
-    private DonacionIndependiente donacion;
-
-    public AgregarDonacionRequest(DonacionIndependiente donacion) {
-        this.donacion = donacion;
-    }
-
-    public DonacionIndependiente getDonacion() { return donacion; }
-    public void setDonacion(DonacionIndependiente donacion) { this.donacion = donacion; }
 }
