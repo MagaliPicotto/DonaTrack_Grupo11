@@ -7,6 +7,9 @@ import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
+import com.notificaciones.servicioNotificaciones.models.EstadoNotificacion;
+import com.notificaciones.servicioNotificaciones.models.Notificacion;
+
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 
@@ -19,7 +22,10 @@ public class NotificadorMail extends Notificador {
     private TemplateEngine templateEngine;
 
     @Override
-    public void enviarNotificacion(String detalleContacto, String textoNotificacion) {
+    public void enviarNotificacion(Notificacion notificacion) {
+        String detalleContacto = notificacion.getContacto().getDetalle();
+        String textoNotificacion = notificacion.getMensaje();
+        
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -34,8 +40,12 @@ public class NotificadorMail extends Notificador {
             helper.setText(htmlContent, true);
 
             mailSender.send(message);
-        } catch (MessagingException e) {
+
+            notificacion.setEstado(EstadoNotificacion.ENVIADA);
+        } 
+        catch (MessagingException e) {
             System.err.println("Error al enviar el correo: " + e.getMessage());
+            notificacion.setEstado(EstadoNotificacion.FALLIDA);
             throw new RuntimeException("No se pudo enviar el correo", e);
         }
     }

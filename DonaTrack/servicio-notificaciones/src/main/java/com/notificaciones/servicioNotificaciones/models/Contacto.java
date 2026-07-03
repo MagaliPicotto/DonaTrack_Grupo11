@@ -4,11 +4,8 @@ public class Contacto {
     private TipoContacto tipo;
     private String detalle;
 
-    public Contacto() {
-    }
-
-    public Contacto(TipoContacto tipo, String detalle) {
-        this.tipo = tipo;
+    public Contacto(String tipoContactoStr, String detalle) {
+        this.tipo = obtenerTipoContacto(tipoContactoStr);
         this.detalle = detalle;
     }
 
@@ -27,5 +24,17 @@ public class Contacto {
 
     public void setDetalle(String detalle) {
         this.detalle = detalle;
+    }
+
+    private TipoContacto obtenerTipoContacto(String tipoContactoStr) {
+        if (tipoContactoStr.equalsIgnoreCase("email")) {
+            return TipoContacto.EMAIL;
+        } else if (tipoContactoStr.equalsIgnoreCase("sms")) {
+            return TipoContacto.SMS;
+        } else if (tipoContactoStr.equalsIgnoreCase("whatsapp")) {
+            return TipoContacto.WHATSAPP;
+        } else {
+            throw new IllegalArgumentException("Tipo de contacto no válido: " + tipoContactoStr);
+        }
     }
 }

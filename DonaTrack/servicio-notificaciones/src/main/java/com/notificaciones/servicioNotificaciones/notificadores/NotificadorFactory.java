@@ -9,11 +9,12 @@ public class NotificadorFactory {
 
     public NotificadorFactory() {}
 
-    public Notificador obtener(TipoContacto tipo) {
+    public Notificador obtenerNotificador(TipoContacto tipo) {
         return switch (tipo) {
-            case MAIL -> new NotificadorMail();
+            case EMAIL -> new NotificadorMail();
             case SMS -> new NotificadorSMS();
             case WHATSAPP -> new NotificadorWhatsApp();
+            default -> throw new IllegalArgumentException("Tipo de contacto no soportado: " + tipo);
         };
     }
 }
