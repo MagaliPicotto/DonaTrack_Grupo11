@@ -6,6 +6,8 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionInd
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
+import com.donaciones.serviciodonacionesydonantes.plugins.LogisticaClient;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
 public class Asignacion {
@@ -21,6 +23,7 @@ public class Asignacion {
         this.necesidad = necesidad;
 
         this.notificarAsignacion();
+        this.cargarAsignacionEnLogistica();
     }
 
     public DonacionIndependiente getDonacion() {
@@ -49,5 +52,17 @@ public class Asignacion {
         contacto = this.donacion.getDonacion().getDonante().getPersona().obtenerContactoPredeterminado();
         mensaje = "Se ha asignado su donación " + this.donacion.getId() + " a la entidad " + this.entidad.getPersonaJuridica().getRazonSocial() + ".";
         notificacionClient.enviarNotificacion(contacto, mensaje);
+    }
+
+    private void cargarAsignacionEnLogistica() {
+        // TODO: Implementar la lógica para cargar la asignación en el servicio de logística
+        int volumen = 100;
+        int altura = 50;
+        int peso = 20;
+
+        Direccion direccionEntidad = this.entidad.getPersonaJuridica().getDireccion();
+
+        LogisticaClient logisticaClient = new LogisticaClient();
+        logisticaClient.cargarAsignacion(volumen, altura, peso, direccionEntidad);
     }
 }
