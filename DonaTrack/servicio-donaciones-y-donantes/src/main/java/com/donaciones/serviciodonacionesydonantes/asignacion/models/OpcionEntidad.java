@@ -18,4 +18,8 @@ public class OpcionEntidad {
     public Necesidad getNecesidad() {
         return this.necesidad;
     }
+
+    public String getDocumentoEntidad() {
+        return this.entidad.getPersonaJuridica().getDocumento().getDetalle();
+    }
 }

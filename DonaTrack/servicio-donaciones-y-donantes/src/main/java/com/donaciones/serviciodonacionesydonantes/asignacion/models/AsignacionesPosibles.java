@@ -3,28 +3,35 @@ package com.donaciones.serviciodonacionesydonantes.asignacion.models;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.donaciones.serviciodonacionesydonantes.asignacion.services.AsignacionService;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
-import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
 
 public class AsignacionesPosibles {
     private final int id;
-    private DonacionIndependiente donacion;
-    private GestorEntidadesBeneficiarias gestorEntidades;
-    private List<OpcionEntidad> entidades;
+    private final DonacionIndependiente donacion;
+    private final List<OpcionEntidad> entidades;
+    private final AsignacionService gestorAsignaciones;
+    private final GestorEntidadesBeneficiarias gestorEntidades;
 
     public AsignacionesPosibles(DonacionIndependiente donacion, List<AlgoritmoAsignacion> algoritmos, int id) {
         this.id = id;
         this.donacion = donacion;
         this.gestorEntidades = new GestorEntidadesBeneficiarias();
         this.entidades = obtenerEntidadesPosibles(algoritmos);
+        this.gestorAsignaciones = new AsignacionService(null);
+
+        notificarPosibilidadesObtenidas();
     }
+
+    // Getters
 
     public int getId() {
         return id;
     }
 
-    public DonacionIndependiente getDonacionIndependiente() {
+    public DonacionIndependiente getDonacion() {
         return this.donacion;
     }
 
@@ -94,19 +101,24 @@ public class AsignacionesPosibles {
         return this.entidades.get(index);
     }
 
-    public DonacionIndependiente getDonacion() {
-        return donacion;
+    private void notificarPosibilidadesObtenidas() {
+        gestorAsignaciones.agregarAsignacionesPosibles(this);
     }
 
-    public void setDonacion(DonacionIndependiente donacion) {
-        this.donacion = donacion;
-    }
+    public void asignar(String documentoEntidad) {
+        OpcionEntidad opcionElegida = this.entidades.stream()
+            .filter(opcion -> opcion.getDocumentoEntidad().equals(documentoEntidad))
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("La entidad no es una opción válida para esta donación."));
 
-    public List<OpcionEntidad> getEntidades() {
-        return entidades;
-    }
+        Asignacion nuevaAsignacion = new Asignacion(
+            this.donacion, 
+            opcionElegida.getEntidad(),
+            opcionElegida.getNecesidad()
+        );
+        
+        gestorAsignaciones.eliminarAsignacionesPosibles(this.id);
+        gestorAsignaciones.agregarAsignacionRealizada(nuevaAsignacion);
 
-    public void setEntidades(List<OpcionEntidad> entidades) {
-        this.entidades = entidades;
     }
 }

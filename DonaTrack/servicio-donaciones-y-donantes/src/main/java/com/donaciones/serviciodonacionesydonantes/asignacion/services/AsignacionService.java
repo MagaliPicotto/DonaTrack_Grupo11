@@ -17,25 +17,18 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.models.Prioridad;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonacionesService;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
-import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 
 @Service
 public class AsignacionService {
     private List<AsignacionesPosibles> asignacionesPosibles;
     private List<Asignacion> asignacionesRealizadas;
-    private NotificacionClient notificador;
     private List<AlgoritmoAsignacion> algoritmos;
     private final GestorDonacionesService gestorDonaciones;
 
-    public AsignacionService(
-        List<AsignacionesPosibles> asignacionesPosibles,
-        List<Asignacion> asignacionesRealizadas,
-        GestorDonacionesService gestorDonaciones
-    ) {
-        this.asignacionesPosibles = asignacionesPosibles;
-        this.asignacionesRealizadas = asignacionesRealizadas;
-        this.notificador = new NotificacionClient();
+    public AsignacionService(GestorDonacionesService gestorDonaciones) {
+        this.asignacionesPosibles = new ArrayList<>();
+        this.asignacionesRealizadas = new ArrayList<>();
         this.gestorDonaciones = gestorDonaciones;
 
         this.algoritmos = new ArrayList<>();
@@ -43,17 +36,16 @@ public class AsignacionService {
         this.algoritmos.add(new CompatibilidadSemantica());
     }
 
-    public void agregarAsignacionesPosibles() {
-        LocalDate fechaAyer = LocalDate.now().minusDays(1);
+    public void agregarAsignacionesPosibles(AsignacionesPosibles nuevasAsignaciones) {
+        this.asignacionesPosibles.add(nuevasAsignaciones);
+    }
 
-        List<DonacionIndependiente> donacionesUltDia = gestorDonaciones.getDonacionesIndependientes().stream()
-            .filter(donacion -> fechaAyer.equals(donacion.getFecha()))
-            .toList();
+    public void eliminarAsignacionesPosibles(int idAsignacion) {
+        this.asignacionesPosibles.removeIf(a -> a.getId() == idAsignacion);
+    }
 
-        for (DonacionIndependiente donacion : donacionesUltDia) {
-            AsignacionesPosibles asignacion = new AsignacionesPosibles(donacion, algoritmos, asignacionesPosibles.size() + 1);
-            this.asignacionesPosibles.add(asignacion);
-        }
+    public void agregarAsignacionRealizada(Asignacion nuevaAsignacion) {
+        this.asignacionesRealizadas.add(nuevaAsignacion);
     }
 
     public void asignarDonacion(int idAsigPos, int indexEntidad) {
