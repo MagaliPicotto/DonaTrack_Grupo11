@@ -21,7 +21,6 @@ public class NotificacionClient {
 
     public void enviarNotificacion(Contacto contacto, String mensaje) {
         String endpoint = url + "/notificaciones";
-
         String tipoContacto;
 
         switch (contacto.getTipo()) {

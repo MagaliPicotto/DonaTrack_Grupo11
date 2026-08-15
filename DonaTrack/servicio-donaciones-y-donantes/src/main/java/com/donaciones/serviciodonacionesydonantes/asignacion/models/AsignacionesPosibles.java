@@ -20,7 +20,7 @@ public class AsignacionesPosibles {
         this.donacion = donacion;
         this.gestorEntidades = new GestorEntidadesBeneficiarias();
         this.entidades = obtenerEntidadesPosibles(algoritmos);
-        this.gestorAsignaciones = new AsignacionService(null);
+        this.gestorAsignaciones = new AsignacionService();
 
         notificarPosibilidadesObtenidas();
     }
