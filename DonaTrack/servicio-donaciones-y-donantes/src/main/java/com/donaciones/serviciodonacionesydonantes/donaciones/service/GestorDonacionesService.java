@@ -31,7 +31,7 @@ public class GestorDonacionesService {
         Donante donante = donanteService.buscarPorId(idDonante);
 
         donacion.setDonante(donante);
-        donacion.segmentar();
+        donacion.segmentarDonacion();
         donante.agregarDonacion(donacion);
 
         for (DonacionIndependiente donacionIndependiente : donacion.getSegmentaciones()) {

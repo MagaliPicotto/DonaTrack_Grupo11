@@ -12,7 +12,6 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 public class Donacion {
     private Donante donante;
     private PersonaHumana representante;
-    private PersonaHumana admin;
     private String descripcion;
     private List<Bien> bienes;
     private List<DonacionIndependiente> segmentaciones;
@@ -20,20 +19,15 @@ public class Donacion {
     public Donacion(
         Donante donante,
         PersonaHumana representante,
-        PersonaHumana admin,
         String descripcion,
         List<Bien> bienes,
         List<DonacionIndependiente> segmentaciones
     ) {
         this.donante = donante;
         this.representante = representante;
-        this.admin = admin;
         this.descripcion = descripcion;
         this.bienes = bienes != null ? bienes : new ArrayList<>();
         this.segmentaciones = segmentaciones != null ? segmentaciones : new ArrayList<>();
-    }
-
-    public Donacion() {
     }
 
     public Donante getDonante() {
@@ -50,14 +44,6 @@ public class Donacion {
 
     public void setRepresentante(PersonaHumana representante) {
         this.representante = representante;
-    }
-
-    public PersonaHumana getAdmin() {
-        return this.admin;
-    }
-
-    public void setAdmin(PersonaHumana admin) {
-        this.admin = admin;
     }
 
     public String getDescripcion() {
@@ -84,9 +70,10 @@ public class Donacion {
         this.segmentaciones = segmentaciones;
     }
 
-    public void segmentar() {
+    public void segmentarDonacion() {
         this.segmentaciones = new ArrayList<>();
 
+        // Por qué necesitamos mapear un criterio a un objeto CriterioSegmentacion?
         for (Bien bien : this.bienes) {
             var criterioBien = bien.obtenerCriterioSegmentacion();
             CriterioSegmentacion criterio = new CriterioSegmentacion(
@@ -121,18 +108,5 @@ public class Donacion {
                 segmentoExistente.getBienes().add(bien);
             }
         }
-    }
-
-    public List<DonacionIndependiente> obtenerSegmentosNecesitados(Necesidad necesidad) {
-        List<DonacionIndependiente> segmentosNecesitados = new ArrayList<>();
-
-        for (DonacionIndependiente segmento : this.segmentaciones) {
-            if (!segmento.asignado()
-                && segmento.getCriterio().getSubcategoria().getNombre().equals(necesidad.getSubcategoria().getNombre())) {
-                segmentosNecesitados.add(segmento);
-            }
-        }
-
-        return segmentosNecesitados;
     }
 }

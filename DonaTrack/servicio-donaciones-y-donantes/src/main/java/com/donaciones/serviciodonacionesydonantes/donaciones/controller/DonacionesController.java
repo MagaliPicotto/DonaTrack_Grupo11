@@ -110,7 +110,6 @@ public class DonacionesController {
         return new Donacion(
             null,
             representante,
-            null,
             request.descripcion(),
             bienes,
             new ArrayList<>()
@@ -148,7 +147,7 @@ public class DonacionesController {
             donacion.getDonacion() == null ? null : donacion.getDonacion().getDescripcion(),
             donacion.getCriterio().getSubcategoria().getNombre(),
             donacion.cantidadTotal(),
-            donacion.getEstado().name(),
+            donacion.getHistorialEstados().get(donacion.getHistorialEstados().size() - 1).getClass().getSimpleName(),
             donacion.getFecha(),
             donacion.getCriterio().getFechaVencimiento()
         );

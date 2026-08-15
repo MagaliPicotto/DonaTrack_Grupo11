@@ -6,7 +6,6 @@ import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionesPosibles;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
-import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 
 public class DonacionIndependiente {
     private Integer id;
@@ -35,7 +34,7 @@ public class DonacionIndependiente {
         this.historialEstados = historialEstados != null ? historialEstados : new ArrayList<>();
 
         if (this.historialEstados.isEmpty()) {
-            this.historialEstados.add(new EstadoDonacion(this.fecha, TipoEstadoDonacion.EN_DEPOSITO));
+            this.historialEstados.add(new EnDeposito(this.fecha));
         }
 
         this.buscarAsignacionesPosibles();
@@ -81,14 +80,6 @@ public class DonacionIndependiente {
         this.fecha = fecha;
     }
 
-    public TipoEstadoDonacion getEstado() {
-        return this.historialEstados.get(this.historialEstados.size() - 1).getTipoEstado();
-    }
-
-    public void setEstado(TipoEstadoDonacion estado) {
-        this.cambiarEstado(estado);
-    }
-
     public String getUsuarioUltimaModificacion() {
         return this.usuarioUltimaModificacion;
     }
@@ -109,18 +100,45 @@ public class DonacionIndependiente {
         return (float) bienes.stream().mapToDouble(bien -> bien.getCantidad()).sum();
     }
 
+    private EstadoDonacion estadoActual() {
+        return this.historialEstados.get(this.historialEstados.size() - 1);
+    }
+
     public boolean asignado() {
-        return this.getEstado() == TipoEstadoDonacion.ASIGNADO;
+        return this.estadoActual().esAsignado();
     }
 
-    public EstadoDonacion cambiarEstado(TipoEstadoDonacion nuevoEstado) {
-        EstadoDonacion nuevoHistorial = new EstadoDonacion(LocalDate.now(), nuevoEstado);
-        this.historialEstados.add(nuevoHistorial);
-        return nuevoHistorial;
+    private EstadoDonacion agregarEstado(EstadoDonacion nuevoEstado) {
+        this.historialEstados.add(nuevoEstado);
+        return nuevoEstado;
     }
 
-    public void asignar(Necesidad necesidad) {
-        this.cambiarEstado(TipoEstadoDonacion.ASIGNADO);
+    public EstadoDonacion marcarEnDeposito() {
+        return agregarEstado(new EnDeposito(LocalDate.now()));
+    }
+
+    public EstadoDonacion marcarAsignado() {
+        return agregarEstado(new Asignado(LocalDate.now()));
+    }
+
+    public EstadoDonacion marcarListoParaEntregar() {
+        return agregarEstado(new ListoParaEntregar(LocalDate.now()));
+    }
+
+    public EstadoDonacion marcarEnTraslado() {
+        return agregarEstado(new EnTraslado(LocalDate.now()));
+    }
+
+    public EstadoDonacion marcarEntregado() {
+        return agregarEstado(new Entregado(LocalDate.now()));
+    }
+
+    public EstadoDonacion marcarEntregaFallida() {
+        return agregarEstado(new EntregaFallida(LocalDate.now()));
+    }
+
+    public EstadoDonacion marcarVencido() {
+        return agregarEstado(new Vencido(LocalDate.now()));
     }
 
     private void buscarAsignacionesPosibles() {

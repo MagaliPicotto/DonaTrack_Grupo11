@@ -2,13 +2,11 @@ package com.donaciones.serviciodonacionesydonantes.donaciones.dominio;
 
 import java.time.LocalDate;
 
-public class EstadoDonacion {
+public abstract class EstadoDonacion {
     private LocalDate fechaCambio;
-    private TipoEstadoDonacion tipoEstado;
 
-    public EstadoDonacion(LocalDate fechaCambio, TipoEstadoDonacion tipoEstado) {
+    public EstadoDonacion(LocalDate fechaCambio) {
         this.fechaCambio = fechaCambio;
-        this.tipoEstado = tipoEstado;
     }
 
     public LocalDate getFechaCambio() {
@@ -19,11 +17,7 @@ public class EstadoDonacion {
         this.fechaCambio = fechaCambio;
     }
 
-    public TipoEstadoDonacion getTipoEstado() {
-        return this.tipoEstado;
-    }
-
-    public void setTipoEstado(TipoEstadoDonacion tipoEstado) {
-        this.tipoEstado = tipoEstado;
+    public boolean esAsignado() {
+        return false;
     }
 }
