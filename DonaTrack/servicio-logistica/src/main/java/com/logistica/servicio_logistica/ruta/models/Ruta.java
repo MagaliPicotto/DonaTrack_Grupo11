@@ -3,6 +3,10 @@ package com.logistica.servicio_logistica.ruta.models;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.logistica.servicio_logistica.camion.models.Camion;
+import com.logistica.servicio_logistica.entrega.models.Entrega;
+import com.logistica.servicio_logistica.entrega.models.EstadoEntrega;
+
 public class Ruta {
     private Camion camion;
     private LocalDate fecha;
@@ -30,13 +34,13 @@ public class Ruta {
         return entregas;
     }
 
-    public setCamion(Camion camion) {
+    public void setCamion(Camion camion) {
         this.camion = camion;
     }
 
     public void iniciar() {
         for (Entrega entrega : entregas) {
-            entrega.setEstado(EstadoEntrega.EN_TRANSLADO);
+            entrega.setEstado(EstadoEntrega.EN_TRASLADO);
         }
     }
 

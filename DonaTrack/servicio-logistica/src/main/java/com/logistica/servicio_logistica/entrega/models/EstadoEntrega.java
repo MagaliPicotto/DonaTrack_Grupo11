@@ -15,7 +15,7 @@ public class EstadoEntrega {
         return fecha;
     }
 
-    public String getEstado() {
+    public Estado getEstado() {
         return estado;
     }
 }

@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 
 public class Entrega {
@@ -64,7 +65,7 @@ public class Entrega {
     public int calcularPeso() {
         int pesoTotal = 0;
         for (DonacionAsignada donacion : carga) {
-            pesoTotal += donacion.getPeso();
+            pesoTotal += donacion.getCarga();
         }
 
         return pesoTotal;

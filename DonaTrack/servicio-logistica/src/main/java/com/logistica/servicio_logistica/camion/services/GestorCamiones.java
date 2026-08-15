@@ -5,11 +5,11 @@ import java.util.List;
 import com.logistica.servicio_logistica.camion.models.Camion;
 
 
-public class CamionService{
+public class GestorCamiones{
 
 private List<Camion> camiones;
 
-        public CamionService(List<Camion> camiones) {
+        public GestorCamiones(List<Camion> camiones) {
             this.camiones = camiones;
         }
 

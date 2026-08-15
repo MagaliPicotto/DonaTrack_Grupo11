@@ -1,14 +1,18 @@
 package com.logistica.servicio_logistica.ruta.services;
 
 import com.logistica.servicio_logistica.ruta.models.Ruta;
-import com.logistica.servicio_logistica.models.Entrega;
 import com.logistica.servicio_logistica.camion.models.Camion;
-import com.logistica.servicio_logistica.models.Direccion;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.time.LocalDate;
 
 import org.springframework.stereotype.Service;
+
+import com.logistica.servicio_logistica.camion.services.GestorCamiones;
+import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
+import com.logistica.servicio_logistica.entrega.models.Entrega;
+import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 
 @Service
 public class GeneradorRuta {
@@ -23,23 +27,23 @@ public class GeneradorRuta {
     }
 
     public void generarRuta() {
-        List<Camion> camiones = gestorCamiones.obtenerUnCamion();
+        List<Camion> camiones = gestorCamiones.buscarCamionesDisponibles();
 
-        List<Entrega> entregas = gestorEntregas.obtenerEntregasPendientes();
+        List<Entrega> entregas = gestorEntregas.buscarEntregasPendientes();
         entregas = ordenarPorCercania(entregas);
         List<Ruta> rutasGeneradas = new ArrayList<>();
         
         for (Camion camion : camiones) {
             int volumenDisponible = camion.getVolumen();
-            int pesoTotal = camion.getPesoMaximo();
-            int alturaMaxima = camion.getAlturaMaxima();
+            int pesoTotal = camion.getCarga();
+            int alturaMaxima = camion.getAltura();
             List<Entrega> entregasAsignadas = new ArrayList<>();
 
             for (Entrega entrega : entregas) {
                 if (entrega.calcularVolumen() <= volumenDisponible && entrega.calcularPeso() <= pesoTotal && entrega.calcularAltura() <= alturaMaxima) {
                     entregasAsignadas.add(entrega);
-                    volumenDisponible -= entrega.getVolumen();
-                    pesoTotal -= entrega.getPeso();
+                    volumenDisponible -= entrega.calcularVolumen();
+                    pesoTotal -= entrega.calcularPeso();
                 }
 
                 else { break; } // Si no se puede asignar más entregas al camión, salir del bucle
