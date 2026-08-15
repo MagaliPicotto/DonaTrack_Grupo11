@@ -4,10 +4,10 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.dto.AsignarDTO;
@@ -26,7 +26,7 @@ public class AsignacionController {
     }
 
     @GetMapping("/posibles/{idDonacion}")
-    public ResponseEntity<List<OpcionEntidad>> getAsignacionesPosibles(@RequestParam int idDonacion) {
+    public ResponseEntity<List<OpcionEntidad>> getAsignacionesPosibles(@PathVariable int idDonacion) {
         AsignacionesPosibles asignacionesPosibles = asignacionService.obtenerAsignacionesPosiblesDonacion(idDonacion);
 
         if (asignacionesPosibles == null) {
@@ -43,20 +43,25 @@ public class AsignacionController {
     }
 
     @PostMapping("/asignar")
-    public ResponseEntity<Void> asignarDonacion(@RequestBody AsignarDTO asignarDTO) {
-        int idAsigPos = asignarDTO.getIdDonante();
+    public ResponseEntity<?> asignarDonacion(@RequestBody AsignarDTO asignarDTO) {
+        int idDonacion = asignarDTO.getIdDonacion();
         String documentoEntidad = asignarDTO.getDocumentoEntidad();
 
-        if (idAsigPos <= 0 || documentoEntidad == null || documentoEntidad.isEmpty()) {
+        if (idDonacion <= 0 || documentoEntidad == null || documentoEntidad.isEmpty()) {
             return ResponseEntity.badRequest().build();
         }
-        AsignacionesPosibles asignacionesPosibles = asignacionService.obtenerAsignacionesPosiblesDonacion(idAsigPos);
+        AsignacionesPosibles asignacionesPosibles = asignacionService.obtenerAsignacionesPosiblesDonacion(idDonacion);
 
         if (asignacionesPosibles == null) {
-            return ResponseEntity.badRequest().build();
+            return ResponseEntity.notFound().build();
         }
 
-        asignacionesPosibles.asignar(documentoEntidad);
+        try {
+            asignacionesPosibles.asignar(documentoEntidad);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+
         return ResponseEntity.ok().build();
     }
 }

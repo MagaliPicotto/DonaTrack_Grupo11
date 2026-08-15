@@ -60,10 +60,6 @@ public class AsignacionService {
             .orElse(null);
     }
 
-    public List<AlgoritmoAsignacion> getAlgoritmos() {
-        return algoritmos;
-    }
-
     public void agregarAlgoritmo(AlgoritmoAsignacion algoritmo) {
         this.algoritmos.add(algoritmo);
     }
