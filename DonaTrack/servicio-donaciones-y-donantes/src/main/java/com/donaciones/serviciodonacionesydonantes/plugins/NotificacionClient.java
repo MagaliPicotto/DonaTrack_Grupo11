@@ -21,7 +21,6 @@ public class NotificacionClient {
 
     public void enviarNotificacion(Contacto contacto, String mensaje) {
         String endpoint = url + "/notificaciones";
-
         String tipoContacto;
 
         switch (contacto.getTipo()) {
@@ -35,7 +34,7 @@ public class NotificacionClient {
 
         try {
             restTemplate.postForEntity(endpoint, requestBody, Void.class);
-        } catch (Exception e) {
+        } catch (org.springframework.web.client.RestClientException e) {
             System.err.println("Error al enviar notificación al servicio de notificaciones: " + e.getMessage());
             throw new RuntimeException("No se pudo enviar la notificación", e);
         }

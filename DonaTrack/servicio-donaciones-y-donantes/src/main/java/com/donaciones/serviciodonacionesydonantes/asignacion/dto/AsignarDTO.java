@@ -1,19 +1,19 @@
 package com.donaciones.serviciodonacionesydonantes.asignacion.dto;
 
 public class AsignarDTO {
-    private String idDonante;
-    private String indexEntidad;
+    private int idDonacion;
+    private String documentoEntidad;
 
-    public AsignarDTO(String idDonante, String indexEntidad) {
-        this.idDonante = idDonante;
-        this.indexEntidad = indexEntidad;
+    public AsignarDTO(int idDonacion, String documentoEntidad) {
+        this.idDonacion = idDonacion;
+        this.documentoEntidad = documentoEntidad;
     }
 
-    public String getIdDonante() {
-        return this.idDonante;
+    public int getIdDonacion() {
+        return this.idDonacion;
     }
 
-    public String getIndexEntidad() {
-        return indexEntidad;
+    public String getDocumentoEntidad() {
+        return this.documentoEntidad;
     }
 }
