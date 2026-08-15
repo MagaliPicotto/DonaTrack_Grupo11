@@ -15,14 +15,17 @@ public class AsignacionesPosibles {
     private final AsignacionService gestorAsignaciones;
     private final GestorEntidadesBeneficiarias gestorEntidades;
 
-    public AsignacionesPosibles(DonacionIndependiente donacion, List<AlgoritmoAsignacion> algoritmos, int id) {
-        this.id = id;
+    public AsignacionesPosibles(DonacionIndependiente donacion) {
         this.donacion = donacion;
         this.gestorEntidades = new GestorEntidadesBeneficiarias();
-        this.entidades = obtenerEntidadesPosibles(algoritmos);
         this.gestorAsignaciones = new AsignacionService();
 
-        notificarPosibilidadesObtenidas();
+        List<AlgoritmoAsignacion> algoritmos = gestorAsignaciones.getAlgoritmosAsignacion();
+        int idGenerado = gestorAsignaciones.getAsignacionesPosibles().size() + 1;
+
+        this.id = idGenerado;
+        this.entidades = obtenerEntidadesPosibles(algoritmos);
+        cargarPosibilidadesObtenidas();
     }
 
     // Getters
@@ -101,7 +104,7 @@ public class AsignacionesPosibles {
         return this.entidades.get(index);
     }
 
-    private void notificarPosibilidadesObtenidas() {
+    private void cargarPosibilidadesObtenidas() {
         gestorAsignaciones.agregarAsignacionesPosibles(this);
     }
 

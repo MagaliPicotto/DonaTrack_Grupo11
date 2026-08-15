@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionesPosibles;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 
@@ -36,6 +37,8 @@ public class DonacionIndependiente {
         if (this.historialEstados.isEmpty()) {
             this.historialEstados.add(new EstadoDonacion(this.fecha, TipoEstadoDonacion.EN_DEPOSITO));
         }
+
+        this.buscarAsignacionesPosibles();
     }
 
     public Integer getId() {
@@ -118,5 +121,9 @@ public class DonacionIndependiente {
 
     public void asignar(Necesidad necesidad) {
         this.cambiarEstado(TipoEstadoDonacion.ASIGNADO);
+    }
+
+    private void buscarAsignacionesPosibles() {
+        new AsignacionesPosibles(this);
     }
 }

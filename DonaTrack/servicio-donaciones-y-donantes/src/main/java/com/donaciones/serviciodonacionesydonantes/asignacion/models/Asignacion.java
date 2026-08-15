@@ -11,10 +11,10 @@ import com.donaciones.serviciodonacionesydonantes.plugins.LogisticaClient;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
 public class Asignacion {
-    private DonacionIndependiente donacion;
-    private EntidadBeneficiaria entidad;
-    private LocalDateTime fecha;
-    private Necesidad necesidad;
+    private final DonacionIndependiente donacion;
+    private final EntidadBeneficiaria entidad;
+    private final LocalDateTime fecha;
+    private final Necesidad necesidad;
 
     public Asignacion(DonacionIndependiente donacion, EntidadBeneficiaria entidad, Necesidad necesidad) {
         this.donacion = donacion;
