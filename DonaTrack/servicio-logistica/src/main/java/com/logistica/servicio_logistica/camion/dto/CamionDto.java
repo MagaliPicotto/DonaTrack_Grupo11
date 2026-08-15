@@ -1,6 +1,6 @@
-package com.logistica.servicio_logistica.dto;
+package com.logistica.servicio_logistica.camion.dto;
 
-import com.logistica.servicio_logistica.models.Camion;
+import com.logistica.servicio_logistica.camion.models.Camion;
 
 
 public record CamionDto(

@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
-import com.logistica.servicio_logistica.models.Camion;
+import com.logistica.servicio_logistica.camion.models.Camion;
 import com.logistica.servicio_logistica.models.Entrega;
 import com.logistica.servicio_logistica.request.CrearEntregaRequest;
 import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;

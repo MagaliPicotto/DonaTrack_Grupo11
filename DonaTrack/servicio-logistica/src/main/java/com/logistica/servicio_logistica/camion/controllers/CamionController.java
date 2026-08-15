@@ -1,4 +1,4 @@
-package com.logistica.servicio_logistica.controllers;
+package com.logistica.servicio_logistica.camion.controllers;
 
 import java.util.List;
 
@@ -13,10 +13,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.logistica.servicio_logistica.dto.CamionDto;
-import com.logistica.servicio_logistica.models.Camion;
-import com.logistica.servicio_logistica.request.CrearCamionRequest;
-import com.logistica.servicio_logistica.service.CamionService;
+import com.logistica.servicio_logistica.camion.dto.CamionDto;
+import com.logistica.servicio_logistica.camion.dto.CrearCamionDto;
+import com.logistica.servicio_logistica.camion.models.Camion;
+import com.logistica.servicio_logistica.camion.services.CamionService;
 
 @RestController
 @RequestMapping("/camiones")
@@ -50,7 +50,7 @@ public class CamionController {
     }
 
     @PostMapping
-    public ResponseEntity<Void> agregar(@RequestBody CrearCamionRequest request) {
+    public ResponseEntity<Void> agregar(@RequestBody CrearCamionDto request) {
         Camion camion = new Camion(
                 request.patente(),
                 request.volumen(),

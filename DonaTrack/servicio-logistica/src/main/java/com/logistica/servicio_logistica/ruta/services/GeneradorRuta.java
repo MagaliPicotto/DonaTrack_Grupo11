@@ -2,7 +2,7 @@ package com.logistica.servicio_logistica.ruta.services;
 
 import com.logistica.servicio_logistica.ruta.models.Ruta;
 import com.logistica.servicio_logistica.models.Entrega;
-import com.logistica.servicio_logistica.models.Camion;
+import com.logistica.servicio_logistica.camion.models.Camion;
 import com.logistica.servicio_logistica.models.Direccion;
 import java.util.ArrayList;
 import java.util.List;

@@ -1,8 +1,8 @@
-package com.logistica.servicio_logistica.service;
+package com.logistica.servicio_logistica.camion.services;
 
 import java.util.List;
 
-import com.logistica.servicio_logistica.models.Camion;
+import com.logistica.servicio_logistica.camion.models.Camion;
 
 
 public class CamionService{

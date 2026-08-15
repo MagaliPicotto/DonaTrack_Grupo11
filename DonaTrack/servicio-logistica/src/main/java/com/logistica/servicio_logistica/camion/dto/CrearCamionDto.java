@@ -1,7 +1,7 @@
-package com.logistica.servicio_logistica.request;
+package com.logistica.servicio_logistica.camion.dto;
 
 
-public record CrearCamionRequest(
+public record CrearCamionDto(
     String patente,
     int volumen,
     int altura,

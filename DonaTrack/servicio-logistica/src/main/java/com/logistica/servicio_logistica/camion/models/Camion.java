@@ -1,4 +1,4 @@
-package com.logistica.servicio_logistica.models;
+package com.logistica.servicio_logistica.camion.models;
 
 public class Camion {
 
