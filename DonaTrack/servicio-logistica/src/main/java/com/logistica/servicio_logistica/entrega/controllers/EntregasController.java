@@ -1,18 +1,22 @@
-package com.logistica.servicio_logistica.controllers;
-
-import com.logistica.servicio_logistica.models.Entrega;
-import com.logistica.servicio_logistica.service.EntregaService;
-
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+package com.logistica.servicio_logistica.entrega.controllers;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.logistica.servicio_logistica.dto.EntregaDto;
+import com.logistica.servicio_logistica.models.Entrega;
 import com.logistica.servicio_logistica.request.AgregarDonacionRequest;
 import com.logistica.servicio_logistica.request.CrearEntregaRequest;
-import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
+import com.logistica.servicio_logistica.service.EntregaService;
+
 
 @RestController
 @RequestMapping("/entregas")
