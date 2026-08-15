@@ -1,4 +1,4 @@
-package com.donaciones.serviciodonacionesydonantes.donaciones.dominio;
+package com.donaciones.serviciodonacionesydonantes.donaciones.models;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

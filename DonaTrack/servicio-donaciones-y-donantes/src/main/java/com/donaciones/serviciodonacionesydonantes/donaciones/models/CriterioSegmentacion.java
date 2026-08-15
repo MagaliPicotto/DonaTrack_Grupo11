@@ -1,4 +1,4 @@
-package com.donaciones.serviciodonacionesydonantes.donaciones.dominio;
+package com.donaciones.serviciodonacionesydonantes.donaciones.models;
 
 import java.time.LocalDate;
 import java.util.Objects;

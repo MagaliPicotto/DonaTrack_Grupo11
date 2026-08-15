@@ -2,7 +2,7 @@ package com.donaciones.serviciodonacionesydonantes.asignacion.models;
 
 import java.time.LocalDateTime;
 
-import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
