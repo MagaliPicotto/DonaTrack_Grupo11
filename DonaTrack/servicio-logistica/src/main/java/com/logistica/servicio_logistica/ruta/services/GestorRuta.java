@@ -19,6 +19,10 @@ public class GestorRuta {
         rutas.add(ruta);
     }
 
+    public void agregarVariasRutas(List<Ruta> nuevasRutas) {
+        rutas.addAll(nuevasRutas);
+    }
+
     public Ruta obtenerRuta(String patente, LocalDate fecha) {
         for (Ruta ruta : rutas) {
             if (ruta.getCamion().getPatente().equals(patente) && ruta.getFecha().equals(fecha)) {

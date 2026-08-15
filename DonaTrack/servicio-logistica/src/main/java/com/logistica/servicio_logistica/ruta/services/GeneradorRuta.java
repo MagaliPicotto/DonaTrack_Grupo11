@@ -4,6 +4,7 @@ import com.logistica.servicio_logistica.ruta.models.Ruta;
 import com.logistica.servicio_logistica.models.Entrega;
 import com.logistica.servicio_logistica.models.Camion;
 import com.logistica.servicio_logistica.models.Direccion;
+import java.util.ArrayList;
 import java.util.List;
 import java.time.LocalDate;
 
@@ -26,6 +27,7 @@ public class GeneradorRuta {
 
         List<Entrega> entregas = gestorEntregas.obtenerEntregasPendientes();
         entregas = ordenarPorCercania(entregas);
+        List<Ruta> rutasGeneradas = new ArrayList<>();
         
         for (Camion camion : camiones) {
             int volumenDisponible = camion.getVolumen();
@@ -42,9 +44,12 @@ public class GeneradorRuta {
 
                 else { break; } // Si no se puede asignar más entregas al camión, salir del bucle
             }
+
+            Ruta ruta = new Ruta(camion, LocalDate.now(), entregasAsignadas);
+            rutasGeneradas.add(ruta);
         }
 
-        gestorRuta.agregarRuta(ruta);
+        gestorRuta.agregarVariasRutas(rutasGeneradas);
     }
 
     private List<Direccion> obtenerListaDirecciones(List<Entrega> entregas) {
