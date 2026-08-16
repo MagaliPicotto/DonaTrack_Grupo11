@@ -30,6 +30,6 @@ public class GestorRuta {
             }
         }
 
-        throw new RuntimeException("No se encontró la ruta para el camión con patente " + patente + " en la fecha " + fecha);
+        return null;
     }
 }

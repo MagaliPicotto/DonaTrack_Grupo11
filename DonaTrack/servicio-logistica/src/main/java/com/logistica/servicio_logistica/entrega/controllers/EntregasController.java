@@ -2,6 +2,7 @@ package com.logistica.servicio_logistica.entrega.controllers;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -11,11 +12,9 @@ import com.logistica.servicio_logistica.entrega.dto.EntregaRecibidaDto;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 
-import jakarta.websocket.server.PathParam;
-
 
 @RestController
-@RequestMapping("/etrega")
+@RequestMapping("/entrega")
 public class EntregasController {
     private final GestorEntregas gestorEntregas;
 
@@ -24,7 +23,7 @@ public class EntregasController {
     }
 
     @PostMapping("{idEntrega}/recibida")
-    public ResponseEntity<String> confirmarEntrega(@PathParam("idEntrega") int idEntrega, @RequestBody EntregaRecibidaDto entregaRecibidaDto) {
+    public ResponseEntity<String> confirmarEntrega(@PathVariable int idEntrega, @RequestBody EntregaRecibidaDto entregaRecibidaDto) {
         Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
 
         if (entrega == null) {
@@ -43,7 +42,7 @@ public class EntregasController {
     }
 
     @PostMapping("{idEntrega}/no-recibida")
-    public ResponseEntity<String> noConfirmarEntrega(@PathParam("idEntrega") int idEntrega) {
+    public ResponseEntity<String> noConfirmarEntrega(@PathVariable int idEntrega) {
         Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
 
         if (entrega == null) {
@@ -55,7 +54,7 @@ public class EntregasController {
     }
 
     @PostMapping("{idEntrega}/pendiente")
-    public ResponseEntity<String> marcarEntregaComoPendiente(@PathParam("idEntrega") int idEntrega) {
+    public ResponseEntity<String> marcarEntregaComoPendiente(@PathVariable int idEntrega) {
         Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
 
         if (entrega == null) {

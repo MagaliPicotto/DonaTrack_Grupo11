@@ -24,7 +24,7 @@ public class GestorCamiones{
         return camiones.stream()
                 .filter(c -> c.getPatente().equalsIgnoreCase(patente))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No se encontró camión con patente: " + patente));
+                .orElse(null);
     }
 
     public void agregarCamion(Camion camion) {

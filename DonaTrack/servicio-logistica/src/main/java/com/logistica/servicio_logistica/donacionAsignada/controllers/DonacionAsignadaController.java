@@ -1,5 +1,6 @@
 package com.logistica.servicio_logistica.donacionAsignada.controllers;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,7 +19,8 @@ public class DonacionAsignadaController {
     }
 
     @PostMapping
-    public void agregarDonacion(@RequestBody DonacionAsignada donacion) {
+    public ResponseEntity<Void> agregarDonacion(@RequestBody DonacionAsignada donacion) {
         gestorDonaciones.agregarDonacion(donacion);
+        return ResponseEntity.ok().build();
     }
 }

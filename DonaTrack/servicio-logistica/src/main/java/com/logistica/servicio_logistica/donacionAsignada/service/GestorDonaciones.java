@@ -41,6 +41,8 @@ public class GestorDonaciones {
             this.gestorEntregas.agregarEntrega(entrega);
             this.guardarHistorial(donaciones);
         }
+
+        this.donacionesParaEntregar.clear();
     }
 
     private Map<String, List<DonacionAsignada>> agruparDonacionesPorDireccion() {

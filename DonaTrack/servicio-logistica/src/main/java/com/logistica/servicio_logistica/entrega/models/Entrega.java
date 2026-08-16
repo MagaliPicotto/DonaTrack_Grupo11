@@ -3,12 +3,14 @@ package com.logistica.servicio_logistica.entrega.models;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
-import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 
 public class Entrega {
+    private static final AtomicInteger CONTADOR_ID = new AtomicInteger(0);
+
     private final int id;
     private LocalDate fechaEntrega;
     private final List<DonacionAsignada> carga;
@@ -17,9 +19,7 @@ public class Entrega {
     private String pathFotoConfirmacion;
 
     public Entrega(List<DonacionAsignada> carga, Direccion direccionEntrega) {
-        GestorEntregas gestor = new GestorEntregas();
-
-        this.id = gestor.getEntregas().size() + 1;
+        this.id = CONTADOR_ID.incrementAndGet();
         this.fechaEntrega = null;
         this.carga = carga;
         this.estadosEntrega = new ArrayList<>();

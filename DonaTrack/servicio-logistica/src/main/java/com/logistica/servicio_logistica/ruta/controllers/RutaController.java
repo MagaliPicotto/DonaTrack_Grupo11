@@ -26,7 +26,13 @@ public class RutaController {
     @GetMapping("/")
     public ResponseEntity<RutaDto> obtenerRuta(@RequestParam String patente,
                                                 @RequestParam LocalDate fecha) {
-        return ResponseEntity.ok(new RutaDto(gestorRuta.obtenerRuta(patente, fecha)));
+        Ruta ruta = gestorRuta.obtenerRuta(patente, fecha);
+
+        if (ruta == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(new RutaDto(ruta));
     }
 
     @GetMapping("/siguiente")
@@ -39,6 +45,11 @@ public class RutaController {
         }
 
         Entrega siguienteEntrega = ruta.obtenerProximaEntrega();
+
+        if (siguienteEntrega == null) {
+            return ResponseEntity.notFound().build();
+        }
+
         return ResponseEntity.ok(siguienteEntrega);
     }
 
