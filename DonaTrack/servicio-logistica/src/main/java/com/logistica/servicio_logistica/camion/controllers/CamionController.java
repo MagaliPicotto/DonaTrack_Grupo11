@@ -6,73 +6,91 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.logistica.servicio_logistica.camion.dto.CamionDto;
-import com.logistica.servicio_logistica.camion.dto.CrearCamionDto;
 import com.logistica.servicio_logistica.camion.models.Camion;
-import com.logistica.servicio_logistica.camion.services.CamionService;
+import com.logistica.servicio_logistica.camion.services.GestorCamiones;
+
+import jakarta.websocket.server.PathParam;
 
 @RestController
 @RequestMapping("/camiones")
 public class CamionController {
+    private final GestorCamiones gestorCamiones;
 
-    private final CamionService camionService;
-
-    public CamionController(CamionService camionService) {
-        this.camionService = camionService;
+    public CamionController(GestorCamiones gestorCamiones) {
+        this.gestorCamiones = gestorCamiones;
     }
 
-    @GetMapping
-    public ResponseEntity<List<CamionDto>> listar() {
-        List<CamionDto> camiones = camionService.getCamiones().stream()
-                .map(CamionDto::new)
-                .toList();
-        return ResponseEntity.ok(camiones);
+    @GetMapping("/")
+    public ResponseEntity<List<Camion>> listarCamiones() {
+        return ResponseEntity.ok(gestorCamiones.getCamiones());
     }
 
-    @GetMapping("/disponibles")
-    public ResponseEntity<List<CamionDto>> listarDisponibles() {
-        List<CamionDto> camiones = camionService.buscarCamionesDisponibles().stream()
-                .map(CamionDto::new)
-                .toList();
-        return ResponseEntity.ok(camiones);
+    @GetMapping("/disponible")
+    public ResponseEntity<List<Camion>> listarCamionesDisponibles() {
+        return ResponseEntity.ok(gestorCamiones.buscarCamionesDisponibles());
     }
 
     @GetMapping("/{patente}")
-    public ResponseEntity<CamionDto> buscarPorPatente(@PathVariable String patente) {
-        return ResponseEntity.ok(new CamionDto(camionService.buscarCamion(patente)));
+    public ResponseEntity<Camion> obtenerCamion(@PathParam("patente") String patente) {
+        Camion camion = gestorCamiones.buscarCamion(patente);
+        return ResponseEntity.ok(camion);
     }
 
-    @PostMapping
-    public ResponseEntity<Void> agregar(@RequestBody CrearCamionDto request) {
-        Camion camion = new Camion(
-                request.patente(),
-                request.volumen(),
-                request.altura(),
-                request.carga(),
-                request.disponible()
-        );
-        camionService.agregarCamion(camion);
-        return ResponseEntity.ok().build();
-    }
-
-    @DeleteMapping("/{patente}")
-    public ResponseEntity<Void> eliminar(@PathVariable String patente) {
-        camionService.eliminarCamion(patente);
-        return ResponseEntity.ok().build();
+    @PostMapping("/")
+    public ResponseEntity<String> agregarCamion(@RequestBody Camion camion) {
+        gestorCamiones.agregarCamion(camion);
+        return ResponseEntity.ok("Camión agregado exitosamente.");
     }
 
     @PatchMapping("/{patente}/disponibilidad")
-    public ResponseEntity<Void> cambiarDisponibilidad(@PathVariable String patente,
-                                                      @RequestParam boolean disponible) {
-        Camion camion = camionService.buscarCamion(patente);
-        camion.setDisponible(disponible);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<String> cambiarDisponibilidadCamion(@PathParam("patente") String patente) {
+        Camion camion = gestorCamiones.buscarCamion(patente);
+
+        if (camion == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        camion.setDisponible(!camion.estaDisponible());
+        String mensaje = camion.estaDisponible() ? "El camión pasa a estar disponible." : "El camion deja de estar disponible.";
+        return ResponseEntity.ok(mensaje);
+    }
+
+    @PatchMapping("/{patente}")
+    public ResponseEntity<String> modificarCamion(@PathParam("patente") String patente, @RequestBody Camion camionModificado) {
+        Camion camion = gestorCamiones.buscarCamion(patente);
+
+        if (camion == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        if (camionModificado.getVolumen() < 0 || camionModificado.getAltura() < 0 || camionModificado.getCarga() < 0) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        if (camionModificado.getVolumen() != camion.getVolumen()) {
+            camion.setVolumen(camionModificado.getVolumen());
+        }
+        if (camionModificado.getAltura() != camion.getAltura()) {
+            camion.setAltura(camionModificado.getAltura());
+        }
+        if (camionModificado.getCarga() != camion.getCarga()) {
+            camion.setCarga(camionModificado.getCarga());
+        }
+        if (camionModificado.estaDisponible() != camion.estaDisponible()) {
+            camion.setDisponible(camionModificado.estaDisponible());
+        }
+
+        return ResponseEntity.ok("Camión modificado exitosamente.");
+    }
+
+    @DeleteMapping("/{patente}")
+    public ResponseEntity<String> eliminarCamion(@PathParam("patente") String patente) {
+        gestorCamiones.eliminarCamion(patente);
+        return ResponseEntity.ok("Camión eliminado exitosamente.");
     }
 }
