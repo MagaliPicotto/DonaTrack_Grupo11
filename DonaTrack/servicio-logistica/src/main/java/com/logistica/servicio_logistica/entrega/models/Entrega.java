@@ -55,13 +55,21 @@ public class Entrega {
         return this.pathFotoConfirmacion;
     }
 
+    private void setEstado(Estado nuevoEstado) {
+        EstadoEntrega estado = new EstadoEntrega(nuevoEstado);
+        this.estadosEntrega.add(estado);
+    }
+
+    public void confirmarRecepcion() {
+        this.setEstado(Estado.ENTREGADA);
+    }
+
     public void cargarFoto(String pathFoto) {
         this.pathFotoConfirmacion = pathFoto;
     }
 
-    public void modificarEstadoEntrega(Estado estado) {
-        EstadoEntrega nuevoEstado = new EstadoEntrega(estado);
-        this.estadosEntrega.add(nuevoEstado);
+    public void marcarComoNoRecibida() {
+        this.setEstado(Estado.NO_RECIBIDA);
     }
 
     public int calcularVolumen() {

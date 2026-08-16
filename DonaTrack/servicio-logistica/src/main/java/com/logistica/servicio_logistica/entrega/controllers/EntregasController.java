@@ -1,51 +1,45 @@
 package com.logistica.servicio_logistica.entrega.controllers;
 
-import java.util.List;
-import java.util.stream.Collectors;
-
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.logistica.servicio_logistica.dto.EntregaDto;
-import com.logistica.servicio_logistica.models.Entrega;
-import com.logistica.servicio_logistica.request.AgregarDonacionRequest;
-import com.logistica.servicio_logistica.request.CrearEntregaRequest;
-import com.logistica.servicio_logistica.service.EntregaService;
+import com.logistica.servicio_logistica.entrega.models.Entrega;
+import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
+
+import jakarta.websocket.server.PathParam;
 
 
 @RestController
-@RequestMapping("/entregas")
+@RequestMapping("/etrega")
 public class EntregasController {
+    @PostMapping("{idEntrega}/recibida")
+    public ResponseEntity<String> confirmarEntrega(@PathParam("idEntrega") int idEntrega, @RequestParam("foto") String foto) {
+        GestorEntregas gestor = new GestorEntregas();
+        Entrega entrega = gestor.buscarEntregaPorId(idEntrega);
 
-    private final EntregaService entregaService;
+        if (entrega == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Entrega no encontrada.");
+        }
 
-    public EntregasController(EntregaService entregaService) {
-        this.entregaService = entregaService;
+        entrega.confirmarRecepcion();
+        entrega.cargarFoto(foto);
+        return ResponseEntity.ok("Foto de entrega subida exitosamente.");
     }
 
-    @GetMapping
-    public ResponseEntity<List<EntregaDto>> getEntregas() {
-        List<EntregaDto> dtos = entregaService.getEntregas().stream()
-                .map(EntregaDto::new)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(dtos);
-    }   
+    @PostMapping("{idEntrega}/no-recibida")
+    public ResponseEntity<String> noConfirmarEntrega(@PathParam("idEntrega") int idEntrega) {
+        GestorEntregas gestor = new GestorEntregas();
+        Entrega entrega = gestor.buscarEntregaPorId(idEntrega);
 
-    @PostMapping
-    public ResponseEntity<EntregaDto> crearEntrega(@RequestBody CrearEntregaRequest request) {
-        Entrega entrega = entregaService.crearEntrega(request);
-        return ResponseEntity.ok(new EntregaDto(entrega));
-    }
+        if (entrega == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Entrega no encontrada.");
+        }
 
-    @PostMapping("/{idEntrega}/donaciones")
-    public ResponseEntity<Void> agregarDonacion(@PathVariable Long idEntrega,
-                                                @RequestBody AgregarDonacionRequest request) {
-        entregaService.agregarDonacion(request.getDonacion(), idEntrega);
-        return ResponseEntity.ok().build();
+        entrega.marcarComoNoRecibida();
+        return ResponseEntity.ok("Entrega marcada como no recibida.");
     }
 }
