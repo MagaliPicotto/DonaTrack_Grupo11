@@ -10,15 +10,15 @@ import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 
 public class Entrega {
     private int id;
-    private GestorEntregas gestor;
     private LocalDate fechaEntrega;
     private List<DonacionAsignada> carga;
     private List<EstadoEntrega> estadosEntrega;
     private Direccion direccionEntrega;
     private String pathFotoConfirmacion;
 
-    public Entrega(LocalDate fechaEntrega, List<DonacionAsignada> carga, GestorEntregas gestor, Direccion direccionEntrega) {
-        this.gestor = gestor;
+    public Entrega(LocalDate fechaEntrega, List<DonacionAsignada> carga, Direccion direccionEntrega) {
+        GestorEntregas gestor = new GestorEntregas();
+
         this.id = gestor.getEntregas().size() + 1;
         this.fechaEntrega = fechaEntrega;
         this.carga = carga;
