@@ -1,18 +1,17 @@
 package com.logistica.servicio_logistica.ruta.services;
 
-import com.logistica.servicio_logistica.ruta.models.Ruta;
-import com.logistica.servicio_logistica.camion.models.Camion;
-
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.time.LocalDate;
 
 import org.springframework.stereotype.Service;
 
+import com.logistica.servicio_logistica.camion.models.Camion;
 import com.logistica.servicio_logistica.camion.services.GestorCamiones;
 import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
+import com.logistica.servicio_logistica.ruta.models.Ruta;
 
 @Service
 public class GeneradorRuta {
@@ -60,7 +59,7 @@ public class GeneradorRuta {
         List<Direccion> direcciones = new ArrayList<>();
         
         for (Entrega entrega : entregas) {
-            direcciones.add(entrega.getDireccion());
+            direcciones.add(entrega.getCarga().get(0).getDireccionAsignada());
         }
 
         return direcciones;
