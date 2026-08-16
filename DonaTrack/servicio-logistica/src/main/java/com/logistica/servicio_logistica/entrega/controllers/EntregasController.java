@@ -12,9 +12,15 @@ import com.logistica.servicio_logistica.entrega.dto.EntregaRecibidaDto;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/entrega")
+@Tag(name = "Entregas", description = "Confirmación y seguimiento del estado de las entregas.")
 public class EntregasController {
     private final GestorEntregas gestorEntregas;
 
@@ -22,8 +28,16 @@ public class EntregasController {
         this.gestorEntregas = gestorEntregas;
     }
 
+    @Operation(summary = "Confirmar recepción de una entrega", description = "Marca la entrega como ENTREGADA y guarda la foto de confirmación.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Foto de entrega subida exitosamente."),
+        @ApiResponse(responseCode = "400", description = "La foto de confirmación es obligatoria."),
+        @ApiResponse(responseCode = "404", description = "Entrega no encontrada.")
+    })
     @PostMapping("{idEntrega}/recibida")
-    public ResponseEntity<String> confirmarEntrega(@PathVariable int idEntrega, @RequestBody EntregaRecibidaDto entregaRecibidaDto) {
+    public ResponseEntity<String> confirmarEntrega(
+            @Parameter(description = "Id de la entrega.") @PathVariable int idEntrega,
+            @RequestBody EntregaRecibidaDto entregaRecibidaDto) {
         Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
 
         if (entrega == null) {
@@ -35,14 +49,20 @@ public class EntregasController {
         if (foto == null || foto.isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("La foto de confirmación es obligatoria.");
         }
-        
+
         entrega.confirmarRecepcion();
         entrega.cargarFoto(foto);
         return ResponseEntity.ok("Foto de entrega subida exitosamente.");
     }
 
+    @Operation(summary = "Marcar una entrega como no recibida")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Entrega marcada como no recibida."),
+        @ApiResponse(responseCode = "404", description = "Entrega no encontrada.")
+    })
     @PostMapping("{idEntrega}/no-recibida")
-    public ResponseEntity<String> noConfirmarEntrega(@PathVariable int idEntrega) {
+    public ResponseEntity<String> noConfirmarEntrega(
+            @Parameter(description = "Id de la entrega.") @PathVariable int idEntrega) {
         Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
 
         if (entrega == null) {
@@ -53,8 +73,14 @@ public class EntregasController {
         return ResponseEntity.ok("Entrega marcada como no recibida.");
     }
 
+    @Operation(summary = "Volver a marcar una entrega como pendiente")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Entrega marcada como pendiente."),
+        @ApiResponse(responseCode = "404", description = "Entrega no encontrada.")
+    })
     @PostMapping("{idEntrega}/pendiente")
-    public ResponseEntity<String> marcarEntregaComoPendiente(@PathVariable int idEntrega) {
+    public ResponseEntity<String> marcarEntregaComoPendiente(
+            @Parameter(description = "Id de la entrega.") @PathVariable int idEntrega) {
         Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
 
         if (entrega == null) {

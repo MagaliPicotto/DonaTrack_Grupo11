@@ -15,8 +15,15 @@ import org.springframework.web.bind.annotation.RestController;
 import com.logistica.servicio_logistica.camion.models.Camion;
 import com.logistica.servicio_logistica.camion.services.GestorCamiones;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/camiones")
+@Tag(name = "Camiones", description = "Alta, baja, modificación y consulta de la flota de camiones.")
 public class CamionController {
     private final GestorCamiones gestorCamiones;
 
@@ -24,18 +31,28 @@ public class CamionController {
         this.gestorCamiones = gestorCamiones;
     }
 
+    @Operation(summary = "Listar camiones", description = "Devuelve todos los camiones de la flota, estén disponibles o no.")
+    @ApiResponse(responseCode = "200", description = "Listado obtenido correctamente.")
     @GetMapping("/")
     public ResponseEntity<List<Camion>> listarCamiones() {
         return ResponseEntity.ok(gestorCamiones.getCamiones());
     }
 
+    @Operation(summary = "Listar camiones disponibles", description = "Devuelve únicamente los camiones marcados como disponibles.")
+    @ApiResponse(responseCode = "200", description = "Listado obtenido correctamente.")
     @GetMapping("/disponible")
     public ResponseEntity<List<Camion>> listarCamionesDisponibles() {
         return ResponseEntity.ok(gestorCamiones.buscarCamionesDisponibles());
     }
 
+    @Operation(summary = "Obtener un camión por patente")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Camión encontrado."),
+        @ApiResponse(responseCode = "404", description = "No existe un camión con esa patente.")
+    })
     @GetMapping("/{patente}")
-    public ResponseEntity<Camion> obtenerCamion(@PathVariable String patente) {
+    public ResponseEntity<Camion> obtenerCamion(
+            @Parameter(description = "Patente del camión.") @PathVariable String patente) {
         Camion camion = gestorCamiones.buscarCamion(patente);
 
         if (camion == null) {
@@ -45,14 +62,22 @@ public class CamionController {
         return ResponseEntity.ok(camion);
     }
 
+    @Operation(summary = "Agregar un camión", description = "Da de alta un nuevo camión en la flota.")
+    @ApiResponse(responseCode = "200", description = "Camión agregado exitosamente.")
     @PostMapping("/")
     public ResponseEntity<String> agregarCamion(@RequestBody Camion camion) {
         gestorCamiones.agregarCamion(camion);
         return ResponseEntity.ok("Camión agregado exitosamente.");
     }
 
+    @Operation(summary = "Cambiar disponibilidad de un camión", description = "Invierte el estado de disponibilidad actual del camión (disponible <-> no disponible).")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Disponibilidad actualizada."),
+        @ApiResponse(responseCode = "404", description = "No existe un camión con esa patente.")
+    })
     @PatchMapping("/{patente}/disponibilidad")
-    public ResponseEntity<String> cambiarDisponibilidadCamion(@PathVariable String patente) {
+    public ResponseEntity<String> cambiarDisponibilidadCamion(
+            @Parameter(description = "Patente del camión.") @PathVariable String patente) {
         Camion camion = gestorCamiones.buscarCamion(patente);
 
         if (camion == null) {
@@ -64,8 +89,16 @@ public class CamionController {
         return ResponseEntity.ok(mensaje);
     }
 
+    @Operation(summary = "Modificar un camión", description = "Actualiza volumen, altura, carga y/o disponibilidad de un camión existente. La patente no se modifica.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Camión modificado exitosamente."),
+        @ApiResponse(responseCode = "400", description = "Volumen, altura o carga negativos."),
+        @ApiResponse(responseCode = "404", description = "No existe un camión con esa patente.")
+    })
     @PatchMapping("/{patente}")
-    public ResponseEntity<String> modificarCamion(@PathVariable String patente, @RequestBody Camion camionModificado) {
+    public ResponseEntity<String> modificarCamion(
+            @Parameter(description = "Patente del camión.") @PathVariable String patente,
+            @RequestBody Camion camionModificado) {
         Camion camion = gestorCamiones.buscarCamion(patente);
 
         if (camion == null) {
@@ -92,8 +125,14 @@ public class CamionController {
         return ResponseEntity.ok("Camión modificado exitosamente.");
     }
 
+    @Operation(summary = "Eliminar un camión")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Camión eliminado exitosamente."),
+        @ApiResponse(responseCode = "404", description = "No existe un camión con esa patente.")
+    })
     @DeleteMapping("/{patente}")
-    public ResponseEntity<String> eliminarCamion(@PathVariable String patente) {
+    public ResponseEntity<String> eliminarCamion(
+            @Parameter(description = "Patente del camión.") @PathVariable String patente) {
         Camion camion = gestorCamiones.buscarCamion(patente);
 
         if (camion == null) {

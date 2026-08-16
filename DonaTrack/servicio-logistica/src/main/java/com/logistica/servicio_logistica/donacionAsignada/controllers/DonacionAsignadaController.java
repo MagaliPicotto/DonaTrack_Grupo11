@@ -9,8 +9,13 @@ import org.springframework.web.bind.annotation.RestController;
 import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
 import com.logistica.servicio_logistica.donacionAsignada.service.GestorDonaciones;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/donacion")
+@Tag(name = "Donaciones asignadas", description = "Recepción de donaciones ya asignadas, pendientes de agrupar en entregas.")
 public class DonacionAsignadaController {
     private final GestorDonaciones gestorDonaciones;
 
@@ -18,6 +23,9 @@ public class DonacionAsignadaController {
         this.gestorDonaciones = gestorDonaciones;
     }
 
+    @Operation(summary = "Registrar una donación asignada",
+            description = "Encola una donación para ser agrupada por dirección y despachada en la próxima carga de entregas (job diario).")
+    @ApiResponse(responseCode = "200", description = "Donación registrada correctamente.")
     @PostMapping
     public ResponseEntity<Void> agregarDonacion(@RequestBody DonacionAsignada donacion) {
         gestorDonaciones.agregarDonacion(donacion);
