@@ -40,7 +40,7 @@ public class Ruta {
 
     public void iniciar() {
         for (Entrega entrega : entregas) {
-            entrega.setEstado(EstadoEntrega.EN_TRASLADO);
+            entrega.setEstado(Estado.EN_TRASLADO);
         }
     }
 

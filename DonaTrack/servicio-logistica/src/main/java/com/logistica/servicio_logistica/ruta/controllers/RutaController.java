@@ -1,64 +1,57 @@
 package com.logistica.servicio_logistica.ruta.controllers;
 
-import com.logistica.servicio_logistica.ruta.dto.CrearRutaRequest;
+import java.time.LocalDate;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.ruta.dto.RutaDto;
 import com.logistica.servicio_logistica.ruta.models.Ruta;
 import com.logistica.servicio_logistica.ruta.services.GestorRuta;
-import com.logistica.servicio_logistica.camion.services.GestorCamiones;
-import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
-
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.time.LocalDate;
-import java.util.List;
-
-import com.logistica.servicio_logistica.camion.services.GestorCamiones;
 
 @RestController
-@RequestMapping("/rutas")
+@RequestMapping("/ruta")
 public class RutaController {
-
     private final GestorRuta gestorRuta;
-    private final GestorCamiones gestorCamiones;
-    private final GestorEntregas gestorEntregas;
 
-    public RutaController(GestorRuta gestorRuta,
-                          GestorCamiones GestorCamiones,
-                          GestorEntregas gestorEntregas) {
+    public RutaController(GestorRuta gestorRuta) {
         this.gestorRuta = gestorRuta;
-        this.gestorCamiones = GestorCamiones;
-        this.gestorEntregas = gestorEntregas;
     }
 
-
-    @GetMapping("/buscar")
+    @GetMapping("/")
     public ResponseEntity<RutaDto> obtenerRuta(@RequestParam String patente,
-                                               @RequestParam LocalDate fecha) {
+                                                @RequestParam LocalDate fecha) {
         return ResponseEntity.ok(new RutaDto(gestorRuta.obtenerRuta(patente, fecha)));
     }
 
-    @PostMapping
-    public ResponseEntity<Void> agregarRuta(@RequestBody CrearRutaRequest request) {
-        Ruta ruta = construirRuta(request);
-        gestorRuta.agregarRuta(ruta);
-        return ResponseEntity.ok().build();
+    @GetMapping("/siguiente")
+    public ResponseEntity<Entrega> obtenerSiguienteDireccion(@RequestParam String patente,
+                                                @RequestParam LocalDate fecha) {
+        Ruta ruta = gestorRuta.obtenerRuta(patente, fecha);
+
+        if (ruta == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Entrega siguienteEntrega = ruta.obtenerProximaEntrega();
+        return ResponseEntity.ok(siguienteEntrega);
     }
 
-    @PostMapping("/batch")
-    public ResponseEntity<Void> agregarVariasRutas(@RequestBody List<CrearRutaRequest> requests) {
-        List<Ruta> rutas = requests.stream()
-                .map(this::construirRuta)
-                .toList();
-        gestorRuta.agregarVariasRutas(rutas);
-        return ResponseEntity.ok().build();
-    }
+    @PostMapping("/iniciar")
+    public ResponseEntity<String> iniciarRuta(@RequestParam String patente,
+                                                @RequestParam LocalDate fecha) {
+        Ruta ruta = gestorRuta.obtenerRuta(patente, fecha);
 
-    private Ruta construirRuta(CrearRutaRequest request) {
-        var camion = gestorCamiones.buscarCamion(request.patenteCamion());
-        var entregas = request.idEntregas().stream()
-                .map(idEntrega -> gestorEntregas.buscarEntregaPorId(idEntrega.intValue()))
-                .toList();
-        return new Ruta(camion, request.fecha(), entregas);
+        if (ruta == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        ruta.iniciar();
+        return ResponseEntity.ok("Ruta iniciada correctamente.");
     }
 }
