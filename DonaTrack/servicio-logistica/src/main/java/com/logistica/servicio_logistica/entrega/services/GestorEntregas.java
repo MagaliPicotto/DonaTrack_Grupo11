@@ -3,8 +3,11 @@ package com.logistica.servicio_logistica.entrega.services;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.stereotype.Service;
+
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 
+@Service
 public class GestorEntregas {
     private final List<Entrega> entregas;
 
