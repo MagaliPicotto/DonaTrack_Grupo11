@@ -9,11 +9,11 @@ import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 
 public class Entrega {
-    private int id;
-    private LocalDate fechaEntrega;
-    private List<DonacionAsignada> carga;
-    private List<EstadoEntrega> estadosEntrega;
-    private Direccion direccionEntrega;
+    private final int id;
+    private final LocalDate fechaEntrega;
+    private final List<DonacionAsignada> carga;
+    private final List<EstadoEntrega> estadosEntrega;
+    private final Direccion direccionEntrega;
     private String pathFotoConfirmacion;
 
     public Entrega(LocalDate fechaEntrega, List<DonacionAsignada> carga, Direccion direccionEntrega) {
@@ -58,6 +58,10 @@ public class Entrega {
     private void setEstado(Estado nuevoEstado) {
         EstadoEntrega estado = new EstadoEntrega(nuevoEstado);
         this.estadosEntrega.add(estado);
+    }
+
+    public void iniciarTraslado() {
+        this.setEstado(Estado.EN_TRASLADO);
     }
 
     public void confirmarRecepcion() {

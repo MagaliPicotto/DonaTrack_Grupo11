@@ -5,12 +5,11 @@ import java.util.List;
 
 import com.logistica.servicio_logistica.camion.models.Camion;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
-import com.logistica.servicio_logistica.entrega.models.EstadoEntrega;
 
 public class Ruta {
     private Camion camion;
-    private LocalDate fecha;
-    private List<Entrega> entregas;
+    private final LocalDate fecha;
+    private final List<Entrega> entregas;
     private int proximaEntrega;
 
     public Ruta(Camion camion, LocalDate fecha, List<Entrega> entregas) {
@@ -40,7 +39,7 @@ public class Ruta {
 
     public void iniciar() {
         for (Entrega entrega : entregas) {
-            entrega.setEstado(Estado.EN_TRASLADO);
+            entrega.iniciarTraslado();
         }
     }
 
