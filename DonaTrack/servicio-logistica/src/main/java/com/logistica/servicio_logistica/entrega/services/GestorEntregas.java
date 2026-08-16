@@ -1,12 +1,12 @@
 package com.logistica.servicio_logistica.entrega.services;
 
-import java.util.List;
 import java.util.ArrayList;
+import java.util.List;
 
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 
 public class GestorEntregas {
-    private List<Entrega> entregas;
+    private final List<Entrega> entregas;
 
     public GestorEntregas() {
         this.entregas = new ArrayList<>();
