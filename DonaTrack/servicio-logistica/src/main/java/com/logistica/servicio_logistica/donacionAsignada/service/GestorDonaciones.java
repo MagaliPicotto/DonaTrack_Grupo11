@@ -37,7 +37,7 @@ public class GestorDonaciones {
             Direccion direccion = entry.getValue().get(0).getDireccionAsignada();
             List<DonacionAsignada> donaciones = entry.getValue();
 
-            Entrega entrega = new Entrega(LocalDate.now(), donaciones, direccion);
+            Entrega entrega = new Entrega(donaciones, direccion);
             this.gestorEntregas.agregarEntrega(entrega);
             this.guardarHistorial(donaciones);
         }

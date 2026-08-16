@@ -10,17 +10,17 @@ import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 
 public class Entrega {
     private final int id;
-    private final LocalDate fechaEntrega;
+    private LocalDate fechaEntrega;
     private final List<DonacionAsignada> carga;
     private final List<EstadoEntrega> estadosEntrega;
     private final Direccion direccionEntrega;
     private String pathFotoConfirmacion;
 
-    public Entrega(LocalDate fechaEntrega, List<DonacionAsignada> carga, Direccion direccionEntrega) {
+    public Entrega(List<DonacionAsignada> carga, Direccion direccionEntrega) {
         GestorEntregas gestor = new GestorEntregas();
 
         this.id = gestor.getEntregas().size() + 1;
-        this.fechaEntrega = fechaEntrega;
+        this.fechaEntrega = null;
         this.carga = carga;
         this.estadosEntrega = new ArrayList<>();
         this.pathFotoConfirmacion = null;
@@ -66,6 +66,11 @@ public class Entrega {
 
     public void confirmarRecepcion() {
         this.setEstado(Estado.ENTREGADA);
+        this.fechaEntrega = LocalDate.now();
+    }
+
+    public void marcarComoPendiente() {
+        this.setEstado(Estado.PENDIENTE);
     }
 
     public void cargarFoto(String pathFoto) {

@@ -17,10 +17,15 @@ import jakarta.websocket.server.PathParam;
 @RestController
 @RequestMapping("/etrega")
 public class EntregasController {
+    private final GestorEntregas gestorEntregas;
+
+    public EntregasController(GestorEntregas gestorEntregas) {
+        this.gestorEntregas = gestorEntregas;
+    }
+
     @PostMapping("{idEntrega}/recibida")
     public ResponseEntity<String> confirmarEntrega(@PathParam("idEntrega") int idEntrega, @RequestBody EntregaRecibidaDto entregaRecibidaDto) {
-        GestorEntregas gestor = new GestorEntregas();
-        Entrega entrega = gestor.buscarEntregaPorId(idEntrega);
+        Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
 
         if (entrega == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Entrega no encontrada.");
@@ -39,8 +44,7 @@ public class EntregasController {
 
     @PostMapping("{idEntrega}/no-recibida")
     public ResponseEntity<String> noConfirmarEntrega(@PathParam("idEntrega") int idEntrega) {
-        GestorEntregas gestor = new GestorEntregas();
-        Entrega entrega = gestor.buscarEntregaPorId(idEntrega);
+        Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
 
         if (entrega == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Entrega no encontrada.");
@@ -48,5 +52,17 @@ public class EntregasController {
 
         entrega.marcarComoNoRecibida();
         return ResponseEntity.ok("Entrega marcada como no recibida.");
+    }
+
+    @PostMapping("{idEntrega}/pendiente")
+    public ResponseEntity<String> marcarEntregaComoPendiente(@PathParam("idEntrega") int idEntrega) {
+        Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
+
+        if (entrega == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Entrega no encontrada.");
+        }
+
+        entrega.marcarComoPendiente();
+        return ResponseEntity.ok("Entrega marcada como pendiente.");
     }
 }
