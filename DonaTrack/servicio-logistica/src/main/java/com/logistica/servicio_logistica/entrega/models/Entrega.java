@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 
@@ -13,35 +14,45 @@ public class Entrega {
     private LocalDate fechaEntrega;
     private List<DonacionAsignada> carga;
     private List<EstadoEntrega> estadosEntrega;
+    private Direccion direccionEntrega;
     private String pathFotoConfirmacion;
 
-    public Entrega(LocalDate fechaEntrega, List<DonacionAsignada> carga, GestorEntregas gestor) {
+    public Entrega(LocalDate fechaEntrega, List<DonacionAsignada> carga, GestorEntregas gestor, Direccion direccionEntrega) {
         this.gestor = gestor;
         this.id = gestor.getEntregas().size() + 1;
         this.fechaEntrega = fechaEntrega;
         this.carga = carga;
         this.estadosEntrega = new ArrayList<>();
         this.pathFotoConfirmacion = null;
+        this.direccionEntrega = direccionEntrega;
+
+        // Agregar el estado inicial de la entrega como pendiente
+        EstadoEntrega estadoInicial = new EstadoEntrega(Estado.PENDIENTE);
+        this.estadosEntrega.add(estadoInicial);
     }
 
     public int getId() {
-        return id;
+        return this.id;
     }
 
     public LocalDate getFechaEntrega() {
-        return fechaEntrega;
+        return this.fechaEntrega;
     }
 
     public List<DonacionAsignada> getCarga() {
-        return carga;
+        return this.carga;
     }
 
     public List<EstadoEntrega> getEstadosEntrega() {
-        return estadosEntrega;
+        return this.estadosEntrega;
+    }
+
+    public Direccion getDireccionEntrega() {
+        return this.direccionEntrega;
     }
 
     public String getPathFotoConfirmacion() {
-        return pathFotoConfirmacion;
+        return this.pathFotoConfirmacion;
     }
 
     public void cargarFoto(String pathFoto) {
@@ -55,7 +66,7 @@ public class Entrega {
 
     public int calcularVolumen() {
         int volumenTotal = 0;
-        for (DonacionAsignada donacion : carga) {
+        for (DonacionAsignada donacion : this.carga) {
             volumenTotal += donacion.getVolumen();
         }
 
@@ -64,7 +75,7 @@ public class Entrega {
 
     public int calcularPeso() {
         int pesoTotal = 0;
-        for (DonacionAsignada donacion : carga) {
+        for (DonacionAsignada donacion : this.carga) {
             pesoTotal += donacion.getCarga();
         }
 
@@ -73,7 +84,7 @@ public class Entrega {
 
     public int calcularAltura() {
         int alturaMaxima = 0;
-        for (DonacionAsignada donacion : carga) {
+        for (DonacionAsignada donacion : this.carga) {
             if (donacion.getAltura() > alturaMaxima) {
                 alturaMaxima = donacion.getAltura();
             }
@@ -83,11 +94,11 @@ public class Entrega {
     }
 
     public boolean estaParaEntregar() {
-        if (estadosEntrega.isEmpty()) {
+        if (this.estadosEntrega.isEmpty()) {
             return true; // Si no hay estados registrados, se considera que está pendiente de entrega
         }
 
-        EstadoEntrega ultimoEstado = estadosEntrega.get(estadosEntrega.size() - 1);
+        EstadoEntrega ultimoEstado = this.estadosEntrega.get(this.estadosEntrega.size() - 1);
         return ultimoEstado.getEstado().equals(Estado.PENDIENTE);
     }
 }
