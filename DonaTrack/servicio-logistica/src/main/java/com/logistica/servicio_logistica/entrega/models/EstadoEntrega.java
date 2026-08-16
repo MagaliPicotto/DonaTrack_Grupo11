@@ -3,11 +3,11 @@ package com.logistica.servicio_logistica.entrega.models;
 import java.time.LocalDate;
 
 public class EstadoEntrega {
-    private LocalDate fecha;
-    private Estado estado;
+    private final LocalDate fecha;
+    private final Estado estado;
 
     public EstadoEntrega(Estado estado) {
-        this.fecha = fecha;
+        this.fecha = LocalDate.now();
         this.estado = estado;
     }
 

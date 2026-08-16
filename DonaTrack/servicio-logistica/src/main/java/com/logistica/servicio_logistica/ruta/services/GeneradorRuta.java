@@ -15,9 +15,9 @@ import com.logistica.servicio_logistica.ruta.models.Ruta;
 
 @Service
 public class GeneradorRuta {
-    private GestorEntregas gestorEntregas;
-    private GestorCamiones gestorCamiones;
-    private GestorRuta gestorRuta;
+    private final GestorEntregas gestorEntregas;
+    private final GestorCamiones gestorCamiones;
+    private final GestorRuta gestorRuta;
 
     public GeneradorRuta(GestorEntregas gestorEntregas, GestorCamiones gestorCamiones, GestorRuta gestorRuta) {
         this.gestorEntregas = gestorEntregas;
