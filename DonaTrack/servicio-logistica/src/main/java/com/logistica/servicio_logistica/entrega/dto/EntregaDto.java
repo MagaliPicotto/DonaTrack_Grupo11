@@ -1,12 +1,12 @@
-package com.logistica.servicio_logistica.dto;
+package com.logistica.servicio_logistica.entrega.dto;
 
 import java.util.Date;
 import java.util.List;
 
-import com.logistica.servicio_logistica.models.Entrega;
-import com.logistica.servicio_logistica.models.EstadoEntrega;
-import com.donaciones.serviciodonacionesydonantes.models.donacionModel.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
+import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
+import com.logistica.servicio_logistica.entrega.models.Entrega;
+import com.logistica.servicio_logistica.entrega.models.EstadoEntrega;
+
 
 public class EntregaDto {
 
