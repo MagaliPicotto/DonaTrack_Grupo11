@@ -1,0 +1,93 @@
+package com.logistica.servicio_logistica.ruta.controllers;
+
+import java.time.LocalDate;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.logistica.servicio_logistica.entrega.models.Entrega;
+import com.logistica.servicio_logistica.ruta.dto.RutaDto;
+import com.logistica.servicio_logistica.ruta.models.Ruta;
+import com.logistica.servicio_logistica.ruta.services.GestorRuta;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@RestController
+@RequestMapping("/ruta")
+@Tag(name = "Rutas", description = "Consulta e inicio de las rutas de reparto generadas para cada camión.")
+public class RutaController {
+    private final GestorRuta gestorRuta;
+
+    public RutaController(GestorRuta gestorRuta) {
+        this.gestorRuta = gestorRuta;
+    }
+
+    @Operation(summary = "Obtener la ruta de un camión", description = "Devuelve la ruta generada para un camión en una fecha determinada.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Ruta encontrada."),
+        @ApiResponse(responseCode = "404", description = "No existe una ruta para ese camión en esa fecha.")
+    })
+    @GetMapping("/")
+    public ResponseEntity<RutaDto> obtenerRuta(
+            @Parameter(description = "Patente del camión.") @RequestParam String patente,
+            @Parameter(description = "Fecha de la ruta (yyyy-MM-dd).") @RequestParam LocalDate fecha) {
+        Ruta ruta = gestorRuta.obtenerRuta(patente, fecha);
+
+        if (ruta == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(new RutaDto(ruta));
+    }
+
+    @Operation(summary = "Obtener la próxima entrega de la ruta", description = "Devuelve la siguiente entrega pendiente de la ruta y avanza el puntero de progreso.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Siguiente entrega devuelta."),
+        @ApiResponse(responseCode = "404", description = "No existe la ruta, o no quedan más entregas por recorrer.")
+    })
+    @GetMapping("/siguiente")
+    public ResponseEntity<Entrega> obtenerSiguienteDireccion(
+            @Parameter(description = "Patente del camión.") @RequestParam String patente,
+            @Parameter(description = "Fecha de la ruta (yyyy-MM-dd).") @RequestParam LocalDate fecha) {
+        Ruta ruta = gestorRuta.obtenerRuta(patente, fecha);
+
+        if (ruta == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Entrega siguienteEntrega = ruta.obtenerProximaEntrega();
+
+        if (siguienteEntrega == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(siguienteEntrega);
+    }
+
+    @Operation(summary = "Iniciar una ruta", description = "Marca todas las entregas de la ruta como EN_TRASLADO.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Ruta iniciada correctamente."),
+        @ApiResponse(responseCode = "404", description = "No existe una ruta para ese camión en esa fecha.")
+    })
+    @PostMapping("/iniciar")
+    public ResponseEntity<String> iniciarRuta(
+            @Parameter(description = "Patente del camión.") @RequestParam String patente,
+            @Parameter(description = "Fecha de la ruta (yyyy-MM-dd).") @RequestParam LocalDate fecha) {
+        Ruta ruta = gestorRuta.obtenerRuta(patente, fecha);
+
+        if (ruta == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        ruta.iniciar();
+        return ResponseEntity.ok("Ruta iniciada correctamente.");
+    }
+}
