@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.AsignacionService;
-import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
 

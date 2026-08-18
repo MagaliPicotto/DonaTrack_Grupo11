@@ -5,7 +5,7 @@ import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.AsignacionService;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
-import com.donaciones.serviciodonacionesydonantes.donaciones.dominio.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 
 public class Prioridad extends AlgoritmoAsignacion {
