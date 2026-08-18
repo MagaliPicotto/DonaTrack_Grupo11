@@ -24,6 +24,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
 
 @Service
 public class GestorDonantes {
@@ -34,15 +35,21 @@ public class GestorDonantes {
     private int diasInactividad;
 
     private final NotificacionClient notificacionClient;
+    private final ClienteServicioIncentivos clienteServicioIncentivos;
 
-    public GestorDonantes(NotificacionClient notificacionClient) {
+    public GestorDonantes(
+            NotificacionClient notificacionClient,
+            ClienteServicioIncentivos clienteServicioIncentivos) {
         this.donantes = new ArrayList<>();
         this.ultimoId = 0;
         this.notificacionClient = notificacionClient;
+        this.clienteServicioIncentivos = clienteServicioIncentivos;
     }
 
     public void crear(CrearDonanteDTO request) {
-        registrar(construirPersona(request));
+        Persona persona = construirPersona(request);
+        crearPerfilIncentivo(persona);
+        registrar(persona);
     }
 
     public void modificar(int id, CrearDonanteDTO request) {
@@ -152,6 +159,17 @@ public class GestorDonantes {
         this.ultimoId++;
         Donante donante = new Donante(persona, new ArrayList<>(), this.ultimoId);
         this.donantes.add(donante);
+    }
+
+    private void crearPerfilIncentivo(Persona persona) {
+        if (persona == null || persona.getDocumento() == null || persona.getDocumento().getTipo() == null
+                || persona.getDocumento().getDetalle() == null || persona.getDocumento().getDetalle().isBlank()) {
+            return;
+        }
+
+        clienteServicioIncentivos.crearPerfilIncentivo(
+                persona.getDocumento().getTipo(),
+                persona.getDocumento().getDetalle());
     }
 
     private Persona construirPersona(CrearDonanteDTO request) {
@@ -290,5 +308,3 @@ public class GestorDonantes {
                 && documento.getDetalle().equalsIgnoreCase(valor);
     }
 }
-
-

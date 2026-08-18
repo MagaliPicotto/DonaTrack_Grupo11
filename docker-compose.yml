@@ -22,6 +22,7 @@ services:
       PORT: 8080
       SERV_NOTIFIACIONES_URL: http://servicio-notificaciones:8081
       SERV_LOGISTICA_URL: http://servicio-logistica:8083
+      SERV_INCENTIVOS_URL: http://servicio-incentivos:8082/servicio-incentivos/api
     depends_on:
       servicio-notificaciones:
         condition: service_started
@@ -61,3 +62,4 @@ services:
 networks:
   donatrack:
     driver: bridge
+

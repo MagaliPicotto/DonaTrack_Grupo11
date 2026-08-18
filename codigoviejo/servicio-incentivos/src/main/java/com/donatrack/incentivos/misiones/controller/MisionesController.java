@@ -15,7 +15,7 @@ import com.donatrack.incentivos.misiones.service.GestorMisionesService;
 
 @RestController
 @RequestMapping("/donantes/{idDonante}/misiones")
-public class MisionesController {
+public class MisionesController { 
 
     private final GestorMisionesService gestorMisionesService;
 
