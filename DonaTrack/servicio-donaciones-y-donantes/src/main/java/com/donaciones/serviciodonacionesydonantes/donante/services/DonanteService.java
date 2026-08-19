@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
@@ -23,7 +22,6 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
-import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
 @Service
 public class DonanteService {
@@ -44,7 +42,7 @@ public class DonanteService {
 
     public void modificar(int id, CrearDonanteDTO request) {
         Donante donante = buscarPorId(id);
-        Persona persona = construirPersona(request);
+       _Persona persona = construirPersona(request);
         donante.setPersona(persona);
     }
 
@@ -109,29 +107,6 @@ public class DonanteService {
     public void actualizarDireccion(int id, Direccion direccion) {
         Donante donante = buscarPorId(id);
         donante.getPersona().setDireccion(direccion);
-    }
-
-    @Scheduled(cron = "${app.inactividad.cron}")
-    public void notificarDonantesInactivos() {
-        NotificacionClient notificacionClient = new NotificacionClient();
-
-        for (Donante donante : donantes) {
-            if (donante.getDonaciones().isEmpty()
-                    || !donante.estaInactivoHace(diasInactividad)
-                    || donante.isNotificadoPorInactividad()) {
-                continue;
-            }
-
-            try {
-                Long idDestinatario = Long.parseLong(donante.getPersona().getDocumento().getDetalle());
-                String mensaje = "Hace más de " + diasInactividad
-                        + " días que no realizás una donación. ¡Tu ayuda puede hacer la diferencia!";
-
-                // notificacionClient.enviarNotificacion(idDestinatario, mensaje);
-                donante.setNotificadoPorInactividad(true);
-            } catch (RuntimeException e) {
-            }
-        }
     }
 
     public void setDonantes(List<Donante> donantes) {
