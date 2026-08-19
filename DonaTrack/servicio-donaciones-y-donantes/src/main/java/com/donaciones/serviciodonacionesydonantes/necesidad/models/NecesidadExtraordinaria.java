@@ -3,7 +3,6 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.bien.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 
 public class NecesidadExtraordinaria extends Necesidad {
@@ -11,13 +10,14 @@ public class NecesidadExtraordinaria extends Necesidad {
     private String situacion;
     private float cantidadSolicitada;
 
-    public NecesidadExtraordinaria(int id, Subcategoria subcategoria, String descripcion, float cantidadSolicitada,
+    public NecesidadExtraordinaria(int IdSubcategoria, String descripcion, float cantidadSolicitada,
         List<DonacionIndependiente> segmentos, String situacion) {
-        super(id, subcategoria, descripcion);
+        super(IdSubcategoria, descripcion, EstadoNecesidad.PENDIENTE);
         this.segmentos = segmentos != null ? segmentos : new ArrayList<>();
         this.situacion = situacion;
         this.cantidadSolicitada = cantidadSolicitada;
     }
+
 
     @Override
     public boolean estaSatisfecha() {
@@ -41,7 +41,10 @@ public class NecesidadExtraordinaria extends Necesidad {
     @Override
     public void asignarSegmento(DonacionIndependiente segmento) {
         this.segmentos.add(segmento);
+        if (estaSatisfecha()) {
+            this.estadoNecesidad = EstadoNecesidad.SATISFECHA;
     }
+}
 
     public List<DonacionIndependiente> getSegmentos() {
         return this.segmentos;

@@ -15,15 +15,15 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadRecurre
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadExtraordinaria;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadRecurrente;
-import com.donaciones.serviciodonacionesydonantes.necesidad.services.NecesidadService;
+import com.donaciones.serviciodonacionesydonantes.necesidad.services.GestorNecesidadService;
 
 @RestController
 @RequestMapping("/necesidades")
 class NecesidadController {
-    private final NecesidadService necesidadService;
+    private final GestorNecesidadService necesidadService;
 
     public NecesidadController() {
-        this.necesidadService = new NecesidadService();
+        this.necesidadService = new GestorNecesidadService();
     }
     
     @GetMapping("/{id}")

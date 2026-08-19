@@ -3,25 +3,17 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.bien.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 
 public class NecesidadRecurrente extends Necesidad {
     private List<PeriodoNecesidad> historialPeriodos;
     private PeriodoNecesidad periodoActual;
 
-    public NecesidadRecurrente(int id, Subcategoria subcategoria, String descripcion,
-        List<PeriodoNecesidad> historialPeriodos, PeriodoNecesidad periodoActual) {
-        super(id, subcategoria, descripcion);
-        this.historialPeriodos = historialPeriodos != null ? historialPeriodos : new ArrayList<>();
-        this.periodoActual = periodoActual;
-    }
-
-    public NecesidadRecurrente(int id, Subcategoria subcategoria, String descripcion, TipoPeriodo tipoPeriodo, float cantidad) {
-        super(id, subcategoria, descripcion);
-        this.historialPeriodos = new ArrayList<>();
-        this.periodoActual = new PeriodoNecesidad(tipoPeriodo, cantidad);
-    }
+    public NecesidadRecurrente(int idSubcategoria, String descripcion, PeriodoNecesidad periodoActual) {
+    super(idSubcategoria, descripcion, EstadoNecesidad.PENDIENTE);
+    this.periodoActual = periodoActual;
+    this.historialPeriodos = new ArrayList<>();
+}
 
     @Override
     public boolean estaSatisfecha() {
