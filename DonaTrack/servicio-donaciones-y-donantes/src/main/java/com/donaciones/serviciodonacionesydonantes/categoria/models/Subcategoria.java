@@ -24,4 +24,15 @@ public class Subcategoria {
     public void setUnidadMedida(UnidadMedida unidadMedida) {
         this.unidadMedida = unidadMedida;
     }
+
+    public boolean compararCon(Subcategoria otra) {
+        if (otra == null) {
+            return false;
+        }
+
+        boolean mismoNombre = this.nombre != null && this.nombre.equals(otra.nombre);
+        boolean mismaUnidad = this.unidadMedida == otra.unidadMedida;
+
+        return mismoNombre && mismaUnidad;
+    }
 }

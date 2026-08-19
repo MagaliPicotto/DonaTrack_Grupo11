@@ -3,8 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.donaciones.dto;
 import java.time.LocalDate;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.bien.models.TipoBien;
-import com.donaciones.serviciodonacionesydonantes.bien.models.Unidad;
+import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Genero;
 
 public record RegistrarDonacionRequest(
@@ -12,6 +11,12 @@ public record RegistrarDonacionRequest(
     RepresentanteRequest representante,
     List<BienRequest> bienes
 ) {
+    public enum TipoBien {
+        PERECEDERO,
+        USABLE,
+        COMUN
+    }
+
     public record RepresentanteRequest(
         String nombre,
         String apellido,
@@ -23,7 +28,7 @@ public record RegistrarDonacionRequest(
     public record BienRequest(
         TipoBien tipoBien,
         String subcategoria,
-        Unidad unidad,
+        UnidadMedida unidad,
         String descripcion,
         Float cantidad,
         String rutaFoto,

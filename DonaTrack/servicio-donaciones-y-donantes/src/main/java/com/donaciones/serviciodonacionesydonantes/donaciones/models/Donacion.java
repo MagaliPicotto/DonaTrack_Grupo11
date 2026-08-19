@@ -72,18 +72,11 @@ public class Donacion {
     public void segmentarDonacion() {
         this.segmentaciones = new ArrayList<>();
 
-        // Por qué necesitamos mapear un criterio a un objeto CriterioSegmentacion?
         for (Bien bien : this.bienes) {
-            var criterioBien = bien.obtenerCriterioSegmentacion();
-            CriterioSegmentacion criterio = new CriterioSegmentacion(
-                criterioBien.getSubcategoria(),
-                criterioBien.getFechaVencimiento(),
-                criterioBien.getUsado()
-            );
             DonacionIndependiente segmentoExistente = null;
 
             for (DonacionIndependiente segmento : this.segmentaciones) {
-                if (segmento.getCriterio().coincideCon(criterio)) {
+                if (segmento.getBienes().get(0).compararCon(bien)) {
                     segmentoExistente = segmento;
                     break;
                 }
@@ -97,7 +90,6 @@ public class Donacion {
                     this.segmentaciones.size() + 1,
                     bienesSegmento,
                     this,
-                    criterio,
                     LocalDate.now(),
                     null,
                     new ArrayList<>()

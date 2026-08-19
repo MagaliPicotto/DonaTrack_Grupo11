@@ -6,12 +6,13 @@ import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionesPosibles;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
+import com.donaciones.serviciodonacionesydonantes.bien.models.BienPerecedero;
+import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 
 public class DonacionIndependiente {
     private Integer id;
     private List<Bien> bienes;
     private Donacion donacion;
-    private CriterioSegmentacion criterio;
     private LocalDate fecha;
     private String usuarioUltimaModificacion;
     private List<EstadoDonacion> historialEstados;
@@ -20,7 +21,6 @@ public class DonacionIndependiente {
         Integer id,
         List<Bien> bienes,
         Donacion donacion,
-        CriterioSegmentacion criterio,
         LocalDate fecha,
         String usuarioUltimaModificacion,
         List<EstadoDonacion> historialEstados
@@ -28,7 +28,6 @@ public class DonacionIndependiente {
         this.id = id;
         this.bienes = bienes != null ? bienes : new ArrayList<>();
         this.donacion = donacion;
-        this.criterio = criterio;
         this.fecha = fecha != null ? fecha : LocalDate.now();
         this.usuarioUltimaModificacion = usuarioUltimaModificacion;
         this.historialEstados = historialEstados != null ? historialEstados : new ArrayList<>();
@@ -64,12 +63,16 @@ public class DonacionIndependiente {
         this.donacion = donacion;
     }
 
-    public CriterioSegmentacion getCriterio() {
-        return this.criterio;
+    public Subcategoria getSubcategoria() {
+        Bien bien = bienDeReferencia();
+        return bien == null ? null : bien.getSubCategoria();
     }
 
-    public void setCriterio(CriterioSegmentacion criterio) {
-        this.criterio = criterio;
+    public LocalDate getFechaVencimiento() {
+        if (bienDeReferencia() instanceof BienPerecedero perecedero) {
+            return perecedero.getFechaVencimiento();
+        }
+        return null;
     }
 
     public LocalDate getFecha() {
@@ -98,6 +101,13 @@ public class DonacionIndependiente {
 
     public float cantidadTotal() {
         return (float) bienes.stream().mapToDouble(bien -> bien.getCantidad()).sum();
+    }
+
+    private Bien bienDeReferencia() {
+        if (bienes == null || bienes.isEmpty()) {
+            return null;
+        }
+        return bienes.get(0);
     }
 
     private EstadoDonacion estadoActual() {

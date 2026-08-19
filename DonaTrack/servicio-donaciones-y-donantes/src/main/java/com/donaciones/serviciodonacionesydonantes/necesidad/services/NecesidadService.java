@@ -6,10 +6,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.donaciones.serviciodonacionesydonantes.bien.models.Categoria;
-import com.donaciones.serviciodonacionesydonantes.bien.models.Subcategoria;
-import com.donaciones.serviciodonacionesydonantes.bien.models.TipoBien;
-import com.donaciones.serviciodonacionesydonantes.bien.models.Unidad;
+import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
+import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadExtraordinariaDto;
@@ -35,7 +33,7 @@ public class NecesidadService {
         EntidadBeneficiaria entidad = this.gestorEntidades.obtenerPorDocumento(documentoEntidad);
         if (entidad == null) return null;
 
-        Subcategoria subcategoria = new Subcategoria(nombreSubcategoria, new Categoria("Categoria", TipoBien.COMUN), Unidad.GRAMOS);
+        Subcategoria subcategoria = new Subcategoria(nombreSubcategoria, UnidadMedida.GRAMO);
 
         this.ultimoId++;
         NecesidadRecurrente necesidad = new NecesidadRecurrente(this.ultimoId, subcategoria, descripcion, TipoPeriodo.SEMANAL, cantidad);
@@ -50,7 +48,7 @@ public class NecesidadService {
         EntidadBeneficiaria entidad = this.gestorEntidades.obtenerPorDocumento(documentoEntidad);
         if (entidad == null) return null;
 
-        Subcategoria subcategoria = new Subcategoria(nombreSubcategoria, new Categoria("Categoria", TipoBien.COMUN), Unidad.GRAMOS);
+        Subcategoria subcategoria = new Subcategoria(nombreSubcategoria, UnidadMedida.GRAMO);
 
         this.ultimoId++;
         NecesidadExtraordinaria necesidad = new NecesidadExtraordinaria(this.ultimoId, subcategoria, descripcion, cantidad, new ArrayList<>(), situacion);
