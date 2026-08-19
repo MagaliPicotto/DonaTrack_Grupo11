@@ -3,14 +3,14 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 
 public abstract class Necesidad {
-    //protected int id;
+    protected int id;
     protected int idSubcategoria;
     protected String descripcion;
     protected EstadoNecesidad estadoNecesidad;
 
 
-    public Necesidad(int  idSubcategoria, String descripcion, EstadoNecesidad estadoNecesidad) {
-        //this.id = id;
+    public Necesidad(int id, int idSubcategoria, String descripcion, EstadoNecesidad estadoNecesidad) {
+        this.id = id;
         this.idSubcategoria = idSubcategoria;
         this.descripcion = descripcion;
         this.estadoNecesidad = estadoNecesidad;
@@ -32,13 +32,13 @@ public abstract class Necesidad {
         this.descripcion = descripcion;
     }
 
-    /*public int getId() {
+    public int getId() {
         return id;
     }
 
     public void setId(int id) {
         this.id = id;
-    }*/
+    }
 
     public EstadoNecesidad getEstadoNecesidad() { return this.estadoNecesidad; }
     public void setEstadoNecesidad(EstadoNecesidad estadoNecesidad) { this.estadoNecesidad = estadoNecesidad; }

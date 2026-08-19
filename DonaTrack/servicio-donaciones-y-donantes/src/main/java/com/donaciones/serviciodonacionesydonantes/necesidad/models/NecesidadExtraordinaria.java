@@ -10,9 +10,9 @@ public class NecesidadExtraordinaria extends Necesidad {
     private String situacion;
     private float cantidadSolicitada;
 
-    public NecesidadExtraordinaria(int IdSubcategoria, String descripcion, float cantidadSolicitada,
+    public NecesidadExtraordinaria(int id,int idSubcategoria, String descripcion, float cantidadSolicitada,
         List<DonacionIndependiente> segmentos, String situacion) {
-        super(IdSubcategoria, descripcion, EstadoNecesidad.PENDIENTE);
+        super(id, idSubcategoria, descripcion, EstadoNecesidad.PENDIENTE);
         this.segmentos = segmentos != null ? segmentos : new ArrayList<>();
         this.situacion = situacion;
         this.cantidadSolicitada = cantidadSolicitada;

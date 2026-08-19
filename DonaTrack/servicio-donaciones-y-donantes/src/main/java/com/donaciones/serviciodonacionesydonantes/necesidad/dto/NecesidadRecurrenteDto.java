@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.TipoPeriodo;
 
 public record NecesidadRecurrenteDto(
+    int id,
     int idSubcategoria,
     String descripcion,
     float cantidadSolicitada,

@@ -11,6 +11,7 @@ import com.donaciones.serviciodonacionesydonantes.bien.models.TipoBien;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Unidad;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
+import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadDto;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadExtraordinariaDto;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadRecurrenteDto;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
@@ -30,7 +31,7 @@ public class GestorNecesidadService {
         this.gestorEntidades = new GestorEntidadesBeneficiarias();
     }
 
-    public void crearNecesidad(String cuitEntidad, Object dto) {
+    public void crearNecesidad(String cuitEntidad, NecesidadDto dto) {
         Subcategoria subcategoria = validarSubcategoria(dto.idSubcategoria());
         String tipo = validarTipoNecesidad(dto);
         EntidadBeneficiaria entidad = gestorEntidades.obtenerPorDocumento(cuitEntidad);
@@ -38,22 +39,24 @@ public class GestorNecesidadService {
 
         Necesidad necesidad = switch (tipo) {
             case "RECURRENTE" -> {
-    NecesidadRecurrenteDto r = (NecesidadRecurrenteDto) dto;
-    PeriodoNecesidad periodoInicial = new PeriodoNecesidad(
-            r.inicioPeriodo(),
-            r.tipoPeriodo(),
-            new ArrayList<>(),
-            r.cantidadSolicitada()
-        );
-        yield new NecesidadRecurrente(
-            r.idSubcategoria(),
-            r.descripcion(),
-            periodoInicial
-        );
+                NecesidadRecurrenteDto r = (NecesidadRecurrenteDto) dto;
+                PeriodoNecesidad periodoInicial = new PeriodoNecesidad(
+                    r.inicioPeriodo(),
+                    r.tipoPeriodo(),
+                    new ArrayList<>(),
+                    r.cantidadSolicitada()
+                );
+                yield new NecesidadRecurrente(
+                    r.id(),
+                    r.idSubcategoria(),
+                    r.descripcion(),
+                    periodoInicial
+                );
 }
             case "EXTRAORDINARIA" -> {
                 NecesidadExtraordinariaDto e = (NecesidadExtraordinariaDto) dto;
                 yield new NecesidadExtraordinaria(
+                    e.id(),
                     e.idSubcategoria(),
                     e.descripcion(),                 
                     e.cantidadSolicitada(),
@@ -61,39 +64,43 @@ public class GestorNecesidadService {
                     e.situacion()
                 );
             }
-            default -> throw new IllegalArgumentException("Tipo de necesidad no válido");
+        default -> throw new IllegalArgumentException("Tipo de necesidad no válido");
         };
-
+        
         entidad.agregarNecesidad(necesidad);
         necesidades.add(necesidad);
     }
 
-    public NecesidadRecurrente modificarNecesidadRecurrente(int id, NecesidadRecurrenteDto dto) {
-        NecesidadRecurrenteDto r = (NecesidadRecurrenteDto) dto;
-        NecesidadRecurrente rec = (NecesidadRecurrente) necesidad;
+    public void modificarNecesidadRecurrente(int id, NecesidadRecurrenteDto dto) {
         
-        rec.setDescripcion(r.descripcion());
+        Necesidad necesidad = obtenerNecesidad(id);
         
-        // guarda el periodo actual en historial antes de pisarlo
-        rec.getHistorialPeriodos().add(rec.getPeriodoActual());
+        if (!(necesidad instanceof NecesidadRecurrente recurrente)) {
+            throw new IllegalArgumentException("La necesidad con id " + id + " no es recurrente");
+        }
+        
+        recurrente.setDescripcion(dto.descripcion());
+        recurrente.getHistorialPeriodos().add(recurrente.getPeriodoActual());
         
         // crea el nuevo periodo con los datos del dto
         PeriodoNecesidad nuevoPeriodo = new PeriodoNecesidad(
-            r.inicioPeriodo(),
-            r.tipoPeriodo(),
+            dto.inicioPeriodo(),
+            dto.tipoPeriodo(),
             new ArrayList<>(),
-            r.cantidadSolicitada()
+            dto.cantidadSolicitada()
         );
-        rec.setPeriodoActual(nuevoPeriodo);
-            return null;
+        recurrente.setPeriodoActual(nuevoPeriodo);
     }
 
-    public NecesidadExtraordinaria modificarNecesidadExtraordinaria(int id, NecesidadExtraordinariaDto dto) {
-        NecesidadExtraordinariaDto e = (NecesidadExtraordinariaDto) dto;
-        NecesidadExtraordinaria ext = (NecesidadExtraordinaria) necesidad;
+    public void modificarNecesidadExtraordinaria(int id, NecesidadExtraordinariaDto dto) {
+        Necesidad necesidad = obtenerNecesidad(id);
+        
+        if (!(necesidad instanceof NecesidadExtraordinaria extraordinaria)) {
+            throw new IllegalArgumentException("La necesidad con id " + id + " no es recurrente");
+        }
 
-    ext.setDescripcion(e.descripcion());
-    ext.setCantidadSolicitada(e.cantidadSolicitada());
+    extraordinaria.setDescripcion(dto.descripcion());
+    extraordinaria.setCantidadSolicitada(dto.cantidadSolicitada());
     }
 
     public boolean eliminarNecesidad(int id) {
@@ -124,8 +131,9 @@ public class GestorNecesidadService {
         throw new IllegalArgumentException("DTO de necesidad no reconocido");
     }
 
-    private Subcategoria validarSubcategoria(Long idSubcategoria) {
-    return subcategorias.stream()
+    private Subcategoria validarSubcategoria(int idSubcategoria) {
+        //BUSCA QUE EL ID DE LA CATEGORIA EXISTA DE "BASE DE DATOS" DE SUBCATEGORIAS
+        return subcategorias.stream()
             .filter(s -> s.getId().equals(idSubcategoria))
             .findFirst()
             .orElseThrow(() -> new IllegalArgumentException("Subcategoría no encontrada: " + idSubcategoria));
