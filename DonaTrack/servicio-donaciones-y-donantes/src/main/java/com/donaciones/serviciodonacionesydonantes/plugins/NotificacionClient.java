@@ -1,8 +1,9 @@
 package com.donaciones.serviciodonacionesydonantes.plugins;
 
+import org.springframework.amqp.AmqpException;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.plugins.dto.NotificadorDTO;
@@ -10,17 +11,16 @@ import com.donaciones.serviciodonacionesydonantes.plugins.dto.NotificadorDTO;
 @Service
 public class NotificacionClient {
 
-    private final RestTemplate restTemplate;
+    private final RabbitTemplate rabbitTemplate;
 
-    @Value("${app.notificaciones.url}")
-    private String url;
+    @Value("${spring.rabbitmq.name}")
+    private String colaNotificaciones;
 
-    public NotificacionClient() {
-        this.restTemplate = new RestTemplate();
+    public NotificacionClient(RabbitTemplate rabbitTemplate) {
+        this.rabbitTemplate = rabbitTemplate;
     }
 
     public void enviarNotificacion(Contacto contacto, String mensaje) {
-        String endpoint = url + "/notificaciones";
         String tipoContacto;
 
         switch (contacto.getTipo()) {
@@ -29,14 +29,14 @@ public class NotificacionClient {
             case SMS -> tipoContacto = "SMS";
             default -> throw new IllegalArgumentException("Tipo de contacto no soportado: " + contacto.getTipo());
         }
-        
-        NotificadorDTO requestBody = new NotificadorDTO(tipoContacto, contacto.getDetalle(), mensaje);
+
+        NotificadorDTO mensajeCola = new NotificadorDTO(tipoContacto, contacto.getDetalle(), mensaje);
 
         try {
-            restTemplate.postForEntity(endpoint, requestBody, Void.class);
-        } catch (org.springframework.web.client.RestClientException e) {
-            System.err.println("Error al enviar notificación al servicio de notificaciones: " + e.getMessage());
-            throw new RuntimeException("No se pudo enviar la notificación", e);
+            rabbitTemplate.convertAndSend(colaNotificaciones, mensajeCola);
+        } catch (AmqpException e) {
+            System.err.println("Error al encolar la notificación: " + e.getMessage());
+            throw new RuntimeException("No se pudo encolar la notificación", e);
         }
     }
 }
