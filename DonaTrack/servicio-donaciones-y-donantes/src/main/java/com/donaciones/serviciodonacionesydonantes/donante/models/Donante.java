@@ -7,6 +7,7 @@ import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
+import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;    
 
 public class Donante {
     private Persona persona;
@@ -61,15 +62,23 @@ public class Donante {
         return ultimaInteraccion;
     }
 
-    public void setUltimaInteraccion(LocalDate ultimaInteraccion) {
-        this.ultimaInteraccion = ultimaInteraccion;
-    }
-
     public boolean isNotificadoPorInactividad() {
         return notificadoPorInactividad;
     }
 
     public void setNotificadoPorInactividad(boolean notificadoPorInactividad) {
         this.notificadoPorInactividad = notificadoPorInactividad;
+    }
+
+    private void notificarInactividad() {
+        NotificacionClient notificacionClient = new NotificacionClient();
+        notificacionClient.enviarNotificacion(this.persona.obtenerContactoPredeterminado(), "Inactividad detectada");
+        this.notificadoPorInactividad = true;
+    }
+
+    public void verificarInactividad(int dias) {
+        if (estaInactivoHace(dias) && !notificadoPorInactividad) {
+            notificarInactividad();
+        }
     }
 }

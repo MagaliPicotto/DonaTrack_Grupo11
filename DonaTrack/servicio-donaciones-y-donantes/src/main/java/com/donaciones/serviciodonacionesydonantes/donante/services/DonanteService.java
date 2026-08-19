@@ -138,6 +138,10 @@ public class DonanteService {
         this.donantes = donantes;
     }
 
+    public List<Donante> obtenerDonantes() {
+        return this.donantes;
+    }
+
     private void registrar(Persona persona) {
         this.ultimoId++;
         Donante donante = new Donante(persona, new ArrayList<>(), this.ultimoId);
