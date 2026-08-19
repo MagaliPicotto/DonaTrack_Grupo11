@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.entidad.controller;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,12 @@ import org.springframework.web.bind.annotation.RestController;
 import com.donaciones.serviciodonacionesydonantes.entidad.dto.EntidadBeneficiariaDto;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
+import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
+import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
+import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
 @RestController
 @RequestMapping("/entidades")
@@ -31,23 +38,46 @@ public class EntidadBeneficiariaController {
     }
 
     @GetMapping("/{documento}")
-    public ResponseEntity<EntidadBeneficiaria> obtenerPorDocumento(@PathVariable String documento) {
-        EntidadBeneficiaria entidad = gestorEntidadesBeneficiarias.obtenerPorDocumento(documento);
+    public ResponseEntity<EntidadBeneficiaria> obtenerPorDocumento(@PathVariable String cuit) {
+        EntidadBeneficiaria entidad = gestorEntidadesBeneficiarias.obtenerPorDocumento(cuit);
         if (entidad == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(entidad);
     }
 
     @PostMapping
     public ResponseEntity<EntidadBeneficiaria> crear(@RequestBody EntidadBeneficiariaDto dto) {
-        EntidadBeneficiaria creada = gestorEntidadesBeneficiarias.crear(dto);
+        
+        List<Contacto> contactos = dto.contactos().stream()
+            .map(c -> new Contacto(TipoContacto.valueOf(c.tipo()), c.detalle(), c.esPredeterminado()))
+            .toList();
+        
+        Direccion direccion = new Direccion(dto.direccion());
+        
+        Documento documento = new Documento(TipoDocumento.valueOf(dto.documento().tipo()), dto.documento().detalle());
+
+        PersonaJuridica personaJuridica = new PersonaJuridica(contactos, direccion, documento,
+            dto.razonSocial(), new ArrayList<>(), dto.tipoJuridico(), dto.rubro());
+
+
+        EntidadBeneficiaria entidad = new EntidadBeneficiaria(personaJuridica, null);
+        
+        EntidadBeneficiaria creada = gestorEntidadesBeneficiarias.crear(entidad);
         return ResponseEntity.status(201).body(creada);
     }
 
     @PutMapping("/{documento}")
-    public ResponseEntity<EntidadBeneficiaria> modificar(
-            @PathVariable String documento,
-            @RequestBody EntidadBeneficiariaDto dto) {
-        EntidadBeneficiaria modificada = gestorEntidadesBeneficiarias.modificar(documento, dto);
+    public ResponseEntity<EntidadBeneficiaria> modificar(@PathVariable String cuit, @RequestBody EntidadBeneficiariaDto dto) {
+        EntidadBeneficiaria entidad = gestorEntidadesBeneficiarias.obtenerPorDocumento(cuit);
+        if (entidad == null) return null;
+
+        PersonaJuridica personaJuridica = entidad.getPersonaJuridica();
+        personaJuridica.setRazonSocial(dto.razonSocial());
+        //personaJuridica.setTipo(TipoJuridico.valueOf(dto.tipoJuridico()));
+        personaJuridica.setRubro(dto.rubro());
+        personaJuridica.getDocumento().setTipo(TipoDocumento.valueOf(dto.documento().tipo()));
+        personaJuridica.getDocumento().setDetalle(dto.documento().detalle());
+        personaJuridica.getDireccion().setCalle(dto.direccion().calle());
+        EntidadBeneficiaria modificada = gestorEntidadesBeneficiarias.modificar(entidad);
         if (modificada == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(modificada);
     }

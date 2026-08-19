@@ -6,13 +6,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.donaciones.serviciodonacionesydonantes.entidad.dto.EntidadBeneficiariaDto;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
-import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
-import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
-import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 
 @Service
 public class GestorEntidadesBeneficiarias {
@@ -26,25 +20,7 @@ public class GestorEntidadesBeneficiarias {
         return Collections.unmodifiableList(entidadesBeneficiarias);
     }
 
-    public EntidadBeneficiaria crear(EntidadBeneficiariaDto dto) {
-        Direccion direccion = new Direccion(dto.getDireccion());
-        
-        Documento documento = new Documento(
-            TipoDocumento.valueOf(dto.getTipoDocumento().toUpperCase()),
-            dto.getDetalleDocumento()
-        );
-
-        PersonaJuridica personaJuridica = new PersonaJuridica(
-            new ArrayList<>(),
-            direccion,
-            documento,
-            dto.getRazonSocial(),
-            new ArrayList<>(),
-            TipoJuridico.valueOf(dto.getTipo().toUpperCase()),
-            dto.getRubro()
-        );
-
-        EntidadBeneficiaria entidad = new EntidadBeneficiaria(personaJuridica, null);
+    public EntidadBeneficiaria crear(EntidadBeneficiaria entidad){ 
 
         entidadesBeneficiarias.add(entidad);
         return entidad;
@@ -57,19 +33,12 @@ public class GestorEntidadesBeneficiarias {
             .orElse(null);
     }
 
-    public EntidadBeneficiaria modificar(String documento, EntidadBeneficiariaDto dto) {
-        EntidadBeneficiaria entidad = obtenerPorDocumento(documento);
-        if (entidad == null) return null;
-
-        PersonaJuridica personaJuridica = entidad.getPersonaJuridica();
-        personaJuridica.setRazonSocial(dto.getRazonSocial());
-        personaJuridica.setTipo(TipoJuridico.valueOf(dto.getTipo().toUpperCase()));
-        personaJuridica.setRubro(dto.getRubro());
-        personaJuridica.getDocumento().setTipo(TipoDocumento.valueOf(dto.getTipoDocumento().toUpperCase()));
-        personaJuridica.getDocumento().setDetalle(dto.getDetalleDocumento());
-        personaJuridica.getDireccion().setCalle(dto.getDireccion());
-
-        return entidad;
+    public EntidadBeneficiaria modificar(EntidadBeneficiaria entidadActualizada) {
+        String cuit = entidadActualizada.getPersonaJuridica().getDocumento().getDetalle();
+        EntidadBeneficiaria entidadExistente =  this.obtenerPorDocumento(cuit);
+        int index = entidadesBeneficiarias.indexOf(entidadExistente);
+        entidadesBeneficiarias.set(index, entidadActualizada);
+        return entidadActualizada;
     }
 
     public boolean eliminar(String documento) {
