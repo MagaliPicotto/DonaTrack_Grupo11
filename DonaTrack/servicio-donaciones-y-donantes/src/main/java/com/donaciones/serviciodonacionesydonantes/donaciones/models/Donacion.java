@@ -6,7 +6,6 @@ import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
-import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 
 public class Donacion {
