@@ -1,5 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.controllers;
 
+import java.util.ArrayList;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,9 +12,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadExtraordinariaDto;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadRecurrenteDto;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
+import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadExtraordinaria;
+import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadRecurrente;
+import com.donaciones.serviciodonacionesydonantes.necesidad.models.PeriodoNecesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.services.GestorNecesidadService;
 
 @RestController
@@ -20,9 +26,11 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.services.GestorNeces
 class NecesidadController {
     
     private final GestorNecesidadService gestorNecesidades;
+    private final GestorEntidadesBeneficiarias gestorEntidades;
 
-    public NecesidadController(GestorNecesidadService gestorNecesidades) {
+    public NecesidadController(GestorNecesidadService gestorNecesidades, GestorEntidadesBeneficiarias gestorEntidades) {
         this.gestorNecesidades = gestorNecesidades;
+        this.gestorEntidades = gestorEntidades;
     }
     
     @GetMapping("/{id}")
@@ -32,27 +40,71 @@ class NecesidadController {
 
     @PostMapping("/recurrente/{cuit}")
     public ResponseEntity<Void> crearRecurrente(@PathVariable String cuit,@RequestBody NecesidadRecurrenteDto dto) {
-        //NecesidadRecurrente necesidad = new NecesidadRecurrente(dto.id(),dto.idSubcategoria(),dto.descripcion(),dto.cantidadSolicitada(), dto.situacion())
-        gestorNecesidades.crearNecesidad(cuit, dto);
+        PeriodoNecesidad periodoInicial = new PeriodoNecesidad(
+            dto.inicioPeriodo(),
+            dto.tipoPeriodo(),
+            new ArrayList<>(),
+            dto.cantidadSolicitada()
+        );
+
+        NecesidadRecurrente necesidad =  new NecesidadRecurrente(
+            dto.id(),
+            dto.idSubcategoria(),
+            dto.descripcion(),
+            periodoInicial
+        );
+        
+        gestorNecesidades.crearNecesidad(cuit, necesidad);
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/extraordinaria/{cuit}")
     public ResponseEntity<Void> crearExtraordinaria(@PathVariable String cuit, @RequestBody NecesidadExtraordinariaDto dto) {
-        gestorNecesidades.crearNecesidad(cuit, dto);
+        NecesidadExtraordinaria necesidad =  new NecesidadExtraordinaria(
+            dto.id(),
+            dto.idSubcategoria(),
+            dto.descripcion(),                 
+            dto.cantidadSolicitada(),
+            new ArrayList<>(),
+            dto.situacion()
+        );
+            
+        gestorNecesidades.crearNecesidad(cuit, necesidad);
         return ResponseEntity.ok().build();
     }
 
     @PutMapping("/recurrente/{id}")
-    public ResponseEntity<Void> modificarRecurrente(@PathVariable int id, @RequestBody NecesidadRecurrenteDto dto) {
-        gestorNecesidades.modificarNecesidadRecurrente(id, dto);
+    public ResponseEntity<Void> modificarRecurrente(@PathVariable int id, @RequestBody NecesidadRecurrenteDto dto) {        
+        PeriodoNecesidad periodoInicial = new PeriodoNecesidad(
+            dto.inicioPeriodo(),
+            dto.tipoPeriodo(),
+            new ArrayList<>(),
+            dto.cantidadSolicitada()
+        );
+
+        NecesidadRecurrente necesidadAcualizada =  new NecesidadRecurrente(
+            dto.id(),
+            dto.idSubcategoria(),
+            dto.descripcion(),
+            periodoInicial
+        );
+        
+        gestorNecesidades.modificarNecesidadRecurrente(id, necesidadAcualizada);
         return ResponseEntity.ok().build();
     }
 
     @PutMapping("/extraordinaria/{id}")
-    public ResponseEntity<Void> modificarExtraordinaria(@PathVariable int id,
-                                                        @RequestBody NecesidadExtraordinariaDto dto) {
-        gestorNecesidades.modificarNecesidadExtraordinaria(id, dto);
+    public ResponseEntity<Void> modificarExtraordinaria(@PathVariable int id, @RequestBody NecesidadExtraordinariaDto dto) {
+        NecesidadExtraordinaria necesidadAcualizada =  new NecesidadExtraordinaria(
+            dto.id(),
+            dto.idSubcategoria(),
+            dto.descripcion(),                 
+            dto.cantidadSolicitada(),
+            new ArrayList<>(),
+            dto.situacion()
+        );
+        
+        gestorNecesidades.modificarNecesidadExtraordinaria(id, necesidadAcualizada);
         return ResponseEntity.ok().build();
     }
 
