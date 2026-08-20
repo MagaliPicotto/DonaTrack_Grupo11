@@ -42,7 +42,7 @@ public class DonanteService {
 
     public void modificar(int id, CrearDonanteDTO request) {
         Donante donante = buscarPorId(id);
-       _Persona persona = construirPersona(request);
+        Persona persona = construirPersona(request);
         donante.setPersona(persona);
     }
 
