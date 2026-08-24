@@ -3,6 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 
 public class NecesidadExtraordinaria extends Necesidad {
