@@ -1,45 +1,20 @@
 package com.donaciones.serviciodonacionesydonantes.entidad.dto;
 
-public class EntidadBeneficiariaDto {
-    private String razonSocial;
-    private String tipo;
-    private String rubro;
-    private String tipoDocumento;
-    private String detalleDocumento;
-    private String direccion;
+import java.util.List;
 
-    public EntidadBeneficiariaDto() {}
+import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
+import com.donaciones.serviciodonacionesydonantes.donante.dto.DireccionDto;
+import com.donaciones.serviciodonacionesydonantes.donante.dto.DocumentoDto;
+import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 
-    public EntidadBeneficiariaDto(String razonSocial, String tipo, String rubro, String tipoDocumento, String detalleDocumento, String direccion) {
-        this.razonSocial = razonSocial;
-        this.tipo = tipo;
-        this.rubro = rubro;
-        this.tipoDocumento = tipoDocumento;
-        this.detalleDocumento = detalleDocumento;
-        this.direccion = direccion;
-    }
-
-    public String getRazonSocial() {
-        return razonSocial;
-    }
-
-    public String getTipo() {
-        return tipo;
-    }
-
-    public String getRubro() {
-        return rubro;
-    }
-
-    public String getTipoDocumento() {
-        return tipoDocumento;
-    }
-
-    public String getDetalleDocumento() {
-        return detalleDocumento;
-    }
-
-    public String getDireccion() {
-        return direccion;
-    }
-}
+public record EntidadBeneficiariaDto(
+    // datos de PersonaJuridica
+    String razonSocial,
+    TipoJuridico tipoJuridico,
+    String rubro,
+    
+    // datos de Persona
+    List<ContactoDto> contactos,
+    DireccionDto direccion,
+    DocumentoDto documento
+) {}

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.AsignacionService;
+import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
@@ -40,7 +41,12 @@ public class Prioridad extends AlgoritmoAsignacion {
 
     @Override
     protected List<OpcionEntidad> filtrarEntidades(DonacionIndependiente donacion, List<EntidadBeneficiaria> entidades) {
-        String nombreSubcategoriaDonacion = donacion.getCriterio().getSubcategoria().getNombre();
+        Subcategoria subcategoriaDonacion = donacion.getSubcategoria();
+        if (subcategoriaDonacion == null || subcategoriaDonacion.getNombre() == null) {
+            return new ArrayList<>();
+        }
+
+        String nombreSubcategoriaDonacion = subcategoriaDonacion.getNombre();
         List<OpcionEntidad> opciones = new ArrayList<>();
 
         for (EntidadBeneficiaria entidad : entidades) {
