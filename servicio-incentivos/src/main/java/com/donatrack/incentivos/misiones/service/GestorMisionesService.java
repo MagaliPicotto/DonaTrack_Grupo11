@@ -43,7 +43,7 @@ public class GestorMisionesService {
         this.gestorDifusiones = gestorDifusiones;
     }
 
-    public EstadoMisionActualResponse actualizarEstadoMisionActual(Documento documento) {
+    public EstadoMisionActualResponse actualizarProgresoMisionActual(Documento documento) {
         PerfilIncentivo perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(documento);
         HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(documento, null, null);
         Mision mision = perfil.getMisionActual();

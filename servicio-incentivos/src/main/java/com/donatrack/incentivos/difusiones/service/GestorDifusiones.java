@@ -31,7 +31,7 @@ public class GestorDifusiones {
         this.clienteServicioDifusiones = clienteServicioDifusiones;
     }
 
-    public PublicacionHito crearPublicacionHito(PerfilIncentivo perfil, Mision mision, Insignia insignia, RedSocial redSocial) {
+    private PublicacionHito crearPublicacionHito(PerfilIncentivo perfil, Mision mision, Insignia insignia, RedSocial redSocial) {
         PublicacionHito publicacion = new PublicacionHito(
             siguienteNumero(),
             perfil,
