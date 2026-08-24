@@ -15,23 +15,27 @@ import org.springframework.web.bind.annotation.RestController;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienPerecedero;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienUsable;
-import com.donaciones.serviciodonacionesydonantes.bien.models.Categoria;
-import com.donaciones.serviciodonacionesydonantes.bien.models.Subcategoria;
+import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionResponse;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.RegistrarDonacionRequest;
-import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonacionesService;
+import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
+import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
+import com.donaciones.serviciodonacionesydonantes.donante.services.DonanteService;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
 @RestController
 public class DonacionesController {
 
-    private final GestorDonacionesService gestorDonacionesService;
+    private final GestorDonaciones gestorDonaciones;
+    private final DonanteService donanteService;
 
-    public DonacionesController(GestorDonacionesService gestorDonacionesService) {
-        this.gestorDonacionesService = gestorDonacionesService;
+    public DonacionesController(GestorDonaciones gestorDonaciones, DonanteService donanteService) {
+        this.gestorDonaciones = gestorDonaciones;
+        this.donanteService = donanteService;
     }
 
     @PostMapping("/donantes/{idDonante}/donaciones")
@@ -39,9 +43,12 @@ public class DonacionesController {
         @PathVariable Integer idDonante,
         @RequestBody RegistrarDonacionRequest request
     ) {
-        Donacion donacionRegistrada = gestorDonacionesService.registrarDonacion(idDonante, construirDonacion(request));
+        Donante donante = donanteService.buscarPorId(idDonante);
+        Donacion donacion = construirDonacion(request);
+        donacion.setDonante(donante);
+        gestorDonaciones.agregarDonacion(donacion);
 
-        return donacionRegistrada.getSegmentaciones().stream()
+        return donacion.getSegmentaciones().stream()
             .map(segmento -> construirRespuestaDonacion(segmento, idDonante))
             .toList();
     }
@@ -52,7 +59,8 @@ public class DonacionesController {
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta
     ) {
-        return gestorDonacionesService.obtenerDonacionesIndependientes(idDonante, fechaDesde, fechaHasta).stream()
+        Donante donante = donanteService.buscarPorId(idDonante);
+        return gestorDonaciones.obtenerDonacionesIndependientes(donante, fechaDesde, fechaHasta).stream()
             .map(donacion -> construirRespuestaDonacion(donacion, idDonante))
             .toList();
     }
@@ -64,9 +72,9 @@ public class DonacionesController {
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta
     ) {
-        return gestorDonacionesService.obtenerDonacionesIndependientesPersona(
-                tipoDocumento,
-                documento,
+        Documento documentoPersona = new Documento(tipoDocumento, documento);
+        return gestorDonaciones.obtenerDonacionesIndependientesPersona(
+                documentoPersona,
                 fechaDesde,
                 fechaHasta
             ).stream()
@@ -81,7 +89,7 @@ public class DonacionesController {
 
     @GetMapping("/donaciones-independientes/{id}")
     public DonacionResponse getDonacionIndependiente(@PathVariable Integer id) {
-        DonacionIndependiente donacion = gestorDonacionesService.buscarDonacionIndependiente(id);
+        DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
         Integer idDonante = donacion.getDonacion() == null || donacion.getDonacion().getDonante() == null
             ? null
             : donacion.getDonacion().getDonante().getId();
@@ -119,7 +127,6 @@ public class DonacionesController {
     private Bien construirBien(RegistrarDonacionRequest.BienRequest bienRequest) {
         Subcategoria subcategoria = new Subcategoria(
             bienRequest.subcategoria(),
-            new Categoria("Categoria", bienRequest.tipoBien()),
             bienRequest.unidad()
         );
 
@@ -142,14 +149,15 @@ public class DonacionesController {
     }
 
     private DonacionResponse construirRespuestaDonacion(DonacionIndependiente donacion, Integer idDonante) {
+        Subcategoria subcategoria = donacion.getSubcategoria();
         return new DonacionResponse(
             idDonante,
             donacion.getDonacion() == null ? null : donacion.getDonacion().getDescripcion(),
-            donacion.getCriterio().getSubcategoria().getNombre(),
+            subcategoria == null ? null : subcategoria.getNombre(),
             donacion.cantidadTotal(),
             donacion.getHistorialEstados().get(donacion.getHistorialEstados().size() - 1).getClass().getSimpleName(),
             donacion.getFecha(),
-            donacion.getCriterio().getFechaVencimiento()
+            donacion.getFechaVencimiento()
         );
     }
 }

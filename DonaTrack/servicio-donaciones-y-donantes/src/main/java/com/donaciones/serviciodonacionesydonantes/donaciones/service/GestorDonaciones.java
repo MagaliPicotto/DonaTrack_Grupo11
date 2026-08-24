@@ -10,57 +10,43 @@ import org.springframework.stereotype.Service;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
-import com.donaciones.serviciodonacionesydonantes.donante.services.DonanteService;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
-import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
 @Service
-public class GestorDonacionesService {
+public class GestorDonaciones {
 
-    private final DonanteService donanteService;
+    private final List<Donacion> donaciones;
     private final List<DonacionIndependiente> donacionesIndependientes;
 
-    public GestorDonacionesService(DonanteService donanteService) {
-        this.donanteService = donanteService;
+    public GestorDonaciones() {
+        this.donaciones = new ArrayList<>();
         this.donacionesIndependientes = new ArrayList<>();
     }
 
-    public Donacion registrarDonacion(Integer idDonante, Donacion donacion) {
-        Donante donante = donanteService.buscarPorId(idDonante);
-
-        donacion.setDonante(donante);
+    public void agregarDonacion(Donacion donacion) {
         donacion.segmentarDonacion();
-        donante.agregarDonacion(donacion);
+        donaciones.add(donacion);
+
+        if (donacion.getDonante() != null) {
+            donacion.getDonante().agregarDonacion(donacion);
+        }
 
         for (DonacionIndependiente donacionIndependiente : donacion.getSegmentaciones()) {
             donacionIndependiente.setId(donacionesIndependientes.size() + 1);
             donacionesIndependientes.add(donacionIndependiente);
         }
-
-        return donacion;
     }
 
-    public List<DonacionIndependiente> obtenerDonacionesIndependientes(Integer idDonante, LocalDate fechaDesde, LocalDate fechaHasta) {
-        return donacionesIndependientes.stream()
-            .filter(donacionIndependiente -> perteneceAlDonante(donacionIndependiente, idDonante))
-            .filter(donacionIndependiente -> fechaDentroDeRango(
-                donacionIndependiente.getFecha(),
-                fechaDesde,
-                fechaHasta
-            ))
-            .toList();
-    }
-
-    public List<DonacionIndependiente> obtenerDonacionesIndependientesPersona(
-        TipoDocumento tipoDocumento,
-        String documento,
+    public List<DonacionIndependiente> obtenerDonacionesIndependientes(
+        Donante donante,
         LocalDate fechaDesde,
         LocalDate fechaHasta
     ) {
         return donacionesIndependientes.stream()
-            .filter(donacionIndependiente -> perteneceALaPersona(donacionIndependiente, tipoDocumento, documento))
+            .filter(donacionIndependiente -> perteneceAlDonante(donacionIndependiente, donante))
             .filter(donacionIndependiente -> fechaDentroDeRango(
                 donacionIndependiente.getFecha(),
                 fechaDesde,
@@ -69,36 +55,66 @@ public class GestorDonacionesService {
             .toList();
     }
 
-    public DonacionIndependiente buscarDonacionIndependiente(Integer idDonacion) {
+    public DonacionIndependiente buscarDonacionIndependiente(DonacionIndependiente donacion) {
+        Integer idBuscado = donacion == null ? null : donacion.getId();
+        return buscarDonacionIndependiente(idBuscado);
+    }
+
+    public DonacionIndependiente buscarDonacionIndependiente(Integer id) {
         return donacionesIndependientes.stream()
-            .filter(donacionIndependiente -> Objects.equals(donacionIndependiente.getId(), idDonacion))
+            .filter(donacionIndependiente -> Objects.equals(donacionIndependiente.getId(), id))
             .findFirst()
-            .orElseThrow(() -> new IllegalArgumentException("No existe la donacion independiente con id " + idDonacion));
+            .orElseThrow(() -> new IllegalArgumentException(
+                "No existe la donacion independiente con id " + id
+            ));
     }
 
-    public List<DonacionIndependiente> getDonacionesIndependientes() {
-        return donacionesIndependientes;
-    }
-
-    private boolean perteneceAlDonante(DonacionIndependiente donacionIndependiente, Integer idDonante) {
-        return Objects.equals(donacionIndependiente.getDonacion().getDonante().getId(), idDonante);
-    }
-
-    private boolean perteneceALaPersona(
-        DonacionIndependiente donacionIndependiente,
-        TipoDocumento tipoDocumento,
-        String documento
+    public List<DonacionIndependiente> obtenerDonacionesIndependientesPersona(
+        Documento documento,
+        LocalDate fechaDesde,
+        LocalDate fechaHasta
     ) {
+        return donacionesIndependientes.stream()
+            .filter(donacionIndependiente -> perteneceALaPersona(donacionIndependiente, documento))
+            .filter(donacionIndependiente -> fechaDentroDeRango(
+                donacionIndependiente.getFecha(),
+                fechaDesde,
+                fechaHasta
+            ))
+            .toList();
+    }
+
+    private boolean perteneceAlDonante(DonacionIndependiente donacionIndependiente, Donante donante) {
+        if (donante == null
+            || donacionIndependiente.getDonacion() == null
+            || donacionIndependiente.getDonacion().getDonante() == null) {
+            return false;
+        }
+
+        return Objects.equals(donacionIndependiente.getDonacion().getDonante().getId(), donante.getId());
+    }
+
+    private boolean perteneceALaPersona(DonacionIndependiente donacionIndependiente, Documento documento) {
+        if (documento == null) {
+            return false;
+        }
+
         Persona persona = obtenerPersonaReferencia(donacionIndependiente);
         if (persona == null || persona.getDocumento() == null) {
             return false;
         }
 
-        return persona.getDocumento().getTipo() == tipoDocumento
-            && persona.getDocumento().getDetalle().equalsIgnoreCase(documento);
+        return persona.getDocumento().getTipo() == documento.getTipo()
+            && persona.getDocumento().getDetalle() != null
+            && persona.getDocumento().getDetalle().equalsIgnoreCase(documento.getDetalle());
     }
 
     private Persona obtenerPersonaReferencia(DonacionIndependiente donacionIndependiente) {
+        if (donacionIndependiente.getDonacion() == null
+            || donacionIndependiente.getDonacion().getDonante() == null) {
+            return null;
+        }
+
         Persona personaDonante = donacionIndependiente.getDonacion().getDonante().getPersona();
 
         if (personaDonante instanceof PersonaHumana) {

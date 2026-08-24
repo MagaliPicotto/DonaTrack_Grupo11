@@ -1,6 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 
-import com.donaciones.serviciodonacionesydonantes.bien.models.Subcategoria;
+import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 
 public abstract class Necesidad {
