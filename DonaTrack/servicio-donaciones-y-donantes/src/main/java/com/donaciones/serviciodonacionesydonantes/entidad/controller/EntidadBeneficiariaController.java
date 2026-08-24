@@ -76,7 +76,7 @@ public class EntidadBeneficiariaController {
         personaJuridica.setRubro(dto.rubro());
         personaJuridica.getDocumento().setTipo(TipoDocumento.valueOf(dto.documento().tipo()));
         personaJuridica.getDocumento().setDetalle(dto.documento().detalle());
-        personaJuridica.getDireccion().setCalle(dto.direccion().calle());
+        personaJuridica.getDireccion().setCalle(dto.direccion());
         EntidadBeneficiaria modificada = gestorEntidadesBeneficiarias.modificar(entidad);
         if (modificada == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(modificada);
