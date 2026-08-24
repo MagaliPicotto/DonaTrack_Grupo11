@@ -8,14 +8,63 @@ Felipe Carosella
 Santino Oyero Pierri            
 Juan Ignacio Pereda Soto          
 
-## Servicio de notificaciones
+## Requisitos
 
-### .env
-Para iniciar el servicio de notificaciones es necesario tener un archivo .env con las siguientes variables:
+- [Docker](https://docs.docker.com/get-docker/)
+- [Docker Compose](https://docs.docker.com/compose/)
+
+## Levantar el proyecto
+
+Desde la raíz del repositorio:
+
+```bash
+cp .env.example .env
+```
+
+Completar en `.env` las credenciales de correo para el servicio de notificaciones:
 
 ```env
 MAIL_USERNAME=tu-correo@gmail.com
 MAIL_PASSWORD=tu-contraseña-de-aplicacion-de-16-caracteres
 ```
 
-La contraseña de aplicacion se puede generar en la configuracion de seguridad de la cuenta de correo de Gmail. Para Gmail, en Seguridad > Verificación en dos pasos (activada) > Contraseñas de app
+La contraseña de aplicación se puede generar en la configuración de seguridad de la cuenta de Gmail: Seguridad > Verificación en dos pasos (activada) > Contraseñas de app.
+
+Build y ejecución de todos los servicios:
+
+```bash
+docker compose up --build -d
+```
+
+Para ver el estado de los contenedores:
+
+```bash
+docker compose ps
+```
+
+Para detener el proyecto:
+
+```bash
+docker compose down
+```
+
+## Servicios
+
+| Servicio | Puerto | Descripción |
+|---|---|---|
+| `servicio-donaciones` | 8080 | Donaciones y donantes |
+| `servicio-notificaciones` | 8081 | Envío de notificaciones |
+| `servicio-incentivos` | 8082 | Misiones, ranking y estadísticas |
+| `servicio-logistica` | 8083 | Gestión de entregas |
+| `rabbitmq` | 5672 / 15672 | Cola de mensajes (panel web en el puerto 15672) |
+
+## Build individual
+
+Si necesitás reconstruir un solo servicio:
+
+```bash
+docker compose build servicio-donaciones
+docker compose build servicio-notificaciones
+docker compose build servicio-incentivos
+docker compose build servicio-logistica
+```

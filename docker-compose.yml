@@ -1,0 +1,93 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq-tp
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - donatrack
+
+  servicio-notificaciones:
+    build:
+      context: ./servicio-notificaciones
+    container_name: servicio-notificaciones
+    ports:
+      - "8081:8081"
+    environment:
+      PORT: 8081
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: guest
+      RABBITMQ_PASS: guest
+    depends_on:
+      rabbitmq:
+        condition: service_started
+    networks:
+      - donatrack
+
+  servicio-donaciones:
+    build:
+      context: ./servicio-donaciones-y-donantes
+    container_name: servicio-donaciones
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080
+      SERV_NOTIFIACIONES_URL: http://servicio-notificaciones:8081
+      SERV_LOGISTICA_URL: http://servicio-logistica:8083
+      SERV_INCENTIVOS_URL: http://servicio-incentivos:8082/servicio-incentivos/api
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: guest
+      RABBITMQ_PASS: guest
+    depends_on:
+      servicio-notificaciones:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+    networks:
+      - donatrack
+
+  servicio-logistica:
+    build:
+      context: ./servicio-logistica
+    container_name: servicio-logistica
+    ports:
+      - "8083:8083"
+    environment:
+      PORT: 8083
+    networks:
+      - donatrack
+
+  servicio-incentivos:
+    build:
+      context: ./servicio-incentivos
+    container_name: servicio-incentivos
+    ports:
+      - "8082:8082"
+    environment:
+      SERVER_PORT: 8082
+      DONACIONES_SERVICE_URL: http://servicio-donaciones:8080
+      NOTIFICACIONES_SERVICE_URL: http://servicio-notificaciones:8081
+    depends_on:
+      servicio-donaciones:
+        condition: service_started
+      servicio-notificaciones:
+        condition: service_started
+    networks:
+      - donatrack
+
+networks:
+  donatrack:
+    driver: bridge
+
+volumes:
+  rabbitmq_data:
