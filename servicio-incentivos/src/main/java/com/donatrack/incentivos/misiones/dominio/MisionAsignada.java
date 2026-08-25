@@ -2,13 +2,13 @@ package com.donatrack.incentivos.misiones.dominio;
 
 import java.time.LocalDate;
 
-public class MisionCompletada {
+public class MisionAsignada {
 
     private Mision mision;
     private Insignia insignia;
     private LocalDate fechaCompletada;
 
-    public MisionCompletada(Mision mision, Insignia insignia, LocalDate fechaCompletada) {
+    public MisionAsignada(Mision mision, Insignia insignia, LocalDate fechaCompletada) {
         this.mision = mision;
         this.insignia = insignia;
         this.fechaCompletada = fechaCompletada;
@@ -38,3 +38,4 @@ public class MisionCompletada {
         this.fechaCompletada = fechaCompletada;
     }
 }
+

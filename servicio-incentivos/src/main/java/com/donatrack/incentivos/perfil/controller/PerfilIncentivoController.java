@@ -5,16 +5,18 @@ import java.util.List;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
-import com.donatrack.incentivos.misiones.dominio.MisionCompletada;
+import com.donatrack.incentivos.misiones.dominio.MisionAsignada;
 import com.donatrack.incentivos.perfil.dto.ConfigurarVisibilidadInsigniasRequest;
-import com.donatrack.incentivos.perfil.dominio.PerfilIncentivoDonante;
-import com.donatrack.incentivos.perfil.dto.MisionCompletadaResponse;
+import com.donatrack.incentivos.perfil.dominio.Documento;
+import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
+import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
+import com.donatrack.incentivos.perfil.dto.MisionAsignadaResponse;
 import com.donatrack.incentivos.perfil.dto.PerfilIncentivoResponse;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 
@@ -32,26 +34,35 @@ public class PerfilIncentivoController {
         this.catalogoMisiones = catalogoMisiones;
     }
 
-    @PostMapping("/donantes/{idDonante}/perfil-incentivo")
-    public PerfilIncentivoResponse crearPerfilIncentivo(@PathVariable Long idDonante) {
+    @PostMapping("/perfil-incentivo")
+    public PerfilIncentivoResponse crearPerfilIncentivo(
+        @RequestParam TipoDocumento tipoDocumento,
+        @RequestParam String documento
+    ) {
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         return construirRespuestaPerfil(
             gestorPerfilesIncentivoService.crearPerfilIncentivo(
-                idDonante,
+                new Documento(tipoDocumento, documento),
                 categoriaInicial,
                 categoriaInicial.primeraMision()
             )
         );
     }
 
-    @DeleteMapping("/donantes/{idDonante}/perfil-incentivo")
-    public void eliminarPerfilIncentivo(@PathVariable Long idDonante) {
-        gestorPerfilesIncentivoService.eliminarPerfilIncentivo(idDonante);
+    @DeleteMapping("/perfil-incentivo")
+    public void eliminarPerfilIncentivo(
+        @RequestParam TipoDocumento tipoDocumento,
+        @RequestParam String documento
+    ) {
+        gestorPerfilesIncentivoService.eliminarPerfilIncentivo(new Documento(tipoDocumento, documento));
     }
 
-    @GetMapping("/donantes/{idDonante}/perfil-incentivo")
-    public PerfilIncentivoResponse getPerfilIncentivo(@PathVariable Long idDonante) {
-        return construirRespuestaPerfil(gestorPerfilesIncentivoService.getPerfilIncentivo(idDonante));
+    @GetMapping("/perfil-incentivo")
+    public PerfilIncentivoResponse getPerfilIncentivo(
+        @RequestParam TipoDocumento tipoDocumento,
+        @RequestParam String documento
+    ) {
+        return construirRespuestaPerfil(gestorPerfilesIncentivoService.getPerfilIncentivo(new Documento(tipoDocumento, documento)));
     }
 
     @GetMapping("/perfiles-incentivo")
@@ -61,37 +72,43 @@ public class PerfilIncentivoController {
             .toList();
     }
 
-    @PatchMapping("/donantes/{idDonante}/perfil-incentivo/visibilidad-insignias")
+    @PatchMapping("/perfil-incentivo/visibilidad-insignias")
     public PerfilIncentivoResponse configurarVisibilidadInsignias(
-        @PathVariable Long idDonante,
+        @RequestParam TipoDocumento tipoDocumento,
+        @RequestParam String documento,
         @RequestBody ConfigurarVisibilidadInsigniasRequest request
     ) {
         return construirRespuestaPerfil(
-            gestorPerfilesIncentivoService.configurarVisibilidadInsignias(idDonante, request.visible())
+            gestorPerfilesIncentivoService.configurarVisibilidadInsignias(new Documento(tipoDocumento, documento), request.visible())
         );
     }
 
-    @GetMapping("/donantes/{idDonante}/perfil-incentivo/insignias")
-    public List<String> getInsignias(@PathVariable Long idDonante) {
-        return gestorPerfilesIncentivoService.getInsignias(idDonante);
+    @GetMapping("/perfil-incentivo/insignias")
+    public List<String> getInsignias(
+        @RequestParam TipoDocumento tipoDocumento,
+        @RequestParam String documento
+    ) {
+        return gestorPerfilesIncentivoService.getInsignias(new Documento(tipoDocumento, documento));
     }
 
-    private PerfilIncentivoResponse construirRespuestaPerfil(PerfilIncentivoDonante perfil) {
+    private PerfilIncentivoResponse construirRespuestaPerfil(PerfilIncentivo perfil) {
         return new PerfilIncentivoResponse(
-            perfil.getIdDonante(),
+            perfil.getDocumento() == null || perfil.getDocumento().getTipo() == null ? null : perfil.getDocumento().getTipo().name(),
+            perfil.getDocumento() == null ? null : perfil.getDocumento().getDetalle(),
             perfil.getCategoria().getNombre().name(),
             perfil.getMisionActual() == null ? null : perfil.getMisionActual().getDescripcion(),
             perfil.isInsigniasVisibles(),
-            perfil.getMisionesCompletadas().stream().map(this::construirRespuestaMisionCompletada).toList(),
+            perfil.getMisionesCompletadas().stream().map(this::construirRespuestaMisionAsignada).toList(),
             perfil.getInsigniasObtenidas().stream().map(insignia -> insignia.getTextoDescriptivo()).toList()
         );
     }
 
-    private MisionCompletadaResponse construirRespuestaMisionCompletada(MisionCompletada misionCompletada) {
-        return new MisionCompletadaResponse(
+    private MisionAsignadaResponse construirRespuestaMisionAsignada(MisionAsignada misionCompletada) {
+        return new MisionAsignadaResponse(
             misionCompletada.getMision().getDescripcion(),
             misionCompletada.getInsignia().getTextoDescriptivo(),
             misionCompletada.getFechaCompletada()
         );
     }
 }
+

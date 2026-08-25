@@ -3,11 +3,13 @@ package com.donatrack.incentivos.perfil.dto;
 import java.util.List;
 
 public record PerfilIncentivoResponse(
-    Long idDonante,
+    String tipoDocumento,
+    String documento,
     String categoria,
     String misionActual,
     boolean insigniasVisibles,
-    List<MisionCompletadaResponse> misionesCompletadas,
+    List<MisionAsignadaResponse> misionesCompletadas,
     List<String> insignias
 ) {
 }
+

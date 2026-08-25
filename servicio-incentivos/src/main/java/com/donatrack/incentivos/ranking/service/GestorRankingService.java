@@ -8,7 +8,8 @@ import java.util.List;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import com.donatrack.incentivos.perfil.dominio.PerfilIncentivoDonante;
+import com.donatrack.incentivos.perfil.dominio.Documento;
+import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 import com.donatrack.incentivos.ranking.dominio.PosicionRanking;
 import com.donatrack.incentivos.ranking.dominio.RankingMes;
@@ -30,16 +31,17 @@ public class GestorRankingService {
     }
 
     public RankingMes generarRanking(int mes, int anio) {
-        List<PerfilIncentivoDonante> perfilesOrdenados = gestorPerfilesIncentivoService.getPerfilesIncentivos().stream()
+        List<PerfilIncentivo> perfilesOrdenados = gestorPerfilesIncentivoService.getPerfilesIncentivos().stream()
             .sorted(Comparator
-                .comparingInt((PerfilIncentivoDonante perfil) -> perfil.obtenerCantidadMisionesCompletadasDelMes(mes, anio))
+                .comparingInt((PerfilIncentivo perfil) -> perfil.obtenerCantidadMisionesCompletadasDelMes(mes, anio))
                 .reversed()
-                .thenComparing(PerfilIncentivoDonante::getIdDonante))
+                .thenComparing(perfil -> perfil.getDocumento().getTipo().name())
+                .thenComparing(perfil -> perfil.getDocumento().getDetalle()))
             .toList();
 
         List<PosicionRanking> posiciones = new ArrayList<>();
         for (int i = 0; i < perfilesOrdenados.size(); i++) {
-            PerfilIncentivoDonante perfil = perfilesOrdenados.get(i);
+            PerfilIncentivo perfil = perfilesOrdenados.get(i);
             posiciones.add(new PosicionRanking(
                 perfil,
                 i + 1,
@@ -62,13 +64,13 @@ public class GestorRankingService {
         return new RankingMes(mes, anio, rankingMes.obtenerPosiciones(cantidadPosiciones));
     }
 
-    public Integer obtenerPosicionRankingActual(Long idDonante) {
+    public Integer obtenerPosicionRankingActual(Documento documento) {
         YearMonth periodoActual = YearMonth.now();
         RankingMes rankingMes = buscarRanking(periodoActual.getMonthValue(), periodoActual.getYear());
         if (rankingMes == null) {
             rankingMes = generarRanking(periodoActual.getMonthValue(), periodoActual.getYear());
         }
-        return rankingMes.obtenerNumeroRanking(idDonante);
+        return rankingMes.obtenerNumeroRanking(documento);
     }
 
     private RankingMes buscarRanking(int mes, int anio) {
@@ -83,3 +85,4 @@ public class GestorRankingService {
         rankings.add(rankingMes);
     }
 }
+

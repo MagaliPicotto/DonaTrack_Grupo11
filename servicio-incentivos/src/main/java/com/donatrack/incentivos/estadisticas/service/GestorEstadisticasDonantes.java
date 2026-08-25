@@ -13,6 +13,7 @@ import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
 import com.donatrack.incentivos.estadisticas.dto.AnaliticaDonanteResponse;
 import com.donatrack.incentivos.estadisticas.dto.ComparacionResponse;
 import com.donatrack.incentivos.estadisticas.dto.EvolucionPeriodoResponse;
+import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.ranking.service.GestorRankingService;
 
 @Service
@@ -26,25 +27,25 @@ public class GestorEstadisticasDonantes {
         this.gestorRankingService = gestorRankingService;
     }
 
-    public AnaliticaDonanteResponse getEstadisticasDonante(Long idDonante) {
-        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesDonante(idDonante, null, null);
+    public AnaliticaDonanteResponse getEstadisticasDonante(Documento documento) {
+        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(documento, null, null);
 
         return new AnaliticaDonanteResponse(
             historial.obtenerTotalDonaciones(null, null),
             historial.obtenerTotalBienesDonados(null, null),
             historial.obtenerTotalOrganizacionesAyudadas(null, null),
-            gestorRankingService.obtenerPosicionRankingActual(idDonante)
+            gestorRankingService.obtenerPosicionRankingActual(documento)
         );
     }
 
     public List<EvolucionPeriodoResponse> getEvolucion(
-        Long idDonante,
+        Documento documento,
         LocalDate desde,
         LocalDate hasta,
         String agrupacion
     ) {
         validarRango(desde, hasta);
-        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesDonante(idDonante, desde, hasta);
+        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(documento, desde, hasta);
         List<EvolucionPeriodoResponse> evolucion = new java.util.ArrayList<>();
         LocalDate cursor = desde;
 
@@ -66,7 +67,7 @@ public class GestorEstadisticasDonantes {
     }
 
     public ComparacionResponse getComparacion(
-        Long idDonante,
+        Documento documento,
         String mesBase,
         int anioBase,
         String mesComparacion,
@@ -80,14 +81,14 @@ public class GestorEstadisticasDonantes {
         LocalDate hastaMesComparacion = comparacion.atEndOfMonth();
         LocalDate desdeConsulta = desdeMesBase.isBefore(desdeMesComparacion) ? desdeMesBase : desdeMesComparacion;
         LocalDate hastaConsulta = hastaMesBase.isAfter(hastaMesComparacion) ? hastaMesBase : hastaMesComparacion;
-        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesDonante(idDonante, desdeConsulta, hastaConsulta);
+        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(documento, desdeConsulta, hastaConsulta);
 
         int donacionesMesBase = historial.obtenerTotalDonaciones(desdeMesBase, hastaMesBase);
         int donacionesMesComparacion = historial.obtenerTotalDonaciones(desdeMesComparacion, hastaMesComparacion);
         int bienesMesBase = historial.obtenerTotalBienesDonados(desdeMesBase, hastaMesBase);
         int bienesMesComparacion = historial.obtenerTotalBienesDonados(desdeMesComparacion, hastaMesComparacion);
         int organizacionesAyudadasMesBase = historial.obtenerTotalOrganizacionesAyudadas(desdeMesBase, hastaMesBase);
-        int organizacionesAyudadasMesComparacion = historial.obtenerTotalOrganizacionesAyudadas(desdeMesComparacion,hastaMesComparacion);
+        int organizacionesAyudadasMesComparacion = historial.obtenerTotalOrganizacionesAyudadas(desdeMesComparacion, hastaMesComparacion);
 
         return new ComparacionResponse(
             donacionesMesBase,
@@ -133,3 +134,4 @@ public class GestorEstadisticasDonantes {
         };
     }
 }
+

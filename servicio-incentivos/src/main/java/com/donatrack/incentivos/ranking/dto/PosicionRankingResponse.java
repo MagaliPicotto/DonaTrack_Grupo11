@@ -1,7 +1,8 @@
 package com.donatrack.incentivos.ranking.dto;
 
 public record PosicionRankingResponse(
-    Long idDonante,
+    String tipoDocumento,
+    String documento,
     int posicion,
     int misionesCompletadas
 ) {

@@ -2,6 +2,8 @@ package com.donatrack.incentivos.ranking.dominio;
 
 import java.util.List;
 
+import com.donatrack.incentivos.perfil.dominio.Documento;
+
 public class RankingMes {
 
     private int mes;
@@ -38,9 +40,9 @@ public class RankingMes {
         this.posiciones = posiciones;
     }
 
-    public Integer obtenerNumeroRanking(Long idDonante) {
+    public Integer obtenerNumeroRanking(Documento documento) {
         return posiciones.stream()
-            .filter(posicionRanking -> posicionRanking.getPerfilIncentivoDonante().getIdDonante().equals(idDonante))
+            .filter(posicionRanking -> posicionRanking.getPerfilIncentivo().getDocumento().equals(documento))
             .map(PosicionRanking::getPosicion)
             .findFirst()
             .orElse(null);
@@ -50,3 +52,4 @@ public class RankingMes {
         return posiciones.stream().limit(cantidadPosiciones).toList();
     }
 }
+

@@ -9,8 +9,10 @@ import org.junit.jupiter.api.Test;
 
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
 import com.donatrack.incentivos.misiones.dominio.Insignia;
-import com.donatrack.incentivos.misiones.dominio.MisionCompletada;
-import com.donatrack.incentivos.perfil.dominio.PerfilIncentivoDonante;
+import com.donatrack.incentivos.misiones.dominio.MisionAsignada;
+import com.donatrack.incentivos.perfil.dominio.Documento;
+import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
+import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 import com.donatrack.incentivos.ranking.dominio.RankingMes;
 
@@ -22,23 +24,23 @@ class GestorRankingServiceTest {
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
 
-        PerfilIncentivoDonante perfil1 = perfiles.crearPerfilIncentivo(1L, categoriaInicial, categoriaInicial.primeraMision());
-        PerfilIncentivoDonante perfil2 = perfiles.crearPerfilIncentivo(2L, categoriaInicial, categoriaInicial.primeraMision());
+        PerfilIncentivo perfil1 = perfiles.crearPerfilIncentivo(new Documento(TipoDocumento.DNI, "1"), categoriaInicial, categoriaInicial.primeraMision());
+        PerfilIncentivo perfil2 = perfiles.crearPerfilIncentivo(new Documento(TipoDocumento.DNI, "2"), categoriaInicial, categoriaInicial.primeraMision());
 
         perfil1.setMisionesCompletadas(new ArrayList<>());
         perfil2.setMisionesCompletadas(new ArrayList<>());
 
-        perfil1.getMisionesCompletadas().add(new MisionCompletada(
+        perfil1.getMisionesCompletadas().add(new MisionAsignada(
             perfil1.getMisionActual(),
             new Insignia("Insignia 1"),
             LocalDate.of(2026, 6, 10)
         ));
-        perfil2.getMisionesCompletadas().add(new MisionCompletada(
+        perfil2.getMisionesCompletadas().add(new MisionAsignada(
             perfil2.getMisionActual(),
             new Insignia("Insignia 1"),
             LocalDate.of(2026, 6, 11)
         ));
-        perfil2.getMisionesCompletadas().add(new MisionCompletada(
+        perfil2.getMisionesCompletadas().add(new MisionAsignada(
             perfil2.getMisionActual(),
             new Insignia("Insignia 2"),
             LocalDate.of(2026, 6, 12)
@@ -49,9 +51,10 @@ class GestorRankingServiceTest {
         RankingMes ranking = service.generarRanking(6, 2026);
 
         assertEquals(2, ranking.getPosiciones().size());
-        assertEquals(2L, ranking.getPosiciones().get(0).getPerfilIncentivoDonante().getIdDonante());
+        assertEquals("2", ranking.getPosiciones().get(0).getPerfilIncentivo().getDocumento().getDetalle());
         assertEquals(1, ranking.getPosiciones().get(0).getPosicion());
-        assertEquals(1L, ranking.getPosiciones().get(1).getPerfilIncentivoDonante().getIdDonante());
+        assertEquals("1", ranking.getPosiciones().get(1).getPerfilIncentivo().getDocumento().getDetalle());
         assertEquals(2, ranking.getPosiciones().get(1).getPosicion());
     }
 }
+

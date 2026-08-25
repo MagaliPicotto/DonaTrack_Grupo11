@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import com.donatrack.incentivos.config.ServicioNotificacionesProperties;
+import com.donatrack.incentivos.donaciones.dominio.TipoContacto;
 import com.donatrack.incentivos.notificaciones.client.dto.EnviarNotificacionRequest;
 
 @Component
@@ -19,10 +20,10 @@ public class HttpClienteServicioNotificaciones implements ClienteServicioNotific
     }
 
     @Override
-    public void enviarNotificacion(Long idDestinatario, String mensaje) {
+    public void enviarNotificacion(TipoContacto tipoContacto, String detalleContacto, String mensaje) {
         restClient.post()
             .uri("/notificaciones")
-            .body(new EnviarNotificacionRequest(idDestinatario, mensaje))
+            .body(new EnviarNotificacionRequest(tipoContacto, detalleContacto, mensaje))
             .retrieve()
             .toBodilessEntity();
     }

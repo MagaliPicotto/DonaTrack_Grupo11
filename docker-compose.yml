@@ -43,7 +43,7 @@ services:
       PORT: 8080
       SERV_NOTIFIACIONES_URL: http://servicio-notificaciones:8081
       SERV_LOGISTICA_URL: http://servicio-logistica:8083/api
-      SERV_INCENTIVOS_URL: http://servicio-incentivos:8082
+      SERV_INCENTIVOS_URL: http://servicio-incentivos:8082/api
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: guest
@@ -77,6 +77,8 @@ services:
       SERVER_PORT: 8082
       DONACIONES_SERVICE_URL: http://servicio-donaciones:8080/api
       NOTIFICACIONES_SERVICE_URL: http://servicio-notificaciones:8081/api
+      DIFUSIONES_WEBHOOK_URL: ${DIFUSIONES_WEBHOOK_URL:-}
+      DIFUSIONES_UPLOAD_DIR: uploads/difusiones
     depends_on:
       servicio-donaciones:
         condition: service_started

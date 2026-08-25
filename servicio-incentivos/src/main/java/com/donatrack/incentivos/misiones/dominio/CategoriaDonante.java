@@ -38,7 +38,7 @@ public class CategoriaDonante {
         this.misiones = List.copyOf(misiones);
     }
 
-    public boolean categoriaCompleta(List<MisionCompletada> misionesCompletadas) {
+    public boolean categoriaCompleta(List<MisionAsignada> misionesCompletadas) {
         return misiones.stream().allMatch(mision ->
             misionesCompletadas.stream().anyMatch(completada -> completada.getMision().equals(mision))
         );
@@ -58,3 +58,4 @@ public class CategoriaDonante {
         return null;
     }
 }
+

@@ -1,25 +1,25 @@
 package com.donatrack.incentivos.ranking.dominio;
 
-import com.donatrack.incentivos.perfil.dominio.PerfilIncentivoDonante;
+import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
 
 public class PosicionRanking {
 
-    private PerfilIncentivoDonante perfilIncentivoDonante;
+    private PerfilIncentivo perfilIncentivo;
     private int posicion;
     private int misionesCompletadas;
 
-    public PosicionRanking(PerfilIncentivoDonante perfilIncentivoDonante, int posicion, int misionesCompletadas) {
-        this.perfilIncentivoDonante = perfilIncentivoDonante;
+    public PosicionRanking(PerfilIncentivo perfilIncentivo, int posicion, int misionesCompletadas) {
+        this.perfilIncentivo = perfilIncentivo;
         this.posicion = posicion;
         this.misionesCompletadas = misionesCompletadas;
     }
 
-    public PerfilIncentivoDonante getPerfilIncentivoDonante() {
-        return perfilIncentivoDonante;
+    public PerfilIncentivo getPerfilIncentivo() {
+        return perfilIncentivo;
     }
 
-    public void setPerfilIncentivoDonante(PerfilIncentivoDonante perfilIncentivoDonante) {
-        this.perfilIncentivoDonante = perfilIncentivoDonante;
+    public void setPerfilIncentivo(PerfilIncentivo perfilIncentivo) {
+        this.perfilIncentivo = perfilIncentivo;
     }
 
     public int getPosicion() {
@@ -38,3 +38,4 @@ public class PosicionRanking {
         this.misionesCompletadas = misionesCompletadas;
     }
 }
+

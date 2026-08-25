@@ -10,6 +10,8 @@ import com.donatrack.incentivos.estadisticas.dto.AnaliticaDonanteResponse;
 import com.donatrack.incentivos.estadisticas.dto.ComparacionResponse;
 import com.donatrack.incentivos.estadisticas.dto.EvolucionPeriodoResponse;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
+import com.donatrack.incentivos.perfil.dominio.Documento;
+import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 import com.donatrack.incentivos.ranking.service.GestorRankingService;
 import java.time.LocalDate;
@@ -18,7 +20,7 @@ import org.junit.jupiter.api.Test;
 
 class GestorEstadisticasDonantesTest {
 
-    private final ClienteServicioDonaciones clienteDonaciones = (idDonante, desde, hasta) -> new HistorialDonaciones(List.of(
+    private final ClienteServicioDonaciones clienteDonaciones = (documento, desde, hasta) -> new HistorialDonaciones(List.of(
         new DonacionResumen("Ropa", 3, LocalDate.of(2026, 1, 10), EstadoDonacion.ENTREGADA, 10L),
         new DonacionResumen("Alimentos", 2, LocalDate.of(2026, 1, 20), EstadoDonacion.EN_DEPOSITO, 11L),
         new DonacionResumen("Ropa", 5, LocalDate.of(2026, 2, 5), EstadoDonacion.ENTREGADA, 10L),
@@ -31,15 +33,16 @@ class GestorEstadisticasDonantesTest {
     private final GestorRankingService gestorRankingService = new GestorRankingService(gestorPerfilesIncentivoService);
     private final GestorEstadisticasDonantes service =
         new GestorEstadisticasDonantes(clienteDonaciones, gestorRankingService);
+    private final Documento documento = new Documento(TipoDocumento.DNI, "99");
 
     GestorEstadisticasDonantesTest() {
         var categoriaInicial = catalogoMisiones.primeraCategoria();
-        gestorPerfilesIncentivoService.crearPerfilIncentivo(99L, categoriaInicial, categoriaInicial.primeraMision());
+        gestorPerfilesIncentivoService.crearPerfilIncentivo(documento, categoriaInicial, categoriaInicial.primeraMision());
     }
 
     @Test
     void debeCalcularAnaliticaGeneral() {
-        AnaliticaDonanteResponse response = service.getEstadisticasDonante(99L);
+        AnaliticaDonanteResponse response = service.getEstadisticasDonante(documento);
 
         assertEquals(4, response.totalDonaciones());
         assertEquals(11, response.totalBienesDonados());
@@ -50,7 +53,7 @@ class GestorEstadisticasDonantesTest {
     @Test
     void debeAgruparEvolucionPorMes() {
         List<EvolucionPeriodoResponse> response = service.getEvolucion(
-            99L,
+            documento,
             LocalDate.of(2026, 1, 1),
             LocalDate.of(2026, 2, 28),
             "mes"
@@ -64,7 +67,7 @@ class GestorEstadisticasDonantesTest {
     @Test
     void debeMostrarRangoEnEvolucionSemanal() {
         List<EvolucionPeriodoResponse> response = service.getEvolucion(
-            99L,
+            documento,
             LocalDate.of(2026, 1, 8),
             LocalDate.of(2026, 1, 20),
             "semana"
@@ -78,7 +81,7 @@ class GestorEstadisticasDonantesTest {
 
     @Test
     void debeCompararDosMeses() {
-        ComparacionResponse response = service.getComparacion(99L, "1", 2026, "2", 2026);
+        ComparacionResponse response = service.getComparacion(documento, "1", 2026, "2", 2026);
 
         assertEquals(2, response.donacionesMesBase());
         assertEquals(2, response.donacionesMesComparacion());
@@ -88,3 +91,4 @@ class GestorEstadisticasDonantesTest {
         assertEquals(2, response.organizacionesAyudadasMesComparacion());
     }
 }
+

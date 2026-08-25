@@ -8,36 +8,36 @@ import java.util.stream.Collectors;
 import com.donatrack.incentivos.misiones.dominio.CategoriaDonante;
 import com.donatrack.incentivos.misiones.dominio.Insignia;
 import com.donatrack.incentivos.misiones.dominio.Mision;
-import com.donatrack.incentivos.misiones.dominio.MisionCompletada;
+import com.donatrack.incentivos.misiones.dominio.MisionAsignada;
 
-public class PerfilIncentivoDonante {
+public class PerfilIncentivo {
 
-    private Long idDonante;
+    private Documento documento;
     private CategoriaDonante categoria;
     private Mision misionActual;
     private boolean insigniasVisibles;
-    private List<MisionCompletada> misionesCompletadas;
+    private List<MisionAsignada> misionesCompletadas;
 
-    public PerfilIncentivoDonante(
-        Long idDonante,
+    public PerfilIncentivo(
+        Documento documento,
         CategoriaDonante categoria,
         Mision misionActual,
         boolean insigniasVisibles,
-        List<MisionCompletada> misionesCompletadas
+        List<MisionAsignada> misionesCompletadas
     ) {
-        this.idDonante = idDonante;
+        this.documento = documento;
         this.categoria = categoria;
         this.misionActual = misionActual;
         this.insigniasVisibles = insigniasVisibles;
         this.misionesCompletadas = misionesCompletadas;
     }
 
-    public Long getIdDonante() {
-        return idDonante;
+    public Documento getDocumento() {
+        return documento;
     }
 
-    public void setIdDonante(Long idDonante) {
-        this.idDonante = idDonante;
+    public void setDocumento(Documento documento) {
+        this.documento = documento;
     }
 
     public CategoriaDonante getCategoria() {
@@ -64,16 +64,16 @@ public class PerfilIncentivoDonante {
         this.insigniasVisibles = insigniasVisibles;
     }
 
-    public List<MisionCompletada> getMisionesCompletadas() {
+    public List<MisionAsignada> getMisionesCompletadas() {
         return misionesCompletadas;
     }
 
-    public void setMisionesCompletadas(List<MisionCompletada> misionesCompletadas) {
+    public void setMisionesCompletadas(List<MisionAsignada> misionesCompletadas) {
         this.misionesCompletadas = misionesCompletadas;
     }
 
     public void completarMisionActual(LocalDate fechaCompletada) {
-        misionesCompletadas.add(new MisionCompletada(misionActual, misionActual.getInsignia(), fechaCompletada));
+        misionesCompletadas.add(new MisionAsignada(misionActual, misionActual.getInsignia(), fechaCompletada));
     }
 
     public void asignarNuevaMision(Mision mision) {
@@ -90,7 +90,7 @@ public class PerfilIncentivoDonante {
 
     public List<Insignia> getInsigniasObtenidas() {
         return misionesCompletadas.stream()
-            .map(MisionCompletada::getInsignia)
+            .map(MisionAsignada::getInsignia)
             .collect(Collectors.toList());
     }
 
@@ -101,3 +101,4 @@ public class PerfilIncentivoDonante {
             .count();
     }
 }
+

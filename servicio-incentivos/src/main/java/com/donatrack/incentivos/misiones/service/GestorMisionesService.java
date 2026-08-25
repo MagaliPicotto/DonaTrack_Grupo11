@@ -5,14 +5,19 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.donatrack.incentivos.difusiones.dominio.RedSocial;
+import com.donatrack.incentivos.difusiones.service.GestorDifusiones;
 import com.donatrack.incentivos.donaciones.client.ClienteServicioDonaciones;
+import com.donatrack.incentivos.donaciones.dominio.ContactoDonante;
 import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
+import com.donatrack.incentivos.donaciones.dominio.PersonaDonante;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
 import com.donatrack.incentivos.misiones.dominio.CategoriaDonante;
 import com.donatrack.incentivos.misiones.dominio.Mision;
 import com.donatrack.incentivos.misiones.dto.EstadoMisionActualResponse;
 import com.donatrack.incentivos.notificaciones.client.ClienteServicioNotificaciones;
-import com.donatrack.incentivos.perfil.dominio.PerfilIncentivoDonante;
+import com.donatrack.incentivos.perfil.dominio.Documento;
+import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 
 @Service
@@ -22,37 +27,41 @@ public class GestorMisionesService {
     private final GestorPerfilesIncentivoService gestorPerfilesIncentivoService;
     private final ClienteServicioDonaciones clienteDonaciones;
     private final ClienteServicioNotificaciones clienteServicioNotificaciones;
+    private final GestorDifusiones gestorDifusiones;
 
     public GestorMisionesService(
         CatalogoMisiones catalogoMisiones,
         GestorPerfilesIncentivoService gestorPerfilesIncentivoService,
         ClienteServicioDonaciones clienteDonaciones,
-        ClienteServicioNotificaciones clienteServicioNotificaciones
+        ClienteServicioNotificaciones clienteServicioNotificaciones,
+        GestorDifusiones gestorDifusiones
     ) {
         this.catalogoMisiones = catalogoMisiones;
         this.gestorPerfilesIncentivoService = gestorPerfilesIncentivoService;
         this.clienteDonaciones = clienteDonaciones;
         this.clienteServicioNotificaciones = clienteServicioNotificaciones;
+        this.gestorDifusiones = gestorDifusiones;
     }
 
-    public EstadoMisionActualResponse actualizarEstadoMisionActual(Long idDonante) {
-        PerfilIncentivoDonante perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(idDonante);
-        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesDonante(idDonante, null, null);
+    public EstadoMisionActualResponse actualizarProgresoMisionActual(Documento documento) {
+        PerfilIncentivo perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(documento);
+        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(documento, null, null);
         Mision mision = perfil.getMisionActual();
 
         if (mision.estaCompleta(historial)) {
             CategoriaDonante categoriaAnterior = perfil.getCategoria();
             perfil.completarMisionActual(LocalDate.now());
-            clienteServicioNotificaciones.enviarNotificacion(
-                idDonante,
+            notificar(
+                documento,
                 "Completaste la mision " + mision.getDescripcion()
                     + " y ganaste la insignia " + mision.getInsignia().getTextoDescriptivo()
             );
+            difundirHito(perfil, mision);
             avanzarMision(perfil);
 
             if (!perfil.getCategoria().getNombre().equals(categoriaAnterior.getNombre())) {
-                clienteServicioNotificaciones.enviarNotificacion(
-                    idDonante,
+                notificar(
+                    documento,
                     "Cambiaste a la categoria: " + perfil.getCategoria().getNombre().name()
                 );
             }
@@ -61,8 +70,8 @@ public class GestorMisionesService {
         return construirEstadoMisionActual(mision, historial);
     }
 
-    public List<Mision> getMisionesDisponibles(Long idDonante) {
-        PerfilIncentivoDonante perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(idDonante);
+    public List<Mision> getMisionesDisponibles(Documento documento) {
+        PerfilIncentivo perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(documento);
 
         return perfil.getCategoria().getMisiones().stream()
             .filter(mision -> perfil.getMisionesCompletadas().stream()
@@ -70,12 +79,38 @@ public class GestorMisionesService {
             .toList();
     }
 
-    public EstadoMisionActualResponse getEstadoMisionActual(Long idDonante) {
-        PerfilIncentivoDonante perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(idDonante);
-        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesDonante(idDonante, null, null);
+    public EstadoMisionActualResponse getEstadoMisionActual(Documento documento) {
+        PerfilIncentivo perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(documento);
+        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(documento, null, null);
         Mision mision = perfil.getMisionActual();
 
         return construirEstadoMisionActual(mision, historial);
+    }
+
+    private void notificar(Documento documento, String mensaje) {
+        PersonaDonante persona = clienteDonaciones.obtenerPersona(documento);
+        ContactoDonante contacto = obtenerContactoParaNotificacion(persona);
+
+        if (contacto == null || contacto.getTipo() == null || contacto.getDetalle() == null || contacto.getDetalle().isBlank()) {
+            return;
+        }
+
+        clienteServicioNotificaciones.enviarNotificacion(contacto.getTipo(), contacto.getDetalle(), mensaje);
+    }
+
+    private ContactoDonante obtenerContactoParaNotificacion(PersonaDonante persona) {
+        if (persona == null || persona.getContactos() == null || persona.getContactos().isEmpty()) {
+            return null;
+        }
+
+        return persona.getContactos().stream()
+            .filter(contacto -> Boolean.TRUE.equals(contacto.getEsPredeterminado()))
+            .findFirst()
+            .orElse(persona.getContactos().get(0));
+    }
+
+    private void difundirHito(PerfilIncentivo perfil, Mision mision) {
+        gestorDifusiones.publicarHito(perfil, mision, RedSocial.INSTAGRAM);
     }
 
     private EstadoMisionActualResponse construirEstadoMisionActual(Mision mision, HistorialDonaciones historial) {
@@ -88,7 +123,7 @@ public class GestorMisionesService {
         );
     }
 
-    private void avanzarMision(PerfilIncentivoDonante perfil) {
+    private void avanzarMision(PerfilIncentivo perfil) {
         Mision siguienteMision = perfil.getCategoria().siguienteMision(perfil.getMisionActual());
         if (siguienteMision != null) {
             perfil.asignarNuevaMision(siguienteMision);

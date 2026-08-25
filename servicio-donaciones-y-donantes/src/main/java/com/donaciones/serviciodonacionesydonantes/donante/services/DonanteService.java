@@ -24,6 +24,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
 
 @Service
 public class DonanteService {
@@ -33,13 +34,18 @@ public class DonanteService {
     @Value("${app.inactividad.dias}")
     private int diasInactividad;
 
-    public DonanteService() {
+    private final ClienteServicioIncentivos clienteServicioIncentivos;
+
+    public DonanteService(ClienteServicioIncentivos clienteServicioIncentivos) {
         this.donantes = new ArrayList<>();
         this.ultimoId = 0;
+        this.clienteServicioIncentivos = clienteServicioIncentivos;
     }
 
     public void crear(CrearDonanteDTO request) {
-        registrar(construirPersona(request));
+        Persona persona = construirPersona(request);
+        crearPerfilIncentivo(persona);
+        registrar(persona);
     }
 
     public void modificar(int id, CrearDonanteDTO request) {
@@ -142,6 +148,17 @@ public class DonanteService {
         this.ultimoId++;
         Donante donante = new Donante(persona, new ArrayList<>(), this.ultimoId);
         this.donantes.add(donante);
+    }
+
+    private void crearPerfilIncentivo(Persona persona) {
+        if (persona == null || persona.getDocumento() == null || persona.getDocumento().getTipo() == null
+                || persona.getDocumento().getDetalle() == null || persona.getDocumento().getDetalle().isBlank()) {
+            return;
+        }
+
+        clienteServicioIncentivos.crearPerfilIncentivo(
+                persona.getDocumento().getTipo(),
+                persona.getDocumento().getDetalle());
     }
 
     private Persona construirPersona(CrearDonanteDTO request) {

@@ -8,40 +8,75 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.donatrack.incentivos.difusiones.client.ClienteServicioDifusiones;
+import com.donatrack.incentivos.difusiones.dominio.EstadoPublicacionHito;
+import com.donatrack.incentivos.difusiones.service.GestorDifusiones;
 import com.donatrack.incentivos.donaciones.client.ClienteServicioDonaciones;
+import com.donatrack.incentivos.donaciones.dominio.ContactoDonante;
 import com.donatrack.incentivos.donaciones.dominio.DonacionResumen;
 import com.donatrack.incentivos.donaciones.dominio.EstadoDonacion;
 import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
+import com.donatrack.incentivos.donaciones.dominio.PersonaDonante;
+import com.donatrack.incentivos.donaciones.dominio.TipoContacto;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
 import com.donatrack.incentivos.misiones.dto.EstadoMisionActualResponse;
 import com.donatrack.incentivos.notificaciones.client.ClienteServicioNotificaciones;
-import com.donatrack.incentivos.perfil.dominio.PerfilIncentivoDonante;
+import com.donatrack.incentivos.perfil.dominio.Documento;
+import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
+import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 
 class GestorMisionesServiceTest {
 
-    private final ClienteServicioDonaciones clienteDonaciones = (idDonante, desde, hasta) -> new HistorialDonaciones(List.of(
-        new DonacionResumen("Ropa", 5, LocalDate.of(2026, 1, 10), EstadoDonacion.ENTREGADA, 10L),
-        new DonacionResumen("Alimentos", 3, LocalDate.of(2026, 2, 10), EstadoDonacion.ENTREGADA, 11L)
-    ));
+    private final ClienteServicioDonaciones clienteDonaciones = new ClienteServicioDonaciones() {
+        @Override
+        public HistorialDonaciones obtenerDonacionesPersona(Documento documento, LocalDate desde, LocalDate hasta) {
+            return new HistorialDonaciones(List.of(
+                new DonacionResumen("Ropa", 5, LocalDate.of(2026, 1, 10), EstadoDonacion.ENTREGADA, 10L),
+                new DonacionResumen("Alimentos", 3, LocalDate.of(2026, 2, 10), EstadoDonacion.ENTREGADA, 11L)
+            ));
+        }
+
+        @Override
+        public PersonaDonante obtenerPersona(Documento documento) {
+            return new PersonaDonante(
+                documento,
+                "Juan",
+                "Perez",
+                List.of(
+                    new ContactoDonante(TipoContacto.SMS, "111111", false),
+                    new ContactoDonante(TipoContacto.MAIL, "juan@mail.com", true)
+                )
+            );
+        }
+    };
     private final List<String> notificacionesEnviadas = new ArrayList<>();
     private final ClienteServicioNotificaciones clienteServicioNotificaciones =
-        (idDestinatario, mensaje) -> notificacionesEnviadas.add(idDestinatario + ":" + mensaje);
+        (tipoContacto, detalleContacto, mensaje) -> notificacionesEnviadas.add(tipoContacto + ":" + detalleContacto + ":" + mensaje);
+    private final List<Integer> publicacionesEnviadas = new ArrayList<>();
+    private final ClienteServicioDifusiones clienteServicioDifusiones = publicacion -> {
+        publicacionesEnviadas.add(publicacion.getNumero());
+        publicacion.setEstado(EstadoPublicacionHito.ENVIADA_A_N8N);
+        publicacion.setMensajeError(null);
+    };
+    private final GestorDifusiones gestorDifusiones = new GestorDifusiones(clienteDonaciones, clienteServicioDifusiones);
 
     @Test
     void debeObtenerProgresoDeMisionActual() {
         CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
-        perfiles.crearPerfilIncentivo(9L, categoriaInicial, categoriaInicial.primeraMision());
+        Documento documento = new Documento(TipoDocumento.DNI, "9");
+        perfiles.crearPerfilIncentivo(documento, categoriaInicial, categoriaInicial.primeraMision());
         GestorMisionesService service = new GestorMisionesService(
             catalogoMisiones,
             perfiles,
             clienteDonaciones,
-            clienteServicioNotificaciones
+            clienteServicioNotificaciones,
+            gestorDifusiones
         );
 
-        EstadoMisionActualResponse progreso = service.getEstadoMisionActual(9L);
+        EstadoMisionActualResponse progreso = service.getEstadoMisionActual(documento);
 
         assertEquals("Primer gran aporte", progreso.descripcionMision());
         assertEquals(5, progreso.progresoActual());
@@ -54,26 +89,30 @@ class GestorMisionesServiceTest {
         CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
-        perfiles.crearPerfilIncentivo(10L, categoriaInicial, categoriaInicial.primeraMision());
+        Documento documento = new Documento(TipoDocumento.DNI, "10");
+        perfiles.crearPerfilIncentivo(documento, categoriaInicial, categoriaInicial.primeraMision());
         GestorMisionesService service = new GestorMisionesService(
             catalogoMisiones,
             perfiles,
             clienteDonaciones,
-            clienteServicioNotificaciones
+            clienteServicioNotificaciones,
+            gestorDifusiones
         );
 
-        EstadoMisionActualResponse progreso = service.actualizarEstadoMisionActual(10L);
-        PerfilIncentivoDonante perfil = perfiles.getPerfilIncentivo(10L);
+        EstadoMisionActualResponse progreso = service.actualizarEstadoMisionActual(documento);
+        PerfilIncentivo perfil = perfiles.getPerfilIncentivo(documento);
 
         assertEquals("Primer gran aporte", progreso.descripcionMision());
         assertEquals(true, progreso.completada());
         assertEquals(1, perfil.getMisionesCompletadas().size());
         assertEquals("Donante constante", perfil.getMisionActual().getDescripcion());
-        assertEquals(List.of("Manos generosas"), perfiles.getInsignias(10L));
+        assertEquals(List.of("Manos generosas"), perfiles.getInsignias(documento));
         assertEquals(
-            List.of("10:Completaste la mision Primer gran aporte y ganaste la insignia Manos generosas"),
+            List.of("MAIL:juan@mail.com:Completaste la mision Primer gran aporte y ganaste la insignia Manos generosas"),
             notificacionesEnviadas
         );
+        assertEquals(List.of(1), publicacionesEnviadas);
+        assertEquals("ENVIADA_A_N8N", gestorDifusiones.buscarPublicacion(1).getEstado().name());
     }
 
     @Test
@@ -81,46 +120,67 @@ class GestorMisionesServiceTest {
         CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
-        perfiles.crearPerfilIncentivo(12L, categoriaInicial, categoriaInicial.primeraMision());
+        Documento documento = new Documento(TipoDocumento.DNI, "12");
+        perfiles.crearPerfilIncentivo(documento, categoriaInicial, categoriaInicial.primeraMision());
         GestorMisionesService service = new GestorMisionesService(
             catalogoMisiones,
             perfiles,
             clienteDonaciones,
-            clienteServicioNotificaciones
+            clienteServicioNotificaciones,
+            gestorDifusiones
         );
 
-        service.actualizarEstadoMisionActual(12L);
-        service.actualizarEstadoMisionActual(12L);
+        service.actualizarEstadoMisionActual(documento);
+        service.actualizarEstadoMisionActual(documento);
 
         assertEquals(
             List.of(
-                "12:Completaste la mision Primer gran aporte y ganaste la insignia Manos generosas",
-                "12:Completaste la mision Donante constante y ganaste la insignia Constancia solidaria",
-                "12:Cambiaste a la categoria: SOSTENEDOR"
+                "MAIL:juan@mail.com:Completaste la mision Primer gran aporte y ganaste la insignia Manos generosas",
+                "MAIL:juan@mail.com:Completaste la mision Donante constante y ganaste la insignia Constancia solidaria",
+                "MAIL:juan@mail.com:Cambiaste a la categoria: SOSTENEDOR"
             ),
             notificacionesEnviadas
         );
+        assertEquals(List.of(1, 2), publicacionesEnviadas);
     }
 
     @Test
     void noDebeCompletarMisionSiNoAlcanzaElObjetivo() {
-        ClienteServicioDonaciones clienteSinProgreso = (idDonante, desde, hasta) -> new HistorialDonaciones(List.of(
-            new DonacionResumen("Ropa", 2, LocalDate.of(2026, 1, 10), EstadoDonacion.EN_DEPOSITO, 10L)
-        ));
+        ClienteServicioDonaciones clienteSinProgreso = new ClienteServicioDonaciones() {
+            @Override
+            public HistorialDonaciones obtenerDonacionesPersona(Documento documento, LocalDate desde, LocalDate hasta) {
+                return new HistorialDonaciones(List.of(
+                    new DonacionResumen("Ropa", 2, LocalDate.of(2026, 1, 10), EstadoDonacion.EN_DEPOSITO, 10L)
+                ));
+            }
+
+            @Override
+            public PersonaDonante obtenerPersona(Documento documento) {
+                return new PersonaDonante(
+                    documento,
+                    "Juan",
+                    "Perez",
+                    List.of(new ContactoDonante(TipoContacto.WHATSAPP, "12345678", true))
+                );
+            }
+        };
+        GestorDifusiones gestorDifusionesSinProgreso = new GestorDifusiones(clienteSinProgreso, clienteServicioDifusiones);
         CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
-        perfiles.crearPerfilIncentivo(11L, categoriaInicial, categoriaInicial.primeraMision());
+        Documento documento = new Documento(TipoDocumento.DNI, "11");
+        perfiles.crearPerfilIncentivo(documento, categoriaInicial, categoriaInicial.primeraMision());
         GestorMisionesService service = new GestorMisionesService(
             catalogoMisiones,
             perfiles,
             clienteSinProgreso,
-            clienteServicioNotificaciones
+            clienteServicioNotificaciones,
+            gestorDifusionesSinProgreso
         );
 
-        EstadoMisionActualResponse progreso = service.actualizarEstadoMisionActual(11L);
+        EstadoMisionActualResponse progreso = service.actualizarEstadoMisionActual(documento);
 
         assertEquals(false, progreso.completada());
-        assertEquals(0, perfiles.getPerfilIncentivo(11L).getMisionesCompletadas().size());
+        assertEquals(0, perfiles.getPerfilIncentivo(documento).getMisionesCompletadas().size());
     }
 }
