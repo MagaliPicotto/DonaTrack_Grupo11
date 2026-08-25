@@ -10,12 +10,14 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienPerecedero;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
+import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Genero;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
@@ -25,7 +27,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 
 class GestorDonacionesTest {
 
-    private final GestorDonaciones gestor = new GestorDonaciones();
+    private final GestorDonaciones gestor = new GestorDonaciones(new GestorAsignacion(new GestorEntidadesBeneficiarias()));
 
     @Test
     void agregarDonacion_guardaLaDonacionYSusSegmentos() {

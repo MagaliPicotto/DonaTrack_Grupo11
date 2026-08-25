@@ -12,20 +12,32 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionesPosibles;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.CompatibilidadSemantica;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Prioridad;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
+import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
 
 @Service
-public class AsignacionService {
+public class GestorAsignacion {
+    private final GestorEntidadesBeneficiarias gestorEntidades;
     private final List<AsignacionesPosibles> asignacionesPosibles;
     private final List<Asignacion> asignacionesRealizadas;
     private final List<AlgoritmoAsignacion> algoritmos;
 
-    public AsignacionService() {
+    public GestorAsignacion(GestorEntidadesBeneficiarias gestorEntidades) {
+        this.gestorEntidades = gestorEntidades;
         this.asignacionesPosibles = new ArrayList<>();
         this.asignacionesRealizadas = new ArrayList<>();
         this.algoritmos = new ArrayList<>();
         this.algoritmos.add(new Prioridad(this));
         this.algoritmos.add(new CompatibilidadSemantica());
+    }
+
+    public GestorEntidadesBeneficiarias getGestorEntidades() {
+        return this.gestorEntidades;
+    }
+
+    public AsignacionesPosibles generarAsignacionesPosibles(DonacionIndependiente donacion) {
+        return new AsignacionesPosibles(donacion, this);
     }
 
     // getters

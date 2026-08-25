@@ -3,7 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.asignacion.models;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.asignacion.services.AsignacionService;
+import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
@@ -12,13 +12,13 @@ public class AsignacionesPosibles {
     private final int id;
     private final DonacionIndependiente donacion;
     private final List<OpcionEntidad> entidades;
-    private final AsignacionService gestorAsignaciones;
+    private final GestorAsignacion gestorAsignaciones;
     private final GestorEntidadesBeneficiarias gestorEntidades;
 
-    public AsignacionesPosibles(DonacionIndependiente donacion) {
+    public AsignacionesPosibles(DonacionIndependiente donacion, GestorAsignacion gestorAsignacion) {
         this.donacion = donacion;
-        this.gestorEntidades = new GestorEntidadesBeneficiarias();
-        this.gestorAsignaciones = new AsignacionService();
+        this.gestorAsignaciones = gestorAsignacion;
+        this.gestorEntidades = gestorAsignacion.getGestorEntidades();
 
         List<AlgoritmoAsignacion> algoritmos = gestorAsignaciones.getAlgoritmosAsignacion();
         int idGenerado = gestorAsignaciones.getAsignacionesPosibles().size() + 1;

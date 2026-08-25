@@ -3,18 +3,18 @@ package com.donaciones.serviciodonacionesydonantes.asignacion.models;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.asignacion.services.AsignacionService;
+import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 
 public class Prioridad extends AlgoritmoAsignacion {
-    private final AsignacionService gestorAsignacion;
+    private final GestorAsignacion gestorAsignacion;
     private final int limiteOpciones = 10;
     private final int mesesAtras = 3;
 
-    public Prioridad(AsignacionService gestorAsignacion) {
+    public Prioridad(GestorAsignacion gestorAsignacion) {
         this.gestorAsignacion = gestorAsignacion;
     }
 

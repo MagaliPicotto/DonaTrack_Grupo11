@@ -14,20 +14,20 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.dto.AsignarDTO;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionesPosibles;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.OpcionEntidad;
-import com.donaciones.serviciodonacionesydonantes.asignacion.services.AsignacionService;
+import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 
 @RestController
 @RequestMapping("/asignaciones")
 public class AsignacionController {
-    private final AsignacionService asignacionService;
+    private final GestorAsignacion gestorAsignacion;
 
-    public AsignacionController(AsignacionService asignacionService) {
-        this.asignacionService = asignacionService;
+    public AsignacionController(GestorAsignacion gestorAsignacion) {
+        this.gestorAsignacion = gestorAsignacion;
     }
 
     @GetMapping("/posibles/{idDonacion}")
     public ResponseEntity<List<OpcionEntidad>> getAsignacionesPosibles(@PathVariable int idDonacion) {
-        AsignacionesPosibles asignacionesPosibles = asignacionService.obtenerAsignacionesPosiblesDonacion(idDonacion);
+        AsignacionesPosibles asignacionesPosibles = gestorAsignacion.obtenerAsignacionesPosiblesDonacion(idDonacion);
 
         if (asignacionesPosibles == null) {
             return ResponseEntity.notFound().build();
@@ -39,7 +39,7 @@ public class AsignacionController {
 
     @GetMapping("/realizadas")
     public ResponseEntity<List<Asignacion>> getAsignacionesRealizadas() {
-        return ResponseEntity.ok(asignacionService.getAsignacionesRealizadas());
+        return ResponseEntity.ok(gestorAsignacion.getAsignacionesRealizadas());
     }
 
     @PostMapping("/asignar")
@@ -50,7 +50,7 @@ public class AsignacionController {
         if (idDonacion <= 0 || documentoEntidad == null || documentoEntidad.isEmpty()) {
             return ResponseEntity.badRequest().build();
         }
-        AsignacionesPosibles asignacionesPosibles = asignacionService.obtenerAsignacionesPosiblesDonacion(idDonacion);
+        AsignacionesPosibles asignacionesPosibles = gestorAsignacion.obtenerAsignacionesPosiblesDonacion(idDonacion);
 
         if (asignacionesPosibles == null) {
             return ResponseEntity.notFound().build();
