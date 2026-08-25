@@ -21,7 +21,7 @@ public class HttpClienteServicioNotificaciones implements ClienteServicioNotific
     @Override
     public void enviarNotificacion(Long idDestinatario, String mensaje) {
         restClient.post()
-            .uri("/api/notificaciones")
+            .uri("/notificaciones")
             .body(new EnviarNotificacionRequest(idDestinatario, mensaje))
             .retrieve()
             .toBodilessEntity();

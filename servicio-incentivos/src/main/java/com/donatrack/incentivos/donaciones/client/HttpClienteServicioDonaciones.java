@@ -28,7 +28,7 @@ public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones 
     public HistorialDonaciones obtenerDonacionesDonante(Long idDonante, LocalDate desde, LocalDate hasta) {
         List<DonacionHistorialItem> historial = restClient.get()
             .uri(uriBuilder -> {
-                var builder = uriBuilder.path("/api/donaciones/donantes/{idDonante}/historial");
+                var builder = uriBuilder.path("/donaciones/donantes/{idDonante}/historial");
 
                 if (desde != null) {
                     builder.queryParam("desde", desde);
