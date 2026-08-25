@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
+import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienPerecedero;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienUsable;
@@ -34,15 +36,18 @@ public class DonacionesController {
     private final GestorDonaciones gestorDonaciones;
     private final DonanteService donanteService;
     private final GestorCategoria gestorCategoria;
+    private final GestorAsignacion gestorAsignacion;
 
     public DonacionesController(
         GestorDonaciones gestorDonaciones,
         DonanteService donanteService,
-        GestorCategoria gestorCategoria
+        GestorCategoria gestorCategoria,
+        GestorAsignacion gestorAsignacion
     ) {
         this.gestorDonaciones = gestorDonaciones;
         this.donanteService = donanteService;
         this.gestorCategoria = gestorCategoria;
+        this.gestorAsignacion = gestorAsignacion;
     }
 
     @PostMapping("/donantes/{idDonante}/donaciones")
@@ -154,14 +159,21 @@ public class DonacionesController {
 
     private DonacionResponse construirRespuestaDonacion(DonacionIndependiente donacion, Integer idDonante) {
         Subcategoria subcategoria = donacion.getSubcategoria();
+        String organizacionCuit = gestorAsignacion.buscarAsignacionPorDonacion(donacion.getId())
+            .map(Asignacion::getEntidad)
+            .map(entidad -> entidad.getPersonaJuridica().getDocumento().getDetalle())
+            .orElse(null);
+
         return new DonacionResponse(
+            donacion.getId(),
             idDonante,
             donacion.getDonacion() == null ? null : donacion.getDonacion().getDescripcion(),
             subcategoria == null ? null : subcategoria.getNombre(),
             donacion.cantidadTotal(),
             donacion.getHistorialEstados().get(donacion.getHistorialEstados().size() - 1).getClass().getSimpleName(),
             donacion.getFecha(),
-            donacion.getFechaVencimiento()
+            donacion.getFechaVencimiento(),
+            organizacionCuit
         );
     }
 }

@@ -21,10 +21,10 @@ import org.junit.jupiter.api.Test;
 class GestorEstadisticasDonantesTest {
 
     private final ClienteServicioDonaciones clienteDonaciones = (documento, desde, hasta) -> new HistorialDonaciones(List.of(
-        new DonacionResumen("Ropa", 3, LocalDate.of(2026, 1, 10), EstadoDonacion.ENTREGADA, 10L),
-        new DonacionResumen("Alimentos", 2, LocalDate.of(2026, 1, 20), EstadoDonacion.EN_DEPOSITO, 11L),
-        new DonacionResumen("Ropa", 5, LocalDate.of(2026, 2, 5), EstadoDonacion.ENTREGADA, 10L),
-        new DonacionResumen("Utiles", 1, LocalDate.of(2026, 2, 18), EstadoDonacion.ENTREGADA, 12L)
+        new DonacionResumen("Ropa", 3, LocalDate.of(2026, 1, 10), EstadoDonacion.ENTREGADA, new Documento(TipoDocumento.CUIT, "10")),
+        new DonacionResumen("Alimentos", 2, LocalDate.of(2026, 1, 20), EstadoDonacion.EN_DEPOSITO, new Documento(TipoDocumento.CUIT, "11")),
+        new DonacionResumen("Ropa", 5, LocalDate.of(2026, 2, 5), EstadoDonacion.ENTREGADA, new Documento(TipoDocumento.CUIT, "10")),
+        new DonacionResumen("Utiles", 1, LocalDate.of(2026, 2, 18), EstadoDonacion.ENTREGADA, new Documento(TipoDocumento.CUIT, "12"))
     ));
 
     private final CatalogoMisiones catalogoMisiones = new CatalogoMisiones();

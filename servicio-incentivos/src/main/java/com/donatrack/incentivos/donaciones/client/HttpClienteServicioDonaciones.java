@@ -93,12 +93,32 @@ public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones 
     }
 
     private DonacionResumen mapearDonacion(DonacionHistorialItem item) {
+        Documento documentoEntidad = item.organizacionCuit() == null
+            ? null
+            : new Documento(TipoDocumento.CUIT, item.organizacionCuit());
+
         return new DonacionResumen(
-            null,
-            item.cantidadBienesDonados(),
-            item.fecha(),
-            item.exitosa() ? EstadoDonacion.ENTREGADA : EstadoDonacion.EN_DEPOSITO,
-            item.organizacionId()
+            item.subcategoria(),
+            item.cantidadTotal() == null ? 0 : Math.round(item.cantidadTotal()),
+            item.fechaAsignacion(),
+            mapearEstado(item.estado()),
+            documentoEntidad
         );
+    }
+
+    private EstadoDonacion mapearEstado(String estado) {
+        if (estado == null) {
+            return EstadoDonacion.EN_DEPOSITO;
+        }
+
+        return switch (estado) {
+            case "Asignado" -> EstadoDonacion.ASIGNACION_REALIZADA;
+            case "ListoParaEntregar" -> EstadoDonacion.LISTA_PARA_ENTREGAR;
+            case "EnTraslado" -> EstadoDonacion.EN_TRASLADO;
+            case "Entregado" -> EstadoDonacion.ENTREGADA;
+            case "EntregaFallida" -> EstadoDonacion.ENTREGA_FALLIDA;
+            case "Vencido" -> EstadoDonacion.VENCIDA;
+            default -> EstadoDonacion.EN_DEPOSITO;
+        };
     }
 }

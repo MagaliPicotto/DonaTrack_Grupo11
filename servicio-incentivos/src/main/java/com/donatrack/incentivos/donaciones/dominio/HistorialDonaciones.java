@@ -81,7 +81,7 @@ public class HistorialDonaciones {
 
     public int obtenerTotalOrganizacionesAyudadas(LocalDate desde, LocalDate hasta) {
         return (int) obtenerDonacionesParaCalculo(desde, hasta).stream()
-            .map(DonacionResumen::getIdEntidadBeneficiaria)
+            .map(DonacionResumen::getDocumentoEntidadBeneficiaria)
             .filter(Objects::nonNull)
             .distinct()
             .count();

@@ -32,8 +32,8 @@ class GestorMisionesServiceTest {
         @Override
         public HistorialDonaciones obtenerDonacionesPersona(Documento documento, LocalDate desde, LocalDate hasta) {
             return new HistorialDonaciones(List.of(
-                new DonacionResumen("Ropa", 5, LocalDate.of(2026, 1, 10), EstadoDonacion.ENTREGADA, 10L),
-                new DonacionResumen("Alimentos", 3, LocalDate.of(2026, 2, 10), EstadoDonacion.ENTREGADA, 11L)
+                new DonacionResumen("Ropa", 5, LocalDate.of(2026, 1, 10), EstadoDonacion.ENTREGADA, new Documento(TipoDocumento.CUIT, "10")),
+                new DonacionResumen("Alimentos", 3, LocalDate.of(2026, 2, 10), EstadoDonacion.ENTREGADA, new Documento(TipoDocumento.CUIT, "11"))
             ));
         }
 
@@ -150,7 +150,7 @@ class GestorMisionesServiceTest {
             @Override
             public HistorialDonaciones obtenerDonacionesPersona(Documento documento, LocalDate desde, LocalDate hasta) {
                 return new HistorialDonaciones(List.of(
-                    new DonacionResumen("Ropa", 2, LocalDate.of(2026, 1, 10), EstadoDonacion.EN_DEPOSITO, 10L)
+                    new DonacionResumen("Ropa", 2, LocalDate.of(2026, 1, 10), EstadoDonacion.EN_DEPOSITO, new Documento(TipoDocumento.CUIT, "10"))
                 ));
             }
 

@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
@@ -92,6 +93,12 @@ public class GestorAsignacion {
 
     public void agregarAlgoritmo(AlgoritmoAsignacion algoritmo) {
         this.algoritmos.add(algoritmo);
+    }
+
+    public Optional<Asignacion> buscarAsignacionPorDonacion(Integer idDonacion) {
+        return this.asignacionesRealizadas.stream()
+            .filter(asignacion -> Objects.equals(asignacion.getDonacion().getId(), idDonacion))
+            .findFirst();
     }
 
     public int obtenerCantAsignaciones(EntidadBeneficiaria entidad, Integer mesesAtras) {
