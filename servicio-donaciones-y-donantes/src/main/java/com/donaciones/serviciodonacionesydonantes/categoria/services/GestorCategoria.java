@@ -62,4 +62,13 @@ public class GestorCategoria {
 
         return categoria.getSubcategorias();
     }
+
+    public Subcategoria buscarSubcategoriaPorNombre(String nombreSubcategoria) {
+        return categorias.stream()
+            .flatMap(categoria -> categoria.getSubcategorias().stream())
+            .filter(subcategoria -> subcategoria.getNombre().equalsIgnoreCase(nombreSubcategoria))
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException(
+                "No existe la subcategoria: " + nombreSubcategoria));
+    }
 }

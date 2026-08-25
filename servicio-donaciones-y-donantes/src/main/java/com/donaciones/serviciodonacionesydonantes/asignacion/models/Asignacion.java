@@ -15,12 +15,22 @@ public class Asignacion {
     private final EntidadBeneficiaria entidad;
     private final LocalDateTime fecha;
     private final Necesidad necesidad;
+    private final NotificacionClient notificacionClient;
+    private final LogisticaClient logisticaClient;
 
-    public Asignacion(DonacionIndependiente donacion, EntidadBeneficiaria entidad, Necesidad necesidad) {
+    public Asignacion(
+        DonacionIndependiente donacion,
+        EntidadBeneficiaria entidad,
+        Necesidad necesidad,
+        NotificacionClient notificacionClient,
+        LogisticaClient logisticaClient
+    ) {
         this.donacion = donacion;
         this.entidad = entidad;
         this.fecha = LocalDateTime.now();
         this.necesidad = necesidad;
+        this.notificacionClient = notificacionClient;
+        this.logisticaClient = logisticaClient;
 
         this.notificarAsignacion();
         this.cargarAsignacionEnLogistica();
@@ -43,8 +53,6 @@ public class Asignacion {
     }
 
     private void  notificarAsignacion() {
-        NotificacionClient notificacionClient = new NotificacionClient();
-
         Contacto contacto = this.entidad.getPersonaJuridica().obtenerContactoPredeterminado();
         String mensaje = "Se ha realizado una asignación de la donación " + this.donacion.getId() + " para su necesidad " + this.necesidad.getId() + ".";
         notificacionClient.enviarNotificacion(contacto, mensaje);
@@ -62,7 +70,6 @@ public class Asignacion {
 
         Direccion direccionEntidad = this.entidad.getPersonaJuridica().getDireccion();
 
-        LogisticaClient logisticaClient = new LogisticaClient();
         logisticaClient.cargarAsignacion(volumen, altura, peso, direccionEntidad);
     }
 }

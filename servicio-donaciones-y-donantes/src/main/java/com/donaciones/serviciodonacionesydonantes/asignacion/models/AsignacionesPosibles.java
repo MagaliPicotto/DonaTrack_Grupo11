@@ -115,9 +115,11 @@ public class AsignacionesPosibles {
             .orElseThrow(() -> new IllegalArgumentException("La entidad no es una opción válida para esta donación."));
 
         Asignacion nuevaAsignacion = new Asignacion(
-            this.donacion, 
+            this.donacion,
             opcionElegida.getEntidad(),
-            opcionElegida.getNecesidad()
+            opcionElegida.getNecesidad(),
+            gestorAsignaciones.getNotificacionClient(),
+            gestorAsignaciones.getLogisticaClient()
         );
         
         gestorAsignaciones.eliminarAsignacionesPosibles(this.id);

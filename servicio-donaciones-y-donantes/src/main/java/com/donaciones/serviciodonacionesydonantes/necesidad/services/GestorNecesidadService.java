@@ -6,7 +6,6 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 
-import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadExtraordinariaDto;
@@ -22,14 +21,13 @@ public class GestorNecesidadService {
     //private int ultimoId;
     private GestorEntidadesBeneficiarias gestorEntidades; 
 
-     public GestorNecesidadService() {
+     public GestorNecesidadService(GestorEntidadesBeneficiarias gestorEntidades) {
         this.necesidades = new ArrayList<>();
-        this.gestorEntidades = new GestorEntidadesBeneficiarias();
+        this.gestorEntidades = gestorEntidades;
     }
 
     public void crearNecesidad(String cuitEntidad, Necesidad necesidad) {
-        Subcategoria subcategoria = validarSubcategoria(necesidad.getSubcategoria());
-        EntidadBeneficiaria entidad = gestorEntidades.obtenerPorDocumento(cuitEntidad);             
+        EntidadBeneficiaria entidad = gestorEntidades.obtenerPorDocumento(cuitEntidad);
         entidad.agregarNecesidad(necesidad);
         necesidades.add(necesidad);
     }
@@ -78,14 +76,6 @@ public class GestorNecesidadService {
                 .findFirst()
                 .orElse(null);
     }
-
-    private Subcategoria validarSubcategoria(int idSubcategoria) {
-        //BUSCA QUE EL ID DE LA CATEGORIA EXISTA DE "BASE DE DATOS" DE SUBCATEGORIAS
-        return subcategorias.stream()
-            .filter(s -> s.getId().equals(idSubcategoria))
-            .findFirst()
-            .orElseThrow(() -> new IllegalArgumentException("Subcategoría no encontrada: " + idSubcategoria));
-}
 
     public List<Necesidad> getNecesidades() { return new ArrayList<>(this.necesidades); }
     public void setNecesidades(List<Necesidad> necesidades) { this.necesidades = necesidades;}

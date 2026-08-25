@@ -6,7 +6,7 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.models.TipoPeriodo;
 
 public record NecesidadRecurrenteDto(
     int id,
-    int idSubcategoria,
+    String subcategoria,
     String descripcion,
     float cantidadSolicitada,
     TipoPeriodo tipoPeriodo,

@@ -35,11 +35,13 @@ public class DonanteService {
     private int diasInactividad;
 
     private final ClienteServicioIncentivos clienteServicioIncentivos;
+    private final NotificacionClient notificacionClient;
 
-    public DonanteService(ClienteServicioIncentivos clienteServicioIncentivos) {
+    public DonanteService(ClienteServicioIncentivos clienteServicioIncentivos, NotificacionClient notificacionClient) {
         this.donantes = new ArrayList<>();
         this.ultimoId = 0;
         this.clienteServicioIncentivos = clienteServicioIncentivos;
+        this.notificacionClient = notificacionClient;
     }
 
     public void crear(CrearDonanteDTO request) {
@@ -119,8 +121,6 @@ public class DonanteService {
 
     @Scheduled(cron = "${app.inactividad.cron}")
     public void notificarDonantesInactivos() {
-        NotificacionClient notificacionClient = new NotificacionClient();
-
         for (Donante donante : donantes) {
             if (donante.getDonaciones().isEmpty()
                     || !donante.estaInactivoHace(diasInactividad)
@@ -128,12 +128,16 @@ public class DonanteService {
                 continue;
             }
 
+            Contacto contacto = donante.getPersona().obtenerContactoPredeterminado();
+            if (contacto == null) {
+                continue;
+            }
+
             try {
-                Long idDestinatario = Long.parseLong(donante.getPersona().getDocumento().getDetalle());
                 String mensaje = "Hace más de " + diasInactividad
                         + " días que no realizás una donación. ¡Tu ayuda puede hacer la diferencia!";
 
-                // notificacionClient.enviarNotificacion(idDestinatario, mensaje);
+                notificacionClient.enviarNotificacion(contacto, mensaje);
                 donante.setNotificadoPorInactividad(true);
             } catch (RuntimeException e) {
             }

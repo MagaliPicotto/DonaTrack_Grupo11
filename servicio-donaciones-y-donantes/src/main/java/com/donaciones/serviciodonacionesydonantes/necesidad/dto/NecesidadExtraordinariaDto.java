@@ -2,7 +2,7 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.dto;
 
 public record NecesidadExtraordinariaDto(
     int id,
-    int idSubcategoria,
+    String subcategoria,
     String descripcion,
     float cantidadSolicitada,
     String situacion

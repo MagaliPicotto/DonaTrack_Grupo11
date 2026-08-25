@@ -27,7 +27,9 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 
 class GestorDonacionesTest {
 
-    private final GestorDonaciones gestor = new GestorDonaciones(new GestorAsignacion(new GestorEntidadesBeneficiarias()));
+    private final GestorDonaciones gestor = new GestorDonaciones(
+        new GestorAsignacion(new GestorEntidadesBeneficiarias(), null, null)
+    );
 
     @Test
     void agregarDonacion_guardaLaDonacionYSusSegmentos() {

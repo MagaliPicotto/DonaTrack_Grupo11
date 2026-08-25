@@ -2,9 +2,9 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.dto;
 
 public interface NecesidadDto {
     int id();
-    int idSubcategoria();
+    String subcategoria();
 
-    record NecesidadRecurrenteDto(int id, int idSubcategoria) implements NecesidadDto {}
+    record NecesidadRecurrenteDto(int id, String subcategoria) implements NecesidadDto {}
 
-    record NecesidadExtraordinariaDto(int id, int idSubcategoria) implements NecesidadDto {}
+    record NecesidadExtraordinariaDto(int id, String subcategoria) implements NecesidadDto {}
 }

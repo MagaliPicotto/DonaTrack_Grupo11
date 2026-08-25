@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donaciones.serviciodonacionesydonantes.categoria.services.GestorCategoria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadExtraordinariaDto;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadRecurrenteDto;
@@ -24,13 +25,19 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.services.GestorNeces
 @RestController
 @RequestMapping("/necesidades")
 class NecesidadController {
-    
+
     private final GestorNecesidadService gestorNecesidades;
     private final GestorEntidadesBeneficiarias gestorEntidades;
+    private final GestorCategoria gestorCategoria;
 
-    public NecesidadController(GestorNecesidadService gestorNecesidades, GestorEntidadesBeneficiarias gestorEntidades) {
+    public NecesidadController(
+        GestorNecesidadService gestorNecesidades,
+        GestorEntidadesBeneficiarias gestorEntidades,
+        GestorCategoria gestorCategoria
+    ) {
         this.gestorNecesidades = gestorNecesidades;
         this.gestorEntidades = gestorEntidades;
+        this.gestorCategoria = gestorCategoria;
     }
     
     @GetMapping("/{id}")
@@ -49,7 +56,7 @@ class NecesidadController {
 
         NecesidadRecurrente necesidad =  new NecesidadRecurrente(
             dto.id(),
-            dto.idSubcategoria(),
+            gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria()),
             dto.descripcion(),
             periodoInicial
         );
@@ -62,7 +69,7 @@ class NecesidadController {
     public ResponseEntity<Void> crearExtraordinaria(@PathVariable String cuit, @RequestBody NecesidadExtraordinariaDto dto) {
         NecesidadExtraordinaria necesidad =  new NecesidadExtraordinaria(
             dto.id(),
-            dto.idSubcategoria(),
+            gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria()),
             dto.descripcion(),                 
             dto.cantidadSolicitada(),
             new ArrayList<>(),
@@ -84,7 +91,7 @@ class NecesidadController {
 
         NecesidadRecurrente necesidadAcualizada =  new NecesidadRecurrente(
             dto.id(),
-            dto.idSubcategoria(),
+            gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria()),
             dto.descripcion(),
             periodoInicial
         );
@@ -97,7 +104,7 @@ class NecesidadController {
     public ResponseEntity<Void> modificarExtraordinaria(@PathVariable int id, @RequestBody NecesidadExtraordinariaDto dto) {
         NecesidadExtraordinaria necesidadAcualizada =  new NecesidadExtraordinaria(
             dto.id(),
-            dto.idSubcategoria(),
+            gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria()),
             dto.descripcion(),                 
             dto.cantidadSolicitada(),
             new ArrayList<>(),

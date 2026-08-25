@@ -16,6 +16,7 @@ import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienPerecedero;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienUsable;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
+import com.donaciones.serviciodonacionesydonantes.categoria.services.GestorCategoria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionResponse;
@@ -32,10 +33,16 @@ public class DonacionesController {
 
     private final GestorDonaciones gestorDonaciones;
     private final DonanteService donanteService;
+    private final GestorCategoria gestorCategoria;
 
-    public DonacionesController(GestorDonaciones gestorDonaciones, DonanteService donanteService) {
+    public DonacionesController(
+        GestorDonaciones gestorDonaciones,
+        DonanteService donanteService,
+        GestorCategoria gestorCategoria
+    ) {
         this.gestorDonaciones = gestorDonaciones;
         this.donanteService = donanteService;
+        this.gestorCategoria = gestorCategoria;
     }
 
     @PostMapping("/donantes/{idDonante}/donaciones")
@@ -125,10 +132,7 @@ public class DonacionesController {
     }
 
     private Bien construirBien(RegistrarDonacionRequest.BienRequest bienRequest) {
-        Subcategoria subcategoria = new Subcategoria(
-            bienRequest.subcategoria(),
-            bienRequest.unidad()
-        );
+        Subcategoria subcategoria = gestorCategoria.buscarSubcategoriaPorNombre(bienRequest.subcategoria());
 
         return switch (bienRequest.tipoBien()) {
             case PERECEDERO -> new BienPerecedero(

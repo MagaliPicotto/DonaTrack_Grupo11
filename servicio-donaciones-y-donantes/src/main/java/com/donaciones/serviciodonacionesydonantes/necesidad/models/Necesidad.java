@@ -5,24 +5,24 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionInde
 
 public abstract class Necesidad {
     protected int id;
-    protected int idSubcategoria;
+    protected Subcategoria subcategoria;
     protected String descripcion;
     protected EstadoNecesidad estadoNecesidad;
 
 
-    public Necesidad(int id, int idSubcategoria, String descripcion, EstadoNecesidad estadoNecesidad) {
+    public Necesidad(int id, Subcategoria subcategoria, String descripcion, EstadoNecesidad estadoNecesidad) {
         this.id = id;
-        this.idSubcategoria = idSubcategoria;
+        this.subcategoria = subcategoria;
         this.descripcion = descripcion;
         this.estadoNecesidad = estadoNecesidad;
     }
 
-    public int getSubcategoria() {
-        return this.idSubcategoria;
+    public Subcategoria getSubcategoria() {
+        return this.subcategoria;
     }
 
-    public void setSubcategoria(int idSubcategoria) {
-        this.idSubcategoria = idSubcategoria;
+    public void setSubcategoria(Subcategoria subcategoria) {
+        this.subcategoria = subcategoria;
     }
 
     public String getDescripcion() {

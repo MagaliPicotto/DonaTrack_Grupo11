@@ -15,16 +15,26 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.models.Prioridad;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
+import com.donaciones.serviciodonacionesydonantes.plugins.LogisticaClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
 @Service
 public class GestorAsignacion {
     private final GestorEntidadesBeneficiarias gestorEntidades;
+    private final NotificacionClient notificacionClient;
+    private final LogisticaClient logisticaClient;
     private final List<AsignacionesPosibles> asignacionesPosibles;
     private final List<Asignacion> asignacionesRealizadas;
     private final List<AlgoritmoAsignacion> algoritmos;
 
-    public GestorAsignacion(GestorEntidadesBeneficiarias gestorEntidades) {
+    public GestorAsignacion(
+        GestorEntidadesBeneficiarias gestorEntidades,
+        NotificacionClient notificacionClient,
+        LogisticaClient logisticaClient
+    ) {
         this.gestorEntidades = gestorEntidades;
+        this.notificacionClient = notificacionClient;
+        this.logisticaClient = logisticaClient;
         this.asignacionesPosibles = new ArrayList<>();
         this.asignacionesRealizadas = new ArrayList<>();
         this.algoritmos = new ArrayList<>();
@@ -34,6 +44,14 @@ public class GestorAsignacion {
 
     public GestorEntidadesBeneficiarias getGestorEntidades() {
         return this.gestorEntidades;
+    }
+
+    public NotificacionClient getNotificacionClient() {
+        return this.notificacionClient;
+    }
+
+    public LogisticaClient getLogisticaClient() {
+        return this.logisticaClient;
     }
 
     public AsignacionesPosibles generarAsignacionesPosibles(DonacionIndependiente donacion) {

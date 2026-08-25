@@ -28,8 +28,8 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 public class EntidadBeneficiariaController {
     private final GestorEntidadesBeneficiarias gestorEntidadesBeneficiarias;
 
-    public EntidadBeneficiariaController() {
-        this.gestorEntidadesBeneficiarias = new GestorEntidadesBeneficiarias();
+    public EntidadBeneficiariaController(GestorEntidadesBeneficiarias gestorEntidadesBeneficiarias) {
+        this.gestorEntidadesBeneficiarias = gestorEntidadesBeneficiarias;
     }
 
     @GetMapping

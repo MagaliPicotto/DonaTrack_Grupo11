@@ -10,8 +10,8 @@ public class NecesidadRecurrente extends Necesidad {
     private List<PeriodoNecesidad> historialPeriodos;
     private PeriodoNecesidad periodoActual;
 
-    public NecesidadRecurrente(int id, int idSubcategoria, String descripcion, PeriodoNecesidad periodoActual) {
-    super(id, idSubcategoria, descripcion, EstadoNecesidad.PENDIENTE);
+    public NecesidadRecurrente(int id, Subcategoria subcategoria, String descripcion, PeriodoNecesidad periodoActual) {
+    super(id, subcategoria, descripcion, EstadoNecesidad.PENDIENTE);
     this.periodoActual = periodoActual;
     this.historialPeriodos = new ArrayList<>();
 }

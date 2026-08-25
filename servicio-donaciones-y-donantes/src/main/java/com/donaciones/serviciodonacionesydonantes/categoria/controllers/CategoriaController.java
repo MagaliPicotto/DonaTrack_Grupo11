@@ -21,8 +21,8 @@ import com.donaciones.serviciodonacionesydonantes.categoria.services.GestorCateg
 public class CategoriaController {
     private final GestorCategoria gestorCategoria;
 
-    public CategoriaController() {
-        this.gestorCategoria = new GestorCategoria();
+    public CategoriaController(GestorCategoria gestorCategoria) {
+        this.gestorCategoria = gestorCategoria;
     }
 
     @GetMapping
