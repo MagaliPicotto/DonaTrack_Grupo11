@@ -3,8 +3,6 @@ package com.donaciones.serviciodonacionesydonantes.donante.services;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
@@ -23,7 +21,6 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
-import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
 
 @Service
@@ -31,17 +28,12 @@ public class DonanteService {
     private List<Donante> donantes;
     private int ultimoId;
 
-    @Value("${app.inactividad.dias}")
-    private int diasInactividad;
-
     private final ClienteServicioIncentivos clienteServicioIncentivos;
-    private final NotificacionClient notificacionClient;
 
-    public DonanteService(ClienteServicioIncentivos clienteServicioIncentivos, NotificacionClient notificacionClient) {
+    public DonanteService(ClienteServicioIncentivos clienteServicioIncentivos) {
         this.donantes = new ArrayList<>();
         this.ultimoId = 0;
         this.clienteServicioIncentivos = clienteServicioIncentivos;
-        this.notificacionClient = notificacionClient;
     }
 
     public void crear(CrearDonanteDTO request) {
@@ -119,33 +111,12 @@ public class DonanteService {
         donante.getPersona().setDireccion(direccion);
     }
 
-    @Scheduled(cron = "${app.inactividad.cron}")
-    public void notificarDonantesInactivos() {
-        for (Donante donante : donantes) {
-            if (donante.getDonaciones().isEmpty()
-                    || !donante.estaInactivoHace(diasInactividad)
-                    || donante.isNotificadoPorInactividad()) {
-                continue;
-            }
-
-            Contacto contacto = donante.getPersona().obtenerContactoPredeterminado();
-            if (contacto == null) {
-                continue;
-            }
-
-            try {
-                String mensaje = "Hace más de " + diasInactividad
-                        + " días que no realizás una donación. ¡Tu ayuda puede hacer la diferencia!";
-
-                notificacionClient.enviarNotificacion(contacto, mensaje);
-                donante.setNotificadoPorInactividad(true);
-            } catch (RuntimeException e) {
-            }
-        }
-    }
-
     public void setDonantes(List<Donante> donantes) {
         this.donantes = donantes;
+    }
+
+    public List<Donante> obtenerDonantes() {
+        return this.donantes;
     }
 
     private void registrar(Persona persona) {

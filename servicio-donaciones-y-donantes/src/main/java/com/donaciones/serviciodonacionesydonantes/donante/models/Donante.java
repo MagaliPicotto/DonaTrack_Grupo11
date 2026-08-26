@@ -57,6 +57,10 @@ public class Donante {
         return ChronoUnit.DAYS.between(ultimaInteraccion, LocalDate.now()) >= dias;
     }
 
+    public boolean debeNotificarInactividad(int dias) {
+        return !this.donaciones.isEmpty() && estaInactivoHace(dias) && !this.notificadoPorInactividad;
+    }
+
     public LocalDate getUltimaInteraccion() {
         return ultimaInteraccion;
     }

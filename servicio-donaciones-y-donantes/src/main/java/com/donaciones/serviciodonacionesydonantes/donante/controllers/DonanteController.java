@@ -117,8 +117,7 @@ public class DonanteController {
     // — Importación —
 
     @PostMapping("/importar")
-    public ResponseEntity<Void> importarCSV(@RequestParam String archivo) throws IOException {
-        importacionDonantesService.importar(archivo);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<List<CrearDonanteDTO>> importar(@RequestParam String archivo) throws IOException {
+        return ResponseEntity.ok(importacionDonantesService.importarArchivo(archivo));
     }
 }
