@@ -79,4 +79,8 @@ public class Direccion {
     public void setCodigoPostal(String codigoPostal) {
         this.codigoPostal = codigoPostal;
     }
+
+    public String formatearDireccion() {
+        return "%s %d, %s, %s, %s".formatted(calle, numero, ciudad, provincia, pais);
+    }
 }
