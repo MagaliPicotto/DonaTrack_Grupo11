@@ -64,7 +64,7 @@ public class DifusionesController {
         Path destino = directorio.resolve(nombreArchivo);
         Files.copy(data.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
 
-        String imagenUrl = appProperties.getBaseUrl() + "/difusiones/imagenes/" + nombreArchivo;
+        String imagenUrl = appProperties.getBaseUrlPublic() + "/difusiones/imagenes/" + nombreArchivo;
         gestorDifusiones.registrarImagenGenerada(numeroPublicacion, imagenUrl);
         return new ImagenSubidaResponse(imagenUrl);
     }

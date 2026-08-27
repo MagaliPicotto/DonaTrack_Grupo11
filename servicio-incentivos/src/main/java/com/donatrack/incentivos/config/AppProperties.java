@@ -7,13 +7,13 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "app")
 public class AppProperties {
 
-    private String baseUrl;
+    private String baseUrlPublic;
 
-    public String getBaseUrl() {
-        return baseUrl;
+    public String getBaseUrlPublic() {
+        return baseUrlPublic;
     }
 
-    public void setBaseUrl(String baseUrl) {
-        this.baseUrl = baseUrl;
+    public void setBaseUrlPublic(String baseUrlPublic) {
+        this.baseUrlPublic = baseUrlPublic;
     }
 }
