@@ -37,8 +37,8 @@ public class EntidadBeneficiariaController {
         return ResponseEntity.ok(gestorEntidadesBeneficiarias.getEntidadesBeneficiarias());
     }
 
-    @GetMapping("/{documento}")
-    public ResponseEntity<EntidadBeneficiaria> obtenerPorDocumento(@PathVariable String cuit) {
+    @GetMapping("/{cuit}")
+    public ResponseEntity<EntidadBeneficiaria> obtenerPorDocumento(@PathVariable("cuit") String cuit) {
         EntidadBeneficiaria entidad = gestorEntidadesBeneficiarias.obtenerPorDocumento(cuit);
         if (entidad == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(entidad);
@@ -65,8 +65,8 @@ public class EntidadBeneficiariaController {
         return ResponseEntity.status(201).body(creada);
     }
 
-    @PutMapping("/{documento}")
-    public ResponseEntity<EntidadBeneficiaria> modificar(@PathVariable String cuit, @RequestBody EntidadBeneficiariaDto dto) {
+    @PutMapping("/{cuit}")
+    public ResponseEntity<EntidadBeneficiaria> modificar(@PathVariable("cuit") String cuit, @RequestBody EntidadBeneficiariaDto dto) {
         EntidadBeneficiaria entidad = gestorEntidadesBeneficiarias.obtenerPorDocumento(cuit);
         if (entidad == null) return null;
 
@@ -83,7 +83,7 @@ public class EntidadBeneficiariaController {
     }
 
     @DeleteMapping("/{documento}")
-    public ResponseEntity<Void> eliminar(@PathVariable String documento) {
+    public ResponseEntity<Void> eliminar(@PathVariable("documento") String documento) {
         boolean eliminado = gestorEntidadesBeneficiarias.eliminar(documento);
         if (!eliminado) return ResponseEntity.notFound().build();
         return ResponseEntity.noContent().build();
