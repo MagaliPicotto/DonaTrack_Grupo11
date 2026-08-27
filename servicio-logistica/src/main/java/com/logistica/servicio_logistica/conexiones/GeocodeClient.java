@@ -22,7 +22,7 @@ public class GeocodeClient {
     }
 
     public RespuestaGeocode obtenerCoordenadas(String direccion) {
-        URI url = UriComponentsBuilder.fromHttpUrl(GEOCODE_URL)
+        URI url = UriComponentsBuilder.fromUriString(GEOCODE_URL)
                 .queryParam("address", direccion)
                 .queryParam("key", apiKey)
                 .build()
@@ -40,8 +40,8 @@ public class GeocodeClient {
 
         return new RespuestaGeocode(
                 resultado.path("formattedAddress").asText(),
-                ubicacion.path("latitude").asText(),
-                ubicacion.path("longitude").asText()
+                ubicacion.path("latitude").asDouble(),
+                ubicacion.path("longitude").asDouble()
         );
     }
 }

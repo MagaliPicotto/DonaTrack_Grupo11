@@ -1,6 +1,5 @@
 package com.logistica.servicio_logistica.donacionAsignada.service;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -13,20 +12,30 @@ import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada
 import com.logistica.servicio_logistica.donacionAsignada.models.HistorialDonaciones;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
+import com.logistica.servicio_logistica.conexiones.GeocodeClient;
+import com.logistica.servicio_logistica.conexiones.dtos.RespuestaGeocode;
 
 @Service
 public class GestorDonaciones {
     private final List<DonacionAsignada> donacionesParaEntregar;
     private final List<HistorialDonaciones> historialDonaciones;
     private final GestorEntregas gestorEntregas;
+    private final GeocodeClient geocodeClient;
 
-    public GestorDonaciones(GestorEntregas gestorEntregas) {
+    public GestorDonaciones(GestorEntregas gestorEntregas, GeocodeClient geocodeClient) {
         this.donacionesParaEntregar = new ArrayList<>();
         this.historialDonaciones = new ArrayList<>();
         this.gestorEntregas = gestorEntregas;
+        this.geocodeClient = geocodeClient;
     }
 
     public void agregarDonacion(DonacionAsignada donacion) {
+        Direccion direccion = donacion.getDireccionAsignada();
+        RespuestaGeocode coordenadas = this.geocodeClient.obtenerCoordenadas(direccion.formatearDireccion());
+        
+        direccion.setLatitud(coordenadas.latitud());
+        direccion.setLongitud(coordenadas.longitud());
+
         this.donacionesParaEntregar.add(donacion);
     }
 
