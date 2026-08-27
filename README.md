@@ -30,6 +30,15 @@ MAIL_PASSWORD=tu-contraseña-de-aplicacion-de-16-caracteres
 
 La contraseña de aplicación se puede generar en la configuración de seguridad de la cuenta de Gmail: Seguridad > Verificación en dos pasos (activada) > Contraseñas de app.
 
+Para la difusión de hitos en Instagram (workflow de n8n), completar también:
+
+```env
+IG_USER_ID=tu-id-de-cuenta-de-instagram
+META_ACCESS_TOKEN=tu-token-de-acceso-de-meta
+```
+
+Una vez levantado n8n (ver tabla de servicios), importar el workflow `DonaTrack - Difusión de Hitos en Instagram.json` desde `http://localhost:5678`.
+
 Build y ejecución de todos los servicios:
 
 ```bash
@@ -57,6 +66,7 @@ docker compose down
 | `servicio-incentivos` | 8082 | Misiones, ranking y estadísticas |
 | `servicio-logistica` | 8083 | Gestión de entregas |
 | `rabbitmq` | 5672 / 15672 | Cola de mensajes (panel web en el puerto 15672) |
+| `n8n` | 5678 | Orquesta la difusión de hitos en Instagram |
 
 ## Build individual
 

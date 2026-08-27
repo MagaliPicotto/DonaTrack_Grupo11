@@ -91,7 +91,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.BACKEND_PUBLIC_URL }}/incentivos/difusiones/{{ $('Recibir Hito DonaTrack').item.json.body.numeroPublicacion }}/imagen",
+        "url": "={{ $env.BACKEND_PUBLIC_URL }}/difusiones/{{ $('Recibir Hito DonaTrack').item.json.body.numeroPublicacion }}/imagen",
         "sendBody": true,
         "contentType": "binaryData",
         "inputDataFieldName": "data",
@@ -196,7 +196,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.BACKEND_PUBLIC_URL }}/incentivos/difusiones/callback-publicacion",
+        "url": "={{ $env.BACKEND_PUBLIC_URL }}/difusiones/callback-publicacion",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ { \"numeroPublicacion\": $('Recibir Hito DonaTrack').item.json.body.numeroPublicacion, \"imagenGeneradaUrl\": $('Subir Imagen al Backend').item.json.imagenGeneradaUrl, \"urlPublicacion\": $('Obtener Permalink Instagram').item.json.permalink, \"estado\": \"PUBLICADA\", \"mensajeError\": null } }}",
