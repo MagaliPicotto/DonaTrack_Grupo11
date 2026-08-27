@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
 import com.logistica.servicio_logistica.donacionAsignada.models.HistorialDonaciones;
-import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 import com.logistica.servicio_logistica.conexiones.GeocodeClient;
 import com.logistica.servicio_logistica.conexiones.dtos.RespuestaGeocode;
@@ -46,8 +45,7 @@ public class GestorDonaciones {
             Direccion direccion = entry.getValue().get(0).getDireccionAsignada();
             List<DonacionAsignada> donaciones = entry.getValue();
 
-            Entrega entrega = new Entrega(donaciones, direccion);
-            this.gestorEntregas.agregarEntrega(entrega);
+            this.gestorEntregas.agregarEntrega(donaciones, direccion);
             this.guardarHistorial(donaciones);
         }
 

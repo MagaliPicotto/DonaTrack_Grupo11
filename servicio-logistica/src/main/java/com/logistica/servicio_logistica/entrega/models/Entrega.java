@@ -17,14 +17,16 @@ public class Entrega {
     private final List<EstadoEntrega> estadosEntrega;
     private final Direccion direccionEntrega;
     private String pathFotoConfirmacion;
+    private Integer cuadrante;
 
-    public Entrega(List<DonacionAsignada> carga, Direccion direccionEntrega) {
+    public Entrega(List<DonacionAsignada> carga, Direccion direccionEntrega, Integer cuadrante) {
         this.id = CONTADOR_ID.incrementAndGet();
         this.fechaEntrega = null;
         this.carga = carga;
         this.estadosEntrega = new ArrayList<>();
         this.pathFotoConfirmacion = null;
         this.direccionEntrega = direccionEntrega;
+        this.cuadrante = cuadrante;
 
         // Agregar el estado inicial de la entrega como pendiente
         EstadoEntrega estadoInicial = new EstadoEntrega(Estado.PENDIENTE);
@@ -53,6 +55,10 @@ public class Entrega {
 
     public String getPathFotoConfirmacion() {
         return this.pathFotoConfirmacion;
+    }
+
+    public Integer getCuadrante() {
+        return this.cuadrante;
     }
 
     private void setEstado(Estado nuevoEstado) {
