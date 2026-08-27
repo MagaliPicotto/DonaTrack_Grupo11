@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
+import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienPerecedero;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienUsable;
@@ -29,6 +30,10 @@ import com.donaciones.serviciodonacionesydonantes.donante.services.DonanteServic
 import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
+
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 
 @RestController
 public class DonacionesController {
@@ -51,8 +56,12 @@ public class DonacionesController {
     }
 
     @PostMapping("/donantes/{idDonante}/donaciones")
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
+        mediaType = "application/json",
+        examples = @ExampleObject(name = "Donación con bienes", value = SwaggerExamples.REGISTRAR_DONACION)
+    ))
     public List<DonacionResponse> registrarDonacion(
-        @PathVariable Integer idDonante,
+        @Parameter(example = "1") @PathVariable Integer idDonante,
         @RequestBody RegistrarDonacionRequest request
     ) {
         Donante donante = donanteService.buscarPorId(idDonante);
@@ -67,9 +76,9 @@ public class DonacionesController {
 
     @GetMapping("/donantes/{idDonante}/donaciones-independientes")
     public List<DonacionResponse> getDonaciones(
-        @PathVariable Integer idDonante,
-        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
-        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta
+        @Parameter(example = "1") @PathVariable Integer idDonante,
+        @Parameter(example = "2026-01-01") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
+        @Parameter(example = "2026-12-31") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta
     ) {
         Donante donante = donanteService.buscarPorId(idDonante);
         return gestorDonaciones.obtenerDonacionesIndependientes(donante, fechaDesde, fechaHasta).stream()
@@ -79,10 +88,10 @@ public class DonacionesController {
 
     @GetMapping("/personas/{tipoDocumento}/{documento}/donaciones-independientes")
     public List<DonacionResponse> getDonacionesPorDocumento(
-        @PathVariable TipoDocumento tipoDocumento,
-        @PathVariable String documento,
-        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
-        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta
+        @Parameter(example = "DNI") @PathVariable TipoDocumento tipoDocumento,
+        @Parameter(example = "40111222") @PathVariable String documento,
+        @Parameter(example = "2026-01-01") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
+        @Parameter(example = "2026-12-31") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta
     ) {
         Documento documentoPersona = new Documento(tipoDocumento, documento);
         return gestorDonaciones.obtenerDonacionesIndependientesPersona(
@@ -100,7 +109,7 @@ public class DonacionesController {
     }
 
     @GetMapping("/donaciones-independientes/{id}")
-    public DonacionResponse getDonacionIndependiente(@PathVariable Integer id) {
+    public DonacionResponse getDonacionIndependiente(@Parameter(example = "1") @PathVariable Integer id) {
         DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
         Integer idDonante = donacion.getDonacion() == null || donacion.getDonacion().getDonante() == null
             ? null

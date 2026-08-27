@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.donaciones.serviciodonacionesydonantes.categoria.services.GestorCategoria;
+import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadExtraordinariaDto;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadRecurrenteDto;
@@ -22,6 +23,10 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadExtr
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadRecurrente;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.PeriodoNecesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.services.GestorNecesidadService;
+
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 
 @RestController
 @RequestMapping("/necesidades")
@@ -42,12 +47,18 @@ class NecesidadController {
     }
     
     @GetMapping("/{id}")
-    public ResponseEntity<Necesidad> obtener(@PathVariable int id) {
+    public ResponseEntity<Necesidad> obtener(@Parameter(example = "1") @PathVariable int id) {
         return ResponseEntity.ok(gestorNecesidades.obtenerNecesidad(id));
     }
 
     @PostMapping("/recurrente/{cuit}")
-    public ResponseEntity<Necesidad> crearRecurrente(@PathVariable String cuit,@RequestBody NecesidadRecurrenteDto dto) {
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
+        mediaType = "application/json",
+        examples = @ExampleObject(name = "Necesidad recurrente", value = SwaggerExamples.NECESIDAD_RECURRENTE)
+    ))
+    public ResponseEntity<Necesidad> crearRecurrente(
+            @Parameter(example = "30555555555") @PathVariable String cuit,
+            @RequestBody NecesidadRecurrenteDto dto) {
         if (gestorNecesidades.obtenerNecesidad(dto.id()) != null) {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
@@ -73,7 +84,13 @@ class NecesidadController {
     }
 
     @PostMapping("/extraordinaria/{cuit}")
-    public ResponseEntity<Necesidad> crearExtraordinaria(@PathVariable String cuit, @RequestBody NecesidadExtraordinariaDto dto) {
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
+        mediaType = "application/json",
+        examples = @ExampleObject(name = "Necesidad extraordinaria", value = SwaggerExamples.NECESIDAD_EXTRAORDINARIA)
+    ))
+    public ResponseEntity<Necesidad> crearExtraordinaria(
+            @Parameter(example = "30555555555") @PathVariable String cuit,
+            @RequestBody NecesidadExtraordinariaDto dto) {
 
         NecesidadExtraordinaria necesidad =  new NecesidadExtraordinaria(
             dto.id(),
@@ -91,7 +108,13 @@ class NecesidadController {
     }
 
     @PutMapping("/recurrente/{id}")
-    public ResponseEntity<Void> modificarRecurrente(@PathVariable int id, @RequestBody NecesidadRecurrenteDto dto) {
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
+        mediaType = "application/json",
+        examples = @ExampleObject(name = "Necesidad recurrente", value = SwaggerExamples.NECESIDAD_RECURRENTE)
+    ))
+    public ResponseEntity<Void> modificarRecurrente(
+            @Parameter(example = "1") @PathVariable int id,
+            @RequestBody NecesidadRecurrenteDto dto) {
         if (gestorNecesidades.obtenerNecesidad(id) == null) {
             return ResponseEntity.notFound().build();
         }
@@ -115,7 +138,13 @@ class NecesidadController {
     }
 
     @PutMapping("/extraordinaria/{id}")
-    public ResponseEntity<Void> modificarExtraordinaria(@PathVariable int id, @RequestBody NecesidadExtraordinariaDto dto) {
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
+        mediaType = "application/json",
+        examples = @ExampleObject(name = "Necesidad extraordinaria", value = SwaggerExamples.NECESIDAD_EXTRAORDINARIA)
+    ))
+    public ResponseEntity<Void> modificarExtraordinaria(
+            @Parameter(example = "2") @PathVariable int id,
+            @RequestBody NecesidadExtraordinariaDto dto) {
         if (gestorNecesidades.obtenerNecesidad(id) == null) {
             return ResponseEntity.notFound().build();
         }
@@ -134,7 +163,7 @@ class NecesidadController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@PathVariable int id) {
+    public ResponseEntity<Void> eliminar(@Parameter(example = "1") @PathVariable int id) {
         if (!gestorNecesidades.eliminarNecesidad(id)) {
             return ResponseEntity.notFound().build();
         }

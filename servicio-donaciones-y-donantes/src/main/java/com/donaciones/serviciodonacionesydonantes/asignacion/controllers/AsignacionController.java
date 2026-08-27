@@ -15,6 +15,11 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionesPosibles;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.OpcionEntidad;
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
+import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
+
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 
 @RestController
 @RequestMapping("/asignaciones")
@@ -26,7 +31,8 @@ public class AsignacionController {
     }
 
     @GetMapping("/posibles/{idDonacion}")
-    public ResponseEntity<List<OpcionEntidad>> getAsignacionesPosibles(@PathVariable int idDonacion) {
+    public ResponseEntity<List<OpcionEntidad>> getAsignacionesPosibles(
+            @Parameter(example = "1") @PathVariable int idDonacion) {
         AsignacionesPosibles asignacionesPosibles = gestorAsignacion.obtenerAsignacionesPosiblesDonacion(idDonacion);
 
         if (asignacionesPosibles == null) {
@@ -43,6 +49,10 @@ public class AsignacionController {
     }
 
     @PostMapping("/asignar")
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
+        mediaType = "application/json",
+        examples = @ExampleObject(name = "Asignar donación", value = SwaggerExamples.ASIGNAR_DONACION)
+    ))
     public ResponseEntity<?> asignarDonacion(@RequestBody AsignarDTO asignarDTO) {
         int idDonacion = asignarDTO.getIdDonacion();
         String documentoEntidad = asignarDTO.getDocumentoEntidad();

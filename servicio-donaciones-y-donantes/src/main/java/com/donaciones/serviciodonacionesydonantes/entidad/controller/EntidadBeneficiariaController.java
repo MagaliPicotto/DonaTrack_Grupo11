@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.entidad.dto.EntidadBeneficiariaDto;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
@@ -22,6 +23,10 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
+
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 
 @RestController
 @RequestMapping("/entidades")
@@ -38,13 +43,18 @@ public class EntidadBeneficiariaController {
     }
 
     @GetMapping("/{cuit}")
-    public ResponseEntity<EntidadBeneficiaria> obtenerPorDocumento(@PathVariable("cuit") String cuit) {
+    public ResponseEntity<EntidadBeneficiaria> obtenerPorDocumento(
+            @Parameter(example = "30555555555") @PathVariable("cuit") String cuit) {
         EntidadBeneficiaria entidad = gestorEntidadesBeneficiarias.obtenerPorDocumento(cuit);
         if (entidad == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(entidad);
     }
 
     @PostMapping
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
+        mediaType = "application/json",
+        examples = @ExampleObject(name = "Entidad beneficiaria", value = SwaggerExamples.ENTIDAD_BENEFICIARIA)
+    ))
     public ResponseEntity<EntidadBeneficiaria> crear(@RequestBody EntidadBeneficiariaDto dto) {
         List<Contacto> contactos = dto.contactos().stream()
             .map(c -> new Contacto(TipoContacto.valueOf(c.tipo()), c.detalle(), c.esPredeterminado()))
@@ -67,7 +77,13 @@ public class EntidadBeneficiariaController {
     }
 
     @PutMapping("/{cuit}")
-    public ResponseEntity<EntidadBeneficiaria> modificar(@PathVariable("cuit") String cuit, @RequestBody EntidadBeneficiariaDto dto) {
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
+        mediaType = "application/json",
+        examples = @ExampleObject(name = "Entidad beneficiaria", value = SwaggerExamples.ENTIDAD_BENEFICIARIA)
+    ))
+    public ResponseEntity<EntidadBeneficiaria> modificar(
+            @Parameter(example = "30555555555") @PathVariable("cuit") String cuit,
+            @RequestBody EntidadBeneficiariaDto dto) {
         EntidadBeneficiaria entidad = gestorEntidadesBeneficiarias.obtenerPorDocumento(cuit);
         if (entidad == null) return ResponseEntity.notFound().build();
 
@@ -84,7 +100,8 @@ public class EntidadBeneficiariaController {
     }
 
     @DeleteMapping("/{documento}")
-    public ResponseEntity<Void> eliminar(@PathVariable("documento") String documento) {
+    public ResponseEntity<Void> eliminar(
+            @Parameter(example = "30555555555") @PathVariable("documento") String documento) {
         boolean eliminado = gestorEntidadesBeneficiarias.eliminar(documento);
         if (!eliminado) return ResponseEntity.notFound().build();
         return ResponseEntity.noContent().build();

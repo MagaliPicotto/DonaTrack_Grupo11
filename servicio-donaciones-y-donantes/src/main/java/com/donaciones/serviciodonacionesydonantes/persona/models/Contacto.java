@@ -1,8 +1,13 @@
 package com.donaciones.serviciodonacionesydonantes.persona.models;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 public class Contacto {
+    @Schema(example = "WHATSAPP")
     private TipoContacto tipo;
+    @Schema(example = "+5491112345678")
     private String detalle;
+    @Schema(example = "false")
     private boolean esPredeterminado;
     
     public Contacto(TipoContacto tipo, String detalle) {
