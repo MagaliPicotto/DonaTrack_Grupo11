@@ -1,0 +1,369 @@
+{
+  "name": "DonaTrack - Difusión de Hitos en Instagram",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "difusion-hito",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "061419de-46f1-46a5-a9ef-a9f0f117a352",
+      "name": "Recibir Hito DonaTrack",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        96,
+        96
+      ],
+      "webhookId": "57577e60-6961-4839-98bf-d7e6b9f326b7"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.redSocial }}",
+                    "rightValue": "INSTAGRAM",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Red No Soportada"
+        }
+      },
+      "id": "990a7190-7680-4b3e-ae26-179cb7ef89ef",
+      "name": "Switch Red Social",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        272,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-image-1-mini"
+        },
+        "prompt": "={{ $json.body.textoPromptImagen }}",
+        "options": {
+          "quality": "medium",
+          "size": "1024x1024"
+        }
+      },
+      "id": "5f3d2a8b-873b-4db0-bb26-86ab56f877ec",
+      "name": "Generar Imagen con OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        -16
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "U4igtQUCpPt41Mp9",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BACKEND_PUBLIC_URL }}/incentivos/difusiones/{{ $('Recibir Hito DonaTrack').item.json.body.numeroPublicacion }}/imagen",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "id": "1042bc5f-5dc3-429e-8408-f2978b905431",
+      "name": "Subir Imagen al Backend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        640,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{ $env.IG_USER_ID }}/media",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "image_url",
+              "value": "={{ $json.imagenGeneradaUrl }}"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $('Recibir Hito DonaTrack').item.json.body.descripcionPublicacion }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $env.META_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "612ed918-2c7c-4716-a241-b54884b2e853",
+      "name": "Crear Media Container Instagram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        848,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{ $env.IG_USER_ID }}/media_publish",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "creation_id",
+              "value": "={{ $json.id }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $env.META_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "11143409-b4f0-4df4-8008-bbbcea303739",
+      "name": "Publicar Media Container Instagram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1056,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v21.0/{{ $json.id }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "permalink"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $env.META_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aad93fb0-8d40-413b-a50f-ef51674cbbd3",
+      "name": "Obtener Permalink Instagram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1248,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BACKEND_PUBLIC_URL }}/incentivos/difusiones/callback-publicacion",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"numeroPublicacion\": $('Recibir Hito DonaTrack').item.json.body.numeroPublicacion, \"imagenGeneradaUrl\": $('Subir Imagen al Backend').item.json.imagenGeneradaUrl, \"urlPublicacion\": $('Obtener Permalink Instagram').item.json.permalink, \"estado\": \"PUBLICADA\", \"mensajeError\": null } }}",
+        "options": {}
+      },
+      "id": "ef4726a5-afb3-4243-9bae-9f510a70eadf",
+      "name": "Callback Publicación al Backend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1424,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"ok\": true, \"mensaje\": \"Publicación procesada correctamente\", \"numeroPublicacion\": $('Recibir Hito DonaTrack').item.json.body.numeroPublicacion, \"urlPublicacion\": $('Obtener Permalink Instagram').item.json.permalink } }}",
+        "options": {}
+      },
+      "id": "fa2abeb4-7823-4e1a-ac5e-8032e4e284e7",
+      "name": "Responder al Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1616,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"ok\": false, \"mensaje\": \"Red social no soportada: \" + $json.body.redSocial, \"numeroPublicacion\": $json.body.numeroPublicacion } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "1f3c9f7b-6de4-43a5-90b1-bbd9ab2113ed",
+      "name": "Responder Red No Soportada",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        192
+      ]
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2144,
+        272
+      ],
+      "typeVersion": 1,
+      "id": "dcbfb45d-3ff0-4866-827b-e4cabee1bf85",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Recibir Hito DonaTrack": {
+      "main": [
+        [
+          {
+            "node": "Switch Red Social",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Red Social": {
+      "main": [
+        [
+          {
+            "node": "Generar Imagen con OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder Red No Soportada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar Imagen con OpenAI": {
+      "main": [
+        [
+          {
+            "node": "Subir Imagen al Backend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir Imagen al Backend": {
+      "main": [
+        [
+          {
+            "node": "Crear Media Container Instagram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear Media Container Instagram": {
+      "main": [
+        [
+          {
+            "node": "Publicar Media Container Instagram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publicar Media Container Instagram": {
+      "main": [
+        [
+          {
+            "node": "Obtener Permalink Instagram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener Permalink Instagram": {
+      "main": [
+        [
+          {
+            "node": "Callback Publicación al Backend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Callback Publicación al Backend": {
+      "main": [
+        [
+          {
+            "node": "Responder al Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f3c2608f-d056-4faa-abe2-4d62414a1e3a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b9dd6fbb7b501f0f812804c8dd688a9a06e5917fc57787fcb4a68c3c6b1e9b25"
+  },
+  "nodeGroups": [],
+  "id": "aR6ipRMPKHg47jrQ",
+  "tags": []
+}
