@@ -21,6 +21,8 @@ public class GestorEntidadesBeneficiarias {
     }
 
     public EntidadBeneficiaria crear(EntidadBeneficiaria entidad){ 
+        String cuit = entidad.getPersonaJuridica().getDocumento().getDetalle();
+        if (obtenerPorDocumento(cuit) != null) return null;
 
         entidadesBeneficiarias.add(entidad);
         return entidad;

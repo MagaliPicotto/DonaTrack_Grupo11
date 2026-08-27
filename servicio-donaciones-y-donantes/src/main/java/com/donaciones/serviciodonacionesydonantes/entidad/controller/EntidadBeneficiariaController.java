@@ -46,7 +46,6 @@ public class EntidadBeneficiariaController {
 
     @PostMapping
     public ResponseEntity<EntidadBeneficiaria> crear(@RequestBody EntidadBeneficiariaDto dto) {
-        
         List<Contacto> contactos = dto.contactos().stream()
             .map(c -> new Contacto(TipoContacto.valueOf(c.tipo()), c.detalle(), c.esPredeterminado()))
             .toList();
@@ -61,14 +60,16 @@ public class EntidadBeneficiariaController {
 
         EntidadBeneficiaria entidad = new EntidadBeneficiaria(personaJuridica, null);
         
-        EntidadBeneficiaria creada = gestorEntidadesBeneficiarias.crear(entidad);
-        return ResponseEntity.status(201).body(creada);
+        if (gestorEntidadesBeneficiarias.crear(entidad) == null) {
+            return ResponseEntity.status(409).build();
+        }
+        return ResponseEntity.status(201).body(entidad);
     }
 
     @PutMapping("/{cuit}")
     public ResponseEntity<EntidadBeneficiaria> modificar(@PathVariable("cuit") String cuit, @RequestBody EntidadBeneficiariaDto dto) {
         EntidadBeneficiaria entidad = gestorEntidadesBeneficiarias.obtenerPorDocumento(cuit);
-        if (entidad == null) return null;
+        if (entidad == null) return ResponseEntity.notFound().build();
 
         PersonaJuridica personaJuridica = entidad.getPersonaJuridica();
         personaJuridica.setRazonSocial(dto.razonSocial());
