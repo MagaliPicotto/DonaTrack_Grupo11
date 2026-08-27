@@ -76,13 +76,18 @@ services:
     environment:
       SERVER_PORT: 8082
       DONACIONES_SERVICE_URL: http://servicio-donaciones:8080/api
-      NOTIFICACIONES_SERVICE_URL: http://servicio-notificaciones:8081/api
       DIFUSIONES_WEBHOOK_URL: http://n8n:5678/webhook/difusion-hito
       DIFUSIONES_UPLOAD_DIR: uploads/difusiones
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: guest
+      RABBITMQ_PASS: guest
     depends_on:
       servicio-donaciones:
         condition: service_started
       servicio-notificaciones:
+        condition: service_started
+      rabbitmq:
         condition: service_started
     networks:
       - donatrack
