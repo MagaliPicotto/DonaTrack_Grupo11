@@ -16,14 +16,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 
 @Service
-public class RutaLimitada {
+public class RutaOptimaClient {
     private static final String COMPUTE_ROUTES_URL = "https://routes.googleapis.com/directions/v2:computeRoutes";
     // El proveedor (Google Routes API) procesa como maximo 100 direcciones por ejecucion.
     private static final int TAMANIO_LOTE = 100;
     private final RestTemplate restTemplate;
     private final String apiKey;
 
-    public RutaLimitada(RestTemplate restTemplate, @Value("${google.maps.api.key}") String apiKey) {
+    public RutaOptimaClient(RestTemplate restTemplate, @Value("${google.maps.api.key}") String apiKey) {
         this.restTemplate = restTemplate;
         this.apiKey = apiKey;
     }
