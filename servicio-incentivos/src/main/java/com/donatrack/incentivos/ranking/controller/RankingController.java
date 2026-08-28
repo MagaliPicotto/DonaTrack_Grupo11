@@ -9,16 +9,16 @@ import com.donatrack.incentivos.ranking.dominio.PosicionRanking;
 import com.donatrack.incentivos.ranking.dominio.RankingMes;
 import com.donatrack.incentivos.ranking.dto.PosicionRankingResponse;
 import com.donatrack.incentivos.ranking.dto.RankingMesResponse;
-import com.donatrack.incentivos.ranking.service.GestorRankingService;
+import com.donatrack.incentivos.ranking.service.GestorRanking;
 
 @RestController
 @RequestMapping("/ranking")
 public class RankingController {
 
-    private final GestorRankingService gestorRankingService;
+    private final GestorRanking gestorRanking;
 
-    public RankingController(GestorRankingService gestorRankingService) {
-        this.gestorRankingService = gestorRankingService;
+    public RankingController(GestorRanking gestorRanking) {
+        this.gestorRanking = gestorRanking;
     }
 
     @GetMapping
@@ -27,7 +27,7 @@ public class RankingController {
         @RequestParam int anio,
         @RequestParam(defaultValue = "3") int cantidadPosiciones
     ) {
-        return construirRespuestaRanking(gestorRankingService.obtenerRanking(mes, anio, cantidadPosiciones));
+        return construirRespuestaRanking(gestorRanking.obtenerRanking(mes, anio, cantidadPosiciones));
     }
 
     private RankingMesResponse construirRespuestaRanking(RankingMes rankingMes) {

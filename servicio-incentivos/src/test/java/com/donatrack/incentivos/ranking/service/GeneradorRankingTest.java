@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
-import com.donatrack.incentivos.misiones.dominio.Insignia;
 import com.donatrack.incentivos.misiones.dominio.MisionAsignada;
 import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
@@ -16,7 +15,7 @@ import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 import com.donatrack.incentivos.ranking.dominio.RankingMes;
 
-class GestorRankingServiceTest {
+class GeneradorRankingTest {
 
     @Test
     void debeGenerarRankingOrdenadoPorMisionesCompletadas() {
@@ -31,24 +30,26 @@ class GestorRankingServiceTest {
         perfil2.setMisionesCompletadas(new ArrayList<>());
 
         perfil1.getMisionesCompletadas().add(new MisionAsignada(
-            perfil1.getMisionActual(),
-            new Insignia("Insignia 1"),
+            perfil1.getMisionActual().getMision(),
+            0,
             LocalDate.of(2026, 6, 10)
         ));
         perfil2.getMisionesCompletadas().add(new MisionAsignada(
-            perfil2.getMisionActual(),
-            new Insignia("Insignia 1"),
+            perfil2.getMisionActual().getMision(),
+            0,
             LocalDate.of(2026, 6, 11)
         ));
         perfil2.getMisionesCompletadas().add(new MisionAsignada(
-            perfil2.getMisionActual(),
-            new Insignia("Insignia 2"),
+            perfil2.getMisionActual().getMision(),
+            0,
             LocalDate.of(2026, 6, 12)
         ));
 
-        GestorRankingService service = new GestorRankingService(perfiles);
+        GestorRanking gestorRanking = new GestorRanking(null);
+        GeneradorRanking generadorRanking = new GeneradorRanking(gestorRanking, perfiles);
+        gestorRanking.setGeneradorRanking(generadorRanking);
 
-        RankingMes ranking = service.generarRanking(6, 2026);
+        RankingMes ranking = generadorRanking.generarRankingMensual(6, 2026);
 
         assertEquals(2, ranking.getPosiciones().size());
         assertEquals("2", ranking.getPosiciones().get(0).getPerfilIncentivo().getDocumento().getDetalle());
@@ -57,4 +58,3 @@ class GestorRankingServiceTest {
         assertEquals(2, ranking.getPosiciones().get(1).getPosicion());
     }
 }
-

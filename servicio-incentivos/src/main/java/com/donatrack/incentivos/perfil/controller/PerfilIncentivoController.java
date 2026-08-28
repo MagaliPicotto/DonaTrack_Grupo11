@@ -96,7 +96,7 @@ public class PerfilIncentivoController {
             perfil.getDocumento() == null || perfil.getDocumento().getTipo() == null ? null : perfil.getDocumento().getTipo().name(),
             perfil.getDocumento() == null ? null : perfil.getDocumento().getDetalle(),
             perfil.getCategoria().getNombre().name(),
-            perfil.getMisionActual() == null ? null : perfil.getMisionActual().getDescripcion(),
+            perfil.getMisionActual() == null ? null : perfil.getMisionActual().getMision().getDescripcion(),
             perfil.isInsigniasVisibles(),
             perfil.getMisionesCompletadas().stream().map(this::construirRespuestaMisionAsignada).toList(),
             perfil.getInsigniasObtenidas().stream().map(insignia -> insignia.getTextoDescriptivo()).toList()
@@ -106,7 +106,7 @@ public class PerfilIncentivoController {
     private MisionAsignadaResponse construirRespuestaMisionAsignada(MisionAsignada misionCompletada) {
         return new MisionAsignadaResponse(
             misionCompletada.getMision().getDescripcion(),
-            misionCompletada.getInsignia().getTextoDescriptivo(),
+            misionCompletada.obtenerInsignia().getTextoDescriptivo(),
             misionCompletada.getFechaCompletada()
         );
     }

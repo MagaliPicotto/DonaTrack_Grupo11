@@ -56,8 +56,8 @@ class GestorDifusionesTest {
 
         var publicacion = service.crearPublicacionHito(
             perfil,
-            perfil.getMisionActual(),
-            perfil.getMisionActual().getInsignia(),
+            perfil.getMisionActual().getMision(),
+            perfil.getMisionActual().obtenerInsignia(),
             RedSocial.INSTAGRAM
         );
 
@@ -82,8 +82,8 @@ class GestorDifusionesTest {
         GestorDifusiones service = new GestorDifusiones(clienteServicioDonaciones, clienteServicioDifusiones);
         var publicacion = service.crearPublicacionHito(
             perfil,
-            perfil.getMisionActual(),
-            perfil.getMisionActual().getInsignia(),
+            perfil.getMisionActual().getMision(),
+            perfil.getMisionActual().obtenerInsignia(),
             RedSocial.INSTAGRAM
         );
 

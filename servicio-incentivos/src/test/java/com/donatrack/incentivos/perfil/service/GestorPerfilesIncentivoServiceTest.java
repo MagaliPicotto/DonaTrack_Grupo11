@@ -24,7 +24,7 @@ class GestorPerfilesIncentivoServiceTest {
         assertEquals(TipoDocumento.DNI, perfil.getDocumento().getTipo());
         assertEquals("7", perfil.getDocumento().getDetalle());
         assertEquals("COLABORADOR", perfil.getCategoria().getNombre().name());
-        assertEquals("Primer gran aporte", perfil.getMisionActual().getDescripcion());
+        assertEquals("Primer gran aporte", perfil.getMisionActual().getMision().getDescripcion());
         assertTrue(perfil.isInsigniasVisibles());
     }
 }

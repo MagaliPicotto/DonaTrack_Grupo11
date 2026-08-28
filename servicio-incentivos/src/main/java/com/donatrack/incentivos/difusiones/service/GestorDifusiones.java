@@ -75,9 +75,7 @@ public class GestorDifusiones {
 
     public PublicacionHito registrarImagenGenerada(int numeroHito, String imagenUrl) {
         PublicacionHito publicacion = buscarPublicacion(numeroHito);
-        publicacion.setImagenGeneradaUrl(imagenUrl);
-        publicacion.setEstado(EstadoPublicacionHito.IMAGEN_GENERADA);
-        publicacion.setMensajeError(null);
+        publicacion.registrarImagenGenerada(imagenUrl);
         return publicacion;
     }
 
@@ -88,15 +86,7 @@ public class GestorDifusiones {
         String mensajeError
     ) {
         PublicacionHito publicacion = buscarPublicacion(numeroHito);
-        publicacion.setUrlPublicacion(urlPublicacion);
-        publicacion.setEstado(estado);
-        publicacion.setMensajeError(mensajeError);
-
-        if (EstadoPublicacionHito.PUBLICADA.equals(estado)) {
-            publicacion.setFechaPublicacion(LocalDateTime.now());
-            publicacion.setMensajeError(null);
-        }
-
+        publicacion.registrarResultadoPublicacion(estado, mensajeError, urlPublicacion);
         return publicacion;
     }
 
