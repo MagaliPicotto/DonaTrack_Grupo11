@@ -13,7 +13,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.entidad.dto.EntidadBeneficiariaDto;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
@@ -32,9 +34,13 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 @RequestMapping("/entidades")
 public class EntidadBeneficiariaController {
     private final GestorEntidadesBeneficiarias gestorEntidadesBeneficiarias;
+    private final GestorAsignacion gestorAsignacion;
 
-    public EntidadBeneficiariaController(GestorEntidadesBeneficiarias gestorEntidadesBeneficiarias) {
+    public EntidadBeneficiariaController(
+            GestorEntidadesBeneficiarias gestorEntidadesBeneficiarias,
+            GestorAsignacion gestorAsignacion) {
         this.gestorEntidadesBeneficiarias = gestorEntidadesBeneficiarias;
+        this.gestorAsignacion = gestorAsignacion;
     }
 
     @GetMapping
@@ -48,6 +54,20 @@ public class EntidadBeneficiariaController {
         EntidadBeneficiaria entidad = gestorEntidadesBeneficiarias.obtenerPorDocumento(cuit);
         if (entidad == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(entidad);
+    }
+
+    @GetMapping("/{cuit}/donaciones-asignadas")
+    public ResponseEntity<List<DonacionIndependiente>> obtenerDonacionesAsignadas(
+            @Parameter(example = "30555555555") @PathVariable("cuit") String cuit) {
+        List<DonacionIndependiente> donaciones = gestorEntidadesBeneficiarias.obtenerDonacionesAsignadas(
+            cuit,
+            gestorAsignacion.getAsignacionesRealizadas()
+        );
+
+        if (donaciones == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(donaciones);
     }
 
     @PostMapping
