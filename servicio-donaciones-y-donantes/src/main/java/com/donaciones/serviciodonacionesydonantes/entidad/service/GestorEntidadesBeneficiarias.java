@@ -6,6 +6,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 
 @Service
@@ -61,5 +63,17 @@ public class GestorEntidadesBeneficiarias {
         }
 
         return entidadesConNecesidadesInsatisfechas;
+    }
+
+    public List<DonacionIndependiente> obtenerDonacionesAsignadas(String documento, List<Asignacion> asignaciones) {
+        EntidadBeneficiaria entidad = obtenerPorDocumento(documento);
+        if (entidad == null) {
+            return null;
+        }
+
+        return asignaciones.stream()
+            .filter(asignacion -> asignacion.getEntidad().equals(entidad))
+            .map(Asignacion::getDonacion)
+            .toList();
     }
 }
