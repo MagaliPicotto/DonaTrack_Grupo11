@@ -1,0 +1,78 @@
+package com.logistica.servicio_logistica.conexiones;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
+
+@Service
+public class RutaOptimaClient {
+    private static final String COMPUTE_ROUTES_URL = "https://routes.googleapis.com/directions/v2:computeRoutes";
+    private final RestTemplate restTemplate;
+    private final String apiKey;
+
+    public RutaOptimaClient(RestTemplate restTemplate, @Value("${google.maps.api.key}") String apiKey) {
+        this.restTemplate = restTemplate;
+        this.apiKey = apiKey;
+    }
+
+    public List<Direccion> obtenerRutaOptima(List<Direccion> direcciones) {
+        if (direcciones == null || direcciones.size() < 3) {
+            return direcciones;
+        }
+
+        Direccion origen = direcciones.get(0);
+        Direccion destino = direcciones.get(direcciones.size() - 1);
+        List<Direccion> intermedias = direcciones.subList(1, direcciones.size() - 1);
+
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("origin", Map.of("address", origen.formatearDireccion()));
+        cuerpo.put("destination", Map.of("address", destino.formatearDireccion()));
+        cuerpo.put("intermediates", intermedias.stream()
+                .map(direccion -> Map.of("address", direccion.formatearDireccion()))
+                .toList());
+        cuerpo.put("travelMode", "DRIVE");
+        cuerpo.put("optimizeWaypointOrder", true);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("X-Goog-Api-Key", apiKey);
+        headers.set("X-Goog-FieldMask", "routes.optimizedIntermediateWaypointIndex");
+
+        JsonNode respuesta = restTemplate.postForObject(
+                COMPUTE_ROUTES_URL,
+                new HttpEntity<>(cuerpo, headers),
+                JsonNode.class
+        );
+
+        JsonNode rutas = respuesta == null ? null : respuesta.path("routes");
+        if (rutas == null || !rutas.isArray() || rutas.isEmpty()) {
+            throw new IllegalStateException("No se pudo calcular la ruta optima.");
+        }
+
+        JsonNode ordenOptimizado = rutas.get(0).path("optimizedIntermediateWaypointIndex");
+
+        List<Direccion> resultado = new ArrayList<>();
+        resultado.add(origen);
+        if (ordenOptimizado.isArray() && !ordenOptimizado.isEmpty()) {
+            for (JsonNode indice : ordenOptimizado) {
+                resultado.add(intermedias.get(indice.asInt()));
+            }
+        } else {
+            resultado.addAll(intermedias);
+        }
+        resultado.add(destino);
+
+        return resultado;
+    }
+}

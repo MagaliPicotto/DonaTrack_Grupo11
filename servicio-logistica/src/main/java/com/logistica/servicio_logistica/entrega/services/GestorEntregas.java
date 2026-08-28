@@ -5,17 +5,25 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.logistica.servicio_logistica.entrega.models.Entrega;
+import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
+import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
+import com.logistica.servicio_logistica.entrega.models.Entrega;;
 
 @Service
 public class GestorEntregas {
     private final List<Entrega> entregas;
+    private final SelectorCuadrante selectorCuadrante;
 
-    public GestorEntregas() {
+    public GestorEntregas(SelectorCuadrante selectorCuadrante) {
         this.entregas = new ArrayList<>();
+        this.selectorCuadrante = selectorCuadrante;
     }
 
-    public void agregarEntrega(Entrega entrega) {
+    public void agregarEntrega(List<DonacionAsignada> carga, Direccion direccionEntrega) {
+        Integer cuadrante = selectorCuadrante.seleccionarCuadrante(
+            direccionEntrega.getLatitud(), direccionEntrega.getLongitud());
+        Entrega entrega = new Entrega(carga, direccionEntrega, cuadrante);
+
         entregas.add(entrega);
     }
 

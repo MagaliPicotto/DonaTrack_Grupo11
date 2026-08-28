@@ -11,6 +11,7 @@ import com.logistica.servicio_logistica.donacionAsignada.service.GestorDonacione
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
@@ -24,11 +25,19 @@ public class DonacionAsignadaController {
     }
 
     @Operation(summary = "Registrar una donación asignada",
-            description = "Encola una donación para ser agrupada por dirección y despachada en la próxima carga de entregas (job diario).")
-    @ApiResponse(responseCode = "200", description = "Donación registrada correctamente.")
+            description = "Encola una donación para ser agrupada por dirección y despachada en la próxima carga de entregas (job diario). Geocodifica la dirección al registrarla.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Donación registrada correctamente."),
+        @ApiResponse(responseCode = "422", description = "No se pudieron obtener las coordenadas para la dirección informada.")
+    })
     @PostMapping
-    public ResponseEntity<Void> agregarDonacion(@RequestBody DonacionAsignada donacion) {
-        gestorDonaciones.agregarDonacion(donacion);
+    public ResponseEntity<String> agregarDonacion(@RequestBody DonacionAsignada donacion) {
+        try {
+            gestorDonaciones.agregarDonacion(donacion);
+        } catch (IllegalStateException e) {
+            return ResponseEntity.unprocessableEntity().body(e.getMessage());
+        }
+
         return ResponseEntity.ok().build();
     }
 }
