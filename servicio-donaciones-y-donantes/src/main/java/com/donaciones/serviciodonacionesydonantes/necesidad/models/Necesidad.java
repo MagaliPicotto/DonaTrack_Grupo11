@@ -52,4 +52,11 @@ public abstract class Necesidad {
     public abstract void asignarSegmento(DonacionIndependiente segmento);
 
     public abstract boolean estaSatisfecha();
+
+    protected void validarCantidad(float cantidad) {
+        if (this.subcategoria == null || this.subcategoria.getUnidadMedida() == null
+                || !this.subcategoria.getUnidadMedida().admiteCantidad(cantidad)) {
+            throw new IllegalArgumentException("La cantidad debe ser positiva y entera para la unidad UNIDAD");
+        }
+    }
 }

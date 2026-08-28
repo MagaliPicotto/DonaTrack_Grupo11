@@ -10,5 +10,11 @@ public enum UnidadMedida {
     MILILITRO,
     METRO,
     CENTIMETRO,
-    UNIDAD
+    UNIDAD;
+
+    public boolean admiteCantidad(float cantidad) {
+        return Float.isFinite(cantidad)
+            && cantidad > 0
+            && (this != UNIDAD || cantidad == Math.rint(cantidad));
+    }
 }

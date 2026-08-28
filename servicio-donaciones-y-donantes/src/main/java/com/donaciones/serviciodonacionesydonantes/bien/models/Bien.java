@@ -27,7 +27,7 @@ public abstract class Bien {
     ) {
         this.subCategoria = subCategoria;
         this.descripcion = descripcion;
-        this.cantidad = cantidad;
+        setCantidad(cantidad);
         this.rutaFoto = rutaFoto;
         this.peso = peso;
         this.altura = altura;
@@ -63,6 +63,10 @@ public abstract class Bien {
     }
 
     public void setCantidad(Float cantidad) {
+        if (cantidad == null || this.subCategoria == null || this.subCategoria.getUnidadMedida() == null
+                || !this.subCategoria.getUnidadMedida().admiteCantidad(cantidad)) {
+            throw new IllegalArgumentException("La cantidad debe ser positiva y entera para la unidad UNIDAD");
+        }
         this.cantidad = cantidad;
     }
 

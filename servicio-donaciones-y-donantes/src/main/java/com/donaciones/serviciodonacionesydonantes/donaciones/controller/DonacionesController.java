@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -147,6 +149,7 @@ public class DonacionesController {
 
     private Bien construirBien(RegistrarDonacionRequest.BienRequest bienRequest) {
         Subcategoria subcategoria = gestorCategoria.buscarSubcategoriaPorNombre(bienRequest.subcategoria());
+        validarCantidad(subcategoria, bienRequest.cantidad());
 
         return switch (bienRequest.tipoBien()) {
             case PERECEDERO -> new BienPerecedero(
@@ -164,6 +167,16 @@ public class DonacionesController {
                 bienRequest.usado()
             );
         };
+    }
+
+    private void validarCantidad(Subcategoria subcategoria, Float cantidad) {
+        if (cantidad == null || subcategoria == null || subcategoria.getUnidadMedida() == null
+                || !subcategoria.getUnidadMedida().admiteCantidad(cantidad)) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "La cantidad debe ser positiva y entera para la unidad UNIDAD"
+            );
+        }
     }
 
     private DonacionResponse construirRespuestaDonacion(DonacionIndependiente donacion, Integer idDonante) {

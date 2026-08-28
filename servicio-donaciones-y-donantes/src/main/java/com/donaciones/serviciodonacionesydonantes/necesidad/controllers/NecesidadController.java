@@ -4,6 +4,7 @@ import java.util.ArrayList;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -63,6 +64,8 @@ class NecesidadController {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
 
+        var subcategoria = gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria());
+        validarCantidad(subcategoria, dto.cantidadSolicitada());
         PeriodoNecesidad periodoInicial = new PeriodoNecesidad(
             dto.inicioPeriodo(),
             dto.tipoPeriodo(),
@@ -72,7 +75,7 @@ class NecesidadController {
 
         NecesidadRecurrente necesidad =  new NecesidadRecurrente(
             dto.id(),
-            gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria()),
+            subcategoria,
             dto.descripcion(),
             periodoInicial
         );
@@ -92,9 +95,11 @@ class NecesidadController {
             @Parameter(example = "30555555555") @PathVariable String cuit,
             @RequestBody NecesidadExtraordinariaDto dto) {
 
+        var subcategoria = gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria());
+        validarCantidad(subcategoria, dto.cantidadSolicitada());
         NecesidadExtraordinaria necesidad =  new NecesidadExtraordinaria(
             dto.id(),
-            gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria()),
+            subcategoria,
             dto.descripcion(),                 
             dto.cantidadSolicitada(),
             new ArrayList<>(),
@@ -119,6 +124,8 @@ class NecesidadController {
             return ResponseEntity.notFound().build();
         }
 
+        var subcategoria = gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria());
+        validarCantidad(subcategoria, dto.cantidadSolicitada());
         PeriodoNecesidad periodoInicial = new PeriodoNecesidad(
             dto.inicioPeriodo(),
             dto.tipoPeriodo(),
@@ -128,7 +135,7 @@ class NecesidadController {
 
         NecesidadRecurrente necesidadAcualizada =  new NecesidadRecurrente(
             dto.id(),
-            gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria()),
+            subcategoria,
             dto.descripcion(),
             periodoInicial
         );
@@ -149,9 +156,11 @@ class NecesidadController {
             return ResponseEntity.notFound().build();
         }
 
+        var subcategoria = gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria());
+        validarCantidad(subcategoria, dto.cantidadSolicitada());
         NecesidadExtraordinaria necesidadAcualizada =  new NecesidadExtraordinaria(
             dto.id(),
-            gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria()),
+            subcategoria,
             dto.descripcion(),                 
             dto.cantidadSolicitada(),
             new ArrayList<>(),
@@ -168,5 +177,16 @@ class NecesidadController {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.noContent().build();
+    }
+
+    private void validarCantidad(com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria subcategoria,
+            float cantidad) {
+        if (subcategoria == null || subcategoria.getUnidadMedida() == null
+                || !subcategoria.getUnidadMedida().admiteCantidad(cantidad)) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "La cantidad debe ser positiva y entera para la unidad UNIDAD"
+            );
+        }
     }
 }
