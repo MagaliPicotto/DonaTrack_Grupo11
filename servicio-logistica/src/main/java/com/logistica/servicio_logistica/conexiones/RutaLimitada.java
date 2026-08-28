@@ -16,18 +16,38 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 
 @Service
-public class RutaOptimaClient {
+public class RutaLimitada {
     private static final String COMPUTE_ROUTES_URL = "https://routes.googleapis.com/directions/v2:computeRoutes";
+    // El proveedor (Google Routes API) procesa como maximo 100 direcciones por ejecucion.
+    private static final int TAMANIO_LOTE = 100;
     private final RestTemplate restTemplate;
     private final String apiKey;
 
-    public RutaOptimaClient(RestTemplate restTemplate, @Value("${google.maps.api.key}") String apiKey) {
+    public RutaLimitada(RestTemplate restTemplate, @Value("${google.maps.api.key}") String apiKey) {
         this.restTemplate = restTemplate;
         this.apiKey = apiKey;
     }
 
     public List<Direccion> obtenerRutaOptima(List<Direccion> direcciones) {
         if (direcciones == null || direcciones.size() < 3) {
+            return direcciones;
+        }
+
+        if (direcciones.size() <= TAMANIO_LOTE) {
+            return optimizarLote(direcciones);
+        }
+
+        List<Direccion> resultado = new ArrayList<>();
+        for (int i = 0; i < direcciones.size(); i += TAMANIO_LOTE) {
+            int fin = Math.min(i + TAMANIO_LOTE, direcciones.size());
+            resultado.addAll(optimizarLote(direcciones.subList(i, fin)));
+        }
+
+        return resultado;
+    }
+
+    private List<Direccion> optimizarLote(List<Direccion> direcciones) {
+        if (direcciones.size() < 3) {
             return direcciones;
         }
 
