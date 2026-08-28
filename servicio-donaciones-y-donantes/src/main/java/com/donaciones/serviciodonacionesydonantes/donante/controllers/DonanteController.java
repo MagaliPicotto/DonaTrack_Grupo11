@@ -3,6 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.donante.controllers;
 import java.io.IOException;
 import java.util.List;
 
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,7 +15,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CambiarContacto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaHumanaResponseDTO;
@@ -24,7 +27,6 @@ import com.donaciones.serviciodonacionesydonantes.donante.services.ImportacionDo
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
-import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -147,9 +149,14 @@ public class DonanteController {
 
     // — Importación —
 
-    @PostMapping("/importar")
-    public ResponseEntity<List<CrearDonanteDTO>> importar(
-            @Parameter(example = "donantes.csv") @RequestParam String archivo) throws IOException {
-        return ResponseEntity.ok(importacionDonantesService.importarArchivo(archivo));
-    }
+    @PostMapping( value = "/importar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+public ResponseEntity<List<CrearDonanteDTO>> importar(
+       // @Parameter(example = "donantes.csv")
+        @RequestParam("archivo") MultipartFile archivo
+) throws IOException {
+
+    return ResponseEntity.ok(
+            importacionDonantesService.importarArchivo(archivo)
+    );
+}
 }
