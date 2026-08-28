@@ -78,6 +78,7 @@ services:
       DONACIONES_SERVICE_URL: http://servicio-donaciones:8080/api
       DIFUSIONES_WEBHOOK_URL: http://n8n:5678/webhook/difusion-hito
       DIFUSIONES_UPLOAD_DIR: uploads/difusiones
+      APP_BASE_URL_PUBLIC: ${APP_BASE_URL_PUBLIC:-}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: guest

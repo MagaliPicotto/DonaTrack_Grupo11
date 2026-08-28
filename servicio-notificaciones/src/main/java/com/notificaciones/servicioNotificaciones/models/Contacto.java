@@ -27,8 +27,8 @@ public class Contacto {
     }
 
     private TipoContacto obtenerTipoContacto(String tipoContactoStr) {
-        if (tipoContactoStr.equalsIgnoreCase("email")) {
-            return TipoContacto.EMAIL;
+        if (tipoContactoStr.equalsIgnoreCase("mail")) {
+            return TipoContacto.MAIL;
         } else if (tipoContactoStr.equalsIgnoreCase("sms")) {
             return TipoContacto.SMS;
         } else if (tipoContactoStr.equalsIgnoreCase("whatsapp")) {
