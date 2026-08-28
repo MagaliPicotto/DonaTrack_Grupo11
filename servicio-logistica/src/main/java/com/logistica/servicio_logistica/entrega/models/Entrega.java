@@ -18,6 +18,7 @@ public class Entrega {
     private final Direccion direccionEntrega;
     private String pathFotoConfirmacion;
     private Integer cuadrante;
+    private boolean enrutada;
 
     public Entrega(List<DonacionAsignada> carga, Direccion direccionEntrega, Integer cuadrante) {
         this.id = CONTADOR_ID.incrementAndGet();
@@ -87,6 +88,14 @@ public class Entrega {
         this.setEstado(Estado.NO_RECIBIDA);
     }
 
+    public void setEnrutada(boolean enrutada) {
+        this.enrutada = enrutada;
+    }
+
+    public boolean isEnrutada() {
+        return this.enrutada;
+    }
+
     public int calcularVolumen() {
         int volumenTotal = 0;
         for (DonacionAsignada donacion : this.carga) {
@@ -123,5 +132,9 @@ public class Entrega {
 
         EstadoEntrega ultimoEstado = this.estadosEntrega.get(this.estadosEntrega.size() - 1);
         return ultimoEstado.getEstado().equals(Estado.PENDIENTE);
+    }
+
+    public Boolean contieneDonacion(DonacionAsignada donacion) {
+        return this.carga.contains(donacion);
     }
 }

@@ -50,5 +50,14 @@ public class GestorEntregas {
         }
 
         return entregasPendientes;
-    } 
+    }
+
+    public Entrega buscarEntregaDonacion(DonacionAsignada donacion) {
+        for (Entrega entrega : entregas) {
+            if (entrega.contieneDonacion(donacion)) {
+                return entrega;
+            }
+        }
+        return null;
+    }
 }

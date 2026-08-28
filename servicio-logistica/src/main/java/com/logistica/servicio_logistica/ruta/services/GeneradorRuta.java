@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 
 import com.logistica.servicio_logistica.camion.models.Camion;
 import com.logistica.servicio_logistica.camion.services.GestorCamiones;
-import com.logistica.servicio_logistica.conexiones.RutaLimitada;
+import com.logistica.servicio_logistica.conexiones.RutaOptimaClient;
 import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
@@ -25,14 +25,14 @@ public class GeneradorRuta {
     private final GestorEntregas gestorEntregas;
     private final GestorCamiones gestorCamiones;
     private final GestorRuta gestorRuta;
-    private final RutaLimitada rutaLimitada;
+    private final RutaOptimaClient rutaOptimaClient;
 
     public GeneradorRuta(GestorEntregas gestorEntregas, GestorCamiones gestorCamiones,
-                            GestorRuta gestorRuta, RutaLimitada rutaLimitada) {
+                            GestorRuta gestorRuta, RutaOptimaClient rutaOptimaClient) {
         this.gestorEntregas = gestorEntregas;
         this.gestorCamiones = gestorCamiones;
         this.gestorRuta = gestorRuta;
-        this.rutaLimitada = rutaLimitada;
+        this.rutaOptimaClient = rutaOptimaClient;
     }
 
     public void generarRuta() {
@@ -127,7 +127,7 @@ public class GeneradorRuta {
             direcciones.add(entrega.getDireccionEntrega());
         }
 
-        direcciones = rutaLimitada.obtenerRutaOptima(direcciones);
+        direcciones = rutaOptimaClient.obtenerRutaOptima(direcciones);
 
         for (Direccion direccion : direcciones) {
             String direccionFormateada = direccion.formatearDireccion();
