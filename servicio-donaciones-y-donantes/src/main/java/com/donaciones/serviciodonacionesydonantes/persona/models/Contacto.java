@@ -9,6 +9,9 @@ public class Contacto {
     private String detalle;
     @Schema(example = "false")
     private boolean esPredeterminado;
+
+    public Contacto() {
+    }
     
     public Contacto(TipoContacto tipo, String detalle) {
         this(tipo, detalle, false);
@@ -38,6 +41,10 @@ public class Contacto {
 
     public boolean esPredeterminado() {
         return this.esPredeterminado;
+    }
+
+    public void setEsPredeterminado(boolean esPredeterminado) {
+        this.esPredeterminado = esPredeterminado;
     }
 
     public void toggleEsPredeterminado() {
