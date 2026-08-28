@@ -3,6 +3,7 @@ package com.donatrack.incentivos.misiones.service;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.donatrack.incentivos.difusiones.dominio.RedSocial;
@@ -44,11 +45,19 @@ public class GestorMisionesService {
         this.gestorDifusiones = gestorDifusiones;
     }
 
-    public EstadoMisionActualResponse actualizarEstadoMisionActual(Documento documento) {
+    @Scheduled(cron = "${app.progreso.cron}")
+    public void actualizarProgresoMisionesPeriodico() {
+        for (PerfilIncentivo perfil : gestorPerfilesIncentivoService.getPerfilesIncentivos()) {
+            actualizarProgresoMisionActual(perfil.getDocumento());
+        }
+    }
+
+    public EstadoMisionActualResponse actualizarProgresoMisionActual(Documento documento) {
         PerfilIncentivo perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(documento);
         HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(documento, null, null);
         MisionAsignada misionAsignada = perfil.getMisionActual();
         Mision mision = misionAsignada.getMision();
+        misionAsignada.medirProgreso(historial);
 
         if (mision.estaCompleta(historial, misionAsignada)) {
             CategoriaDonante categoriaAnterior = perfil.getCategoria();

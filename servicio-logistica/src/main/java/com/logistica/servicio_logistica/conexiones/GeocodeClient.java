@@ -23,7 +23,7 @@ public class GeocodeClient {
 
     public RespuestaGeocode obtenerCoordenadas(String direccion) {
         URI url = UriComponentsBuilder.fromUriString(GEOCODE_URL)
-                .queryParam("address", direccion)
+                .pathSegment(direccion)
                 .queryParam("key", apiKey)
                 .build()
                 .toUri();

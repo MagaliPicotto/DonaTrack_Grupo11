@@ -64,6 +64,7 @@ services:
       - "8083:8083"
     environment:
       PORT: 8083
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
     networks:
       - donatrack
 

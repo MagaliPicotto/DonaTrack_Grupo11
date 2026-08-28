@@ -1,8 +1,11 @@
 package com.donaciones.serviciodonacionesydonantes.asignacion.models;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
+import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
@@ -32,6 +35,7 @@ public class Asignacion {
         this.notificacionClient = notificacionClient;
         this.logisticaClient = logisticaClient;
 
+        this.marcarDonacionAsignada();
         this.notificarAsignacion();
         this.cargarAsignacionEnLogistica();
     }
@@ -52,6 +56,13 @@ public class Asignacion {
         return this.necesidad;
     }
 
+    private void marcarDonacionAsignada() {
+        if (!(this.donacion.estadoActual() instanceof EnDeposito enDeposito)) {
+            throw new IllegalStateException("La donación no está en depósito, no se puede asignar.");
+        }
+        enDeposito.asignar(this.donacion);
+    }
+
     private void  notificarAsignacion() {
         Contacto contacto = this.entidad.getPersonaJuridica().obtenerContactoPredeterminado();
         String mensaje = "Se ha realizado una asignación de la donación " + this.donacion.getId() + " para su necesidad " + this.necesidad.getId() + ".";
@@ -62,14 +73,37 @@ public class Asignacion {
         notificacionClient.enviarNotificacion(contacto, mensaje);
     }
 
+    public void notificarEntrega(LocalDateTime fechaHora, String camion) {
+        String comprobante = "Fecha: " + fechaHora.toLocalDate() + ", hora: " + fechaHora.toLocalTime() + ", camión: " + camion + ".";
+
+        Contacto contacto = this.entidad.getPersonaJuridica().obtenerContactoPredeterminado();
+        String mensaje = "Se confirmó la entrega de la donación " + this.donacion.getId() + ". " + comprobante;
+        notificacionClient.enviarNotificacion(contacto, mensaje);
+
+        contacto = this.donacion.getDonacion().getDonante().getPersona().obtenerContactoPredeterminado();
+        mensaje = "Tu donación " + this.donacion.getId() + " fue entregada con éxito. " + comprobante;
+        notificacionClient.enviarNotificacion(contacto, mensaje);
+    }
+
+    public void notificarEntregaFallida(String justificacion) {
+        Contacto contacto = this.entidad.getPersonaJuridica().obtenerContactoPredeterminado();
+        String mensaje = "No se pudo concretar la entrega de la donación " + this.donacion.getId() + ". Motivo: " + justificacion;
+        notificacionClient.enviarNotificacion(contacto, mensaje);
+
+        contacto = this.donacion.getDonacion().getDonante().getPersona().obtenerContactoPredeterminado();
+        mensaje = "No se pudo concretar la entrega de tu donación " + this.donacion.getId() + ". Motivo: " + justificacion;
+        notificacionClient.enviarNotificacion(contacto, mensaje);
+    }
+
     private void cargarAsignacionEnLogistica() {
-        // TODO: Implementar la lógica para cargar la asignación en el servicio de logística
-        int volumen = 100;
-        int altura = 50;
-        int peso = 20;
+        List<Bien> bienes = this.donacion.getBienes();
+
+        int volumen = (int) bienes.stream().mapToDouble(bien -> bien.getVolumen() != null ? bien.getVolumen() : 0).sum();
+        int carga = (int) bienes.stream().mapToDouble(bien -> bien.getPeso() != null ? bien.getPeso() : 0).sum();
+        int altura = (int) bienes.stream().mapToDouble(bien -> bien.getAltura() != null ? bien.getAltura() : 0).max().orElse(0);
 
         Direccion direccionEntidad = this.entidad.getPersonaJuridica().getDireccion();
 
-        logisticaClient.cargarAsignacion(volumen, altura, peso, direccionEntidad);
+        logisticaClient.cargarAsignacion(this.donacion.getId(), volumen, altura, carga, direccionEntidad);
     }
 }

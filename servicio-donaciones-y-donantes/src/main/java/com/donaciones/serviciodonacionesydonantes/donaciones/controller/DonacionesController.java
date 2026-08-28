@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -23,8 +24,15 @@ import com.donaciones.serviciodonacionesydonantes.bien.models.BienPerecedero;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienUsable;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.categoria.services.GestorCategoria;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.ConfirmarEntregaRequest;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.EntregaFallidaRequest;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.IdsDonacionesRequest;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnTraslado;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.ListoParaEntregar;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionResponse;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.RegistrarDonacionRequest;
 import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
@@ -120,6 +128,61 @@ public class DonacionesController {
             : donacion.getDonacion().getDonante().getId();
 
         return construirRespuestaDonacion(donacion, idDonante);
+    }
+
+    @PatchMapping("/donaciones-independientes/{id}/vencida")
+    public ResponseEntity<Void> marcarVencida(@Parameter(example = "1") @PathVariable Integer id) {
+        DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
+
+        if (!(donacion.estadoActual() instanceof EnDeposito enDeposito)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La donación no está en depósito.");
+        }
+
+        enDeposito.marcarVencido(donacion);
+        return ResponseEntity.ok().build();
+    }
+
+    @PatchMapping("/donaciones-independientes/en-traslado")
+    public ResponseEntity<Void> iniciarTraslado(@RequestBody IdsDonacionesRequest request) {
+        for (Integer id : request.ids()) {
+            DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
+
+            if (donacion.estadoActual() instanceof ListoParaEntregar listoParaEntregar) {
+                listoParaEntregar.iniciarTraslado(donacion);
+            }
+        }
+
+        return ResponseEntity.ok().build();
+    }
+
+    @PatchMapping("/donaciones-independientes/entregadas")
+    public ResponseEntity<Void> confirmarEntrega(@RequestBody ConfirmarEntregaRequest request) {
+        for (Integer id : request.ids()) {
+            DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
+
+            if (donacion.estadoActual() instanceof EnTraslado enTraslado) {
+                EstadoDonacion nuevoEstado = enTraslado.confirmarEntrega(donacion, request.patenteCamion());
+                gestorAsignacion.buscarAsignacionPorDonacion(id)
+                    .ifPresent(asignacion -> asignacion.notificarEntrega(nuevoEstado.getFechaCambio(), request.patenteCamion()));
+            }
+        }
+
+        return ResponseEntity.ok().build();
+    }
+
+    @PatchMapping("/donaciones-independientes/entrega-fallida")
+    public ResponseEntity<Void> marcarEntregaFallida(@RequestBody EntregaFallidaRequest request) {
+        for (Integer id : request.ids()) {
+            DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
+
+            if (donacion.estadoActual() instanceof EnTraslado enTraslado) {
+                enTraslado.marcarEntregaFallida(donacion, request.justificacion());
+                gestorAsignacion.buscarAsignacionPorDonacion(id)
+                    .ifPresent(asignacion -> asignacion.notificarEntregaFallida(request.justificacion()));
+            }
+        }
+
+        return ResponseEntity.ok().build();
     }
 
     private Donacion construirDonacion(RegistrarDonacionRequest request) {

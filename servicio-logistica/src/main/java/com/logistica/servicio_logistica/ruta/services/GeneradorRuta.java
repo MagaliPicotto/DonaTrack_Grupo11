@@ -79,6 +79,7 @@ public class GeneradorRuta {
             }
 
             if (!entregasCamion.isEmpty()) {
+                entregasCamion.forEach(entrega -> entrega.setEnrutada(true));
                 rutasGeneradas.add(new Ruta(camionActual, LocalDate.now(), entregasCamion));
             }
 

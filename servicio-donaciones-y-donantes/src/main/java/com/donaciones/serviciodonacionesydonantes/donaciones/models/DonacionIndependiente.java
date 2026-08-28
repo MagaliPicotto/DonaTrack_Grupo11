@@ -32,7 +32,7 @@ public class DonacionIndependiente {
         this.historialEstados = historialEstados != null ? historialEstados : new ArrayList<>();
 
         if (this.historialEstados.isEmpty()) {
-            this.historialEstados.add(new EnDeposito(this.fecha));
+            this.historialEstados.add(new EnDeposito(this.fecha.atStartOfDay()));
         }
     }
 
@@ -107,44 +107,16 @@ public class DonacionIndependiente {
         return bienes.get(0);
     }
 
-    private EstadoDonacion estadoActual() {
+    public EstadoDonacion estadoActual() {
         return this.historialEstados.get(this.historialEstados.size() - 1);
     }
 
     public boolean asignado() {
-        return this.estadoActual().esAsignado();
+        return this.estadoActual() instanceof Asignado;
     }
 
-    private EstadoDonacion agregarEstado(EstadoDonacion nuevoEstado) {
+    EstadoDonacion agregarEstado(EstadoDonacion nuevoEstado) {
         this.historialEstados.add(nuevoEstado);
         return nuevoEstado;
-    }
-
-    public EstadoDonacion marcarEnDeposito() {
-        return agregarEstado(new EnDeposito(LocalDate.now()));
-    }
-
-    public EstadoDonacion marcarAsignado() {
-        return agregarEstado(new Asignado(LocalDate.now()));
-    }
-
-    public EstadoDonacion marcarListoParaEntregar() {
-        return agregarEstado(new ListoParaEntregar(LocalDate.now()));
-    }
-
-    public EstadoDonacion marcarEnTraslado() {
-        return agregarEstado(new EnTraslado(LocalDate.now()));
-    }
-
-    public EstadoDonacion marcarEntregado() {
-        return agregarEstado(new Entregado(LocalDate.now()));
-    }
-
-    public EstadoDonacion marcarEntregaFallida() {
-        return agregarEstado(new EntregaFallida(LocalDate.now()));
-    }
-
-    public EstadoDonacion marcarVencido() {
-        return agregarEstado(new Vencido(LocalDate.now()));
     }
 }

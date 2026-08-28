@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.donaciones.serviciodonacionesydonantes.categoria.services.GestorCategoria;
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
+import com.donaciones.serviciodonacionesydonantes.necesidad.jobs.FinalizadorPeriodosNecesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadExtraordinariaDto;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadRecurrenteDto;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
@@ -36,15 +37,24 @@ class NecesidadController {
     private final GestorNecesidadService gestorNecesidades;
     private final GestorEntidadesBeneficiarias gestorEntidades;
     private final GestorCategoria gestorCategoria;
+    private final FinalizadorPeriodosNecesidad finalizadorPeriodosNecesidad;
 
     public NecesidadController(
         GestorNecesidadService gestorNecesidades,
         GestorEntidadesBeneficiarias gestorEntidades,
-        GestorCategoria gestorCategoria
+        GestorCategoria gestorCategoria,
+        FinalizadorPeriodosNecesidad finalizadorPeriodosNecesidad
     ) {
         this.gestorNecesidades = gestorNecesidades;
         this.gestorEntidades = gestorEntidades;
         this.gestorCategoria = gestorCategoria;
+        this.finalizadorPeriodosNecesidad = finalizadorPeriodosNecesidad;
+    }
+
+    @PostMapping("/finalizar-periodos")
+    public ResponseEntity<Void> finalizarPeriodosCumplidos() {
+        finalizadorPeriodosNecesidad.finalizarPeriodosCumplidos();
+        return ResponseEntity.ok().build();
     }
     
     @GetMapping("/{id}")

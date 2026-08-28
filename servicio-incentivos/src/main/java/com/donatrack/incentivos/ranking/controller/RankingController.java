@@ -1,6 +1,8 @@
 package com.donatrack.incentivos.ranking.controller;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -9,6 +11,7 @@ import com.donatrack.incentivos.ranking.dominio.PosicionRanking;
 import com.donatrack.incentivos.ranking.dominio.RankingMes;
 import com.donatrack.incentivos.ranking.dto.PosicionRankingResponse;
 import com.donatrack.incentivos.ranking.dto.RankingMesResponse;
+import com.donatrack.incentivos.ranking.service.GeneradorRanking;
 import com.donatrack.incentivos.ranking.service.GestorRanking;
 
 @RestController
@@ -16,9 +19,11 @@ import com.donatrack.incentivos.ranking.service.GestorRanking;
 public class RankingController {
 
     private final GestorRanking gestorRanking;
+    private final GeneradorRanking generadorRanking;
 
-    public RankingController(GestorRanking gestorRanking) {
+    public RankingController(GestorRanking gestorRanking, GeneradorRanking generadorRanking) {
         this.gestorRanking = gestorRanking;
+        this.generadorRanking = generadorRanking;
     }
 
     @GetMapping
@@ -28,6 +33,12 @@ public class RankingController {
         @RequestParam(defaultValue = "3") int cantidadPosiciones
     ) {
         return construirRespuestaRanking(gestorRanking.obtenerRanking(mes, anio, cantidadPosiciones));
+    }
+
+    @PostMapping("/generar-periodico")
+    public ResponseEntity<Void> generarRankingPeriodico() {
+        generadorRanking.generarRankingPeriodico();
+        return ResponseEntity.ok().build();
     }
 
     private RankingMesResponse construirRespuestaRanking(RankingMes rankingMes) {

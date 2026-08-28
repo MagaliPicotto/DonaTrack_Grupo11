@@ -26,11 +26,11 @@ public class MisionesController {
     }
 
     @PatchMapping("/mision-actual")
-    public EstadoMisionActualResponse actualizarEstadoMisionActual(
+    public EstadoMisionActualResponse actualizarProgresoMisionActual(
         @PathVariable TipoDocumento tipoDocumento,
         @PathVariable String documento
     ) {
-        return gestorMisionesService.actualizarEstadoMisionActual(new Documento(tipoDocumento, documento));
+        return gestorMisionesService.actualizarProgresoMisionActual(new Documento(tipoDocumento, documento));
     }
 
     @GetMapping("/misiones-disponibles")

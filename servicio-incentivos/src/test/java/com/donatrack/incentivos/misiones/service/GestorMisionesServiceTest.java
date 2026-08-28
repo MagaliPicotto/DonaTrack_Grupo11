@@ -3,6 +3,7 @@ package com.donatrack.incentivos.misiones.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,9 +32,11 @@ class GestorMisionesServiceTest {
     private final ClienteServicioDonaciones clienteDonaciones = new ClienteServicioDonaciones() {
         @Override
         public HistorialDonaciones obtenerDonacionesPersona(Documento documento, LocalDate desde, LocalDate hasta) {
+            YearMonth mesAnterior = YearMonth.now().minusMonths(1);
+            YearMonth mesActual = YearMonth.now();
             return new HistorialDonaciones(List.of(
-                new DonacionResumen("Ropa", 5, LocalDate.of(2026, 1, 10), EstadoDonacion.ENTREGADA, new Documento(TipoDocumento.CUIT, "10")),
-                new DonacionResumen("Alimentos", 3, LocalDate.of(2026, 2, 10), EstadoDonacion.ENTREGADA, new Documento(TipoDocumento.CUIT, "11"))
+                new DonacionResumen("Ropa", 5, mesAnterior.atDay(10), EstadoDonacion.ENTREGADA, new Documento(TipoDocumento.CUIT, "10")),
+                new DonacionResumen("Alimentos", 3, mesActual.atDay(10), EstadoDonacion.ENTREGADA, new Documento(TipoDocumento.CUIT, "11"))
             ));
         }
 
@@ -99,7 +102,7 @@ class GestorMisionesServiceTest {
             gestorDifusiones
         );
 
-        EstadoMisionActualResponse progreso = service.actualizarEstadoMisionActual(documento);
+        EstadoMisionActualResponse progreso = service.actualizarProgresoMisionActual(documento);
         PerfilIncentivo perfil = perfiles.getPerfilIncentivo(documento);
 
         assertEquals("Primer gran aporte", progreso.descripcionMision());
@@ -130,8 +133,8 @@ class GestorMisionesServiceTest {
             gestorDifusiones
         );
 
-        service.actualizarEstadoMisionActual(documento);
-        service.actualizarEstadoMisionActual(documento);
+        service.actualizarProgresoMisionActual(documento);
+        service.actualizarProgresoMisionActual(documento);
 
         assertEquals(
             List.of(
@@ -178,7 +181,7 @@ class GestorMisionesServiceTest {
             gestorDifusionesSinProgreso
         );
 
-        EstadoMisionActualResponse progreso = service.actualizarEstadoMisionActual(documento);
+        EstadoMisionActualResponse progreso = service.actualizarProgresoMisionActual(documento);
 
         assertEquals(false, progreso.completada());
         assertEquals(0, perfiles.getPerfilIncentivo(documento).getMisionesCompletadas().size());

@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.ruta.dto.RutaDto;
+import com.logistica.servicio_logistica.ruta.jobs.InicializadorParaGenerador;
 import com.logistica.servicio_logistica.ruta.models.Ruta;
 import com.logistica.servicio_logistica.ruta.services.GestorRuta;
 
@@ -25,9 +26,17 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "Rutas", description = "Consulta e inicio de las rutas de reparto generadas para cada camión.")
 public class RutaController {
     private final GestorRuta gestorRuta;
+    private final InicializadorParaGenerador inicializadorParaGenerador;
 
-    public RutaController(GestorRuta gestorRuta) {
+    public RutaController(GestorRuta gestorRuta, InicializadorParaGenerador inicializadorParaGenerador) {
         this.gestorRuta = gestorRuta;
+        this.inicializadorParaGenerador = inicializadorParaGenerador;
+    }
+
+    @PostMapping("/generar-periodico")
+    public ResponseEntity<Void> ejecutarGeneracionDeRutas() {
+        inicializadorParaGenerador.ejecutarGeneracionDeRutas();
+        return ResponseEntity.ok().build();
     }
 
     @Operation(summary = "Obtener la ruta de un camión", description = "Devuelve la ruta generada para un camión en una fecha determinada.")

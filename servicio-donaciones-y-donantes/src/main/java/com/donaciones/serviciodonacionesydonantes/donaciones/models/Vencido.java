@@ -1,9 +1,9 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.models;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public class Vencido extends EstadoDonacion {
-    public Vencido(LocalDate fechaCambio) {
+    public Vencido(LocalDateTime fechaCambio) {
         super(fechaCambio);
     }
 }

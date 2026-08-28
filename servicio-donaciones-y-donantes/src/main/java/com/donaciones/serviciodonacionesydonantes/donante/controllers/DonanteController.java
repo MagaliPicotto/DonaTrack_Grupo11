@@ -21,6 +21,7 @@ import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CambiarContacto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaHumanaResponseDTO;
+import com.donaciones.serviciodonacionesydonantes.donante.jobs.ValidadorInactividad;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.donante.services.DonanteService;
 import com.donaciones.serviciodonacionesydonantes.donante.services.ImportacionDonantesService;
@@ -38,11 +39,20 @@ public class DonanteController {
 
     private final DonanteService donanteService;
     private final ImportacionDonantesService importacionDonantesService;
+    private final ValidadorInactividad validadorInactividad;
 
     public DonanteController(DonanteService donanteService,
-            ImportacionDonantesService importacionDonantesService) {
+            ImportacionDonantesService importacionDonantesService,
+            ValidadorInactividad validadorInactividad) {
         this.donanteService = donanteService;
         this.importacionDonantesService = importacionDonantesService;
+        this.validadorInactividad = validadorInactividad;
+    }
+
+    @PostMapping("/validar-inactividad")
+    public ResponseEntity<Void> validarInactividad() {
+        validadorInactividad.validarDonantes();
+        return ResponseEntity.ok().build();
     }
 
     // — ABM básico —
