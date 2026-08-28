@@ -21,6 +21,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
+import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
 
 @Service
@@ -29,17 +30,20 @@ public class DonanteService {
     private int ultimoId;
 
     private final ClienteServicioIncentivos clienteServicioIncentivos;
+    private final NotificacionClient notificacionClient;
 
-    public DonanteService(ClienteServicioIncentivos clienteServicioIncentivos) {
+    public DonanteService(ClienteServicioIncentivos clienteServicioIncentivos, NotificacionClient notificacionClient) {
         this.donantes = new ArrayList<>();
         this.ultimoId = 0;
         this.clienteServicioIncentivos = clienteServicioIncentivos;
+        this.notificacionClient = notificacionClient;
     }
 
     public void crear(CrearDonanteDTO request) {
         Persona persona = construirPersona(request);
         crearPerfilIncentivo(persona);
         registrar(persona);
+        enviarBienvenida(persona);
     }
 
     public void modificar(int id, CrearDonanteDTO request) {
@@ -134,6 +138,37 @@ public class DonanteService {
         clienteServicioIncentivos.crearPerfilIncentivo(
                 persona.getDocumento().getTipo(),
                 persona.getDocumento().getDetalle());
+    }
+
+    private void enviarBienvenida(Persona persona) {
+        Contacto contactoMail = persona.getContactos().stream()
+                .filter(c -> c.getTipo() == TipoContacto.MAIL)
+                .findFirst()
+                .orElse(null);
+
+        if (contactoMail == null) {
+            return;
+        }
+
+        String nombre = obtenerNombreParaSaludo(persona);
+        String mensaje = "¡Hola" + (nombre != null ? " " + nombre : "") + "! Te damos la bienvenida a DonaTrack. "
+                + "Gracias por sumarte como donante, tu ayuda hace la diferencia.";
+
+        try {
+            notificacionClient.enviarNotificacion(contactoMail, mensaje);
+        } catch (RuntimeException e) {
+            System.err.println("Error al enviar el mail de bienvenida: " + e.getMessage());
+        }
+    }
+
+    private String obtenerNombreParaSaludo(Persona persona) {
+        if (persona instanceof PersonaHumana humana) {
+            return humana.getNombre();
+        }
+        if (persona instanceof PersonaJuridica juridica) {
+            return juridica.getRazonSocial();
+        }
+        return null;
     }
 
     private Persona construirPersona(CrearDonanteDTO request) {
