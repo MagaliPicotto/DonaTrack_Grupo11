@@ -5,15 +5,11 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
-import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadExtraordinariaDto;
-import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadRecurrenteDto;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadExtraordinaria;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadRecurrente;
-import com.donaciones.serviciodonacionesydonantes.necesidad.models.PeriodoNecesidad;
 
 @Service
 public class GestorNecesidadService {
@@ -26,10 +22,14 @@ public class GestorNecesidadService {
         this.gestorEntidades = gestorEntidades;
     }
 
-    public void crearNecesidad(String cuitEntidad, Necesidad necesidad) {
+    public Necesidad crearNecesidad(String cuitEntidad, Necesidad necesidad) {
+        if (obtenerNecesidad(necesidad.getId()) != null) return null;
+
         EntidadBeneficiaria entidad = gestorEntidades.obtenerPorDocumento(cuitEntidad);
         entidad.agregarNecesidad(necesidad);
         necesidades.add(necesidad);
+
+        return necesidad;
     }
 
     public void modificarNecesidadRecurrente(int id, NecesidadRecurrente necesidadActualizada) {

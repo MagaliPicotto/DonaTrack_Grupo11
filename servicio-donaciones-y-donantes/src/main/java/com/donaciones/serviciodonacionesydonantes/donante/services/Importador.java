@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.web.multipart.MultipartFile;
+
 import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.DireccionDto;
@@ -16,7 +18,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
 public abstract class Importador {
 
-    public abstract List<CrearDonanteDTO> importarArchivo(String archivo) throws IOException;
+    public abstract List<CrearDonanteDTO> importarArchivo(MultipartFile archivo) throws IOException;
 
     protected CrearDonanteDTO construirDonante(String[] columnas) {
         String tipoPersona = columnas[0].trim().toUpperCase();

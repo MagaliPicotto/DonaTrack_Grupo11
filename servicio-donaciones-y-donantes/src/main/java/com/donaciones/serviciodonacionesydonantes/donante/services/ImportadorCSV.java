@@ -1,15 +1,15 @@
 package com.donaciones.serviciodonacionesydonantes.donante.services;
 
+import java.io.BufferedReader;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
-import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 
 @Component
 public class ImportadorCSV extends Importador {
@@ -21,41 +21,36 @@ public class ImportadorCSV extends Importador {
     }
 
     @Override
-    public List<CrearDonanteDTO> importarArchivo(String archivo) {
+    public List<CrearDonanteDTO> importarArchivo(MultipartFile archivo) throws IOException {
         List<CrearDonanteDTO> donantesImportados = new ArrayList<>();
-        try {
-            List<String> lineas = Files.readAllLines(Path.of(archivo));
 
-            for (int i = 1; i < lineas.size(); i++) {
-                String linea = lineas.get(i).trim();
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(archivo.getInputStream()))) {
+
+            reader.readLine(); // saltea encabezado
+
+            String linea;
+
+            while ((linea = reader.readLine()) != null) {
+
+                linea = linea.trim();
+
                 if (linea.isEmpty()) {
                     continue;
                 }
 
                 String[] columnas = linea.split(",");
+
                 if (columnas.length < 5) {
                     continue;
                 }
 
-                donantesImportados.add(procesarColumna(columnas));
+                donantesImportados.add(
+                        construirDonante(columnas)
+                );
             }
-        } catch (IOException e) {
-            throw new RuntimeException("Error al leer el archivo CSV", e);
         }
+
         return donantesImportados;
-    }
-
-    protected CrearDonanteDTO procesarColumna(String[] columnas) {
-        CrearDonanteDTO request = construirDonante(columnas);
-        String email = columnas[4].trim();
-
-        Donante donanteExistente = donanteService.buscarPorEmail(email);
-        if (donanteExistente != null) {
-            donanteService.modificar(donanteExistente.getId(), request);
-        } else {
-            donanteService.crear(request);
-        }
-
-        return request;
     }
 }

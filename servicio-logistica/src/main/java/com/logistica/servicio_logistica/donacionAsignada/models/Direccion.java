@@ -1,7 +1,6 @@
 package com.logistica.servicio_logistica.donacionAsignada.models;
 
 public class Direccion {
-
     private String calle;
     private int numero;
     private String ciudad;
@@ -9,12 +8,11 @@ public class Direccion {
     private String pais;
     private String departamento;
     private String codigoPostal;
-
-    public Direccion() {
-    }
+    private Double latitud;
+    private Double longitud;
 
     public Direccion(String calle, int numero, String ciudad, String provincia,
-                     String pais, String departamento, String codigoPostal) {
+                    String pais, String departamento, String codigoPostal) {
         this.calle = calle;
         this.numero = numero;
         this.ciudad = ciudad;
@@ -22,6 +20,8 @@ public class Direccion {
         this.pais = pais;
         this.departamento = departamento;
         this.codigoPostal = codigoPostal;
+        this.latitud = null;
+        this.longitud = null;
     }
 
     public String getCalle() {
@@ -78,5 +78,26 @@ public class Direccion {
 
     public void setCodigoPostal(String codigoPostal) {
         this.codigoPostal = codigoPostal;
+    }
+
+    public void setLatitud(Double latitud) {
+        this.latitud = latitud;
+    }
+
+    public void setLongitud(Double longitud) {
+        this.longitud = longitud;
+    }
+
+    public Double getLatitud() {
+        return latitud;
+    }
+
+    public Double getLongitud() {
+        return longitud;
+    }
+
+    public String formatearDireccion() {
+        return "%s %d, %s, %s, %s, %s, %s".formatted(
+                calle, numero, ciudad, departamento, provincia, codigoPostal, pais);
     }
 }

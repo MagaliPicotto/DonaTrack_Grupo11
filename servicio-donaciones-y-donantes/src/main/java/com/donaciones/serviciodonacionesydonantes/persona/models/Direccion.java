@@ -1,12 +1,21 @@
 package com.donaciones.serviciodonacionesydonantes.persona.models;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 public class Direccion {
+    @Schema(example = "Av. Corrientes")
     private String calle;
+    @Schema(example = "1234")
     private int numero;
+    @Schema(example = "CABA")
     private String ciudad;
+    @Schema(example = "Buenos Aires")
     private String provincia;
+    @Schema(example = "Argentina")
     private String pais;
+    @Schema(example = "3A")
     private String departamento;
+    @Schema(example = "C1043")
     private String codigoPostal;
 
     public Direccion(String calle) {

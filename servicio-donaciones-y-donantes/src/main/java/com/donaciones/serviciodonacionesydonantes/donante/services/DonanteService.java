@@ -21,6 +21,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
+import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
 
 @Service
@@ -29,17 +30,31 @@ public class DonanteService {
     private int ultimoId;
 
     private final ClienteServicioIncentivos clienteServicioIncentivos;
+    private final NotificacionClient notificacionClient;
 
-    public DonanteService(ClienteServicioIncentivos clienteServicioIncentivos) {
+    public DonanteService(ClienteServicioIncentivos clienteServicioIncentivos, NotificacionClient notificacionClient) {
         this.donantes = new ArrayList<>();
         this.ultimoId = 0;
         this.clienteServicioIncentivos = clienteServicioIncentivos;
+        this.notificacionClient = notificacionClient;
     }
 
-    public void crear(CrearDonanteDTO request) {
+    /**
+     * Registra un donante solo si no existe otra persona con el mismo documento.
+     *
+     * @return {@code false} cuando el documento ya está registrado.
+     */
+    public boolean crear(CrearDonanteDTO request) {
+        Documento documento = construirDocumento(request.personaGenerica().documento());
+        if (existeDocumento(documento.getTipo(), documento.getDetalle())) {
+            return false;
+        }
+
         Persona persona = construirPersona(request);
         crearPerfilIncentivo(persona);
         registrar(persona);
+        enviarBienvenida(persona);
+        return true;
     }
 
     public void modificar(int id, CrearDonanteDTO request) {
@@ -83,9 +98,36 @@ public class DonanteService {
                         "No se encontró persona humana con documento: " + documento));
     }
 
-    public void agregarContacto(int id, Contacto contacto) {
+    /** Busca un donante humano o un representante de un donante jurídico. */
+    public PersonaHumana buscarRepresentantePorDocumento(TipoDocumento tipoDocumento, String numeroDocumento) {
+        if (tipoDocumento == null || numeroDocumento == null || numeroDocumento.isBlank()) {
+            return null;
+        }
+
+        return donantes.stream()
+                .map(d -> buscarPersonaHumanaPorDocumentoEnPersona(
+                        d.getPersona(), tipoDocumento, numeroDocumento))
+                .filter(java.util.Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * Agrega un contacto si no existe otro con los mismos datos.
+     *
+     * @return {@code false} si el contacto ya estaba registrado.
+     */
+    public boolean agregarContacto(int id, Contacto contacto) {
         Donante donante = buscarPorId(id);
+        boolean contactoExistente = donante.getPersona().getContactos().stream()
+                .anyMatch(actual -> actual.getTipo() == contacto.getTipo()
+                        && java.util.Objects.equals(actual.getDetalle(), contacto.getDetalle())
+                        && actual.esPredeterminado() == contacto.esPredeterminado());
+        if (contactoExistente) {
+            return false;
+        }
         donante.getPersona().agregarContacto(contacto);
+        return true;
     }
 
     public void eliminarContacto(int id, TipoContacto tipoContacto) {
@@ -134,6 +176,37 @@ public class DonanteService {
         clienteServicioIncentivos.crearPerfilIncentivo(
                 persona.getDocumento().getTipo(),
                 persona.getDocumento().getDetalle());
+    }
+
+    private void enviarBienvenida(Persona persona) {
+        Contacto contactoMail = persona.getContactos().stream()
+                .filter(c -> c.getTipo() == TipoContacto.MAIL)
+                .findFirst()
+                .orElse(null);
+
+        if (contactoMail == null) {
+            return;
+        }
+
+        String nombre = obtenerNombreParaSaludo(persona);
+        String mensaje = "¡Hola" + (nombre != null ? " " + nombre : "") + "! Te damos la bienvenida a DonaTrack. "
+                + "Gracias por sumarte como donante, tu ayuda hace la diferencia.";
+
+        try {
+            notificacionClient.enviarNotificacion(contactoMail, mensaje);
+        } catch (RuntimeException e) {
+            System.err.println("Error al enviar el mail de bienvenida: " + e.getMessage());
+        }
+    }
+
+    private String obtenerNombreParaSaludo(Persona persona) {
+        if (persona instanceof PersonaHumana humana) {
+            return humana.getNombre();
+        }
+        if (persona instanceof PersonaJuridica juridica) {
+            return juridica.getRazonSocial();
+        }
+        return null;
     }
 
     private Persona construirPersona(CrearDonanteDTO request) {
@@ -188,12 +261,12 @@ public class DonanteService {
     }
 
     private List<Contacto> construirContactos(List<ContactoDto> contactosDto) {
-        return contactosDto.stream()
+        return new ArrayList<>(contactosDto.stream()
                 .map(c -> new Contacto(
                         TipoContacto.valueOf(String.valueOf(c.tipo()).toUpperCase()),
                         c.detalle(),
                         c.esPredeterminado()))
-                .toList();
+                .toList());
     }
 
     private Direccion construirDireccion(DireccionDto dto) {
@@ -221,6 +294,23 @@ public class DonanteService {
         if (persona instanceof PersonaJuridica juridica) {
             return juridica.getRepresentantes().stream()
                     .filter(r -> documentoCoincide(r.getDocumento(), documento))
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        return null;
+    }
+
+    private PersonaHumana buscarPersonaHumanaPorDocumentoEnPersona(
+            Persona persona, TipoDocumento tipoDocumento, String numeroDocumento) {
+        if (persona instanceof PersonaHumana humana
+                && documentoCoincide(humana.getDocumento(), tipoDocumento, numeroDocumento)) {
+            return humana;
+        }
+
+        if (persona instanceof PersonaJuridica juridica) {
+            return juridica.getRepresentantes().stream()
+                    .filter(r -> documentoCoincide(r.getDocumento(), tipoDocumento, numeroDocumento))
                     .findFirst()
                     .orElse(null);
         }
@@ -269,5 +359,28 @@ public class DonanteService {
         return documento != null
                 && documento.getDetalle() != null
                 && documento.getDetalle().equalsIgnoreCase(valor);
+    }
+
+    private boolean documentoCoincide(Documento documento, TipoDocumento tipo, String valor) {
+        return documento != null
+                && documento.getTipo() == tipo
+                && documentoCoincide(documento, valor);
+    }
+
+    private boolean existeDocumento(TipoDocumento tipoDocumento, String numeroDocumento) {
+        return donantes.stream()
+                .map(Donante::getPersona)
+                .anyMatch(persona -> personaTieneDocumento(persona, tipoDocumento, numeroDocumento));
+    }
+
+    private boolean personaTieneDocumento(Persona persona, TipoDocumento tipoDocumento, String numeroDocumento) {
+        if (documentoCoincide(persona.getDocumento(), tipoDocumento, numeroDocumento)) {
+            return true;
+        }
+
+        return persona instanceof PersonaJuridica juridica
+                && juridica.getRepresentantes().stream()
+                        .anyMatch(representante -> documentoCoincide(
+                                representante.getDocumento(), tipoDocumento, numeroDocumento));
     }
 }

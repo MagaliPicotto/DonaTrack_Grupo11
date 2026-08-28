@@ -16,7 +16,7 @@ public class NecesidadExtraordinaria extends Necesidad {
         super(id, subcategoria, descripcion, EstadoNecesidad.PENDIENTE);
         this.segmentos = segmentos != null ? segmentos : new ArrayList<>();
         this.situacion = situacion;
-        this.cantidadSolicitada = cantidadSolicitada;
+        setCantidadSolicitada(cantidadSolicitada);
     }
 
 
@@ -36,6 +36,7 @@ public class NecesidadExtraordinaria extends Necesidad {
     }
 
     public void setCantidadSolicitada(float cantidadSolicitada) {
+        validarCantidad(cantidadSolicitada);
         this.cantidadSolicitada = cantidadSolicitada;
     }
 

@@ -6,14 +6,18 @@ import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.DocumentoDto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 public record EntidadBeneficiariaDto(
-    // datos de PersonaJuridica
+    @Schema(example = "Comedor Los Amigos")
     String razonSocial,
+    @Schema(example = "ONG")
     TipoJuridico tipoJuridico,
+    @Schema(example = "Asistencia alimentaria")
     String rubro,
-    
-    // datos de Persona
+
     List<ContactoDto> contactos,
+    @Schema(example = "Av. Rivadavia 2100")
     String direccion,
     DocumentoDto documento
 ) {}

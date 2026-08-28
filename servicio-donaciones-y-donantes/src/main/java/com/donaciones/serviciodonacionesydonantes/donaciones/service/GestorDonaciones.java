@@ -5,10 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
-import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
@@ -21,13 +19,11 @@ import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServ
 @Service
 public class GestorDonaciones {
 
-    private final GestorAsignacion gestorAsignacion;
     private final ClienteServicioIncentivos clienteServicioIncentivos;
     private final List<Donacion> donaciones;
     private final List<DonacionIndependiente> donacionesIndependientes;
 
-    public GestorDonaciones(@Lazy GestorAsignacion gestorAsignacion, ClienteServicioIncentivos clienteServicioIncentivos) {
-        this.gestorAsignacion = gestorAsignacion;
+    public GestorDonaciones(ClienteServicioIncentivos clienteServicioIncentivos) {
         this.clienteServicioIncentivos = clienteServicioIncentivos;
         this.donaciones = new ArrayList<>();
         this.donacionesIndependientes = new ArrayList<>();
@@ -44,8 +40,9 @@ public class GestorDonaciones {
         for (DonacionIndependiente donacionIndependiente : donacion.getSegmentaciones()) {
             donacionIndependiente.setId(donacionesIndependientes.size() + 1);
             donacionesIndependientes.add(donacionIndependiente);
-            gestorAsignacion.generarAsignacionesPosibles(donacionIndependiente);
         }
+        // Las asignaciones posibles ya no se generan al momento de crear la donación:
+        // se calculan en batch todas las noches (ver GeneradorAsignacionesPosibles).
 
         actualizarProgresoMisionDonante(donacion);
     }
@@ -61,6 +58,10 @@ public class GestorDonaciones {
         }
 
         clienteServicioIncentivos.actualizarProgresoMision(documento.getTipo(), documento.getDetalle());
+    }
+
+    public List<DonacionIndependiente> obtenerTodasLasDonacionesIndependientes() {
+        return List.copyOf(donacionesIndependientes);
     }
 
     public List<DonacionIndependiente> obtenerDonacionesIndependientes(

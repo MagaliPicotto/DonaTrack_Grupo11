@@ -5,6 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
+import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienPerecedero;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienUsable;
@@ -29,6 +33,10 @@ import com.donaciones.serviciodonacionesydonantes.donante.services.DonanteServic
 import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
+
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 
 @RestController
 public class DonacionesController {
@@ -51,8 +59,12 @@ public class DonacionesController {
     }
 
     @PostMapping("/donantes/{idDonante}/donaciones")
-    public List<DonacionResponse> registrarDonacion(
-        @PathVariable Integer idDonante,
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
+        mediaType = "application/json",
+        examples = @ExampleObject(name = "Donación con bienes", value = SwaggerExamples.REGISTRAR_DONACION)
+    ))
+    public ResponseEntity<List<DonacionResponse>> registrarDonacion(
+        @Parameter(example = "1") @PathVariable Integer idDonante,
         @RequestBody RegistrarDonacionRequest request
     ) {
         Donante donante = donanteService.buscarPorId(idDonante);
@@ -60,16 +72,17 @@ public class DonacionesController {
         donacion.setDonante(donante);
         gestorDonaciones.agregarDonacion(donacion);
 
-        return donacion.getSegmentaciones().stream()
+        List<DonacionResponse> respuesta = donacion.getSegmentaciones().stream()
             .map(segmento -> construirRespuestaDonacion(segmento, idDonante))
             .toList();
+        return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);
     }
 
     @GetMapping("/donantes/{idDonante}/donaciones-independientes")
     public List<DonacionResponse> getDonaciones(
-        @PathVariable Integer idDonante,
-        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
-        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta
+        @Parameter(example = "1") @PathVariable Integer idDonante,
+        @Parameter(example = "2026-01-01") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
+        @Parameter(example = "2026-12-31") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta
     ) {
         Donante donante = donanteService.buscarPorId(idDonante);
         return gestorDonaciones.obtenerDonacionesIndependientes(donante, fechaDesde, fechaHasta).stream()
@@ -79,10 +92,10 @@ public class DonacionesController {
 
     @GetMapping("/personas/{tipoDocumento}/{documento}/donaciones-independientes")
     public List<DonacionResponse> getDonacionesPorDocumento(
-        @PathVariable TipoDocumento tipoDocumento,
-        @PathVariable String documento,
-        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
-        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta
+        @Parameter(example = "DNI") @PathVariable TipoDocumento tipoDocumento,
+        @Parameter(example = "40111222") @PathVariable String documento,
+        @Parameter(example = "2026-01-01") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
+        @Parameter(example = "2026-12-31") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta
     ) {
         Documento documentoPersona = new Documento(tipoDocumento, documento);
         return gestorDonaciones.obtenerDonacionesIndependientesPersona(
@@ -100,7 +113,7 @@ public class DonacionesController {
     }
 
     @GetMapping("/donaciones-independientes/{id}")
-    public DonacionResponse getDonacionIndependiente(@PathVariable Integer id) {
+    public DonacionResponse getDonacionIndependiente(@Parameter(example = "1") @PathVariable Integer id) {
         DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
         Integer idDonante = donacion.getDonacion() == null || donacion.getDonacion().getDonante() == null
             ? null
@@ -112,15 +125,16 @@ public class DonacionesController {
     private Donacion construirDonacion(RegistrarDonacionRequest request) {
         PersonaHumana representante = null;
         if (request.representante() != null) {
-            representante = new PersonaHumana(
-                new ArrayList<>(),
-                null,
-                null,
-                request.representante().nombre(),
-                request.representante().apellido(),
-                request.representante().fechaNacimiento(),
-                request.representante().genero()
+            representante = donanteService.buscarRepresentantePorDocumento(
+                request.representante().tipoDocumento(),
+                request.representante().numeroDocumento()
             );
+            if (representante == null) {
+                throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "No existe una persona humana o representante con el documento indicado"
+                );
+            }
         }
 
         List<Bien> bienes = request.bienes() == null
@@ -138,6 +152,7 @@ public class DonacionesController {
 
     private Bien construirBien(RegistrarDonacionRequest.BienRequest bienRequest) {
         Subcategoria subcategoria = gestorCategoria.buscarSubcategoriaPorNombre(bienRequest.subcategoria());
+        validarCantidad(subcategoria, bienRequest.cantidad());
 
         return switch (bienRequest.tipoBien()) {
             case PERECEDERO -> new BienPerecedero(
@@ -155,6 +170,16 @@ public class DonacionesController {
                 bienRequest.usado()
             );
         };
+    }
+
+    private void validarCantidad(Subcategoria subcategoria, Float cantidad) {
+        if (cantidad == null || subcategoria == null || subcategoria.getUnidadMedida() == null
+                || !subcategoria.getUnidadMedida().admiteCantidad(cantidad)) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "La cantidad debe ser positiva y entera para la unidad UNIDAD"
+            );
+        }
     }
 
     private DonacionResponse construirRespuestaDonacion(DonacionIndependiente donacion, Integer idDonante) {

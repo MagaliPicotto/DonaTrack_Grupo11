@@ -2,7 +2,9 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.controllers;
 
 import java.util.ArrayList;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.donaciones.serviciodonacionesydonantes.categoria.services.GestorCategoria;
+import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadExtraordinariaDto;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadRecurrenteDto;
@@ -21,6 +24,10 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadExtr
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadRecurrente;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.PeriodoNecesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.services.GestorNecesidadService;
+
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 
 @RestController
 @RequestMapping("/necesidades")
@@ -41,12 +48,24 @@ class NecesidadController {
     }
     
     @GetMapping("/{id}")
-    public ResponseEntity<Necesidad> obtener(@PathVariable int id) {
+    public ResponseEntity<Necesidad> obtener(@Parameter(example = "1") @PathVariable int id) {
         return ResponseEntity.ok(gestorNecesidades.obtenerNecesidad(id));
     }
 
     @PostMapping("/recurrente/{cuit}")
-    public ResponseEntity<Void> crearRecurrente(@PathVariable String cuit,@RequestBody NecesidadRecurrenteDto dto) {
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
+        mediaType = "application/json",
+        examples = @ExampleObject(name = "Necesidad recurrente", value = SwaggerExamples.NECESIDAD_RECURRENTE)
+    ))
+    public ResponseEntity<Necesidad> crearRecurrente(
+            @Parameter(example = "30555555555") @PathVariable String cuit,
+            @RequestBody NecesidadRecurrenteDto dto) {
+        if (gestorNecesidades.obtenerNecesidad(dto.id()) != null) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
+
+        var subcategoria = gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria());
+        validarCantidad(subcategoria, dto.cantidadSolicitada());
         PeriodoNecesidad periodoInicial = new PeriodoNecesidad(
             dto.inicioPeriodo(),
             dto.tipoPeriodo(),
@@ -56,32 +75,57 @@ class NecesidadController {
 
         NecesidadRecurrente necesidad =  new NecesidadRecurrente(
             dto.id(),
-            gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria()),
+            subcategoria,
             dto.descripcion(),
             periodoInicial
         );
         
-        gestorNecesidades.crearNecesidad(cuit, necesidad);
-        return ResponseEntity.ok().build();
+        if (gestorNecesidades.crearNecesidad(cuit, necesidad) == null) {
+            return ResponseEntity.status(409).build();
+        }
+        return ResponseEntity.status(201).body(necesidad);
     }
 
     @PostMapping("/extraordinaria/{cuit}")
-    public ResponseEntity<Void> crearExtraordinaria(@PathVariable String cuit, @RequestBody NecesidadExtraordinariaDto dto) {
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
+        mediaType = "application/json",
+        examples = @ExampleObject(name = "Necesidad extraordinaria", value = SwaggerExamples.NECESIDAD_EXTRAORDINARIA)
+    ))
+    public ResponseEntity<Necesidad> crearExtraordinaria(
+            @Parameter(example = "30555555555") @PathVariable String cuit,
+            @RequestBody NecesidadExtraordinariaDto dto) {
+
+        var subcategoria = gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria());
+        validarCantidad(subcategoria, dto.cantidadSolicitada());
         NecesidadExtraordinaria necesidad =  new NecesidadExtraordinaria(
             dto.id(),
-            gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria()),
+            subcategoria,
             dto.descripcion(),                 
             dto.cantidadSolicitada(),
             new ArrayList<>(),
             dto.situacion()
         );
             
-        gestorNecesidades.crearNecesidad(cuit, necesidad);
-        return ResponseEntity.ok().build();
+        if (gestorNecesidades.crearNecesidad(cuit, necesidad) == null) {
+            return ResponseEntity.status(409).build();
+        }
+        return ResponseEntity.status(201).body(necesidad);
     }
 
     @PutMapping("/recurrente/{id}")
-    public ResponseEntity<Void> modificarRecurrente(@PathVariable int id, @RequestBody NecesidadRecurrenteDto dto) {        
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
+        mediaType = "application/json",
+        examples = @ExampleObject(name = "Necesidad recurrente", value = SwaggerExamples.NECESIDAD_RECURRENTE)
+    ))
+    public ResponseEntity<Void> modificarRecurrente(
+            @Parameter(example = "1") @PathVariable int id,
+            @RequestBody NecesidadRecurrenteDto dto) {
+        if (gestorNecesidades.obtenerNecesidad(id) == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        var subcategoria = gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria());
+        validarCantidad(subcategoria, dto.cantidadSolicitada());
         PeriodoNecesidad periodoInicial = new PeriodoNecesidad(
             dto.inicioPeriodo(),
             dto.tipoPeriodo(),
@@ -91,7 +135,7 @@ class NecesidadController {
 
         NecesidadRecurrente necesidadAcualizada =  new NecesidadRecurrente(
             dto.id(),
-            gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria()),
+            subcategoria,
             dto.descripcion(),
             periodoInicial
         );
@@ -101,10 +145,22 @@ class NecesidadController {
     }
 
     @PutMapping("/extraordinaria/{id}")
-    public ResponseEntity<Void> modificarExtraordinaria(@PathVariable int id, @RequestBody NecesidadExtraordinariaDto dto) {
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
+        mediaType = "application/json",
+        examples = @ExampleObject(name = "Necesidad extraordinaria", value = SwaggerExamples.NECESIDAD_EXTRAORDINARIA)
+    ))
+    public ResponseEntity<Void> modificarExtraordinaria(
+            @Parameter(example = "2") @PathVariable int id,
+            @RequestBody NecesidadExtraordinariaDto dto) {
+        if (gestorNecesidades.obtenerNecesidad(id) == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        var subcategoria = gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria());
+        validarCantidad(subcategoria, dto.cantidadSolicitada());
         NecesidadExtraordinaria necesidadAcualizada =  new NecesidadExtraordinaria(
             dto.id(),
-            gestorCategoria.buscarSubcategoriaPorNombre(dto.subcategoria()),
+            subcategoria,
             dto.descripcion(),                 
             dto.cantidadSolicitada(),
             new ArrayList<>(),
@@ -116,8 +172,21 @@ class NecesidadController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@PathVariable int id) {
-        gestorNecesidades.eliminarNecesidad(id);
+    public ResponseEntity<Void> eliminar(@Parameter(example = "1") @PathVariable int id) {
+        if (!gestorNecesidades.eliminarNecesidad(id)) {
+            return ResponseEntity.notFound().build();
+        }
         return ResponseEntity.noContent().build();
+    }
+
+    private void validarCantidad(com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria subcategoria,
+            float cantidad) {
+        if (subcategoria == null || subcategoria.getUnidadMedida() == null
+                || !subcategoria.getUnidadMedida().admiteCantidad(cantidad)) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "La cantidad debe ser positiva y entera para la unidad UNIDAD"
+            );
+        }
     }
 }

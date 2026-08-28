@@ -4,13 +4,17 @@ import java.time.LocalDate;
 import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Genero;
+import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
+
+import io.swagger.v3.oas.annotations.media.Schema;
 
 public record RegistrarDonacionRequest(
+    @Schema(example = "Donación de alimentos y ropa")
     String descripcion,
     RepresentanteRequest representante,
     List<BienRequest> bienes
 ) {
+    @Schema(example = "PERECEDERO")
     public enum TipoBien {
         PERECEDERO,
         USABLE,
@@ -18,21 +22,29 @@ public record RegistrarDonacionRequest(
     }
 
     public record RepresentanteRequest(
-        String nombre,
-        String apellido,
-        LocalDate fechaNacimiento,
-        Genero genero
+        @Schema(example = "DNI")
+        TipoDocumento tipoDocumento,
+        @Schema(example = "40111222")
+        String numeroDocumento
     ) {
     }
 
     public record BienRequest(
+        @Schema(example = "PERECEDERO")
         TipoBien tipoBien,
+        @Schema(example = "Leche")
         String subcategoria,
+        @Schema(example = "LITRO")
         UnidadMedida unidad,
+        @Schema(example = "Leche entera en tetra pack")
         String descripcion,
+        @Schema(example = "20")
         Float cantidad,
+        @Schema(example = "https://ejemplo.com/leche.jpg")
         String rutaFoto,
+        @Schema(example = "2026-12-31")
         LocalDate fechaVencimiento,
+        @Schema(example = "false")
         Boolean usado
     ) {
     }

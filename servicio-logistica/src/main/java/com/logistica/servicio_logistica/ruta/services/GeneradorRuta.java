@@ -2,12 +2,17 @@ package com.logistica.servicio_logistica.ruta.services;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedList;
 import java.util.List;
+import java.util.Queue;
 
 import org.springframework.stereotype.Service;
 
 import com.logistica.servicio_logistica.camion.models.Camion;
 import com.logistica.servicio_logistica.camion.services.GestorCamiones;
+import com.logistica.servicio_logistica.conexiones.RutaOptimaClient;
 import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
@@ -15,62 +20,121 @@ import com.logistica.servicio_logistica.ruta.models.Ruta;
 
 @Service
 public class GeneradorRuta {
+    private static final int MAX_ENTREGAS_POR_RUTA = 100;
+
     private final GestorEntregas gestorEntregas;
     private final GestorCamiones gestorCamiones;
     private final GestorRuta gestorRuta;
+    private final RutaOptimaClient rutaOptimaClient;
 
-    public GeneradorRuta(GestorEntregas gestorEntregas, GestorCamiones gestorCamiones, GestorRuta gestorRuta) {
+    public GeneradorRuta(GestorEntregas gestorEntregas, GestorCamiones gestorCamiones,
+                            GestorRuta gestorRuta, RutaOptimaClient rutaOptimaClient) {
         this.gestorEntregas = gestorEntregas;
         this.gestorCamiones = gestorCamiones;
         this.gestorRuta = gestorRuta;
+        this.rutaOptimaClient = rutaOptimaClient;
     }
 
     public void generarRuta() {
         List<Camion> camiones = gestorCamiones.buscarCamionesDisponibles();
-
         List<Entrega> entregas = gestorEntregas.buscarEntregasPendientes();
-        entregas = ordenarPorCercania(entregas);
+        List<List<Entrega>> entregasPorCuadrante = dividirEntregasPorCuadrante(entregas);
+
         List<Ruta> rutasGeneradas = new ArrayList<>();
-        
-        for (Camion camion : camiones) {
-            int volumenDisponible = camion.getVolumen();
-            int pesoTotal = camion.getCarga();
-            int alturaMaxima = camion.getAltura();
-            List<Entrega> entregasAsignadas = new ArrayList<>();
+        int indexCamion = 0;
 
-            for (Entrega entrega : entregas) {
-                if (entrega.calcularVolumen() <= volumenDisponible && entrega.calcularPeso() <= pesoTotal && entrega.calcularAltura() <= alturaMaxima) {
-                    entregasAsignadas.add(entrega);
-                    volumenDisponible -= entrega.calcularVolumen();
-                    pesoTotal -= entrega.calcularPeso();
-                }
+        for (List<Entrega> entregasCuadrante : entregasPorCuadrante) {
+            if (indexCamion >= camiones.size()) { break; }
+            if (entregasCuadrante.isEmpty()) { continue; }
 
-                else { break; } // Si no se puede asignar más entregas al camión, salir del bucle
-            }
-
-            Ruta ruta = new Ruta(camion, LocalDate.now(), entregasAsignadas);
-            rutasGeneradas.add(ruta);
+            Queue<Entrega> entregasOrdenadas = new LinkedList<>(ordenarPorCercania(entregasCuadrante));
+            indexCamion = asignarEntregasDeCuadrante(entregasOrdenadas, camiones, indexCamion, rutasGeneradas);
         }
 
         gestorRuta.agregarVariasRutas(rutasGeneradas);
     }
 
-    private List<Direccion> obtenerListaDirecciones(List<Entrega> entregas) {
-        List<Direccion> direcciones = new ArrayList<>();
-        
-        for (Entrega entrega : entregas) {
-            direcciones.add(entrega.getCarga().get(0).getDireccionAsignada());
+    private int asignarEntregasDeCuadrante(Queue<Entrega> entregasCuadrante, List<Camion> camiones,
+                                            int indexCamion, List<Ruta> rutasGeneradas) {
+        while (!entregasCuadrante.isEmpty() && indexCamion < camiones.size()) {
+            Camion camionActual = camiones.get(indexCamion);    
+            List<Entrega> entregasCamion = new ArrayList<>();
+            int pesoAcumulado = 0;
+            int volumenAcumulado = 0;
+
+            Iterator<Entrega> iterador = entregasCuadrante.iterator();
+            while (iterador.hasNext()) {
+                if (entregasCamion.size() >= MAX_ENTREGAS_POR_RUTA) {
+                    break;
+                }
+
+                Entrega entrega = iterador.next();
+
+                if (entregaEntraEnCamion(entrega, camionActual, pesoAcumulado, volumenAcumulado)) {
+                    entregasCamion.add(entrega);
+                    pesoAcumulado += entrega.calcularPeso();
+                    volumenAcumulado += entrega.calcularVolumen();
+                    iterador.remove();
+                }
+            }
+
+            if (!entregasCamion.isEmpty()) {
+                rutasGeneradas.add(new Ruta(camionActual, LocalDate.now(), entregasCamion));
+            }
+
+            indexCamion++;
         }
 
-        return direcciones;
+        return indexCamion;
+    }
+
+    // Chequea que la entrega no haga superar al camion sus limites de peso, volumen y altura.
+    private boolean entregaEntraEnCamion(Entrega entrega, Camion camion, int pesoAcumulado, int volumenAcumulado) {
+        int pesoEntrega = entrega.calcularPeso();
+        int volumenEntrega = entrega.calcularVolumen();
+        int alturaEntrega = entrega.calcularAltura();
+
+        return pesoAcumulado + pesoEntrega <= camion.getCarga()
+            && volumenAcumulado + volumenEntrega <= camion.getVolumen()
+            && alturaEntrega <= camion.getAltura();
+    }
+
+    private List<List<Entrega>> dividirEntregasPorCuadrante(List<Entrega> entregas) {
+        List<List<Entrega>> entregasPorCuadrante = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            entregasPorCuadrante.add(new ArrayList<>());
+        }
+
+        for (Entrega entrega : entregas) {
+            int cuadrante = entrega.getCuadrante();
+            int index = cuadrante - 1;
+            entregasPorCuadrante.get(index).add(entrega);
+        }
+
+        return entregasPorCuadrante;
     }
 
     private List<Entrega> ordenarPorCercania(List<Entrega> entregas) {
-        List<Direccion> direcciones = obtenerListaDirecciones(entregas);
+        HashMap<String, Entrega> entregasMap = new HashMap<>();
+        List<Direccion> direcciones = new ArrayList<>();
+        List<Entrega> entregasOrdenadas = new ArrayList<>();
 
-        // Implementar lógica de ordenamiento por cercanía aquí
-        // Se tiene que conectar a un servidor externo que ordene las direcciones y devuelva la lista ordenada
+        // Mapeo la entrega con su dirección formateada para poder ordenar por cercanía
+        // y guardo las direcciones en un array auxiliar
+        for (Entrega entrega : entregas) {
+            String direccion = entrega.getDireccionEntrega().formatearDireccion();
+            entregasMap.put(direccion, entrega);
+            direcciones.add(entrega.getDireccionEntrega());
+        }
 
-        return entregas;
+        direcciones = rutaOptimaClient.obtenerRutaOptima(direcciones);
+
+        for (Direccion direccion : direcciones) {
+            String direccionFormateada = direccion.formatearDireccion();
+            Entrega entrega = entregasMap.get(direccionFormateada);
+            entregasOrdenadas.add(entrega);
+        }
+
+        return entregasOrdenadas;
     }
 }

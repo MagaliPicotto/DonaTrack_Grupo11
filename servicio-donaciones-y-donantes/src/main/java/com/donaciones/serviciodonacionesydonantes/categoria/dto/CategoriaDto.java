@@ -1,6 +1,9 @@
 package com.donaciones.serviciodonacionesydonantes.categoria.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 public class CategoriaDto {
+    @Schema(example = "Alimentos")
     private String nombre;
 
     public CategoriaDto() {}
