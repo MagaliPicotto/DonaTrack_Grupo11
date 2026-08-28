@@ -170,6 +170,23 @@ public class PublicacionHito {
         return this.textoPromptImagen;
     }
 
+    public void registrarImagenGenerada(String imagenUrl) {
+        this.imagenGeneradaUrl = imagenUrl;
+        this.estado = EstadoPublicacionHito.IMAGEN_GENERADA;
+        this.mensajeError = null;
+    }
+
+    public void registrarResultadoPublicacion(EstadoPublicacionHito estado, String mensajeError, String urlPublicacion) {
+        this.urlPublicacion = urlPublicacion;
+        this.estado = estado;
+        this.mensajeError = mensajeError;
+
+        if (EstadoPublicacionHito.PUBLICADA.equals(estado)) {
+            this.fechaPublicacion = LocalDateTime.now();
+            this.mensajeError = null;
+        }
+    }
+
     public String generarDescripcionPublicacion(String nombre, String apellido) {
         String nombreCompleto = ((nombre == null ? "" : nombre) + " " + (apellido == null ? "" : apellido)).trim();
         String descripcionMision = mision == null ? "un nuevo hito" : mision.getDescripcion();

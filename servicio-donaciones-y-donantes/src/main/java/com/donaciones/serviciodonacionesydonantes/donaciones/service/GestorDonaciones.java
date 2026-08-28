@@ -14,14 +14,17 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
+import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
 
 @Service
 public class GestorDonaciones {
 
+    private final ClienteServicioIncentivos clienteServicioIncentivos;
     private final List<Donacion> donaciones;
     private final List<DonacionIndependiente> donacionesIndependientes;
 
-    public GestorDonaciones() {
+    public GestorDonaciones(ClienteServicioIncentivos clienteServicioIncentivos) {
+        this.clienteServicioIncentivos = clienteServicioIncentivos;
         this.donaciones = new ArrayList<>();
         this.donacionesIndependientes = new ArrayList<>();
     }
@@ -40,6 +43,21 @@ public class GestorDonaciones {
         }
         // Las asignaciones posibles ya no se generan al momento de crear la donación:
         // se calculan en batch todas las noches (ver GeneradorAsignacionesPosibles).
+
+        actualizarProgresoMisionDonante(donacion);
+    }
+
+    private void actualizarProgresoMisionDonante(Donacion donacion) {
+        if (donacion.getDonante() == null || donacion.getDonante().getPersona() == null) {
+            return;
+        }
+
+        Documento documento = donacion.getDonante().getPersona().getDocumento();
+        if (documento == null || documento.getTipo() == null || documento.getDetalle() == null || documento.getDetalle().isBlank()) {
+            return;
+        }
+
+        clienteServicioIncentivos.actualizarProgresoMision(documento.getTipo(), documento.getDetalle());
     }
 
     public List<DonacionIndependiente> obtenerTodasLasDonacionesIndependientes() {

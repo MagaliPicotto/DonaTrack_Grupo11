@@ -21,14 +21,23 @@ public class HttpClienteServicioIncentivos implements ClienteServicioIncentivos 
     public void crearPerfilIncentivo(TipoDocumento tipoDocumento, String documento) {
         try {
             restClient.post()
-                .uri(uriBuilder -> uriBuilder.path("/perfil-incentivo")
-                    .queryParam("tipoDocumento", tipoDocumento)
-                    .queryParam("documento", documento)
-                    .build())
+                .uri("/perfiles-incentivos/{tipoDocumento}/{documento}", tipoDocumento, documento)
                 .retrieve()
                 .toBodilessEntity();
         } catch (Exception e) {
             throw new RuntimeException("No se pudo crear el perfil incentivo del donante", e);
+        }
+    }
+
+    @Override
+    public void actualizarProgresoMision(TipoDocumento tipoDocumento, String documento) {
+        try {
+            restClient.patch()
+                .uri("/perfiles-incentivos/{tipoDocumento}/{documento}/mision-actual", tipoDocumento, documento)
+                .retrieve()
+                .toBodilessEntity();
+        } catch (Exception e) {
+            throw new RuntimeException("No se pudo actualizar el progreso de la mision del donante", e);
         }
     }
 }

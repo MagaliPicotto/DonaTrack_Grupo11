@@ -14,20 +14,20 @@ public class PerfilIncentivo {
 
     private Documento documento;
     private CategoriaDonante categoria;
-    private Mision misionActual;
+    private MisionAsignada misionActual;
     private boolean insigniasVisibles;
     private List<MisionAsignada> misionesCompletadas;
 
     public PerfilIncentivo(
         Documento documento,
         CategoriaDonante categoria,
-        Mision misionActual,
+        Mision misionInicial,
         boolean insigniasVisibles,
         List<MisionAsignada> misionesCompletadas
     ) {
         this.documento = documento;
         this.categoria = categoria;
-        this.misionActual = misionActual;
+        this.misionActual = new MisionAsignada(misionInicial, 0, null);
         this.insigniasVisibles = insigniasVisibles;
         this.misionesCompletadas = misionesCompletadas;
     }
@@ -48,11 +48,11 @@ public class PerfilIncentivo {
         this.categoria = categoria;
     }
 
-    public Mision getMisionActual() {
+    public MisionAsignada getMisionActual() {
         return misionActual;
     }
 
-    public void setMisionActual(Mision misionActual) {
+    public void setMisionActual(MisionAsignada misionActual) {
         this.misionActual = misionActual;
     }
 
@@ -73,11 +73,12 @@ public class PerfilIncentivo {
     }
 
     public void completarMisionActual(LocalDate fechaCompletada) {
-        misionesCompletadas.add(new MisionAsignada(misionActual, misionActual.getInsignia(), fechaCompletada));
+        misionActual.setFechaCompletada(fechaCompletada);
+        misionesCompletadas.add(misionActual);
     }
 
     public void asignarNuevaMision(Mision mision) {
-        this.misionActual = mision;
+        this.misionActual = mision == null ? null : new MisionAsignada(mision, 0, null);
     }
 
     public void pasarCategoria(CategoriaDonante categoria) {
@@ -90,7 +91,7 @@ public class PerfilIncentivo {
 
     public List<Insignia> getInsigniasObtenidas() {
         return misionesCompletadas.stream()
-            .map(MisionAsignada::getInsignia)
+            .map(MisionAsignada::obtenerInsignia)
             .collect(Collectors.toList());
     }
 

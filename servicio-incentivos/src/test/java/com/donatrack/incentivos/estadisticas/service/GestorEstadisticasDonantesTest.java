@@ -13,7 +13,8 @@ import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
 import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
-import com.donatrack.incentivos.ranking.service.GestorRankingService;
+import com.donatrack.incentivos.ranking.service.GeneradorRanking;
+import com.donatrack.incentivos.ranking.service.GestorRanking;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -30,10 +31,17 @@ class GestorEstadisticasDonantesTest {
     private final CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
     private final GestorPerfilesIncentivoService gestorPerfilesIncentivoService =
         new GestorPerfilesIncentivoService();
-    private final GestorRankingService gestorRankingService = new GestorRankingService(gestorPerfilesIncentivoService);
+    private final GestorRanking gestorRanking = crearGestorRanking(gestorPerfilesIncentivoService);
     private final GestorEstadisticasDonantes service =
-        new GestorEstadisticasDonantes(clienteDonaciones, gestorRankingService);
+        new GestorEstadisticasDonantes(clienteDonaciones, gestorRanking);
     private final Documento documento = new Documento(TipoDocumento.DNI, "99");
+
+    private static GestorRanking crearGestorRanking(GestorPerfilesIncentivoService perfiles) {
+        GestorRanking gestorRanking = new GestorRanking(null);
+        GeneradorRanking generadorRanking = new GeneradorRanking(gestorRanking, perfiles);
+        gestorRanking.setGeneradorRanking(generadorRanking);
+        return gestorRanking;
+    }
 
     GestorEstadisticasDonantesTest() {
         var categoriaInicial = catalogoMisiones.primeraCategoria();

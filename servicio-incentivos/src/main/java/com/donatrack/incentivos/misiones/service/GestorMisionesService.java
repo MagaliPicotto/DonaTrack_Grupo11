@@ -14,6 +14,7 @@ import com.donatrack.incentivos.donaciones.dominio.PersonaDonante;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
 import com.donatrack.incentivos.misiones.dominio.CategoriaDonante;
 import com.donatrack.incentivos.misiones.dominio.Mision;
+import com.donatrack.incentivos.misiones.dominio.MisionAsignada;
 import com.donatrack.incentivos.misiones.dto.EstadoMisionActualResponse;
 import com.donatrack.incentivos.notificaciones.client.ClienteServicioNotificaciones;
 import com.donatrack.incentivos.perfil.dominio.Documento;
@@ -46,9 +47,10 @@ public class GestorMisionesService {
     public EstadoMisionActualResponse actualizarEstadoMisionActual(Documento documento) {
         PerfilIncentivo perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(documento);
         HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(documento, null, null);
-        Mision mision = perfil.getMisionActual();
+        MisionAsignada misionAsignada = perfil.getMisionActual();
+        Mision mision = misionAsignada.getMision();
 
-        if (mision.estaCompleta(historial)) {
+        if (mision.estaCompleta(historial, misionAsignada)) {
             CategoriaDonante categoriaAnterior = perfil.getCategoria();
             perfil.completarMisionActual(LocalDate.now());
             notificar(
@@ -67,7 +69,7 @@ public class GestorMisionesService {
             }
         }
 
-        return construirEstadoMisionActual(mision, historial);
+        return construirEstadoMisionActual(misionAsignada, historial);
     }
 
     public List<Mision> getMisionesDisponibles(Documento documento) {
@@ -82,9 +84,9 @@ public class GestorMisionesService {
     public EstadoMisionActualResponse getEstadoMisionActual(Documento documento) {
         PerfilIncentivo perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(documento);
         HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(documento, null, null);
-        Mision mision = perfil.getMisionActual();
+        MisionAsignada misionAsignada = perfil.getMisionActual();
 
-        return construirEstadoMisionActual(mision, historial);
+        return construirEstadoMisionActual(misionAsignada, historial);
     }
 
     private void notificar(Documento documento, String mensaje) {
@@ -113,18 +115,19 @@ public class GestorMisionesService {
         gestorDifusiones.publicarHito(perfil, mision, RedSocial.INSTAGRAM);
     }
 
-    private EstadoMisionActualResponse construirEstadoMisionActual(Mision mision, HistorialDonaciones historial) {
+    private EstadoMisionActualResponse construirEstadoMisionActual(MisionAsignada misionAsignada, HistorialDonaciones historial) {
+        Mision mision = misionAsignada.getMision();
         return new EstadoMisionActualResponse(
             mision.getDescripcion(),
             mision.getInsignia().getTextoDescriptivo(),
             mision.objetivo(),
-            mision.medirProgreso(historial),
-            mision.estaCompleta(historial)
+            mision.medirProgreso(historial, misionAsignada),
+            mision.estaCompleta(historial, misionAsignada)
         );
     }
 
     private void avanzarMision(PerfilIncentivo perfil) {
-        Mision siguienteMision = perfil.getCategoria().siguienteMision(perfil.getMisionActual());
+        Mision siguienteMision = perfil.getCategoria().siguienteMision(perfil.getMisionActual().getMision());
         if (siguienteMision != null) {
             perfil.asignarNuevaMision(siguienteMision);
             return;

@@ -14,17 +14,17 @@ import com.donatrack.incentivos.estadisticas.dto.AnaliticaDonanteResponse;
 import com.donatrack.incentivos.estadisticas.dto.ComparacionResponse;
 import com.donatrack.incentivos.estadisticas.dto.EvolucionPeriodoResponse;
 import com.donatrack.incentivos.perfil.dominio.Documento;
-import com.donatrack.incentivos.ranking.service.GestorRankingService;
+import com.donatrack.incentivos.ranking.service.GestorRanking;
 
 @Service
 public class GestorEstadisticasDonantes {
 
     private final ClienteServicioDonaciones clienteDonaciones;
-    private final GestorRankingService gestorRankingService;
+    private final GestorRanking gestorRanking;
 
-    public GestorEstadisticasDonantes(ClienteServicioDonaciones clienteDonaciones, GestorRankingService gestorRankingService) {
+    public GestorEstadisticasDonantes(ClienteServicioDonaciones clienteDonaciones, GestorRanking gestorRanking) {
         this.clienteDonaciones = clienteDonaciones;
-        this.gestorRankingService = gestorRankingService;
+        this.gestorRanking = gestorRanking;
     }
 
     public AnaliticaDonanteResponse getEstadisticasDonante(Documento documento) {
@@ -34,7 +34,7 @@ public class GestorEstadisticasDonantes {
             historial.obtenerTotalDonaciones(null, null),
             historial.obtenerTotalBienesDonados(null, null),
             historial.obtenerTotalOrganizacionesAyudadas(null, null),
-            gestorRankingService.obtenerPosicionRankingActual(documento)
+            gestorRanking.obtenerPosicionRankingActual(documento)
         );
     }
 

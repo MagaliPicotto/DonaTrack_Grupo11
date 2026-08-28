@@ -5,9 +5,10 @@ import java.util.List;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
@@ -21,6 +22,7 @@ import com.donatrack.incentivos.perfil.dto.PerfilIncentivoResponse;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 
 @RestController
+@RequestMapping("/perfiles-incentivos")
 public class PerfilIncentivoController {
 
     private final GestorPerfilesIncentivoService gestorPerfilesIncentivoService;
@@ -34,10 +36,10 @@ public class PerfilIncentivoController {
         this.catalogoMisiones = catalogoMisiones;
     }
 
-    @PostMapping("/perfil-incentivo")
+    @PostMapping("/{tipoDocumento}/{documento}")
     public PerfilIncentivoResponse crearPerfilIncentivo(
-        @RequestParam TipoDocumento tipoDocumento,
-        @RequestParam String documento
+        @PathVariable TipoDocumento tipoDocumento,
+        @PathVariable String documento
     ) {
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         return construirRespuestaPerfil(
@@ -49,33 +51,33 @@ public class PerfilIncentivoController {
         );
     }
 
-    @DeleteMapping("/perfil-incentivo")
+    @DeleteMapping("/{tipoDocumento}/{documento}")
     public void eliminarPerfilIncentivo(
-        @RequestParam TipoDocumento tipoDocumento,
-        @RequestParam String documento
+        @PathVariable TipoDocumento tipoDocumento,
+        @PathVariable String documento
     ) {
         gestorPerfilesIncentivoService.eliminarPerfilIncentivo(new Documento(tipoDocumento, documento));
     }
 
-    @GetMapping("/perfil-incentivo")
+    @GetMapping("/{tipoDocumento}/{documento}")
     public PerfilIncentivoResponse getPerfilIncentivo(
-        @RequestParam TipoDocumento tipoDocumento,
-        @RequestParam String documento
+        @PathVariable TipoDocumento tipoDocumento,
+        @PathVariable String documento
     ) {
         return construirRespuestaPerfil(gestorPerfilesIncentivoService.getPerfilIncentivo(new Documento(tipoDocumento, documento)));
     }
 
-    @GetMapping("/perfiles-incentivo")
+    @GetMapping
     public List<PerfilIncentivoResponse> getPerfilesIncentivos() {
         return gestorPerfilesIncentivoService.getPerfilesIncentivos().stream()
             .map(this::construirRespuestaPerfil)
             .toList();
     }
 
-    @PatchMapping("/perfil-incentivo/visibilidad-insignias")
+    @PatchMapping("/{tipoDocumento}/{documento}/visibilidad-insignias")
     public PerfilIncentivoResponse configurarVisibilidadInsignias(
-        @RequestParam TipoDocumento tipoDocumento,
-        @RequestParam String documento,
+        @PathVariable TipoDocumento tipoDocumento,
+        @PathVariable String documento,
         @RequestBody ConfigurarVisibilidadInsigniasRequest request
     ) {
         return construirRespuestaPerfil(
@@ -83,10 +85,10 @@ public class PerfilIncentivoController {
         );
     }
 
-    @GetMapping("/perfil-incentivo/insignias")
+    @GetMapping("/{tipoDocumento}/{documento}/insignias")
     public List<String> getInsignias(
-        @RequestParam TipoDocumento tipoDocumento,
-        @RequestParam String documento
+        @PathVariable TipoDocumento tipoDocumento,
+        @PathVariable String documento
     ) {
         return gestorPerfilesIncentivoService.getInsignias(new Documento(tipoDocumento, documento));
     }
@@ -96,7 +98,7 @@ public class PerfilIncentivoController {
             perfil.getDocumento() == null || perfil.getDocumento().getTipo() == null ? null : perfil.getDocumento().getTipo().name(),
             perfil.getDocumento() == null ? null : perfil.getDocumento().getDetalle(),
             perfil.getCategoria().getNombre().name(),
-            perfil.getMisionActual() == null ? null : perfil.getMisionActual().getDescripcion(),
+            perfil.getMisionActual() == null ? null : perfil.getMisionActual().getMision().getDescripcion(),
             perfil.isInsigniasVisibles(),
             perfil.getMisionesCompletadas().stream().map(this::construirRespuestaMisionAsignada).toList(),
             perfil.getInsigniasObtenidas().stream().map(insignia -> insignia.getTextoDescriptivo()).toList()
@@ -106,9 +108,8 @@ public class PerfilIncentivoController {
     private MisionAsignadaResponse construirRespuestaMisionAsignada(MisionAsignada misionCompletada) {
         return new MisionAsignadaResponse(
             misionCompletada.getMision().getDescripcion(),
-            misionCompletada.getInsignia().getTextoDescriptivo(),
+            misionCompletada.obtenerInsignia().getTextoDescriptivo(),
             misionCompletada.getFechaCompletada()
         );
     }
 }
-

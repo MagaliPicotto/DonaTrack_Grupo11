@@ -105,7 +105,7 @@ class GestorMisionesServiceTest {
         assertEquals("Primer gran aporte", progreso.descripcionMision());
         assertEquals(true, progreso.completada());
         assertEquals(1, perfil.getMisionesCompletadas().size());
-        assertEquals("Donante constante", perfil.getMisionActual().getDescripcion());
+        assertEquals("Donante constante", perfil.getMisionActual().getMision().getDescripcion());
         assertEquals(List.of("Manos generosas"), perfiles.getInsignias(documento));
         assertEquals(
             List.of("MAIL:juan@mail.com:Completaste la mision Primer gran aporte y ganaste la insignia Manos generosas"),

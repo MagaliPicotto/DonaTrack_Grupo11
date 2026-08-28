@@ -2,15 +2,17 @@ package com.donatrack.incentivos.misiones.dominio;
 
 import java.time.LocalDate;
 
+import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
+
 public class MisionAsignada {
 
     private Mision mision;
-    private Insignia insignia;
     private LocalDate fechaCompletada;
+    private int progreso;
 
-    public MisionAsignada(Mision mision, Insignia insignia, LocalDate fechaCompletada) {
+    public MisionAsignada(Mision mision, int progreso, LocalDate fechaCompletada) {
         this.mision = mision;
-        this.insignia = insignia;
+        this.progreso = progreso;
         this.fechaCompletada = fechaCompletada;
     }
 
@@ -22,14 +24,6 @@ public class MisionAsignada {
         this.mision = mision;
     }
 
-    public Insignia getInsignia() {
-        return insignia;
-    }
-
-    public void setInsignia(Insignia insignia) {
-        this.insignia = insignia;
-    }
-
     public LocalDate getFechaCompletada() {
         return fechaCompletada;
     }
@@ -37,5 +31,29 @@ public class MisionAsignada {
     public void setFechaCompletada(LocalDate fechaCompletada) {
         this.fechaCompletada = fechaCompletada;
     }
-}
 
+    public int getProgreso() {
+        return progreso;
+    }
+
+    public void setProgreso(int progreso) {
+        this.progreso = progreso;
+    }
+
+    public int medirProgreso(HistorialDonaciones historial) {
+        this.progreso = mision.medirProgreso(historial, this);
+        return this.progreso;
+    }
+
+    public Insignia obtenerInsignia() {
+        return mision.getInsignia();
+    }
+
+    public void completar() {
+        this.fechaCompletada = LocalDate.now();
+    }
+
+    public boolean verificarPerdidaProgreso() {
+        return this.progreso == 0;
+    }
+}

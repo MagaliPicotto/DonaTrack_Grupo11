@@ -3,6 +3,7 @@ package com.donatrack.incentivos.misiones.dominio.strategy;
 import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
 import com.donatrack.incentivos.misiones.dominio.Insignia;
 import com.donatrack.incentivos.misiones.dominio.Mision;
+import com.donatrack.incentivos.misiones.dominio.MisionAsignada;
 
 public class DonacionesExitosas extends Mision {
 
@@ -27,7 +28,7 @@ public class DonacionesExitosas extends Mision {
     }
 
     @Override
-    public int medirProgreso(HistorialDonaciones historial) {
+    public int medirProgreso(HistorialDonaciones historial, MisionAsignada misionAsignada) {
         return (int) historial.donacionesEntregadas();
     }
 }

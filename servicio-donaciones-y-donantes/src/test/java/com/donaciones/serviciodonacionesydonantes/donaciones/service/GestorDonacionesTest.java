@@ -22,10 +22,21 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
+import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
 
 class GestorDonacionesTest {
 
-    private final GestorDonaciones gestor = new GestorDonaciones();
+    private final ClienteServicioIncentivos clienteServicioIncentivos = new ClienteServicioIncentivos() {
+        @Override
+        public void crearPerfilIncentivo(TipoDocumento tipoDocumento, String documento) {
+        }
+
+        @Override
+        public void actualizarProgresoMision(TipoDocumento tipoDocumento, String documento) {
+        }
+    };
+
+    private final GestorDonaciones gestor = new GestorDonaciones(clienteServicioIncentivos);
 
     @Test
     void agregarDonacion_guardaLaDonacionYSusSegmentos() {

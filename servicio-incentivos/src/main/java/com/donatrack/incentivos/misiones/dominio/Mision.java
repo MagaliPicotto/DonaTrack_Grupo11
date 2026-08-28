@@ -32,10 +32,10 @@ public abstract class Mision {
 
     public abstract int objetivo();
 
-    public abstract int medirProgreso(HistorialDonaciones historial);
+    public abstract int medirProgreso(HistorialDonaciones historial, MisionAsignada misionAsignada);
 
-    public boolean estaCompleta(HistorialDonaciones historial) {
-        return medirProgreso(historial) >= objetivo();
+    public boolean estaCompleta(HistorialDonaciones historial, MisionAsignada misionAsignada) {
+        return medirProgreso(historial, misionAsignada) >= objetivo();
     }
 
     @Override
