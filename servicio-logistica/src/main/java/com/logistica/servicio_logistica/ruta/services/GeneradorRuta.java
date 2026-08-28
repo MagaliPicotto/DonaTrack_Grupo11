@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 
 import com.logistica.servicio_logistica.camion.models.Camion;
 import com.logistica.servicio_logistica.camion.services.GestorCamiones;
-import com.logistica.servicio_logistica.conexiones.RutaOptimaClient;
+import com.logistica.servicio_logistica.conexiones.RutaLimitada;
 import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
@@ -20,17 +20,19 @@ import com.logistica.servicio_logistica.ruta.models.Ruta;
 
 @Service
 public class GeneradorRuta {
+    private static final int MAX_ENTREGAS_POR_RUTA = 100;
+
     private final GestorEntregas gestorEntregas;
     private final GestorCamiones gestorCamiones;
     private final GestorRuta gestorRuta;
-    private final RutaOptimaClient rutaOptimaClient;
+    private final RutaLimitada rutaLimitada;
 
-    public GeneradorRuta(GestorEntregas gestorEntregas, GestorCamiones gestorCamiones, 
-                            GestorRuta gestorRuta, RutaOptimaClient rutaOptimaClient) {
+    public GeneradorRuta(GestorEntregas gestorEntregas, GestorCamiones gestorCamiones,
+                            GestorRuta gestorRuta, RutaLimitada rutaLimitada) {
         this.gestorEntregas = gestorEntregas;
         this.gestorCamiones = gestorCamiones;
         this.gestorRuta = gestorRuta;
-        this.rutaOptimaClient = rutaOptimaClient;
+        this.rutaLimitada = rutaLimitada;
     }
 
     public void generarRuta() {
@@ -62,6 +64,10 @@ public class GeneradorRuta {
 
             Iterator<Entrega> iterador = entregasCuadrante.iterator();
             while (iterador.hasNext()) {
+                if (entregasCamion.size() >= MAX_ENTREGAS_POR_RUTA) {
+                    break;
+                }
+
                 Entrega entrega = iterador.next();
 
                 if (entregaEntraEnCamion(entrega, camionActual, pesoAcumulado, volumenAcumulado)) {
@@ -121,7 +127,7 @@ public class GeneradorRuta {
             direcciones.add(entrega.getDireccionEntrega());
         }
 
-        direcciones = rutaOptimaClient.obtenerRutaOptima(direcciones);
+        direcciones = rutaLimitada.obtenerRutaOptima(direcciones);
 
         for (Direccion direccion : direcciones) {
             String direccionFormateada = direccion.formatearDireccion();

@@ -17,4 +17,4 @@ public class InicializadorParaGenerador {
     public void ejecutarGeneracionDeRutas() {
         generadorRuta.generarRuta();
     }
-}
+} 
