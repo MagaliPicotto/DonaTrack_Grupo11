@@ -16,16 +16,19 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
+import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
 
 @Service
 public class GestorDonaciones {
 
     private final GestorAsignacion gestorAsignacion;
+    private final ClienteServicioIncentivos clienteServicioIncentivos;
     private final List<Donacion> donaciones;
     private final List<DonacionIndependiente> donacionesIndependientes;
 
-    public GestorDonaciones(@Lazy GestorAsignacion gestorAsignacion) {
+    public GestorDonaciones(@Lazy GestorAsignacion gestorAsignacion, ClienteServicioIncentivos clienteServicioIncentivos) {
         this.gestorAsignacion = gestorAsignacion;
+        this.clienteServicioIncentivos = clienteServicioIncentivos;
         this.donaciones = new ArrayList<>();
         this.donacionesIndependientes = new ArrayList<>();
     }
@@ -43,6 +46,21 @@ public class GestorDonaciones {
             donacionesIndependientes.add(donacionIndependiente);
             gestorAsignacion.generarAsignacionesPosibles(donacionIndependiente);
         }
+
+        actualizarProgresoMisionDonante(donacion);
+    }
+
+    private void actualizarProgresoMisionDonante(Donacion donacion) {
+        if (donacion.getDonante() == null || donacion.getDonante().getPersona() == null) {
+            return;
+        }
+
+        Documento documento = donacion.getDonante().getPersona().getDocumento();
+        if (documento == null || documento.getTipo() == null || documento.getDetalle() == null || documento.getDetalle().isBlank()) {
+            return;
+        }
+
+        clienteServicioIncentivos.actualizarProgresoMision(documento.getTipo(), documento.getDetalle());
     }
 
     public List<DonacionIndependiente> obtenerDonacionesIndependientes(

@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -17,7 +18,7 @@ import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 
 @RestController
-@RequestMapping("/estadisticas")
+@RequestMapping("/perfiles-incentivos/{tipoDocumento}/{documento}/estadisticas")
 public class EstadisticasController {
 
     private final GestorEstadisticasDonantes gestorEstadisticasDonantes;
@@ -28,16 +29,16 @@ public class EstadisticasController {
 
     @GetMapping
     public AnaliticaDonanteResponse getEstadisticasDonante(
-        @RequestParam TipoDocumento tipoDocumento,
-        @RequestParam String documento
+        @PathVariable TipoDocumento tipoDocumento,
+        @PathVariable String documento
     ) {
         return gestorEstadisticasDonantes.getEstadisticasDonante(new Documento(tipoDocumento, documento));
     }
 
     @GetMapping("/evolucion")
     public List<EvolucionPeriodoResponse> getEvolucion(
-        @RequestParam TipoDocumento tipoDocumento,
-        @RequestParam String documento,
+        @PathVariable TipoDocumento tipoDocumento,
+        @PathVariable String documento,
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
         @RequestParam(defaultValue = "mes") String agrupacion
@@ -47,8 +48,8 @@ public class EstadisticasController {
 
     @GetMapping("/comparacion")
     public ComparacionResponse getComparacion(
-        @RequestParam TipoDocumento tipoDocumento,
-        @RequestParam String documento,
+        @PathVariable TipoDocumento tipoDocumento,
+        @PathVariable String documento,
         @RequestParam String mesBase,
         @RequestParam int anioBase,
         @RequestParam String mesComparacion,
