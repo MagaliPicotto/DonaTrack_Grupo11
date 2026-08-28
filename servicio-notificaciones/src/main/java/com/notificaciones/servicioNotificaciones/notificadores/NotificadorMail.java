@@ -1,6 +1,7 @@
 package com.notificaciones.servicioNotificaciones.notificadores;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,7 @@ public class NotificadorMail extends Notificador {
             helper.setTo(detalleContacto);
             helper.setSubject("Donatrack - Notificación");
             helper.setText(htmlContent, true);
+            helper.addInline("logoDonatrack", new ClassPathResource("static/logo.png"));
 
             mailSender.send(message);
 
