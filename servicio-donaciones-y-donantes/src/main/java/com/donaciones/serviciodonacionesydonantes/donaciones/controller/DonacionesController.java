@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -62,7 +63,7 @@ public class DonacionesController {
         mediaType = "application/json",
         examples = @ExampleObject(name = "Donación con bienes", value = SwaggerExamples.REGISTRAR_DONACION)
     ))
-    public List<DonacionResponse> registrarDonacion(
+    public ResponseEntity<List<DonacionResponse>> registrarDonacion(
         @Parameter(example = "1") @PathVariable Integer idDonante,
         @RequestBody RegistrarDonacionRequest request
     ) {
@@ -71,9 +72,10 @@ public class DonacionesController {
         donacion.setDonante(donante);
         gestorDonaciones.agregarDonacion(donacion);
 
-        return donacion.getSegmentaciones().stream()
+        List<DonacionResponse> respuesta = donacion.getSegmentaciones().stream()
             .map(segmento -> construirRespuestaDonacion(segmento, idDonante))
             .toList();
+        return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);
     }
 
     @GetMapping("/donantes/{idDonante}/donaciones-independientes")
@@ -123,15 +125,16 @@ public class DonacionesController {
     private Donacion construirDonacion(RegistrarDonacionRequest request) {
         PersonaHumana representante = null;
         if (request.representante() != null) {
-            representante = new PersonaHumana(
-                new ArrayList<>(),
-                null,
-                null,
-                request.representante().nombre(),
-                request.representante().apellido(),
-                request.representante().fechaNacimiento(),
-                request.representante().genero()
+            representante = donanteService.buscarRepresentantePorDocumento(
+                request.representante().tipoDocumento(),
+                request.representante().numeroDocumento()
             );
+            if (representante == null) {
+                throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "No existe una persona humana o representante con el documento indicado"
+                );
+            }
         }
 
         List<Bien> bienes = request.bienes() == null

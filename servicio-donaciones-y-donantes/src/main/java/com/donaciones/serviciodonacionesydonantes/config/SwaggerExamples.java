@@ -85,10 +85,8 @@ public final class SwaggerExamples {
         {
           "descripcion": "Donación de alimentos y ropa",
           "representante": {
-            "nombre": "Luis",
-            "apellido": "Gómez",
-            "fechaNacimiento": "1980-09-03",
-            "genero": "MASCULINO"
+            "tipoDocumento": "DNI",
+            "numeroDocumento": "40111222"
           },
           "bienes": [
             {

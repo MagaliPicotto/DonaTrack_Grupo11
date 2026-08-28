@@ -56,8 +56,10 @@ public class DonanteController {
         }
     ))
     public ResponseEntity<Void> crear(@RequestBody CrearDonanteDTO request) {
-        donanteService.crear(request);
-        return ResponseEntity.ok().build();
+        if (!donanteService.crear(request)) {
+            return ResponseEntity.status(409).build();
+        }
+        return ResponseEntity.status(201).build();
     }
 
     @PutMapping("/{id}")
@@ -107,7 +109,9 @@ public class DonanteController {
     ))
     public ResponseEntity<Void> agregarContacto(@Parameter(example = "1") @PathVariable int id,
             @RequestBody Contacto contacto) {
-        donanteService.agregarContacto(id, contacto);
+        if (!donanteService.agregarContacto(id, contacto)) {
+            return ResponseEntity.status(409).build();
+        }
         return ResponseEntity.ok().build();
     }
 

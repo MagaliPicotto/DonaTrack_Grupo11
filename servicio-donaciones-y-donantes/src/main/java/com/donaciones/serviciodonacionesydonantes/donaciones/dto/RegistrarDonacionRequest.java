@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Genero;
+import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -22,14 +22,10 @@ public record RegistrarDonacionRequest(
     }
 
     public record RepresentanteRequest(
-        @Schema(example = "Luis")
-        String nombre,
-        @Schema(example = "Gómez")
-        String apellido,
-        @Schema(example = "1980-09-03")
-        LocalDate fechaNacimiento,
-        @Schema(example = "MASCULINO")
-        Genero genero
+        @Schema(example = "DNI")
+        TipoDocumento tipoDocumento,
+        @Schema(example = "40111222")
+        String numeroDocumento
     ) {
     }
 
