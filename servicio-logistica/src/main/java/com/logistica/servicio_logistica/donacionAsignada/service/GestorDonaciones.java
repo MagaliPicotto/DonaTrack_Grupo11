@@ -3,6 +3,7 @@ package com.logistica.servicio_logistica.donacionAsignada.service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -36,6 +37,13 @@ public class GestorDonaciones {
         direccion.setLongitud(coordenadas.longitud());
 
         this.donacionesParaEntregar.add(donacion);
+    }
+
+    public DonacionAsignada obtenerDonacion(Integer id) {
+        return donacionesParaEntregar.stream()
+                .filter(donacion -> Objects.equals(donacion.getId(), id))
+                .findFirst()
+                .orElse(null);
     }
 
     public void cargarDonacionesParaEntregar() {
