@@ -26,6 +26,8 @@ public class GeneradorRuta {
     private final GestorCamiones gestorCamiones;
     private final GestorRuta gestorRuta;
     private final RutaOptimaClient rutaOptimaClient;
+    private final Direccion direccionOrigen = new Direccion("Mozart", 2030, "Cdad. Autónoma de Buenos Aires", 
+                                                "Cdad. Autónoma de Buenos Aires", "Argentina", "", "");
 
     public GeneradorRuta(GestorEntregas gestorEntregas, GestorCamiones gestorCamiones,
                             GestorRuta gestorRuta, RutaOptimaClient rutaOptimaClient) {
@@ -127,7 +129,7 @@ public class GeneradorRuta {
             direcciones.add(entrega.getDireccionEntrega());
         }
 
-        direcciones = rutaOptimaClient.obtenerRutaOptima(direcciones);
+        direcciones = rutaOptimaClient.obtenerRutaOptima(direcciones, direccionOrigen);
 
         for (Direccion direccion : direcciones) {
             String direccionFormateada = direccion.formatearDireccion();

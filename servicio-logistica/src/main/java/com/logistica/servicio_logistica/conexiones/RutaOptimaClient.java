@@ -28,32 +28,31 @@ public class RutaOptimaClient {
         this.apiKey = apiKey;
     }
 
-    public List<Direccion> obtenerRutaOptima(List<Direccion> direcciones) {
+    public List<Direccion> obtenerRutaOptima(List<Direccion> direcciones, Direccion origen) {
         if (direcciones == null || direcciones.size() < 3) {
             return direcciones;
         }
 
         if (direcciones.size() <= TAMANIO_LOTE) {
-            return optimizarLote(direcciones);
+            return optimizarLote(direcciones, origen);
         }
 
         List<Direccion> resultado = new ArrayList<>();
         for (int i = 0; i < direcciones.size(); i += TAMANIO_LOTE) {
             int fin = Math.min(i + TAMANIO_LOTE, direcciones.size());
-            resultado.addAll(optimizarLote(direcciones.subList(i, fin)));
+            resultado.addAll(optimizarLote(direcciones.subList(i, fin), origen));
         }
 
         return resultado;
     }
 
-    private List<Direccion> optimizarLote(List<Direccion> direcciones) {
+    private List<Direccion> optimizarLote(List<Direccion> direcciones, Direccion origen) {
         if (direcciones.size() < 3) {
             return direcciones;
         }
 
-        Direccion origen = direcciones.get(0);
-        Direccion destino = direcciones.get(direcciones.size() - 1);
-        List<Direccion> intermedias = direcciones.subList(1, direcciones.size() - 1);
+        Direccion destino = origen;
+        List<Direccion> intermedias = direcciones;
 
         Map<String, Object> cuerpo = new LinkedHashMap<>();
         cuerpo.put("origin", Map.of("address", origen.formatearDireccion()));
@@ -83,7 +82,6 @@ public class RutaOptimaClient {
         JsonNode ordenOptimizado = rutas.get(0).path("optimizedIntermediateWaypointIndex");
 
         List<Direccion> resultado = new ArrayList<>();
-        resultado.add(origen);
         if (ordenOptimizado.isArray() && !ordenOptimizado.isEmpty()) {
             for (JsonNode indice : ordenOptimizado) {
                 resultado.add(intermedias.get(indice.asInt()));
@@ -91,8 +89,6 @@ public class RutaOptimaClient {
         } else {
             resultado.addAll(intermedias);
         }
-        resultado.add(destino);
-
         return resultado;
     }
 }
