@@ -1,8 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donante.services;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
 
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
@@ -12,15 +10,22 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
+import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 
 @Component
 public class ImportadorXLSX extends Importador {
 
-    @Override
-    public List<CrearDonanteDTO> importarArchivo(MultipartFile archivo) throws IOException {
+    private final DonanteService donanteService;
 
-        List<CrearDonanteDTO> donantesImportados = new ArrayList<>();
+    public ImportadorXLSX(DonanteService donanteService) {
+        this.donanteService = donanteService;
+    }
+
+    @Override
+    public void importarArchivo(MultipartFile archivo) throws IOException {
+
 
         try (Workbook workbook = new XSSFWorkbook(archivo.getInputStream())) {
 
@@ -40,13 +45,31 @@ public class ImportadorXLSX extends Importador {
                     continue;
                 }
 
-                donantesImportados.add(
-                        construirDonante(columnas)
-                );
+                CrearDonanteDTO dto = construirDonante(columnas);
+                procesarDonante(dto);
             }
         }
+    }
 
-        return donantesImportados;
+    private void procesarDonante(CrearDonanteDTO dto) {
+        String email = obtenerEmail(dto);
+        Donante existente = donanteService.buscarPorEmail(email);
+
+        if (existente != null) {
+            donanteService.modificar(existente.getId(), dto);
+        } else {
+            donanteService.crear(dto);
+        }
+    }
+
+    private String obtenerEmail(CrearDonanteDTO dto) {
+        return dto.personaGenerica()
+                .contactos()
+                .stream()
+                .filter(contacto -> contacto.tipo().equalsIgnoreCase("MAIL"))
+                .map(ContactoDto::detalle)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("El donante no posee email"));
     }
 
     private String[] procesarColumnas(Row row) {
@@ -60,13 +83,31 @@ public class ImportadorXLSX extends Importador {
                     Row.MissingCellPolicy.RETURN_BLANK_AS_NULL
             );
 
-            if (cell == null) {
-                columnas[j] = "";
-            } else {
-                columnas[j] = cell.toString().trim();
-            }
+            columnas[j] = obtenerValorCelda(cell);
+
         }
 
         return columnas;
+    }
+    private String obtenerValorCelda(Cell cell) {
+        if (cell == null) {
+            return "";
+        }
+        
+        return switch (cell.getCellType()) {
+            case STRING -> cell.getStringCellValue().trim();
+            case NUMERIC -> {
+                // Evita que los números enteros (como DNI o CUIT) se conviertan en formato con decimales (ej: 12345678.0)
+                double valor = cell.getNumericCellValue();
+                if (valor == Math.floor(valor)) {
+                    yield String.valueOf((long) valor);
+                } else {
+                    yield String.valueOf(valor);
+                }
+            }
+            case BOOLEAN -> String.valueOf(cell.getBooleanCellValue()).trim();
+            case FORMULA -> cell.getCellFormula().trim();
+            default -> "";
+        };
     }
 }

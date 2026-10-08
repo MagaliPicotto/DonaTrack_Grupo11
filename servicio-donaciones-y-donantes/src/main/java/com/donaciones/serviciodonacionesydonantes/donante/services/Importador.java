@@ -18,15 +18,16 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
 public abstract class Importador {
 
-    public abstract List<CrearDonanteDTO> importarArchivo(MultipartFile archivo) throws IOException;
+    
+    public abstract void importarArchivo(MultipartFile archivo) throws IOException;
 
     protected CrearDonanteDTO construirDonante(String[] columnas) {
-        String tipoPersona = columnas[0].trim().toUpperCase();
-        TipoDocumento tipoDocumento = TipoDocumento.valueOf(columnas[1].trim().toUpperCase());
-        String documento = columnas[2].trim();
-        String nombreORazonSocial = columnas[3].trim();
-        String email = columnas[4].trim();
-        String telefono = columnas.length > 5 ? columnas[5].trim() : null;
+        String tipoPersona = columnas[0].replace("\"", "").trim().toUpperCase();
+        TipoDocumento tipoDocumento = TipoDocumento.valueOf(columnas[1].replace("\"", "").trim().toUpperCase());
+        String documento = columnas[2].replace("\"", "").trim();
+        String nombreORazonSocial = columnas[3].replace("\"", "").trim();
+        String email = columnas[4].replace("\"", "").trim();
+        String telefono = columnas.length > 5 ? columnas[5].replace("\"", "").trim() : null;
 
         PersonaDto persona = new PersonaDto(
             construirContactos(email, telefono),

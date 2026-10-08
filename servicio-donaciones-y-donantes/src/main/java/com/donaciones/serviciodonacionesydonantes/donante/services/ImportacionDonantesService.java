@@ -1,7 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donante.services;
 
 import java.io.IOException;
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
@@ -9,7 +8,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
-import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 
 @Service
 public class ImportacionDonantesService {
@@ -30,7 +28,7 @@ public class ImportacionDonantesService {
         );
     }
 
-    public List<CrearDonanteDTO> importarArchivo(MultipartFile archivo) throws IOException {
+    public String importarArchivo(MultipartFile archivo) throws IOException {
 
         String extension = verificarExtension(
                 archivo.getOriginalFilename()
@@ -44,27 +42,10 @@ public class ImportacionDonantesService {
             );
         }
 
-        List<CrearDonanteDTO> donantes =
-                importador.importarArchivo(archivo);
+        importador.importarArchivo(archivo);
 
-        for (CrearDonanteDTO dto : donantes) {
+        return "La importacion se realizo correctamente.";
 
-            String email = obtenerEmail(dto);
-
-            Donante existente =
-                    donanteService.buscarPorEmail(email);
-
-            if (existente != null) {
-                donanteService.modificar(
-                        existente.getId(),
-                        dto
-                );
-            } else {
-                donanteService.crear(dto);
-            }
-        }
-
-        return donantes;
     }
 
     private String verificarExtension(String nombreArchivo) {

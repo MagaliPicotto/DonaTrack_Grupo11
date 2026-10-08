@@ -154,7 +154,7 @@ public class DonanteController {
     // — Importación —
 
     @PostMapping( value = "/importar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-public ResponseEntity<List<CrearDonanteDTO>> importar(
+public ResponseEntity<String> importar(
        // @Parameter(example = "donantes.csv")
         @RequestParam("archivo") MultipartFile archivo
 ) throws IOException {
