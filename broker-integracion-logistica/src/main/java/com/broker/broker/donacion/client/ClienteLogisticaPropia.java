@@ -34,7 +34,7 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
     @Override
     public ResponseEntity<String> enviar(DonacionAsignada donacion) {
         try {
-            ResponseEntity<String> respuesta = restTemplate.postForEntity(url + "/donacion", donacion, String.class);
+            ResponseEntity<String> respuesta = restTemplate.postForEntity(url + "/donaciones", donacion, String.class);
             return ResponseEntity.status(respuesta.getStatusCode()).body(respuesta.getBody());
         } catch (HttpStatusCodeException e) {
             return ResponseEntity.status(e.getStatusCode()).body(e.getResponseBodyAsString());

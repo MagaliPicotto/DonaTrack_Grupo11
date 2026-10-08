@@ -10,7 +10,7 @@ import com.broker.broker.donacion.dto.DonacionAsignada;
 import com.broker.broker.donacion.service.EnrutadorDonacion;
 
 @RestController
-@RequestMapping("/donacion")
+@RequestMapping("/donaciones")
 public class DonacionController {
     private final EnrutadorDonacion enrutadorDonacion;
 
@@ -20,6 +20,6 @@ public class DonacionController {
 
     @PostMapping
     public ResponseEntity<String> agregarDonacion(@RequestBody DonacionAsignada donacion) {
-        return enrutadorDonacion.enrutar(donacion);
+        return enrutadorDonacion.enviarDonacion(donacion);
     }
 }

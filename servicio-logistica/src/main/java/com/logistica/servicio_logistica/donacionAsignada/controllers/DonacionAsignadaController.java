@@ -20,7 +20,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
-@RequestMapping("/donacion")
+@RequestMapping("/donaciones")
 @Tag(name = "Donaciones asignadas", description = "Recepción de donaciones ya asignadas, pendientes de agrupar en entregas.")
 public class DonacionAsignadaController {
     private final GestorDonaciones gestorDonaciones;

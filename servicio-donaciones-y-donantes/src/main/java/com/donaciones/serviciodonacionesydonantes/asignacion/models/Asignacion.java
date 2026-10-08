@@ -7,7 +7,7 @@ import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBenefici
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
-import com.donaciones.serviciodonacionesydonantes.plugins.LogisticaClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.BrokerLogisticaClient;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
 public class Asignacion {
@@ -16,21 +16,21 @@ public class Asignacion {
     private final LocalDateTime fecha;
     private final Necesidad necesidad;
     private final NotificacionClient notificacionClient;
-    private final LogisticaClient logisticaClient;
+    private final BrokerLogisticaClient brokerLogisticaClient;
 
     public Asignacion(
         DonacionIndependiente donacion,
         EntidadBeneficiaria entidad,
         Necesidad necesidad,
         NotificacionClient notificacionClient,
-        LogisticaClient logisticaClient
+        BrokerLogisticaClient brokerLogisticaClient
     ) {
         this.donacion = donacion;
         this.entidad = entidad;
         this.fecha = LocalDateTime.now();
         this.necesidad = necesidad;
         this.notificacionClient = notificacionClient;
-        this.logisticaClient = logisticaClient;
+        this.brokerLogisticaClient = brokerLogisticaClient;
 
         this.notificarAsignacion();
         this.cargarAsignacionEnLogistica();
@@ -70,6 +70,6 @@ public class Asignacion {
 
         Direccion direccionEntidad = this.entidad.getPersonaJuridica().getDireccion();
 
-        logisticaClient.cargarAsignacion(volumen, altura, peso, direccionEntidad);
+        brokerLogisticaClient.cargarAsignacion(volumen, altura, peso, direccionEntidad);
     }
 }

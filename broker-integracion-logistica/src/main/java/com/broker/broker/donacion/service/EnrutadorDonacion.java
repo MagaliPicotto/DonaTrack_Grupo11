@@ -23,7 +23,7 @@ public class EnrutadorDonacion {
         this.clienteExterna = clienteExterna;
     }
 
-    public ResponseEntity<String> enrutar(DonacionAsignada donacion) {
+    public ResponseEntity<String> enviarDonacion(DonacionAsignada donacion) {
         if (verificadorAmba.esAmba(donacion.getDireccion()) && clientePropia.estaDisponible()) {
             return clientePropia.enviar(donacion);
         }

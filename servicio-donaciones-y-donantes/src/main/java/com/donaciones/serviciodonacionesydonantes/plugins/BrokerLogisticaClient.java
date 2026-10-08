@@ -9,18 +9,18 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 import com.donaciones.serviciodonacionesydonantes.plugins.dto.CargarAsignacionDTO;
 
 @Service
-public class LogisticaClient {
+public class BrokerLogisticaClient {
     private final RestTemplate restTemplate;
 
-    @Value("${app.logistica.url}")
+    @Value("${app.broker.url}")
     private String url;
 
-    public LogisticaClient() {
+    public BrokerLogisticaClient() {
         this.restTemplate = new RestTemplate();
     }
 
     public void cargarAsignacion(int volumen, int altura, int peso, Direccion direccion) {
-        String endpoint = url + "/donacion";
+        String endpoint = url + "/donaciones";
         CargarAsignacionDTO body = new CargarAsignacionDTO(volumen, altura, peso, direccion);
 
         try {

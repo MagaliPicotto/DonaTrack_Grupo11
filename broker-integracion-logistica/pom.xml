@@ -9,9 +9,9 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.broker</groupId>
-	<artifactId>broker</artifactId>
+	<artifactId>broker-integracion-logistica</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>broker</name>
+	<name>broker-integracion-logistica</name>
 	<description/>
 	<url/>
 	<licenses>

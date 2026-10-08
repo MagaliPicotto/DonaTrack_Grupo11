@@ -16,14 +16,14 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.models.Prioridad;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
-import com.donaciones.serviciodonacionesydonantes.plugins.LogisticaClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.BrokerLogisticaClient;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
 @Service
 public class GestorAsignacion {
     private final GestorEntidadesBeneficiarias gestorEntidades;
     private final NotificacionClient notificacionClient;
-    private final LogisticaClient logisticaClient;
+    private final BrokerLogisticaClient brokerLogisticaClient;
     private final List<AsignacionesPosibles> asignacionesPosibles;
     private final List<Asignacion> asignacionesRealizadas;
     private final List<AlgoritmoAsignacion> algoritmos;
@@ -31,11 +31,11 @@ public class GestorAsignacion {
     public GestorAsignacion(
         GestorEntidadesBeneficiarias gestorEntidades,
         NotificacionClient notificacionClient,
-        LogisticaClient logisticaClient
+        BrokerLogisticaClient brokerLogisticaClient
     ) {
         this.gestorEntidades = gestorEntidades;
         this.notificacionClient = notificacionClient;
-        this.logisticaClient = logisticaClient;
+        this.brokerLogisticaClient = brokerLogisticaClient;
         this.asignacionesPosibles = new ArrayList<>();
         this.asignacionesRealizadas = new ArrayList<>();
         this.algoritmos = new ArrayList<>();
@@ -51,8 +51,8 @@ public class GestorAsignacion {
         return this.notificacionClient;
     }
 
-    public LogisticaClient getLogisticaClient() {
-        return this.logisticaClient;
+    public BrokerLogisticaClient getBrokerLogisticaClient() {
+        return this.brokerLogisticaClient;
     }
 
     public AsignacionesPosibles generarAsignacionesPosibles(DonacionIndependiente donacion) {
