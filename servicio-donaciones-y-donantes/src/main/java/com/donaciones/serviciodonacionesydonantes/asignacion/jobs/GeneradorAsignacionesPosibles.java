@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
 import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
 
 @Component
@@ -20,7 +21,7 @@ public class GeneradorAsignacionesPosibles {
     @Scheduled(cron = "${app.asignaciones.cron}")
     public void generarAsignacionesPosibles() {
         for (DonacionIndependiente donacionIndependiente : gestorDonaciones.obtenerTodasLasDonacionesIndependientes()) {
-            if (donacionIndependiente.asignado()) {
+            if (!(donacionIndependiente.estadoActual() instanceof EnDeposito)) {
                 continue;
             }
 

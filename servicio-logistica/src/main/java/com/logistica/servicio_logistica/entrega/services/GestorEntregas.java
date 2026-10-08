@@ -52,12 +52,15 @@ public class GestorEntregas {
         return entregasPendientes;
     }
 
-    public Entrega buscarEntregaDonacion(DonacionAsignada donacion) {
+    public List<Entrega> buscarEntregasEnrutadas() {
+        List<Entrega> entregasEnrutadas = new ArrayList<>();
+
         for (Entrega entrega : entregas) {
-            if (entrega.contieneDonacion(donacion)) {
-                return entrega;
+            if (entrega.isEnrutada()) {
+                entregasEnrutadas.add(entrega);
             }
         }
-        return null;
+
+        return entregasEnrutadas;
     }
 }

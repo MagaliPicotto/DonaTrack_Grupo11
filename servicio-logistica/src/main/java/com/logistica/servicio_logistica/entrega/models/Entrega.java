@@ -133,8 +133,4 @@ public class Entrega {
         EstadoEntrega ultimoEstado = this.estadosEntrega.get(this.estadosEntrega.size() - 1);
         return ultimoEstado.getEstado().equals(Estado.PENDIENTE);
     }
-
-    public Boolean contieneDonacion(DonacionAsignada donacion) {
-        return this.carga.contains(donacion);
-    }
 }

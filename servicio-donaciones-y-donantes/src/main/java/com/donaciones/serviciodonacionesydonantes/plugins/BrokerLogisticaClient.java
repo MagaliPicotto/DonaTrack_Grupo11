@@ -1,5 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.plugins;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
@@ -19,15 +21,27 @@ public class BrokerLogisticaClient {
         this.restTemplate = new RestTemplate();
     }
 
-    public void cargarAsignacion(int volumen, int altura, int peso, Direccion direccion) {
-        String endpoint = url + "/donaciones";
-        CargarAsignacionDTO body = new CargarAsignacionDTO(volumen, altura, peso, direccion);
+    public void cargarAsignacion(Integer id, int volumen, int altura, int peso, Direccion direccion) {
+        String endpoint = url + "/donacion";
+        CargarAsignacionDTO body = new CargarAsignacionDTO(id, volumen, altura, peso, direccion);
 
         try {
             restTemplate.postForEntity(endpoint, body, Void.class);
         } catch (RestClientException e) {
             System.err.println("Error al enviar asignación al servicio de logística: " + e.getMessage());
             throw new RuntimeException("No se pudo enviar la asignación a logística", e);
+        }
+    }
+
+    public List<Integer> buscarDonacionesListasParaEntrega() {
+        String endpoint = url + "/donacion/listas-para-entrega";
+
+        try {
+            Integer[] ids = restTemplate.getForObject(endpoint, Integer[].class);
+            return ids == null ? List.of() : List.of(ids);
+        } catch (RestClientException e) {
+            System.err.println("Error al consultar donaciones listas para entrega: " + e.getMessage());
+            throw new RuntimeException("No se pudo consultar las donaciones listas para entrega", e);
         }
     }
 }

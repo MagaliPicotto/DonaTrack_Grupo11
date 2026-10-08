@@ -54,6 +54,12 @@ public class RutaOptimaClient {
         Direccion destino = origen;
         List<Direccion> intermedias = direcciones;
 
+        if (intermedias.size() == 1) {
+            // Con un unico intermedio no hay nada que optimizar; ademas, para este caso
+            // la API de Google devuelve -1 como indice (en vez de 0), que romperia el mapeo de abajo.
+            return direcciones;
+        }
+
         Map<String, Object> cuerpo = new LinkedHashMap<>();
         cuerpo.put("origin", Map.of("address", origen.formatearDireccion()));
         cuerpo.put("destination", Map.of("address", destino.formatearDireccion()));

@@ -1,23 +1,15 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.models;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public abstract class EstadoDonacion {
-    private LocalDate fechaCambio;
+    private final LocalDateTime fechaCambio;
 
-    public EstadoDonacion(LocalDate fechaCambio) {
+    public EstadoDonacion(LocalDateTime fechaCambio) {
         this.fechaCambio = fechaCambio;
     }
 
-    public LocalDate getFechaCambio() {
+    public LocalDateTime getFechaCambio() {
         return this.fechaCambio;
-    }
-
-    public void setFechaCambio(LocalDate fechaCambio) {
-        this.fechaCambio = fechaCambio;
-    }
-
-    public boolean esAsignado() {
-        return false;
     }
 }

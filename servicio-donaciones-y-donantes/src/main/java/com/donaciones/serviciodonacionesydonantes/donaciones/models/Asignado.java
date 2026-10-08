@@ -1,14 +1,13 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.models;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public class Asignado extends EstadoDonacion {
-    public Asignado(LocalDate fechaCambio) {
+    public Asignado(LocalDateTime fechaCambio) {
         super(fechaCambio);
     }
 
-    @Override
-    public boolean esAsignado() {
-        return true;
+    public EstadoDonacion planificarRuta(DonacionIndependiente donacion) {
+        return donacion.agregarEstado(new ListoParaEntregar(LocalDateTime.now()));
     }
 }

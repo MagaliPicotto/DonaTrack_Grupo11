@@ -32,13 +32,20 @@ public class HistorialDonaciones {
             .sorted()
             .toList();
 
+        YearMonth ultimoMesConDonacion = mesesConDonaciones.get(mesesConDonaciones.size() - 1);
+        YearMonth mesActual = YearMonth.now();
+
+        if (ultimoMesConDonacion.isBefore(mesActual.minusMonths(1))) {
+            return 0;
+        }
+
         int ultimaRacha = 1;
 
         for (int i = mesesConDonaciones.size() - 1; i > 0; i--) {
-            YearMonth mesActual = mesesConDonaciones.get(i);
+            YearMonth mesIterado = mesesConDonaciones.get(i);
             YearMonth mesAnterior = mesesConDonaciones.get(i - 1);
 
-            if (mesAnterior.plusMonths(1).equals(mesActual)) {
+            if (mesAnterior.plusMonths(1).equals(mesIterado)) {
                 ultimaRacha++;
             } else {
                 break;
