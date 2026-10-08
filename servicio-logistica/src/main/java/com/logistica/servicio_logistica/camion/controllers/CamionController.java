@@ -89,10 +89,10 @@ public class CamionController {
         return ResponseEntity.ok(mensaje);
     }
 
-    @Operation(summary = "Modificar un camión", description = "Actualiza volumen, altura, carga y/o disponibilidad de un camión existente. La patente no se modifica.")
+    @Operation(summary = "Modificar un camión", description = "Actualiza volumen, altura, peso y/o disponibilidad de un camión existente. La patente no se modifica.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Camión modificado exitosamente."),
-        @ApiResponse(responseCode = "400", description = "Volumen, altura o carga negativos."),
+        @ApiResponse(responseCode = "400", description = "Volumen, altura o peso negativos."),
         @ApiResponse(responseCode = "404", description = "No existe un camión con esa patente.")
     })
     @PatchMapping("/{patente}")
@@ -105,7 +105,7 @@ public class CamionController {
             return ResponseEntity.notFound().build();
         }
 
-        if (camionModificado.getVolumen() < 0 || camionModificado.getAltura() < 0 || camionModificado.getCarga() < 0) {
+        if (camionModificado.getVolumen() < 0 || camionModificado.getAltura() < 0 || camionModificado.getPeso() < 0) {
             return ResponseEntity.badRequest().build();
         }
 
@@ -115,8 +115,8 @@ public class CamionController {
         if (camionModificado.getAltura() != camion.getAltura()) {
             camion.setAltura(camionModificado.getAltura());
         }
-        if (camionModificado.getCarga() != camion.getCarga()) {
-            camion.setCarga(camionModificado.getCarga());
+        if (camionModificado.getPeso() != camion.getPeso()) {
+            camion.setPeso(camionModificado.getPeso());
         }
         if (camionModificado.estaDisponible() != camion.estaDisponible()) {
             camion.setDisponible(camionModificado.estaDisponible());

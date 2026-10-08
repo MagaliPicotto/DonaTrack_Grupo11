@@ -42,12 +42,14 @@ services:
     environment:
       PORT: 8080
       SERV_NOTIFIACIONES_URL: http://servicio-notificaciones:8081
-      SERV_LOGISTICA_URL: http://servicio-logistica:8083/api
+      SERV_LOGISTICA_URL: http://host.docker.internal:8084/api
       SERV_INCENTIVOS_URL: http://servicio-incentivos:8082/api
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: guest
       RABBITMQ_PASS: guest
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       servicio-notificaciones:
         condition: service_started

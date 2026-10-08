@@ -5,14 +5,14 @@ public class Camion {
     private String patente;
     private int volumen;
     private int altura;
-    private int carga;
+    private int peso;
     private boolean disponible;
 
-    public Camion(String patente, int volumen, int altura, int carga, boolean disponible) {
+    public Camion(String patente, int volumen, int altura, int peso, boolean disponible) {
         this.patente = patente;
         this.volumen = volumen;
         this.altura = altura;
-        this.carga = carga;
+        this.peso = peso;
         this.disponible = disponible;
     }
 
@@ -25,8 +25,8 @@ public class Camion {
     public int getAltura() { return altura; }
     public void setAltura(int altura) { this.altura = altura; }
 
-    public int getCarga() { return carga; }
-    public void setCarga(int carga) { this.carga = carga; }
+    public int getPeso() { return peso; }
+    public void setPeso(int peso) { this.peso = peso; }
 
     public boolean estaDisponible() { return disponible; }
     public void setDisponible(boolean disponible) { this.disponible = disponible; }

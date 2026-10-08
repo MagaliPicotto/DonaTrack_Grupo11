@@ -96,7 +96,7 @@ public class GeneradorRuta {
         int volumenEntrega = entrega.calcularVolumen();
         int alturaEntrega = entrega.calcularAltura();
 
-        return pesoAcumulado + pesoEntrega <= camion.getCarga()
+        return pesoAcumulado + pesoEntrega <= camion.getPeso()
             && volumenAcumulado + volumenEntrega <= camion.getVolumen()
             && alturaEntrega <= camion.getAltura();
     }
