@@ -42,7 +42,7 @@ services:
     environment:
       PORT: 8080
       SERV_NOTIFIACIONES_URL: http://servicio-notificaciones:8081
-      SERV_LOGISTICA_URL: http://servicio-logistica:8083/api
+      SERV_BROKER_URL: http://broker:8084/api
       SERV_INCENTIVOS_URL: http://servicio-incentivos:8082/api
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
@@ -50,6 +50,8 @@ services:
       RABBITMQ_PASS: guest
     depends_on:
       servicio-notificaciones:
+        condition: service_started
+      broker:
         condition: service_started
       rabbitmq:
         condition: service_started
@@ -64,6 +66,21 @@ services:
       - "8083:8083"
     environment:
       PORT: 8083
+    networks:
+      - donatrack
+
+  broker:
+    build:
+      context: ./broker-integracion-logistica
+    container_name: broker
+    ports:
+      - "8084:8084"
+    environment:
+      PORT: 8084
+      SERV_LOGISTICA_URL: http://servicio-logistica:8083/api
+    depends_on:
+      servicio-logistica:
+        condition: service_started
     networks:
       - donatrack
 

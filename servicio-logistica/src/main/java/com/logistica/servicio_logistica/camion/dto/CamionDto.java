@@ -7,7 +7,7 @@ public record CamionDto(
     String patente,
     int volumen,
     int altura,
-    int carga,
+    int peso,
     boolean disponible
 ) {
     public CamionDto(Camion camion) {
@@ -15,7 +15,7 @@ public record CamionDto(
             camion.getPatente(),
             camion.getVolumen(),
             camion.getAltura(),
-            camion.getCarga(),
+            camion.getPeso(),
             camion.estaDisponible()
         );
     }

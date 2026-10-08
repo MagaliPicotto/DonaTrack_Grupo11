@@ -65,6 +65,7 @@ docker compose down
 | `servicio-notificaciones` | 8081 | Envío de notificaciones |
 | `servicio-incentivos` | 8082 | Misiones, ranking y estadísticas |
 | `servicio-logistica` | 8083 | Gestión de entregas |
+| `broker` | 8084 | Integración con el servicio de logística |
 | `rabbitmq` | 5672 / 15672 | Cola de mensajes (panel web en el puerto 15672) |
 | `n8n` | 5678 | Orquesta la difusión de hitos en Instagram |
 
@@ -77,4 +78,5 @@ docker compose build servicio-donaciones
 docker compose build servicio-notificaciones
 docker compose build servicio-incentivos
 docker compose build servicio-logistica
+docker compose build broker
 ```

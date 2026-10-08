@@ -30,7 +30,7 @@ public class GestorDonaciones {
     }
 
     public void agregarDonacion(DonacionAsignada donacion) {
-        Direccion direccion = donacion.getDireccionAsignada();
+        Direccion direccion = donacion.getDireccion();
         RespuestaGeocode coordenadas = this.geocodeClient.obtenerCoordenadas(direccion.formatearDireccion());
         
         direccion.setLatitud(coordenadas.latitud());
@@ -50,7 +50,7 @@ public class GestorDonaciones {
         Map<String, List<DonacionAsignada>> donacionesAgrupadas = agruparDonacionesPorDireccion();
 
         for (Map.Entry<String, List<DonacionAsignada>> entry : donacionesAgrupadas.entrySet()) {
-            Direccion direccion = entry.getValue().get(0).getDireccionAsignada();
+            Direccion direccion = entry.getValue().get(0).getDireccion();
             List<DonacionAsignada> donaciones = entry.getValue();
 
             this.gestorEntregas.agregarEntrega(donaciones, direccion);
@@ -66,7 +66,7 @@ public class GestorDonaciones {
     }
 
     private String obtenerClaveDireccion(DonacionAsignada donacion) {
-        Direccion direccion = donacion.getDireccionAsignada();
+        Direccion direccion = donacion.getDireccion();
         return direccion.getCalle() + " " + direccion.getNumero() + ", "
                 + direccion.getCiudad() + ", " + direccion.getProvincia() + ", "
                 + direccion.getPais() + ", " + direccion.getCodigoPostal();

@@ -5,25 +5,25 @@ public class DonacionAsignada {
     private Integer id;
     private int volumen;
     private int altura;
-    private int carga;
-    private Direccion direccionAsignada;
+    private int peso;
+    private Direccion direccion;
 
     public DonacionAsignada() {
     }
 
-    public DonacionAsignada(int volumen, int altura, int carga, Direccion direccionAsignada) {
+    public DonacionAsignada(int volumen, int altura, int peso, Direccion direccion) {
         this.volumen = volumen;
         this.altura = altura;
-        this.carga = carga;
-        this.direccionAsignada = direccionAsignada;
+        this.peso = peso;
+        this.direccion = direccion;
     }
 
-    public DonacionAsignada(Integer id, int volumen, int altura, int carga, Direccion direccionAsignada) {
+    public DonacionAsignada(Integer id, int volumen, int altura, int peso, Direccion direccion) {
         this.id = id;
         this.volumen = volumen;
         this.altura = altura;
-        this.carga = carga;
-        this.direccionAsignada = direccionAsignada;
+        this.peso = peso;
+        this.direccion = direccion;
     }
 
     public Integer getId() {
@@ -50,19 +50,19 @@ public class DonacionAsignada {
         this.altura = altura;
     }
 
-    public int getCarga() {
-        return carga;
+    public int getPeso() {
+        return peso;
     }
 
-    public void setCarga(int carga) {
-        this.carga = carga;
+    public void setPeso(int peso) {
+        this.peso = peso;
     }
 
-    public Direccion getDireccionAsignada() {
-        return direccionAsignada;
+    public Direccion getDireccion() {
+        return direccion;
     }
 
-    public void setDireccionAsignada(Direccion direccionAsignada) {
-        this.direccionAsignada = direccionAsignada;
+    public void setDireccion(Direccion direccion) {
+        this.direccion = direccion;
     }
 }

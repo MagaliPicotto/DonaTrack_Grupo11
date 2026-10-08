@@ -108,7 +108,7 @@ public class Entrega {
     public int calcularPeso() {
         int pesoTotal = 0;
         for (DonacionAsignada donacion : this.carga) {
-            pesoTotal += donacion.getCarga();
+            pesoTotal += donacion.getPeso();
         }
 
         return pesoTotal;

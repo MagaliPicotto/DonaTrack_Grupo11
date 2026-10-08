@@ -119,7 +119,7 @@ public class AsignacionesPosibles {
             opcionElegida.getEntidad(),
             opcionElegida.getNecesidad(),
             gestorAsignaciones.getNotificacionClient(),
-            gestorAsignaciones.getLogisticaClient()
+            gestorAsignaciones.getBrokerLogisticaClient()
         );
         
         gestorAsignaciones.eliminarAsignacionesPosibles(this.id);
