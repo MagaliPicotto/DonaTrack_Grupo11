@@ -27,6 +27,7 @@ import com.donaciones.serviciodonacionesydonantes.categoria.services.GestorCateg
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.ConfirmarEntregaRequest;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.EntregaFallidaRequest;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.IdsDonacionesRequest;
+import com.donaciones.serviciodonacionesydonantes.donaciones.jobs.ConsultorRutasListas;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
@@ -53,17 +54,26 @@ public class DonacionesController {
     private final DonanteService donanteService;
     private final GestorCategoria gestorCategoria;
     private final GestorAsignacion gestorAsignacion;
+    private final ConsultorRutasListas consultorRutasListas;
 
     public DonacionesController(
         GestorDonaciones gestorDonaciones,
         DonanteService donanteService,
         GestorCategoria gestorCategoria,
-        GestorAsignacion gestorAsignacion
+        GestorAsignacion gestorAsignacion,
+        ConsultorRutasListas consultorRutasListas
     ) {
         this.gestorDonaciones = gestorDonaciones;
         this.donanteService = donanteService;
         this.gestorCategoria = gestorCategoria;
         this.gestorAsignacion = gestorAsignacion;
+        this.consultorRutasListas = consultorRutasListas;
+    }
+
+    @PostMapping("/donaciones-independientes/consultar-rutas-listas")
+    public ResponseEntity<Void> consultarRutasListas() {
+        consultorRutasListas.consultarRutasListas();
+        return ResponseEntity.ok().build();
     }
 
     @PostMapping("/donantes/{idDonante}/donaciones")

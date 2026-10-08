@@ -49,6 +49,7 @@ public class DonacionAsignadaController {
         @ApiResponse(responseCode = "200", description = "Donación registrada correctamente."),
         @ApiResponse(responseCode = "422", description = "No se pudieron obtener las coordenadas para la dirección informada.")
     })
+    
     @PostMapping
     public ResponseEntity<String> agregarDonacion(@RequestBody DonacionAsignada donacion) {
         try {
