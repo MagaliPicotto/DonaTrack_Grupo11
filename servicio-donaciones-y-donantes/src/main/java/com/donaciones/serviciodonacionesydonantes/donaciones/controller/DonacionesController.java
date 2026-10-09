@@ -34,6 +34,8 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnTraslado;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.ListoParaEntregar;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.BienResponse;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionRegistradaResponse;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionResponse;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.RegistrarDonacionRequest;
 import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
@@ -81,7 +83,7 @@ public class DonacionesController {
         mediaType = "application/json",
         examples = @ExampleObject(name = "Donación con bienes", value = SwaggerExamples.REGISTRAR_DONACION)
     ))
-    public ResponseEntity<List<DonacionResponse>> registrarDonacion(
+    public ResponseEntity<DonacionRegistradaResponse> registrarDonacion(
         @Parameter(example = "1") @PathVariable Integer idDonante,
         @RequestBody RegistrarDonacionRequest request
     ) {
@@ -90,9 +92,16 @@ public class DonacionesController {
         donacion.setDonante(donante);
         gestorDonaciones.agregarDonacion(donacion);
 
-        List<DonacionResponse> respuesta = donacion.getSegmentaciones().stream()
+        List<DonacionResponse> donacionesIndependientes = donacion.getSegmentaciones().stream()
             .map(segmento -> construirRespuestaDonacion(segmento, idDonante))
             .toList();
+        DonacionRegistradaResponse respuesta = new DonacionRegistradaResponse(
+            donacion.getId(),
+            idDonante,
+            donacion.getDescripcion(),
+            construirRespuestaBienes(donacion.getBienes()),
+            donacionesIndependientes
+        );
         return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);
     }
 
@@ -271,7 +280,37 @@ public class DonacionesController {
             donacion.getHistorialEstados().get(donacion.getHistorialEstados().size() - 1).getClass().getSimpleName(),
             donacion.getFecha(),
             donacion.getFechaVencimiento(),
-            organizacionCuit
+            organizacionCuit,
+            construirRespuestaBienes(donacion.getBienes())
+        );
+    }
+
+    private List<BienResponse> construirRespuestaBienes(List<Bien> bienes) {
+        if (bienes == null) {
+            return List.of();
+        }
+
+        return bienes.stream().map(this::construirRespuestaBien).toList();
+    }
+
+    private BienResponse construirRespuestaBien(Bien bien) {
+        Subcategoria subcategoria = bien.getSubCategoria();
+        LocalDate fechaVencimiento = bien instanceof BienPerecedero perecedero
+            ? perecedero.getFechaVencimiento()
+            : null;
+        Boolean usado = bien instanceof BienUsable usable ? usable.getUsado() : null;
+
+        return new BienResponse(
+            bien instanceof BienPerecedero ? "PERECEDERO" : "USABLE",
+            subcategoria == null ? null : subcategoria.getNombre(),
+            subcategoria == null || subcategoria.getUnidadMedida() == null
+                ? null
+                : subcategoria.getUnidadMedida().name(),
+            bien.getDescripcion(),
+            bien.getCantidad(),
+            bien.getRutaFoto(),
+            fechaVencimiento,
+            usado
         );
     }
 }

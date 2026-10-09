@@ -30,6 +30,7 @@ public class GestorDonaciones {
     }
 
     public void agregarDonacion(Donacion donacion) {
+        donacion.setId(donaciones.size() + 1);
         donacion.segmentarDonacion();
         donaciones.add(donacion);
 

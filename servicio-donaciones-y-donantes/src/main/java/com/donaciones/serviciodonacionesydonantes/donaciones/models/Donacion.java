@@ -9,6 +9,7 @@ import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 
 public class Donacion {
+    private Integer id;
     private Donante donante;
     private PersonaHumana representante;
     private String descripcion;
@@ -27,6 +28,14 @@ public class Donacion {
         this.descripcion = descripcion;
         this.bienes = bienes != null ? bienes : new ArrayList<>();
         this.segmentaciones = segmentaciones != null ? segmentaciones : new ArrayList<>();
+    }
+
+    public Integer getId() {
+        return this.id;
+    }
+
+    public void setId(Integer id) {
+        this.id = id;
     }
 
     public Donante getDonante() {
