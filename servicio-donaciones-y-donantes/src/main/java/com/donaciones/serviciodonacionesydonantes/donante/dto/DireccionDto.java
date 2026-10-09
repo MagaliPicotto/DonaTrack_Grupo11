@@ -6,7 +6,7 @@ public record DireccionDto(
     @Schema(example = "Av. Corrientes")
     String calle,
     @Schema(example = "1234")
-    int numero,
+    Integer numero,
     @Schema(example = "CABA")
     String ciudad,
     @Schema(example = "Buenos Aires")

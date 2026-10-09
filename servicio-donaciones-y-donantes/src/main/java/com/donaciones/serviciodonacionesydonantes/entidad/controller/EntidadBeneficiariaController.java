@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donante.dto.DireccionDto;
 import com.donaciones.serviciodonacionesydonantes.entidad.dto.EntidadBeneficiariaDto;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
@@ -80,7 +81,7 @@ public class EntidadBeneficiariaController {
             .map(c -> new Contacto(TipoContacto.valueOf(c.tipo()), c.detalle(), c.esPredeterminado()))
             .toList();
         
-        Direccion direccion = new Direccion(dto.direccion());
+        Direccion direccion = aDireccion(dto.direccion());
         
         Documento documento = new Documento(TipoDocumento.valueOf(dto.documento().tipo()), dto.documento().detalle());
 
@@ -113,7 +114,7 @@ public class EntidadBeneficiariaController {
         personaJuridica.setRubro(dto.rubro());
         personaJuridica.getDocumento().setTipo(TipoDocumento.valueOf(dto.documento().tipo()));
         personaJuridica.getDocumento().setDetalle(dto.documento().detalle());
-        personaJuridica.getDireccion().setCalle(dto.direccion());
+        copiarDireccion(personaJuridica.getDireccion(), dto.direccion());
         EntidadBeneficiaria modificada = gestorEntidadesBeneficiarias.modificar(entidad);
         if (modificada == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(modificada);
@@ -125,5 +126,32 @@ public class EntidadBeneficiariaController {
         boolean eliminado = gestorEntidadesBeneficiarias.eliminar(documento);
         if (!eliminado) return ResponseEntity.notFound().build();
         return ResponseEntity.noContent().build();
+    }
+
+    private Direccion aDireccion(DireccionDto dto) {
+        if (dto == null) {
+            return new Direccion(null, 0, null, null, null, null, null);
+        }
+
+        return new Direccion(
+            dto.calle(),
+            dto.numero() == null ? 0 : dto.numero(),
+            dto.ciudad(),
+            dto.provincia(),
+            dto.pais(),
+            dto.departamento(),
+            dto.codigoPostal()
+        );
+    }
+
+    private void copiarDireccion(Direccion destino, DireccionDto dto) {
+        Direccion origen = aDireccion(dto);
+        destino.setCalle(origen.getCalle());
+        destino.setNumero(origen.getNumero());
+        destino.setCiudad(origen.getCiudad());
+        destino.setProvincia(origen.getProvincia());
+        destino.setPais(origen.getPais());
+        destino.setDepartamento(origen.getDepartamento());
+        destino.setCodigoPostal(origen.getCodigoPostal());
     }
 }

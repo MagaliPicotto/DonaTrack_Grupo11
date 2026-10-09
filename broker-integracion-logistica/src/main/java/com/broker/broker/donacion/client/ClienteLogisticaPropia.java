@@ -1,5 +1,7 @@
 package com.broker.broker.donacion.client;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -39,5 +41,10 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
         } catch (HttpStatusCodeException e) {
             return ResponseEntity.status(e.getStatusCode()).body(e.getResponseBodyAsString());
         }
+    }
+
+    public List<Integer> buscarDonacionesListasParaEntrega() {
+        Integer[] ids = restTemplate.getForObject(url + "/donaciones/listas-para-entrega", Integer[].class);
+        return ids == null ? List.of() : List.of(ids);
     }
 }

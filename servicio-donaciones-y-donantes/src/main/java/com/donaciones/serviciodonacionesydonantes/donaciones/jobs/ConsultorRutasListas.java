@@ -8,21 +8,21 @@ import org.springframework.stereotype.Component;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Asignado;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
-import com.donaciones.serviciodonacionesydonantes.plugins.LogisticaClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.BrokerLogisticaClient;
 
 @Component
 public class ConsultorRutasListas {
     private final GestorDonaciones gestorDonaciones;
-    private final LogisticaClient clienteLogistica;
+    private final BrokerLogisticaClient brokerLogisticaClient;
 
-    public ConsultorRutasListas(GestorDonaciones gestorDonaciones, LogisticaClient clienteLogistica) {
+    public ConsultorRutasListas(GestorDonaciones gestorDonaciones, BrokerLogisticaClient brokerLogisticaClient) {
         this.gestorDonaciones = gestorDonaciones;
-        this.clienteLogistica = clienteLogistica;
+        this.brokerLogisticaClient = brokerLogisticaClient;
     }
 
     @Scheduled(cron = "${app.rutas-listas.cron}")
     public void consultarRutasListas() {
-        List<DonacionIndependiente> donaciones = clienteLogistica.buscarDonacionesListasParaEntrega().stream()
+        List<DonacionIndependiente> donaciones = brokerLogisticaClient.buscarDonacionesListasParaEntrega().stream()
             .map(gestorDonaciones::buscarDonacionIndependiente)
             .toList();
 

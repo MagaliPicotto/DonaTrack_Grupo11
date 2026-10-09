@@ -3,6 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.entidad.dto;
 import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
+import com.donaciones.serviciodonacionesydonantes.donante.dto.DireccionDto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.DocumentoDto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 
@@ -17,7 +18,6 @@ public record EntidadBeneficiariaDto(
     String rubro,
 
     List<ContactoDto> contactos,
-    @Schema(example = "Av. Rivadavia 2100")
-    String direccion,
+    DireccionDto direccion,
     DocumentoDto documento
 ) {}

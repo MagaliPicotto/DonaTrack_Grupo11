@@ -6,15 +6,15 @@ public class CargarAsignacionDTO {
     private final Integer id;
     private final int volumen;
     private final int altura;
-    private final int carga;
-    private final Direccion direccionAsignada;
+    private final int peso;
+    private final Direccion direccion;
 
-    public CargarAsignacionDTO(Integer id, int volumen, int altura, int carga, Direccion direccionAsignada) {
+    public CargarAsignacionDTO(Integer id, int volumen, int altura, int peso, Direccion direccion) {
         this.id = id;
         this.volumen = volumen;
         this.altura = altura;
-        this.carga = carga;
-        this.direccionAsignada = direccionAsignada;
+        this.peso = peso;
+        this.direccion = direccion;
     }
 
     public Integer getId() {
@@ -29,11 +29,11 @@ public class CargarAsignacionDTO {
         return altura;
     }
 
-    public int getCarga() {
-        return carga;
+    public int getPeso() {
+        return peso;
     }
 
-    public Direccion getDireccionAsignada() {
-        return direccionAsignada;
+    public Direccion getDireccion() {
+        return direccion;
     }
 }

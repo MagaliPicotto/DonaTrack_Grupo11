@@ -11,6 +11,9 @@ public class Direccion {
     private Double latitud;
     private Double longitud;
 
+    public Direccion() {
+    }
+
     public Direccion(String calle, int numero, String ciudad, String provincia,
                     String pais, String departamento, String codigoPostal) {
         this.calle = calle;

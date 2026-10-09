@@ -8,6 +8,9 @@ public class Camion {
     private int peso;
     private boolean disponible;
 
+    public Camion() {
+    }
+
     public Camion(String patente, int volumen, int altura, int peso, boolean disponible) {
         this.patente = patente;
         this.volumen = volumen;
