@@ -10,7 +10,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donaciones.serviciodonacionesydonantes.asignacion.dto.AsignacionesPosiblesGeneradasDto;
 import com.donaciones.serviciodonacionesydonantes.asignacion.dto.AsignarDTO;
+import com.donaciones.serviciodonacionesydonantes.asignacion.jobs.GeneradorAsignacionesPosibles;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionesPosibles;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.OpcionEntidad;
@@ -25,9 +27,22 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 @RequestMapping("/asignaciones")
 public class AsignacionController {
     private final GestorAsignacion gestorAsignacion;
+    private final GeneradorAsignacionesPosibles generadorAsignacionesPosibles;
 
-    public AsignacionController(GestorAsignacion gestorAsignacion) {
+    public AsignacionController(
+            GestorAsignacion gestorAsignacion,
+            GeneradorAsignacionesPosibles generadorAsignacionesPosibles) {
         this.gestorAsignacion = gestorAsignacion;
+        this.generadorAsignacionesPosibles = generadorAsignacionesPosibles;
+    }
+
+    @PostMapping("/generar-posibles")
+    public ResponseEntity<List<AsignacionesPosiblesGeneradasDto>> generarPosibles() {
+        List<AsignacionesPosiblesGeneradasDto> generadas = generadorAsignacionesPosibles.generarAsignacionesPosibles().stream()
+            .map(AsignacionesPosiblesGeneradasDto::new)
+            .toList();
+
+        return ResponseEntity.ok(generadas);
     }
 
     @GetMapping("/posibles/{idDonacion}")

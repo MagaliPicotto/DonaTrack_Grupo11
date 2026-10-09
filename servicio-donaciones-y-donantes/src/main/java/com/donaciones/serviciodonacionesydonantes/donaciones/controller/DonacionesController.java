@@ -32,8 +32,11 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnTraslado;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.EntregaFallida;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.ListoParaEntregar;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.BienResponse;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionRegistradaResponse;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionResponse;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.RegistrarDonacionRequest;
 import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
@@ -70,10 +73,9 @@ public class DonacionesController {
         this.consultorRutasListas = consultorRutasListas;
     }
 
-    @PostMapping("/donaciones-independientes/consultar-rutas-listas")
-    public ResponseEntity<Void> consultarRutasListas() {
-        consultorRutasListas.consultarRutasListas();
-        return ResponseEntity.ok().build();
+    @PostMapping("/donaciones-independientes/marcar-listas-para-entregar")
+    public ResponseEntity<List<Integer>> consultarRutasListas() {
+        return ResponseEntity.ok(consultorRutasListas.consultarRutasListas());
     }
 
     @PostMapping("/donantes/{idDonante}/donaciones")
@@ -81,7 +83,7 @@ public class DonacionesController {
         mediaType = "application/json",
         examples = @ExampleObject(name = "Donación con bienes", value = SwaggerExamples.REGISTRAR_DONACION)
     ))
-    public ResponseEntity<List<DonacionResponse>> registrarDonacion(
+    public ResponseEntity<DonacionRegistradaResponse> registrarDonacion(
         @Parameter(example = "1") @PathVariable Integer idDonante,
         @RequestBody RegistrarDonacionRequest request
     ) {
@@ -90,9 +92,16 @@ public class DonacionesController {
         donacion.setDonante(donante);
         gestorDonaciones.agregarDonacion(donacion);
 
-        List<DonacionResponse> respuesta = donacion.getSegmentaciones().stream()
+        List<DonacionResponse> donacionesIndependientes = donacion.getSegmentaciones().stream()
             .map(segmento -> construirRespuestaDonacion(segmento, idDonante))
             .toList();
+        DonacionRegistradaResponse respuesta = new DonacionRegistradaResponse(
+            donacion.getId(),
+            idDonante,
+            donacion.getDescripcion(),
+            construirRespuestaBienes(donacion.getBienes()),
+            donacionesIndependientes
+        );
         return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);
     }
 
@@ -186,7 +195,10 @@ public class DonacionesController {
             DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
 
             if (donacion.estadoActual() instanceof EnTraslado enTraslado) {
-                enTraslado.marcarEntregaFallida(donacion, request.justificacion());
+                // Queda registrada la entrega fallida y la donación vuelve a Asignado para replanificar la ruta.
+                if (enTraslado.marcarEntregaFallida(donacion, request.justificacion()) instanceof EntregaFallida entregaFallida) {
+                    entregaFallida.retornarAsignado(donacion);
+                }
                 gestorAsignacion.buscarAsignacionPorDonacion(id)
                     .ifPresent(asignacion -> asignacion.notificarEntregaFallida(request.justificacion()));
             }
@@ -271,7 +283,37 @@ public class DonacionesController {
             donacion.getHistorialEstados().get(donacion.getHistorialEstados().size() - 1).getClass().getSimpleName(),
             donacion.getFecha(),
             donacion.getFechaVencimiento(),
-            organizacionCuit
+            organizacionCuit,
+            construirRespuestaBienes(donacion.getBienes())
+        );
+    }
+
+    private List<BienResponse> construirRespuestaBienes(List<Bien> bienes) {
+        if (bienes == null) {
+            return List.of();
+        }
+
+        return bienes.stream().map(this::construirRespuestaBien).toList();
+    }
+
+    private BienResponse construirRespuestaBien(Bien bien) {
+        Subcategoria subcategoria = bien.getSubCategoria();
+        LocalDate fechaVencimiento = bien instanceof BienPerecedero perecedero
+            ? perecedero.getFechaVencimiento()
+            : null;
+        Boolean usado = bien instanceof BienUsable usable ? usable.getUsado() : null;
+
+        return new BienResponse(
+            bien instanceof BienPerecedero ? "PERECEDERO" : "USABLE",
+            subcategoria == null ? null : subcategoria.getNombre(),
+            subcategoria == null || subcategoria.getUnidadMedida() == null
+                ? null
+                : subcategoria.getUnidadMedida().name(),
+            bien.getDescripcion(),
+            bien.getCantidad(),
+            bien.getRutaFoto(),
+            fechaVencimiento,
+            usado
         );
     }
 }

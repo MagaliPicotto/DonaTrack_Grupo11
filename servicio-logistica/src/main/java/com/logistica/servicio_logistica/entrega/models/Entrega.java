@@ -76,8 +76,10 @@ public class Entrega {
         this.fechaEntrega = LocalDate.now();
     }
 
+    // Al volver a pendiente deja de estar en una ruta, así entra en la próxima generación de rutas.
     public void marcarComoPendiente() {
         this.setEstado(Estado.PENDIENTE);
+        this.enrutada = false;
     }
 
     public void cargarFoto(String pathFoto) {

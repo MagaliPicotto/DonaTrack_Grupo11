@@ -37,7 +37,7 @@ public class GeneradorRuta {
         this.rutaOptimaClient = rutaOptimaClient;
     }
 
-    public void generarRuta() {
+    public List<Ruta> generarRuta() {
         List<Camion> camiones = gestorCamiones.buscarCamionesDisponibles();
         List<Entrega> entregas = gestorEntregas.buscarEntregasPendientes();
         List<List<Entrega>> entregasPorCuadrante = dividirEntregasPorCuadrante(entregas);
@@ -54,6 +54,7 @@ public class GeneradorRuta {
         }
 
         gestorRuta.agregarVariasRutas(rutasGeneradas);
+        return rutasGeneradas;
     }
 
     private int asignarEntregasDeCuadrante(Queue<Entrega> entregasCuadrante, List<Camion> camiones,

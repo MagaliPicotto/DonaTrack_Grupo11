@@ -125,7 +125,15 @@ public final class SwaggerExamples {
               "esPredeterminado": true
             }
           ],
-          "direccion": "Av. Rivadavia 2100",
+          "direccion": {
+            "calle": "Av. Rivadavia",
+            "numero": 2100,
+            "ciudad": "CABA",
+            "provincia": "Buenos Aires",
+            "pais": "Argentina",
+            "departamento": null,
+            "codigoPostal": "C1406"
+          },
           "documento": {
             "tipo": "CUIT",
             "detalle": "30555555555"

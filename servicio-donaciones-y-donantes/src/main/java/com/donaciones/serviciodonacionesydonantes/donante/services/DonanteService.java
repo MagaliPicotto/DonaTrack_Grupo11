@@ -42,19 +42,19 @@ public class DonanteService {
     /**
      * Registra un donante solo si no existe otra persona con el mismo documento.
      *
-     * @return {@code false} cuando el documento ya está registrado.
+     * @return el id del donante creado, o {@code null} cuando el documento ya está registrado.
      */
-    public boolean crear(CrearDonanteDTO request) {
+    public Integer crear(CrearDonanteDTO request) {
         Documento documento = construirDocumento(request.personaGenerica().documento());
         if (existeDocumento(documento.getTipo(), documento.getDetalle())) {
-            return false;
+            return null;
         }
 
         Persona persona = construirPersona(request);
         crearPerfilIncentivo(persona);
-        registrar(persona);
+        int id = registrar(persona);
         enviarBienvenida(persona);
-        return true;
+        return id;
     }
 
     public void modificar(int id, CrearDonanteDTO request) {
@@ -161,10 +161,11 @@ public class DonanteService {
         return this.donantes;
     }
 
-    private void registrar(Persona persona) {
+    private int registrar(Persona persona) {
         this.ultimoId++;
         Donante donante = new Donante(persona, new ArrayList<>(), this.ultimoId);
         this.donantes.add(donante);
+        return this.ultimoId;
     }
 
     private void crearPerfilIncentivo(Persona persona) {
@@ -272,7 +273,7 @@ public class DonanteService {
     private Direccion construirDireccion(DireccionDto dto) {
         return new Direccion(
                 dto.calle(),
-                dto.numero(),
+                dto.numero() == null ? 0 : dto.numero(),
                 dto.ciudad(),
                 dto.provincia(),
                 dto.pais(),

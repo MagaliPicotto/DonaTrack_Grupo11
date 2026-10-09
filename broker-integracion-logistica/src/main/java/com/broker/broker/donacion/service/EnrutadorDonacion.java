@@ -1,10 +1,13 @@
 package com.broker.broker.donacion.service;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
-import com.broker.broker.donacion.client.ClienteLogisticaExterna;
+import com.broker.broker.donacion.client.ClienteLogisticaExtra;
 import com.broker.broker.donacion.client.ClienteLogisticaPropia;
 import com.broker.broker.donacion.dto.DonacionAsignada;
 
@@ -12,15 +15,15 @@ import com.broker.broker.donacion.dto.DonacionAsignada;
 public class EnrutadorDonacion {
     private final VerificadorAmba verificadorAmba;
     private final ClienteLogisticaPropia clientePropia;
-    private final ClienteLogisticaExterna clienteExterna;
+    private final ClienteLogisticaExtra clienteExtra;
 
     public EnrutadorDonacion(
             VerificadorAmba verificadorAmba,
             ClienteLogisticaPropia clientePropia,
-            ClienteLogisticaExterna clienteExterna) {
+            ClienteLogisticaExtra clienteExtra) {
         this.verificadorAmba = verificadorAmba;
         this.clientePropia = clientePropia;
-        this.clienteExterna = clienteExterna;
+        this.clienteExtra = clienteExtra;
     }
 
     public ResponseEntity<String> enviarDonacion(DonacionAsignada donacion) {
@@ -28,11 +31,18 @@ public class EnrutadorDonacion {
             return clientePropia.enviar(donacion);
         }
 
-        if (clienteExterna.estaDisponible()) {
-            return clienteExterna.enviar(donacion);
+        if (clienteExtra.estaDisponible()) {
+            return clienteExtra.enviar(donacion);
         }
 
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body("No hay un servicio de logística disponible");
+    }
+
+    // Junta las donaciones listas de ambas logísticas.
+    public List<Integer> buscarDonacionesListasParaEntrega() {
+        List<Integer> listas = new ArrayList<>(clientePropia.buscarDonacionesListasParaEntrega());
+        listas.addAll(clienteExtra.buscarDonacionesListasParaEntrega());
+        return listas;
     }
 }

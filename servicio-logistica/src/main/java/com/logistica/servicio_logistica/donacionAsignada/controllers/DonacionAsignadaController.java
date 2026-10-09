@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.logistica.servicio_logistica.donacionAsignada.jobs.inicializadorCargaDonaciones;
 import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
 import com.logistica.servicio_logistica.donacionAsignada.service.GestorDonaciones;
+import com.logistica.servicio_logistica.entrega.dto.EntregaGeneradaDto;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -37,10 +38,16 @@ public class DonacionAsignadaController {
         this.inicializadorCargaDonaciones = inicializadorCargaDonaciones;
     }
 
-    @PostMapping("/cargar-periodico")
-    public ResponseEntity<Void> ejecutarCargaDonaciones() {
-        inicializadorCargaDonaciones.ejecutarCargaDonaciones();
-        return ResponseEntity.ok().build();
+    @Operation(summary = "Generar entregas",
+            description = "Ejecuta a mano el job diario: agrupa por dirección las donaciones pendientes y crea una entrega por dirección.")
+    @ApiResponse(responseCode = "200", description = "Entregas creadas en esta ejecución (vacío si no había donaciones pendientes).")
+    @PostMapping("/generar-entregas")
+    public ResponseEntity<List<EntregaGeneradaDto>> ejecutarCargaDonaciones() {
+        List<EntregaGeneradaDto> entregas = inicializadorCargaDonaciones.ejecutarCargaDonaciones().stream()
+            .map(EntregaGeneradaDto::new)
+            .toList();
+
+        return ResponseEntity.ok(entregas);
     }
 
     @Operation(summary = "Registrar una donación asignada",

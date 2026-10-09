@@ -1,6 +1,7 @@
 package com.logistica.servicio_logistica.ruta.controllers;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,10 +34,16 @@ public class RutaController {
         this.inicializadorParaGenerador = inicializadorParaGenerador;
     }
 
-    @PostMapping("/generar-periodico")
-    public ResponseEntity<Void> ejecutarGeneracionDeRutas() {
-        inicializadorParaGenerador.ejecutarGeneracionDeRutas();
-        return ResponseEntity.ok().build();
+    @Operation(summary = "Generar rutas",
+            description = "Ejecuta a mano el job diario: reparte las entregas pendientes entre los camiones disponibles.")
+    @ApiResponse(responseCode = "200", description = "Rutas creadas en esta ejecución (vacío si no había entregas pendientes o camiones disponibles).")
+    @PostMapping("/generar")
+    public ResponseEntity<List<RutaDto>> ejecutarGeneracionDeRutas() {
+        List<RutaDto> rutas = inicializadorParaGenerador.ejecutarGeneracionDeRutas().stream()
+            .map(RutaDto::new)
+            .toList();
+
+        return ResponseEntity.ok(rutas);
     }
 
     @Operation(summary = "Obtener la ruta de un camión", description = "Devuelve la ruta generada para un camión en una fecha determinada.")
@@ -60,8 +67,10 @@ public class RutaController {
     @Operation(summary = "Obtener la próxima entrega de la ruta", description = "Devuelve la siguiente entrega pendiente de la ruta y avanza el puntero de progreso.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Siguiente entrega devuelta."),
-        @ApiResponse(responseCode = "404", description = "No existe la ruta, o no quedan más entregas por recorrer.")
+        @ApiResponse(responseCode = "204", description = "La ruta existe, pero no quedan más entregas por recorrer."),
+        @ApiResponse(responseCode = "404", description = "No existe la ruta.")
     })
+    
     @GetMapping("/siguiente")
     public ResponseEntity<Entrega> obtenerSiguienteDireccion(
             @Parameter(description = "Patente del camión.") @RequestParam String patente,
@@ -75,7 +84,7 @@ public class RutaController {
         Entrega siguienteEntrega = ruta.obtenerProximaEntrega();
 
         if (siguienteEntrega == null) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.noContent().build();
         }
 
         return ResponseEntity.ok(siguienteEntrega);

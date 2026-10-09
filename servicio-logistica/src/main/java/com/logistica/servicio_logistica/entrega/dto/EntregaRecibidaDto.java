@@ -1,7 +1,10 @@
 package com.logistica.servicio_logistica.entrega.dto;
 
 public class EntregaRecibidaDto {
-    private final String foto;
+    private String foto;
+
+    public EntregaRecibidaDto() {
+    }
 
     public EntregaRecibidaDto(String foto) {
         this.foto = foto;
@@ -9,5 +12,9 @@ public class EntregaRecibidaDto {
 
     public String getFoto() {
         return foto;
+    }
+
+    public void setFoto(String foto) {
+        this.foto = foto;
     }
 }

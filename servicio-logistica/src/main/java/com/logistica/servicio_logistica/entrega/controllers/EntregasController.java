@@ -55,9 +55,10 @@ public class EntregasController {
         return ResponseEntity.ok("Foto de entrega subida exitosamente.");
     }
 
-    @Operation(summary = "Marcar una entrega como no recibida")
+    @Operation(summary = "Marcar una entrega como no recibida",
+            description = "Registra que la entrega no fue recibida y la vuelve a PENDIENTE para incluirla en la próxima generación de rutas.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Entrega marcada como no recibida."),
+        @ApiResponse(responseCode = "200", description = "Entrega marcada como no recibida y vuelta a pendiente."),
         @ApiResponse(responseCode = "404", description = "Entrega no encontrada.")
     })
     @PostMapping("{idEntrega}/no-recibida")
@@ -70,7 +71,8 @@ public class EntregasController {
         }
 
         entrega.marcarComoNoRecibida();
-        return ResponseEntity.ok("Entrega marcada como no recibida.");
+        entrega.marcarComoPendiente();
+        return ResponseEntity.ok("Entrega marcada como no recibida y vuelta a pendiente.");
     }
 
     @Operation(summary = "Volver a marcar una entrega como pendiente")

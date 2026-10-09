@@ -22,7 +22,7 @@ public class BrokerLogisticaClient {
     }
 
     public void cargarAsignacion(Integer id, int volumen, int altura, int peso, Direccion direccion) {
-        String endpoint = url + "/donacion";
+        String endpoint = url + "/donaciones";
         CargarAsignacionDTO body = new CargarAsignacionDTO(id, volumen, altura, peso, direccion);
 
         try {
@@ -34,7 +34,7 @@ public class BrokerLogisticaClient {
     }
 
     public List<Integer> buscarDonacionesListasParaEntrega() {
-        String endpoint = url + "/donacion/listas-para-entrega";
+        String endpoint = url + "/donaciones/listas-para-entrega";
 
         try {
             Integer[] ids = restTemplate.getForObject(endpoint, Integer[].class);

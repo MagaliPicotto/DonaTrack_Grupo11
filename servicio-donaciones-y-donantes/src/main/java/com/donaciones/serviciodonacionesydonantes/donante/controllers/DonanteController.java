@@ -65,11 +65,12 @@ public class DonanteController {
             @ExampleObject(name = "Persona jurídica", value = SwaggerExamples.DONANTE_JURIDICA)
         }
     ))
-    public ResponseEntity<Void> crear(@RequestBody CrearDonanteDTO request) {
-        if (!donanteService.crear(request)) {
+    public ResponseEntity<Integer> crear(@RequestBody CrearDonanteDTO request) {
+        Integer id = donanteService.crear(request);
+        if (id == null) {
             return ResponseEntity.status(409).build();
         }
-        return ResponseEntity.status(201).build();
+        return ResponseEntity.status(201).body(id);
     }
 
     @PutMapping("/{id}")

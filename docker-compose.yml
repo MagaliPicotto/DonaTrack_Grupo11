@@ -58,18 +58,7 @@ services:
     networks:
       - donatrack
 
-  servicio-logistica:
-    build:
-      context: ./servicio-logistica
-    container_name: servicio-logistica
-    ports:
-      - "8083:8083"
-    environment:
-      PORT: 8083
-      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
-    networks:
-      - donatrack
-
+  # El servicio de logística está desplegado en Render, no se levanta como contenedor.
   broker:
     build:
       context: ./broker-integracion-logistica
@@ -78,10 +67,7 @@ services:
       - "8084:8084"
     environment:
       PORT: 8084
-      SERV_LOGISTICA_URL: http://servicio-logistica:8083/api
-    depends_on:
-      servicio-logistica:
-        condition: service_started
+      SERV_LOGISTICA_URL: ${SERV_LOGISTICA_URL:-https://donatrack-grupo11-7060.onrender.com/api}
     networks:
       - donatrack
 

@@ -13,4 +13,8 @@ public class EntregaFallida extends EstadoDonacion {
     public String getJustificacion() {
         return this.justificacion;
     }
+
+    public EstadoDonacion retornarAsignado(DonacionIndependiente donacion) {
+        return donacion.agregarEstado(new Asignado(LocalDateTime.now()));
+    }
 }
