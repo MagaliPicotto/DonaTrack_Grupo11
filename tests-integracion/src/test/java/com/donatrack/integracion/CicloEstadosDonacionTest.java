@@ -41,12 +41,12 @@ class CicloEstadosDonacionTest {
     final TestWatcher resultado = new TestWatcher() {
         @Override
         public void testSuccessful(ExtensionContext context) {
-            traza("OK  " + context.getDisplayName());
+            traza("=========== Fin Test: OK  " + context.getDisplayName()+ " ===========");
         }
 
         @Override
         public void testFailed(ExtensionContext context, Throwable cause) {
-            traza("FALLO  " + context.getDisplayName() + " — " + cause.getMessage());
+            traza("=========== Fin Test: FALLO  " + context.getDisplayName() + " — " + cause.getMessage() + " ===========");
         }
     };
 
@@ -144,7 +144,7 @@ class CicloEstadosDonacionTest {
 
     @BeforeEach
     void anunciar(TestInfo info) {
-        traza("== " + info.getDisplayName() + " ==");
+        traza("=========== Inicio Test: " + info.getDisplayName() + " ===========");
     }
 
     @Test
