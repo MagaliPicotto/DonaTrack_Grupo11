@@ -69,7 +69,15 @@ public class GestorDifusiones {
             mision.getInsignia(),
             redSocial
         );
-        clienteServicioDifusiones.enviarN8NHito(publicacion);
+
+        // Si n8n falla, la insignia ya se ganó igual: la publicación queda en ERROR para reintentarla.
+        try {
+            clienteServicioDifusiones.enviarN8NHito(publicacion);
+        } catch (RuntimeException e) {
+            publicacion.setEstado(EstadoPublicacionHito.ERROR);
+            publicacion.setMensajeError("No se pudo enviar a n8n: " + e.getMessage());
+        }
+
         return publicacion;
     }
 
