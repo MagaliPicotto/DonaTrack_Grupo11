@@ -74,9 +74,8 @@ public class DonacionesController {
     }
 
     @PostMapping("/donaciones-independientes/marcar-listas-para-entregar")
-    public ResponseEntity<Void> consultarRutasListas() {
-        consultorRutasListas.consultarRutasListas();
-        return ResponseEntity.ok().build();
+    public ResponseEntity<List<Integer>> consultarRutasListas() {
+        return ResponseEntity.ok(consultorRutasListas.consultarRutasListas());
     }
 
     @PostMapping("/donantes/{idDonante}/donaciones")

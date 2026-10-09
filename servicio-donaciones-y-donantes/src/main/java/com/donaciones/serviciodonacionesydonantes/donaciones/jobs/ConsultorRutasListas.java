@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.jobs;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.scheduling.annotation.Scheduled;
@@ -20,20 +21,27 @@ public class ConsultorRutasListas {
         this.brokerLogisticaClient = brokerLogisticaClient;
     }
 
+    // Devuelve los ids de las donaciones que pasaron a ListoParaEntregar.
+    // Cuando lo ejecuta el scheduler el resultado se ignora; el endpoint manual lo devuelve.
     @Scheduled(cron = "${app.rutas-listas.cron}", zone = "America/Argentina/Buenos_Aires")
-    public void consultarRutasListas() {
+    public List<Integer> consultarRutasListas() {
         List<DonacionIndependiente> donaciones = brokerLogisticaClient.buscarDonacionesListasParaEntrega().stream()
             .map(gestorDonaciones::buscarDonacionIndependiente)
             .toList();
 
-        planificarRutas(donaciones);
+        return planificarRutas(donaciones);
     }
 
-    private void planificarRutas(List<DonacionIndependiente> donaciones) {
+    private List<Integer> planificarRutas(List<DonacionIndependiente> donaciones) {
+        List<Integer> planificadas = new ArrayList<>();
+
         for (DonacionIndependiente donacion : donaciones) {
             if (donacion.estadoActual() instanceof Asignado asignado) {
                 asignado.planificarRuta(donacion);
+                planificadas.add(donacion.getId());
             }
         }
+
+        return planificadas;
     }
 }

@@ -19,12 +19,13 @@ public class GestorEntregas {
         this.selectorCuadrante = selectorCuadrante;
     }
 
-    public void agregarEntrega(List<DonacionAsignada> carga, Direccion direccionEntrega) {
+    public Entrega agregarEntrega(List<DonacionAsignada> carga, Direccion direccionEntrega) {
         Integer cuadrante = selectorCuadrante.seleccionarCuadrante(
             direccionEntrega.getLatitud(), direccionEntrega.getLongitud());
         Entrega entrega = new Entrega(carga, direccionEntrega, cuadrante);
 
         entregas.add(entrega);
+        return entrega;
     }
 
     public List<Entrega> getEntregas() {

@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donaciones.serviciodonacionesydonantes.asignacion.dto.AsignacionesPosiblesGeneradasDto;
 import com.donaciones.serviciodonacionesydonantes.asignacion.dto.AsignarDTO;
 import com.donaciones.serviciodonacionesydonantes.asignacion.jobs.GeneradorAsignacionesPosibles;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
@@ -36,9 +37,12 @@ public class AsignacionController {
     }
 
     @PostMapping("/generar-posibles")
-    public ResponseEntity<Void> generarPosibles() {
-        generadorAsignacionesPosibles.generarAsignacionesPosibles();
-        return ResponseEntity.ok().build();
+    public ResponseEntity<List<AsignacionesPosiblesGeneradasDto>> generarPosibles() {
+        List<AsignacionesPosiblesGeneradasDto> generadas = generadorAsignacionesPosibles.generarAsignacionesPosibles().stream()
+            .map(AsignacionesPosiblesGeneradasDto::new)
+            .toList();
+
+        return ResponseEntity.ok(generadas);
     }
 
     @GetMapping("/posibles/{idDonacion}")

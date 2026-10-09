@@ -8,8 +8,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.util.List;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +30,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class CicloEstadosDonacionTest {
     private static final String DONACIONES = System.getenv().getOrDefault("DONACIONES_URL", "http://localhost:8080/api");
-    private static final String LOGISTICA = System.getenv().getOrDefault("LOGISTICA_URL", "http://localhost:8083/api");
+    private static final String LOGISTICA = System.getenv().getOrDefault("LOGISTICA_URL", "https://donatrack-grupo11-7060.onrender.com/api");
     private static final String BROKER = System.getenv().getOrDefault("BROKER_URL", "http://localhost:8084/api");
     private static final String MAIL_NOTIFICACIONES = "danmedina@frba.utn.edu.ar";
 
@@ -163,7 +161,7 @@ class CicloEstadosDonacionTest {
     @Order(2)
     void asignarPasaAAsignadoYLogisticaAceptaLaDonacion() throws Exception {
         idEntregada = registrarDonacion();
-        exigir(enviar("POST", DONACIONES + "/asignaciones/generar-posibles", null), 200);
+        generarAsignacionesPosiblesPara(idEntregada);
         exigir(enviar("POST", DONACIONES + "/asignaciones/asignar", """
                 {"idDonacion":%d,"documentoEntidad":"%s"}
                 """.formatted(idEntregada, cuitEntidad)), 200);
@@ -174,13 +172,12 @@ class CicloEstadosDonacionTest {
     @Test
     @Order(3)
     void cronDeRutasListasPasaAListoParaEntregar() throws Exception {
-        exigir(enviar("POST", LOGISTICA + "/donaciones/generar-entregas", null), 200);
+        generarEntregasCon(idEntregada);
         patenteEntregada = "A" + sufijo.substring(0, Math.min(6, sufijo.length()));
         dejarSoloEsteCamion(patenteEntregada);
-        exigir(enviar("POST", LOGISTICA + "/ruta/generar", null), 200);
-        fechaEntregada = fechaDeRuta(patenteEntregada);
+        fechaEntregada = generarRutaPara(patenteEntregada);
 
-        exigir(enviar("POST", DONACIONES + "/donaciones-independientes/marcar-listas-para-entregar", null), 200);
+        marcarListasParaEntregar(idEntregada);
         assertEquals("ListoParaEntregar", estadoDonacion(idEntregada));
     }
 
@@ -216,19 +213,18 @@ class CicloEstadosDonacionTest {
     @Order(6)
     void noRecibidaYEntregaFallidaSeMarcanJuntos() throws Exception {
         idFallida = registrarDonacion();
-        exigir(enviar("POST", DONACIONES + "/asignaciones/generar-posibles", null), 200);
+        generarAsignacionesPosiblesPara(idFallida);
         exigir(enviar("POST", DONACIONES + "/asignaciones/asignar", """
                 {"idDonacion":%d,"documentoEntidad":"%s"}
                 """.formatted(idFallida, cuitEntidad)), 200);
         assertEquals("Asignado", estadoDonacion(idFallida));
 
-        exigir(enviar("POST", LOGISTICA + "/donaciones/generar-entregas", null), 200);
+        generarEntregasCon(idFallida);
         patenteFallida = "B" + sufijo.substring(0, Math.min(6, sufijo.length()));
         dejarSoloEsteCamion(patenteFallida);
-        exigir(enviar("POST", LOGISTICA + "/ruta/generar", null), 200);
-        fechaFallida = fechaDeRuta(patenteFallida);
+        fechaFallida = generarRutaPara(patenteFallida);
 
-        exigir(enviar("POST", DONACIONES + "/donaciones-independientes/marcar-listas-para-entregar", null), 200);
+        marcarListasParaEntregar(idFallida);
         assertEquals("ListoParaEntregar", estadoDonacion(idFallida));
 
         exigir(enviar("POST", BROKER + "/rutas/iniciar?patente=" + patenteFallida + "&fecha=" + fechaFallida, null), 200);
@@ -256,10 +252,9 @@ class CicloEstadosDonacionTest {
         // Se usa un camión nuevo porque el camión B ya tiene una ruta para esta fecha.
         patenteReintento = "C" + sufijo.substring(0, Math.min(6, sufijo.length()));
         dejarSoloEsteCamion(patenteReintento);
-        exigir(enviar("POST", LOGISTICA + "/ruta/generar", null), 200);
-        fechaReintento = fechaDeRuta(patenteReintento);
+        fechaReintento = generarRutaPara(patenteReintento);
 
-        exigir(enviar("POST", DONACIONES + "/donaciones-independientes/marcar-listas-para-entregar", null), 200);
+        marcarListasParaEntregar(idFallida);
         assertEquals("ListoParaEntregar", estadoDonacion(idFallida));
 
         exigir(enviar("POST", BROKER + "/rutas/iniciar?patente=" + patenteReintento + "&fecha=" + fechaReintento, null), 200);
@@ -323,14 +318,48 @@ class CicloEstadosDonacionTest {
                 """.formatted(patente)), 200);
     }
 
-    private LocalDate fechaDeRuta(String patente) throws Exception {
-        for (LocalDate fecha : List.of(LocalDate.now(), LocalDate.now(ZoneOffset.UTC))) {
-            Respuesta ruta = enviar("GET", BROKER + "/rutas?patente=" + patente + "&fecha=" + fecha, null);
-            if (ruta.estado == 200 && ruta.arbol != null) {
-                return fecha;
+    private void generarAsignacionesPosiblesPara(int idDonacion) throws Exception {
+        Respuesta generadas = exigir(enviar("POST", DONACIONES + "/asignaciones/generar-posibles", null), 200);
+        for (JsonNode generada : generadas.arbol) {
+            if (generada.get("idDonacion").asInt() == idDonacion) {
+                assertTrue(generada.get("opciones").size() > 0, "La donación " + idDonacion + " no tiene opciones: " + generadas.cuerpo);
+                return;
             }
         }
-        throw new AssertionError("No hay ruta para el camión " + patente);
+        throw new AssertionError("No se generaron asignaciones posibles para la donación " + idDonacion + ": " + generadas.cuerpo);
+    }
+
+    private void generarEntregasCon(int idDonacion) throws Exception {
+        Respuesta entregas = exigir(enviar("POST", LOGISTICA + "/donaciones/generar-entregas", null), 200);
+        for (JsonNode entrega : entregas.arbol) {
+            for (JsonNode id : entrega.get("idsDonaciones")) {
+                if (id.asInt() == idDonacion) {
+                    return;
+                }
+            }
+        }
+        throw new AssertionError("Ninguna entrega generada contiene la donación " + idDonacion + ": " + entregas.cuerpo);
+    }
+
+    // Devuelve la fecha de la ruta que se generó para el camión.
+    private LocalDate generarRutaPara(String patente) throws Exception {
+        Respuesta rutas = exigir(enviar("POST", LOGISTICA + "/ruta/generar", null), 200);
+        for (JsonNode ruta : rutas.arbol) {
+            if (patente.equals(ruta.get("patenteCamion").asText())) {
+                return LocalDate.parse(ruta.get("fecha").asText());
+            }
+        }
+        throw new AssertionError("No se generó ruta para el camión " + patente + ": " + rutas.cuerpo);
+    }
+
+    private void marcarListasParaEntregar(int idDonacion) throws Exception {
+        Respuesta marcadas = exigir(enviar("POST", DONACIONES + "/donaciones-independientes/marcar-listas-para-entregar", null), 200);
+        for (JsonNode id : marcadas.arbol) {
+            if (id.asInt() == idDonacion) {
+                return;
+            }
+        }
+        throw new AssertionError("La donación " + idDonacion + " no pasó a ListoParaEntregar: " + marcadas.cuerpo);
     }
 
     private JsonNode siguienteEntrega(String patente, LocalDate fecha) throws Exception {

@@ -1,6 +1,7 @@
 package com.logistica.servicio_logistica.ruta.controllers;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,10 +34,16 @@ public class RutaController {
         this.inicializadorParaGenerador = inicializadorParaGenerador;
     }
 
+    @Operation(summary = "Generar rutas",
+            description = "Ejecuta a mano el job diario: reparte las entregas pendientes entre los camiones disponibles.")
+    @ApiResponse(responseCode = "200", description = "Rutas creadas en esta ejecución (vacío si no había entregas pendientes o camiones disponibles).")
     @PostMapping("/generar")
-    public ResponseEntity<Void> ejecutarGeneracionDeRutas() {
-        inicializadorParaGenerador.ejecutarGeneracionDeRutas();
-        return ResponseEntity.ok().build();
+    public ResponseEntity<List<RutaDto>> ejecutarGeneracionDeRutas() {
+        List<RutaDto> rutas = inicializadorParaGenerador.ejecutarGeneracionDeRutas().stream()
+            .map(RutaDto::new)
+            .toList();
+
+        return ResponseEntity.ok(rutas);
     }
 
     @Operation(summary = "Obtener la ruta de un camión", description = "Devuelve la ruta generada para un camión en una fecha determinada.")

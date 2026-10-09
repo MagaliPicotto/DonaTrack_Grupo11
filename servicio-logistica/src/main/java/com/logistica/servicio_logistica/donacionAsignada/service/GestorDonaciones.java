@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
 import com.logistica.servicio_logistica.donacionAsignada.models.HistorialDonaciones;
+import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 import com.logistica.servicio_logistica.conexiones.GeocodeClient;
 import com.logistica.servicio_logistica.conexiones.dtos.RespuestaGeocode;
@@ -38,18 +39,20 @@ public class GestorDonaciones {
         this.donacionesParaEntregar.add(donacion);
     }
 
-    public void cargarDonacionesParaEntregar() {
+    public List<Entrega> cargarDonacionesParaEntregar() {
         Map<String, List<DonacionAsignada>> donacionesAgrupadas = agruparDonacionesPorDireccion();
+        List<Entrega> entregasGeneradas = new ArrayList<>();
 
         for (Map.Entry<String, List<DonacionAsignada>> entry : donacionesAgrupadas.entrySet()) {
             Direccion direccion = entry.getValue().get(0).getDireccion();
             List<DonacionAsignada> donaciones = entry.getValue();
 
-            this.gestorEntregas.agregarEntrega(donaciones, direccion);
+            entregasGeneradas.add(this.gestorEntregas.agregarEntrega(donaciones, direccion));
             this.guardarHistorial(donaciones);
         }
 
         this.donacionesParaEntregar.clear();
+        return entregasGeneradas;
     }
 
     private Map<String, List<DonacionAsignada>> agruparDonacionesPorDireccion() {
