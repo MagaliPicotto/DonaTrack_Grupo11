@@ -24,7 +24,7 @@ public class NotificacionClient {
         String tipoContacto;
 
         switch (contacto.getTipo()) {
-            case MAIL -> tipoContacto = "EMAIL";
+            case MAIL -> tipoContacto = "MAIL";
             case WHATSAPP -> tipoContacto = "WHATSAPP";
             case SMS -> tipoContacto = "SMS";
             default -> throw new IllegalArgumentException("Tipo de contacto no soportado: " + contacto.getTipo());

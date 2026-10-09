@@ -33,7 +33,7 @@ public class RutaController {
         this.inicializadorParaGenerador = inicializadorParaGenerador;
     }
 
-    @PostMapping("/generar-periodico")
+    @PostMapping("/generar")
     public ResponseEntity<Void> ejecutarGeneracionDeRutas() {
         inicializadorParaGenerador.ejecutarGeneracionDeRutas();
         return ResponseEntity.ok().build();
@@ -60,8 +60,10 @@ public class RutaController {
     @Operation(summary = "Obtener la próxima entrega de la ruta", description = "Devuelve la siguiente entrega pendiente de la ruta y avanza el puntero de progreso.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Siguiente entrega devuelta."),
-        @ApiResponse(responseCode = "404", description = "No existe la ruta, o no quedan más entregas por recorrer.")
+        @ApiResponse(responseCode = "204", description = "La ruta existe, pero no quedan más entregas por recorrer."),
+        @ApiResponse(responseCode = "404", description = "No existe la ruta.")
     })
+    
     @GetMapping("/siguiente")
     public ResponseEntity<Entrega> obtenerSiguienteDireccion(
             @Parameter(description = "Patente del camión.") @RequestParam String patente,
@@ -75,7 +77,7 @@ public class RutaController {
         Entrega siguienteEntrega = ruta.obtenerProximaEntrega();
 
         if (siguienteEntrega == null) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.noContent().build();
         }
 
         return ResponseEntity.ok(siguienteEntrega);

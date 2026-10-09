@@ -3,13 +3,19 @@ package com.broker.broker.donacion.client;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import com.broker.broker.donacion.dto.DonacionAsignada;
+import com.broker.broker.entrega.dto.EntregaRecibida;
 
 @Service
 public class ClienteLogisticaPropia implements ClienteLogistica {
@@ -43,8 +49,62 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
         }
     }
 
+    @Override
+    public ResponseEntity<String> confirmarRecepcion(int idEntrega, String foto) {
+        return reenviar(HttpMethod.POST, url + "/entrega/" + idEntrega + "/recibida", new EntregaRecibida(foto));
+    }
+
+    @Override
+    public ResponseEntity<String> marcarNoRecibida(int idEntrega) {
+        return reenviar(HttpMethod.POST, url + "/entrega/" + idEntrega + "/no-recibida", null);
+    }
+
+    @Override
+    public ResponseEntity<String> iniciarRuta(String patente, String fecha) {
+        return reenviar(HttpMethod.POST, urlRuta("/ruta/iniciar", patente, fecha), null);
+    }
+
+    @Override
+    public ResponseEntity<String> obtenerRuta(String patente, String fecha) {
+        return reenviar(HttpMethod.GET, urlRuta("/ruta/", patente, fecha), null);
+    }
+
+    @Override
+    public ResponseEntity<String> obtenerSiguienteEntrega(String patente, String fecha) {
+        return reenviar(HttpMethod.GET, urlRuta("/ruta/siguiente", patente, fecha), null);
+    }
+
+    @Override
     public List<Integer> buscarDonacionesListasParaEntrega() {
         Integer[] ids = restTemplate.getForObject(url + "/donaciones/listas-para-entrega", Integer[].class);
         return ids == null ? List.of() : List.of(ids);
+    }
+
+    private String urlRuta(String path, String patente, String fecha) {
+        return UriComponentsBuilder.fromUriString(url + path)
+                .queryParam("patente", patente)
+                .queryParam("fecha", fecha)
+                .toUriString();
+    }
+
+    // Reenvía el pedido a logística y devuelve su respuesta tal cual (status, Content-Type y body).
+    private ResponseEntity<String> reenviar(HttpMethod metodo, String destino, Object cuerpo) {
+        try {
+            ResponseEntity<String> respuesta = restTemplate.exchange(
+                    destino, metodo, cuerpo == null ? null : new HttpEntity<>(cuerpo), String.class);
+            return construirRespuesta(respuesta.getStatusCode(), respuesta.getHeaders(), respuesta.getBody());
+        } catch (HttpStatusCodeException e) {
+            return construirRespuesta(e.getStatusCode(), e.getResponseHeaders(), e.getResponseBodyAsString());
+        }
+    }
+
+    private ResponseEntity<String> construirRespuesta(HttpStatusCode estado, HttpHeaders headers, String cuerpo) {
+        ResponseEntity.BodyBuilder respuesta = ResponseEntity.status(estado);
+
+        if (headers != null && headers.getContentType() != null) {
+            respuesta.contentType(headers.getContentType());
+        }
+
+        return respuesta.body(cuerpo);
     }
 }

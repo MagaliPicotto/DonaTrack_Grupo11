@@ -20,7 +20,7 @@ public class ConsultorRutasListas {
         this.brokerLogisticaClient = brokerLogisticaClient;
     }
 
-    @Scheduled(cron = "${app.rutas-listas.cron}")
+    @Scheduled(cron = "${app.rutas-listas.cron}", zone = "America/Argentina/Buenos_Aires")
     public void consultarRutasListas() {
         List<DonacionIndependiente> donaciones = brokerLogisticaClient.buscarDonacionesListasParaEntrega().stream()
             .map(gestorDonaciones::buscarDonacionIndependiente)

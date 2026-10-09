@@ -13,7 +13,7 @@ public class inicializadorCargaDonaciones {
         this.gestorDonaciones = gestorDonaciones;
     }
 
-    @Scheduled(cron = "0 30 0 * * *")
+    @Scheduled(cron = "0 0 22 * * *", zone = "America/Argentina/Buenos_Aires")
     public void ejecutarCargaDonaciones() {
         this.gestorDonaciones.cargarDonacionesParaEntregar();
     }

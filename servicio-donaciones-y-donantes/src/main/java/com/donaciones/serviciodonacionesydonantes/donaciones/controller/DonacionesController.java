@@ -32,6 +32,7 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnTraslado;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.EntregaFallida;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.ListoParaEntregar;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.BienResponse;
@@ -72,7 +73,7 @@ public class DonacionesController {
         this.consultorRutasListas = consultorRutasListas;
     }
 
-    @PostMapping("/donaciones-independientes/consultar-rutas-listas")
+    @PostMapping("/donaciones-independientes/marcar-listas-para-entregar")
     public ResponseEntity<Void> consultarRutasListas() {
         consultorRutasListas.consultarRutasListas();
         return ResponseEntity.ok().build();
@@ -195,7 +196,10 @@ public class DonacionesController {
             DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
 
             if (donacion.estadoActual() instanceof EnTraslado enTraslado) {
-                enTraslado.marcarEntregaFallida(donacion, request.justificacion());
+                // Queda registrada la entrega fallida y la donación vuelve a Asignado para replanificar la ruta.
+                if (enTraslado.marcarEntregaFallida(donacion, request.justificacion()) instanceof EntregaFallida entregaFallida) {
+                    entregaFallida.retornarAsignado(donacion);
+                }
                 gestorAsignacion.buscarAsignacionPorDonacion(id)
                     .ifPresent(asignacion -> asignacion.notificarEntregaFallida(request.justificacion()));
             }

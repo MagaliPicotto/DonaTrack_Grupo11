@@ -37,7 +37,7 @@ public class DonacionAsignadaController {
         this.inicializadorCargaDonaciones = inicializadorCargaDonaciones;
     }
 
-    @PostMapping("/cargar-periodico")
+    @PostMapping("/generar-entregas")
     public ResponseEntity<Void> ejecutarCargaDonaciones() {
         inicializadorCargaDonaciones.ejecutarCargaDonaciones();
         return ResponseEntity.ok().build();

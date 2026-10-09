@@ -13,7 +13,7 @@ public class InicializadorParaGenerador {
         this.generadorRuta = generadorRuta;
     }
 
-    @Scheduled(cron = "0 0 2 * * *")
+    @Scheduled(cron = "0 0 23 * * *", zone = "America/Argentina/Buenos_Aires")
     public void ejecutarGeneracionDeRutas() {
         generadorRuta.generarRuta();
     }
