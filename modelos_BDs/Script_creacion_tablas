@@ -1,0 +1,410 @@
+-- Descomentar para limpiar los shemas
+-- DROP SCHEMA IF EXISTS incentivos CASCADE;
+-- DROP SCHEMA IF EXISTS notificaciones CASCADE;
+-- DROP SCHEMA IF EXISTS donaciones CASCADE;
+-- DROP SCHEMA IF EXISTS comun CASCADE;
+
+CREATE SCHEMA IF NOT EXISTS comun;
+CREATE SCHEMA IF NOT EXISTS donaciones;
+CREATE SCHEMA IF NOT EXISTS notificaciones;
+CREATE SCHEMA IF NOT EXISTS incentivos;
+
+
+-- =====================================================================
+-- SCHEMA COMUN
+-- =====================================================================
+-- Revisar si desnormalizamos la direccion o lo dejamos asi
+
+CREATE TABLE comun.pais (
+    id_pais SERIAL PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE comun.provincia (
+    id_provincia SERIAL PRIMARY KEY,
+    id_pais INT NOT NULL,
+    nombre VARCHAR(50) NOT NULL,
+    CONSTRAINT fk_provincia_pais FOREIGN KEY (id_pais)
+        REFERENCES comun.pais (id_pais)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+);
+
+CREATE TABLE comun.ciudad (
+    id_ciudad SERIAL PRIMARY KEY,
+    id_provincia INT NOT NULL,
+    nombre VARCHAR(50) NOT NULL,
+    CONSTRAINT fk_ciudad_provincia FOREIGN KEY (id_provincia)
+        REFERENCES comun.provincia (id_provincia)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+);
+
+CREATE TABLE comun.direccion (
+    id_direccion SERIAL PRIMARY KEY,
+    id_ciudad INT NOT NULL,
+    numero INT,
+    calle VARCHAR(50),
+    codigo_postal VARCHAR(50),
+    departamento VARCHAR(50),
+    CONSTRAINT fk_direccion_ciudad FOREIGN KEY (id_ciudad)
+        REFERENCES comun.ciudad (id_ciudad)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+);
+
+CREATE TYPE comun.tipo_contacto_enum AS ENUM ('TELEFONO', 'EMAIL', 'SMS');
+
+CREATE TABLE comun.contacto (
+    id_contacto SERIAL PRIMARY KEY,
+    detalle VARCHAR(100) NOT NULL,
+    tipo comun.tipo_contacto_enum NOT NULL
+);
+
+
+-- =====================================================================
+-- SCHEMA DONACIONES
+-- =====================================================================
+
+CREATE TYPE donaciones.tipo_documento_enum AS ENUM ('DNI', 'CUIT', 'PASAPORTE', 'OTRO');
+CREATE TYPE donaciones.tipo_persona_enum AS ENUM ('FISICA', 'JURIDICA');
+CREATE TYPE donaciones.unidad_medida_enum AS ENUM ('UNIDAD', 'KG', 'LITROS', 'METROS', 'OTRO');
+CREATE TYPE donaciones.tipo_necesidad_enum AS ENUM ('EXTRAORDINARIA', 'RECURRENTE');
+CREATE TYPE donaciones.estado_necesidad_enum AS ENUM ('PENDIENTE', 'EN_PROCESO', 'CUBIERTA', 'CANCELADA');
+CREATE TYPE donaciones.tipo_periodo_enum AS ENUM ('DIARIO', 'SEMANAL', 'MENSUAL', 'ANUAL');
+
+CREATE TABLE donaciones.persona (
+    id_persona SERIAL PRIMARY KEY,
+    id_direccion INT NOT NULL,
+    tipo_documento donaciones.tipo_documento_enum NOT NULL,
+    n_documento VARCHAR(50) UNIQUE NOT NULL,
+    tipo_persona donaciones.tipo_persona_enum NOT NULL,
+    CONSTRAINT fk_persona_direccion FOREIGN KEY (id_direccion)
+        REFERENCES comun.direccion (id_direccion)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE donaciones.persona_humana (
+    id_persona INT PRIMARY KEY,
+    apellido VARCHAR(50) NOT NULL,
+    nombre VARCHAR(50) NOT NULL,
+    fecha_nacimiento DATE,
+    genero VARCHAR(50),
+    CONSTRAINT fk_humana_persona FOREIGN KEY (id_persona)
+        REFERENCES donaciones.persona (id_persona)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE donaciones.persona_juridica (
+    id_persona INT PRIMARY KEY,
+    razon_social VARCHAR(100) NOT NULL,
+    representante VARCHAR(100),
+    rubro VARCHAR(50),
+    CONSTRAINT fk_juridica_persona FOREIGN KEY (id_persona)
+        REFERENCES donaciones.persona (id_persona)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE donaciones.entidad_beneficiaria (
+    id_entidad_beneficiaria SERIAL PRIMARY KEY,
+    id_persona_juridica INT NOT NULL UNIQUE,
+    CONSTRAINT fk_entidad_beneficiaria_juridica FOREIGN KEY (id_persona_juridica)
+        REFERENCES donaciones.persona_juridica (id_persona)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE donaciones.contacto_persona (
+    id_persona INT NOT NULL,
+    id_contacto INT NOT NULL,
+    es_predeterminado BOOLEAN DEFAULT FALSE,
+    PRIMARY KEY (id_persona, id_contacto),
+    CONSTRAINT fk_cp_persona FOREIGN KEY (id_persona)
+        REFERENCES donaciones.persona (id_persona)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_cp_contacto FOREIGN KEY (id_contacto)
+        REFERENCES comun.contacto (id_contacto)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE donaciones.donante (
+    id_persona INT PRIMARY KEY,
+    ultima_interaccion DATE,
+    CONSTRAINT fk_donante_persona FOREIGN KEY (id_persona)
+        REFERENCES donaciones.persona (id_persona)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE donaciones.categoria (
+    id_categoria SERIAL PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE donaciones.subcategoria (
+    id_subcategoria SERIAL PRIMARY KEY,
+    id_categoria INT NOT NULL,
+    nombre VARCHAR(50) NOT NULL,
+    unidad_medida donaciones.unidad_medida_enum NOT NULL,
+    CONSTRAINT fk_subcategoria_categoria FOREIGN KEY (id_categoria)
+        REFERENCES donaciones.categoria (id_categoria)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE donaciones.donacion (
+    id_donacion SERIAL PRIMARY KEY,
+    id_donante INT NOT NULL,
+    fecha DATE NOT NULL,
+    descripcion VARCHAR(255),
+    CONSTRAINT fk_donacion_donante FOREIGN KEY (id_donante)
+        REFERENCES donaciones.donante (id_persona)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE donaciones.donacion_independiente (
+    id_donacion_independiente SERIAL PRIMARY KEY,
+    id_donacion INT NOT NULL,
+    id_subcategoria INT NOT NULL,
+    usuario_ultima_modificacion VARCHAR(50),
+    fecha_vencimiento DATE,
+    usado BOOLEAN DEFAULT FALSE,
+    CONSTRAINT fk_di_donacion FOREIGN KEY (id_donacion)
+        REFERENCES donaciones.donacion (id_donacion)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_di_subcategoria FOREIGN KEY (id_subcategoria)
+        REFERENCES donaciones.subcategoria (id_subcategoria)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE donaciones.bien (
+    id_bien SERIAL PRIMARY KEY,
+    id_subcategoria INT NOT NULL,
+    id_donacion_independiente INT,
+    descripcion VARCHAR(255),
+    peso FLOAT,
+    altura FLOAT,
+    volumen FLOAT,
+    cantidad FLOAT NOT NULL,
+    fecha_vencimiento DATE,
+    usado BOOLEAN DEFAULT FALSE,
+    CONSTRAINT fk_bien_subcategoria FOREIGN KEY (id_subcategoria)
+        REFERENCES donaciones.subcategoria (id_subcategoria)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_bien_donacion_indep FOREIGN KEY (id_donacion_independiente)
+        REFERENCES donaciones.donacion_independiente (id_donacion_independiente)
+        ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+CREATE TABLE donaciones.estado_donacion (
+    id_estado SERIAL PRIMARY KEY,
+    nombre_estado VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE donaciones.historial_estado_donacion (
+    id_donacion_independiente INT NOT NULL,
+    id_estado INT NOT NULL,
+    usuario VARCHAR(50),
+    fecha_cambio_estado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_donacion_independiente, id_estado),
+    CONSTRAINT fk_hed_donacion FOREIGN KEY (id_donacion_independiente)
+        REFERENCES donaciones.donacion_independiente (id_donacion_independiente)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_hed_estado FOREIGN KEY (id_estado)
+        REFERENCES donaciones.estado_donacion (id_estado)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- (antes "estacion_necesidad", typo)
+CREATE TABLE donaciones.estado_necesidad (
+    id_estado SERIAL PRIMARY KEY,
+    nombre_estado donaciones.estado_necesidad_enum NOT NULL
+);
+
+CREATE TABLE donaciones.necesidad (
+    id_necesidad SERIAL PRIMARY KEY,
+    id_persona_juridica INT NOT NULL,
+    id_subcategoria INT NOT NULL,
+    tipo donaciones.tipo_necesidad_enum NOT NULL,
+    descripcion VARCHAR(255),
+    estado_necesidad donaciones.estado_necesidad_enum NOT NULL,
+    tipo_necesidad VARCHAR(50),
+    CONSTRAINT fk_necesidad_persona FOREIGN KEY (id_persona_juridica)
+        REFERENCES donaciones.persona_juridica (id_persona)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_necesidad_subcategoria FOREIGN KEY (id_subcategoria)
+        REFERENCES donaciones.subcategoria (id_subcategoria)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE donaciones.necesidad_extraordinaria (
+    r_necesidad INT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    cantidad_solicitada INT NOT NULL,
+    CONSTRAINT fk_necesidad_ext FOREIGN KEY (r_necesidad)
+        REFERENCES donaciones.necesidad (id_necesidad)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE donaciones.necesidad_recurrente (
+    rl_necesidad INT PRIMARY KEY,
+    id_periodo_actual INT,
+    CONSTRAINT fk_necesidad_rec FOREIGN KEY (rl_necesidad)
+        REFERENCES donaciones.necesidad (id_necesidad)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE donaciones.periodo_necesidad (
+    id_periodo SERIAL PRIMARY KEY,
+    id_necesidad INT NOT NULL,
+    inicio_periodo DATE NOT NULL,
+    fin_periodo DATE NOT NULL,
+    tipo_periodo donaciones.tipo_periodo_enum NOT NULL,
+    cantidad_solicitada INT NOT NULL,
+    CONSTRAINT fk_periodo_necesidad FOREIGN KEY (id_necesidad)
+        REFERENCES donaciones.necesidad (id_necesidad)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE donaciones.historial_estado_necesidad (
+    id_necesidad INT NOT NULL,
+    id_estado INT NOT NULL,
+    nombre_estado VARCHAR(50) NOT NULL,
+    PRIMARY KEY (id_necesidad, id_estado),
+    CONSTRAINT fk_hen_necesidad FOREIGN KEY (id_necesidad)
+        REFERENCES donaciones.necesidad (id_necesidad)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_hen_estado FOREIGN KEY (id_estado)
+        REFERENCES donaciones.estado_necesidad (id_estado)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE donaciones.asignacion (
+    id_asignacion SERIAL PRIMARY KEY,
+    id_donacion_independiente INT NOT NULL,
+    id_necesidad INT NOT NULL,
+    fecha DATE NOT NULL,
+    CONSTRAINT fk_asignacion_di FOREIGN KEY (id_donacion_independiente)
+        REFERENCES donaciones.donacion_independiente (id_donacion_independiente)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_asignacion_necesidad FOREIGN KEY (id_necesidad)
+        REFERENCES donaciones.necesidad (id_necesidad)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+
+-- =====================================================================
+-- SCHEMA NOTIFICACIONES
+-- =====================================================================
+
+CREATE TYPE notificaciones.estado_notificacion_enum AS ENUM ('PENDIENTE', 'ENVIADA', 'FALLIDA');
+
+CREATE TABLE notificaciones.notificacion (
+    id_notificacion BIGINT,
+    id_contacto INT,
+    mensaje TEXT NOT NULL,
+    estado notificaciones.estado_notificacion_enum NOT NULL,
+    PRIMARY KEY (id_notificacion, id_contacto),
+    CONSTRAINT fk_notificacion_contacto FOREIGN KEY (id_contacto)
+        REFERENCES comun.contacto (id_contacto)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+);
+
+
+-- =====================================================================
+-- SCHEMA INCENTIVOS
+-- =====================================================================
+
+CREATE TABLE incentivos.red_social (
+    id_red_social BIGINT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE incentivos.estado_publicacion (
+    id_estado BIGINT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE incentivos.insignia (
+    id_insignia BIGINT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE incentivos.categoria_donante (
+    id_categoria_donante BIGINT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE incentivos.mision (
+    id_mision BIGINT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL,
+    descripcion VARCHAR(255),
+    id_insignia BIGINT,
+    id_categoria_donante BIGINT,
+    CONSTRAINT fk_mision_insignia FOREIGN KEY (id_insignia)
+        REFERENCES incentivos.insignia (id_insignia) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_mision_categoria FOREIGN KEY (id_categoria_donante)
+        REFERENCES incentivos.categoria_donante (id_categoria_donante) ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+-- (antes "perfil_Incentivo")
+CREATE TABLE incentivos.perfil_incentivo (
+    id_persona INT PRIMARY KEY,
+    id_categoria_donante BIGINT NOT NULL,
+    CONSTRAINT fk_perfil_incentivo_categoria FOREIGN KEY (id_categoria_donante)
+        REFERENCES incentivos.categoria_donante (id_categoria_donante) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE incentivos.mision_asignada (
+    id_mision BIGINT,
+    id_persona INT,
+    fecha_completada DATE,
+    cantidad_objetiva INT,
+    PRIMARY KEY (id_mision, id_persona),
+    CONSTRAINT fk_mision_asignada_mision FOREIGN KEY (id_mision)
+        REFERENCES incentivos.mision (id_mision) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_mision_asignada_persona FOREIGN KEY (id_persona)
+        REFERENCES incentivos.perfil_incentivo (id_persona) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE incentivos.ranking_mision (
+    id_ranking BIGINT PRIMARY KEY,
+    mes INT,
+    anio INT
+);
+
+CREATE TABLE incentivos.posicion (
+    id_ranking BIGINT,
+    id_persona INT,
+    posicion INT,
+    cantidad_misiones_completas INT,
+    PRIMARY KEY (id_ranking, id_persona),
+    CONSTRAINT fk_posicion_ranking FOREIGN KEY (id_ranking)
+        REFERENCES incentivos.ranking_mision (id_ranking) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_posicion_persona FOREIGN KEY (id_persona)
+        REFERENCES incentivos.perfil_incentivo (id_persona) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE incentivos.publicacion_hito (
+    id_hito BIGINT PRIMARY KEY,
+    id_perfil INT NOT NULL,
+    id_red_social BIGINT NOT NULL,
+    id_estado BIGINT NOT NULL,
+    id_insignia BIGINT,
+    id_mision BIGINT,
+    texto_prompt_imagen TEXT,
+    descripcion_publicacion TEXT,
+    url_publicacion VARCHAR(500),
+    imagen_generada_url VARCHAR(500),
+    fecha_creacion DATE,
+    fecha_publicacion DATE,
+    mensaje_error TEXT,
+    CONSTRAINT fk_pub_hito_perfil FOREIGN KEY (id_perfil)
+        REFERENCES incentivos.perfil_incentivo (id_persona) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_pub_hito_red_social FOREIGN KEY (id_red_social)
+        REFERENCES incentivos.red_social (id_red_social) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_pub_hito_estado FOREIGN KEY (id_estado)
+        REFERENCES incentivos.estado_publicacion (id_estado) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_pub_hito_insignia FOREIGN KEY (id_insignia)
+        REFERENCES incentivos.insignia (id_insignia) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_pub_hito_mision FOREIGN KEY (id_mision)
+        REFERENCES incentivos.mision (id_mision) ON DELETE SET NULL ON UPDATE CASCADE
+);
