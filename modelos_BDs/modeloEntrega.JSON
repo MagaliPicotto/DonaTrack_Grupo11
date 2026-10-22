@@ -1,0 +1,58 @@
+{
+  "entregas": [
+    {
+      "_id": "65e8a2f1bcf123456789abcd",
+      "fechaEntrega": "2026-10-22T00:00:00Z",
+      "cuadrante": 3,
+      "enrutada": true,
+      "pathFotoConfirmacion": "fotos/confirmacion_123.jpg",
+      "direccionEntrega": {
+        "calle": "Av. Corrientes",
+        "numero": 1234,
+        "ciudad": "Buenos Aires",
+        "provincia": "Buenos Aires",
+        "pais": "Argentina",
+        "departamento": "4B",
+        "codigoPostal": "1043",
+        "latitud": -34.6037,
+        "longitud": -58.3816
+      },
+      "carga": [
+        {
+          "id": "501",
+          "volumen": 30.5,
+          "altura": 50.0,
+          "peso": 12.0,
+          "direccion": {
+            "calle": "Av. Corrientes",
+            "numero": 1234
+          }
+        },
+        {
+          "id": "502",
+          "volumen": 10.0,
+          "altura": 20.0,
+          "peso": 4.5,
+          "direccion": {
+            "calle": "San Martín",
+            "numero": 450
+          }
+        }
+      ],
+      "estadosEntrega": [
+        {
+          "estado": "PENDIENTE",
+          "fecha": "2026-10-20T08:00:00Z"
+        },
+        {
+          "estado": "EN_TRASLADO",
+          "fecha": "2026-10-21T09:15:00Z"
+        },
+        {
+          "estado": "ENTREGADA",
+          "fecha": "2026-10-22T10:30:00Z"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+   "rutas": [
+   {
+      "_id": "65e8a2f1bcf123456789abce",
+      "fecha": "2026-10-22T00:00:00Z",
+      "patenteCamion": "ABC123",
+      "idsEntregas": [
+        "65e8a2f1bcf123456789abcd"
+      ]
+    }
+  ]
+}

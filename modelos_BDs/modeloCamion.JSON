@@ -1,0 +1,12 @@
+{
+   "camiones": [
+       {
+         "_id": "ABC123",
+         "volumen": 10.0,
+         "altura": 2.5,
+         "pesoMaximo": 1500.0,
+         "disponible": true
+       }
+   ]
+}
+
