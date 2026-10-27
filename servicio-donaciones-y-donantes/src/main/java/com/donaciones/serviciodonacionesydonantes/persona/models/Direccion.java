@@ -1,7 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.persona.models;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -41,8 +40,9 @@ public class Direccion {
     @Column(name = "codigo_postal")
     private String codigoPostal;
 
-    // Pendiente: hoy cada alta crea filas nuevas de pais/provincia/ciudad (buscar-o-crear va en el service).
-    @ManyToOne(fetch = FetchType.EAGER, cascade = { CascadeType.PERSIST, CascadeType.MERGE })
+    // El catálogo (pais/provincia/ciudad) se precarga a mano: nunca se crea desde acá. Al guardar,
+    // UbicacionResolver reemplaza la ciudad armada con texto por la fila real del catálogo.
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "id_ciudad")
     private Ciudad ciudad;
 
@@ -62,6 +62,11 @@ public class Direccion {
         this.codigoPostal = codigoPostal;
     }
 
+    /**
+     * Arma la cadena ciudad → provincia → país a partir de los nombres. Si no hay ninguno devuelve null;
+     * si falta alguno intermedio, ese nivel queda sin nombre. Así los setters (que Jackson invoca en el
+     * orden del JSON) dan el mismo resultado sin importar el orden.
+     */
     private static Ciudad construirCiudad(String ciudad, String provincia, String pais) {
         if (ciudad == null && provincia == null && pais == null) {
             return null;
@@ -73,6 +78,19 @@ public class Direccion {
 
     public Integer getId() {
         return this.id;
+    }
+
+    /**
+     * Fila de catálogo asociada (null si todavía no se resolvió). No se llama getX() a propósito:
+     * así Jackson no la serializa en las respuestas.
+     */
+    public Ciudad entidadCiudad() {
+        return this.ciudad;
+    }
+
+    /** Usado por UbicacionResolver para enlazar la ciudad real del catálogo. */
+    public void asignarCiudad(Ciudad ciudad) {
+        this.ciudad = ciudad;
     }
 
     public String getCalle() {

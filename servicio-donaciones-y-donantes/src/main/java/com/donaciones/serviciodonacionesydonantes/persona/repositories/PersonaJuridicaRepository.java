@@ -1,18 +1,12 @@
 package com.donaciones.serviciodonacionesydonantes.persona.repositories;
 
-import java.util.Optional;
-
-import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
-import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
 /** Acceso a {@code donaciones.persona_juridica}. */
-public interface PersonaJuridicaRepository extends JpaRepository<PersonaJuridica, Integer> {
+public interface PersonaJuridicaRepository extends BasePersonaRepository<PersonaJuridica> {
 
-    Optional<PersonaJuridica> findByDocumentoTipoAndDocumentoDetalle(TipoDocumento tipo, String detalle);
-
-    boolean existsByDocumentoTipoAndDocumentoDetalle(TipoDocumento tipo, String detalle);
-
-    Optional<PersonaJuridica> findByRazonSocialIgnoreCase(String razonSocial);
+    /** La razón social no es única en la base, por eso devuelve una lista. */
+    List<PersonaJuridica> buscarPorRazonSocial(String razonSocial);
 }
