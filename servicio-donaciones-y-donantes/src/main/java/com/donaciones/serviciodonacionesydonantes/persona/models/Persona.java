@@ -39,13 +39,13 @@ public abstract class Persona {
     @Column(name = "id_persona")
     private Integer id;
 
-    // contacto_persona (N:M con es_predeterminado) se resuelve desde Contacto, que es el dueño de la relación.
+    // contacto.id_persona: el dueño de la relación es Contacto.
     @OneToMany(mappedBy = "persona", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @Fetch(FetchMode.SUBSELECT)
     private List<Contacto> contactos = new ArrayList<>();
 
     @ManyToOne(fetch = FetchType.EAGER, cascade = { CascadeType.PERSIST, CascadeType.MERGE })
-    @JoinColumn(name = "id_direccion")
+    @JoinColumn(name = "id_direccion", nullable = false)
     private Direccion direccion;
 
     @Embedded

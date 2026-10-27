@@ -23,12 +23,12 @@ public class UbicacionResolver {
     private EntityManager em;
 
     /**
-     * @throws IllegalArgumentException si se indicó solo parte de la ubicación o si no está en el catálogo.
-     *         Si no se indicó ninguno de los tres datos la dirección queda sin ciudad.
+     * @throws IllegalArgumentException si no hay dirección, si falta ciudad, provincia o país, o si la ubicación
+     *         no está en el catálogo (toda persona tiene dirección y toda dirección tiene ciudad).
      */
     public void resolver(Direccion direccion) {
         if (direccion == null) {
-            return;
+            throw new IllegalArgumentException("La dirección es obligatoria");
         }
 
         Ciudad actual = direccion.entidadCiudad();
@@ -40,12 +40,8 @@ public class UbicacionResolver {
         String provincia = limpiar(direccion.getProvincia());
         String pais = limpiar(direccion.getPais());
 
-        if (ciudad == null && provincia == null && pais == null) {
-            direccion.asignarCiudad(null);
-            return;
-        }
         if (ciudad == null || provincia == null || pais == null) {
-            throw new IllegalArgumentException("Para indicar la ubicación hacen falta ciudad, provincia y país");
+            throw new IllegalArgumentException("La dirección debe indicar ciudad, provincia y país");
         }
 
         List<Ciudad> encontradas = em.createQuery(

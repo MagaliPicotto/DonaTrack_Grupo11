@@ -5,6 +5,8 @@ import java.util.List;
 
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -37,8 +39,9 @@ public class PersonaJuridica extends Persona {
             inverseJoinColumns = @JoinColumn(name = "id_persona_humana"))
     private List<PersonaHumana> representantes = new ArrayList<>();
 
-    // No existe en el script: columna nueva (VARCHAR, no enum de Postgres).
+    // No existe en el script: columna nueva (tipo_juridico_enum).
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "tipo_juridico")
     private TipoJuridico tipo;
 

@@ -43,7 +43,7 @@ public class Direccion {
     // El catálogo (pais/provincia/ciudad) se precarga a mano: nunca se crea desde acá. Al guardar,
     // UbicacionResolver reemplaza la ciudad armada con texto por la fila real del catálogo.
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "id_ciudad")
+    @JoinColumn(name = "id_ciudad", nullable = false)
     private Ciudad ciudad;
 
     /** Requerido por JPA. */
