@@ -92,6 +92,8 @@ public class DonacionesController {
         Donacion donacion = construirDonacion(request);
         donacion.setDonante(donante);
         gestorDonaciones.agregarDonacion(donacion);
+        // agregarDonacion actualiza ultimaInteraccion y limpia notificadoPorInactividad: hay que persistirlo.
+        donanteService.guardar(donante);
 
         List<DonacionResponse> donacionesIndependientes = donacion.getSegmentaciones().stream()
             .map(segmento -> construirRespuestaDonacion(segmento, idDonante))

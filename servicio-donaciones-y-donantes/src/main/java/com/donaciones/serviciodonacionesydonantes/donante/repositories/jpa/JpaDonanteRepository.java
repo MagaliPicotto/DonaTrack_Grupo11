@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.donante.repositories.DonanteRepository;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
+import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.persona.repositories.PersonaRepository;
@@ -29,6 +29,12 @@ public class JpaDonanteRepository implements DonanteRepository {
             + "            where pj.id = d.id and r.documento.tipo = :tipo"
             + "            and lower(r.documento.detalle) = lower(:detalle)))";
 
+    // Persona humana que es donante, o representante de una persona jurídica que es donante.
+    private static final String ES_DONANTE_O_REPRESENTANTE =
+            "(exists (select 1 from Donante dp where dp.id = p.id)"
+            + " or exists (select 1 from PersonaJuridica pj join pj.representantes r where r.id = p.id"
+            + "            and exists (select 1 from Donante dj where dj.id = pj.id)))";
+
     @PersistenceContext
     private EntityManager em;
 
@@ -42,9 +48,8 @@ public class JpaDonanteRepository implements DonanteRepository {
     @Transactional
     public Donante guardar(Donante donante) {
         // La persona va primero: resuelve la dirección contra el catálogo y le asigna el id que el donante comparte.
-        Persona persona = personaRepository.guardar(donante.getPersona());
-        donante.setPersona(persona);
-
+        personaRepository.guardar(donante.getPersona());
+        // merge y no persist: el donante nuevo no tiene id (lo toma de la persona) y los de prueba/en memoria sí.
         return em.merge(donante);
     }
 
@@ -107,16 +112,28 @@ public class JpaDonanteRepository implements DonanteRepository {
     }
 
     @Override
-    @Transactional
-    public void eliminar(Donante donante) {
-        em.remove(em.contains(donante) ? donante : em.merge(donante));
+    public Optional<PersonaHumana> buscarPersonaHumana(TipoDocumento tipo, String detalle) {
+        if (tipo == null || detalle == null) {
+            return Optional.empty();
+        }
+        return em.createQuery("select p from PersonaHumana p where p.documento.tipo = :tipo"
+                        + " and lower(p.documento.detalle) = lower(:detalle) and " + ES_DONANTE_O_REPRESENTANTE
+                        + " order by p.id", PersonaHumana.class)
+                .setParameter("tipo", tipo)
+                .setParameter("detalle", detalle)
+                .setMaxResults(1)
+                .getResultList().stream().findFirst();
     }
 
     @Override
-    @Transactional
-    public boolean eliminarPorId(UUID id) {
-        Optional<Donante> donante = buscarPorId(id);
-        donante.ifPresent(em::remove);
-        return donante.isPresent();
+    public Optional<PersonaHumana> buscarPersonaHumanaPorNumeroDocumento(String detalle) {
+        if (detalle == null) {
+            return Optional.empty();
+        }
+        return em.createQuery("select p from PersonaHumana p where lower(p.documento.detalle) = lower(:detalle)"
+                        + " and " + ES_DONANTE_O_REPRESENTANTE + " order by p.id", PersonaHumana.class)
+                .setParameter("detalle", detalle)
+                .setMaxResults(1)
+                .getResultList().stream().findFirst();
     }
 }

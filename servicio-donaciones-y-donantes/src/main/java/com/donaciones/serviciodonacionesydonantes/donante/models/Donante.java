@@ -44,6 +44,17 @@ public class Donante {
     /** Requerido por JPA. */
     protected Donante() {}
 
+    /**
+     * Donante nuevo: su id es el de la persona y se asigna al guardarla (PK compartida), por eso queda en null.
+     * La persona se define una sola vez, acá, y no se puede reemplazar: para cambiar sus datos se modifica la
+     * propia persona.
+     */
+    public Donante(Persona persona) {
+        this.persona = persona;
+        this.ultimaInteraccion = LocalDate.now();
+        this.notificadoPorInactividad = false;
+    }
+
     public Donante(Persona persona, List<Donacion> donaciones, UUID id) {
         this.persona = persona;
         this.donaciones = donaciones != null ? donaciones : new ArrayList<>();
@@ -56,19 +67,11 @@ public class Donante {
         return this.persona;
     }
 
-    /** Si la persona ya tiene id (ya fue guardada), el donante lo adopta: comparten PK. */
-    public void setPersona(Persona persona) {
-        this.persona = persona;
-        if (persona != null && persona.getId() != null) {
-            this.id = persona.getId();
-        }
-    }
-
-    public void setId(UUID id) {
-        this.id = id;
-    }
-
+    /** Id del donante = id de su persona (PK compartida). */
     public UUID getId() {
+        if (this.id == null && this.persona != null) {
+            return this.persona.getId();
+        }
         return this.id;
     }
 

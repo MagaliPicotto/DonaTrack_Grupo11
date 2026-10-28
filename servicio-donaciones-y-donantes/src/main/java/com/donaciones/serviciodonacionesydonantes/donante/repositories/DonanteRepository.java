@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
+import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
 /**
@@ -15,7 +16,7 @@ public interface DonanteRepository {
 
     /**
      * Guarda la persona del donante (con su dirección y contactos) y luego el donante. Inserta si es nuevo
-     * o actualiza si ya existe. Devuelve la instancia gestionada, que puede ser distinta de la recibida:
+     * (queda con el id de su persona) o actualiza si ya existe. Devuelve la instancia gestionada, que puede ser distinta de la recibida:
      * como {@code donaciones} aún no se persiste, la devuelta tiene esa lista vacía.
      */
     Donante guardar(Donante donante);
@@ -43,9 +44,14 @@ public interface DonanteRepository {
      */
     List<Donante> buscarInactivosSinNotificar(int dias);
 
-    /** Borra solo la fila de {@code donante}; la persona queda. Falla si el donante tiene donaciones (FK RESTRICT). */
-    void eliminar(Donante donante);
+    /**
+     * Persona humana de un donante o representante de un donante jurídico, por tipo y número de documento.
+     * (Los representantes son personas humanas que no tienen fila en {@code donante}.)
+     */
+    Optional<PersonaHumana> buscarPersonaHumana(TipoDocumento tipo, String detalle);
 
-    /** @return {@code false} si no existía un donante con ese id. */
-    boolean eliminarPorId(UUID id);
+    /** Igual que {@link #buscarPersonaHumana} pero buscando solo por número de documento. */
+    Optional<PersonaHumana> buscarPersonaHumanaPorNumeroDocumento(String detalle);
+
+    // No hay eliminar: los donantes no se borran (a futuro se desactivará su usuario, el donante sigue existiendo).
 }
