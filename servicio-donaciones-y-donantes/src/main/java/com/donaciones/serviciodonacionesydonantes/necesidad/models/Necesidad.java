@@ -1,28 +1,35 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 
+import java.time.LocalDate;
+
+import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 public abstract class Necesidad {
     protected int id;
     protected Subcategoria subcategoria;
     protected String descripcion;
-    protected EstadoNecesidad estadoNecesidad;
+    protected boolean activa;
 
+    // Lo cubierto no se guarda en la necesidad: se calcula consultando sus asignaciones.
+    @JsonIgnore
+    protected final GestorAsignacion gestorAsignacion;
 
-    public Necesidad(int id, Subcategoria subcategoria, String descripcion, EstadoNecesidad estadoNecesidad) {
+    public Necesidad(int id, Subcategoria subcategoria, String descripcion, GestorAsignacion gestorAsignacion) {
         this.id = id;
         this.subcategoria = subcategoria;
         this.descripcion = descripcion;
-        this.estadoNecesidad = estadoNecesidad;
+        this.gestorAsignacion = gestorAsignacion;
+        this.activa = true;
+    }
+
+    public int getId() {
+        return this.id;
     }
 
     public Subcategoria getSubcategoria() {
         return this.subcategoria;
-    }
-
-    public void setSubcategoria(Subcategoria subcategoria) {
-        this.subcategoria = subcategoria;
     }
 
     public String getDescripcion() {
@@ -33,25 +40,29 @@ public abstract class Necesidad {
         this.descripcion = descripcion;
     }
 
-    public int getId() {
-        return id;
+    public boolean isActiva() {
+        return this.activa;
     }
 
-    public void setId(int id) {
-        this.id = id;
+    public void desactivar() {
+        this.activa = false;
     }
 
-    public EstadoNecesidad getEstadoNecesidad() { return this.estadoNecesidad; }
-    public void setEstadoNecesidad(EstadoNecesidad estadoNecesidad) { this.estadoNecesidad = estadoNecesidad; }
-
-
-    public abstract float getCantidadCubierta();
+    public abstract void reactivar();
 
     public abstract float getCantidadSolicitada();
 
-    public abstract void asignarSegmento(DonacionIndependiente segmento);
+    public abstract float cantidadCubierta();
 
     public abstract boolean estaSatisfecha();
+
+    /** Activa y vigente en la fecha dada: puede recibir una donación. */
+    public abstract boolean esElegible(LocalDate hoy);
+
+    /** Suma lo asignado a esta necesidad; desde/hasta (inclusivos) pueden ser null para no acotar. */
+    protected float cantidadAsignada(LocalDate desde, LocalDate hasta) {
+        return this.gestorAsignacion.cantidadAsignada(this, desde, hasta);
+    }
 
     protected void validarCantidad(float cantidad) {
         if (this.subcategoria == null || this.subcategoria.getUnidadMedida() == null
