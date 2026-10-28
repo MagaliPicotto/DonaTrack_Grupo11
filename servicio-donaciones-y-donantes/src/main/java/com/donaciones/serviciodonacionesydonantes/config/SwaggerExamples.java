@@ -204,7 +204,7 @@ public final class SwaggerExamples {
     public static final String ASIGNAR_DONACION = """
         {
           "idDonacion": 1,
-          "documentoEntidad": "30555555555"
+          "idNecesidad": 1
         }
         """;
 

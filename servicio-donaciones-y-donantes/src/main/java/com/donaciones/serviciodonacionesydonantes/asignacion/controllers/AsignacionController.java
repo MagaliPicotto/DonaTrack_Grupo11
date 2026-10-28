@@ -12,12 +12,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.dto.AsignacionesPosiblesGeneradasDto;
 import com.donaciones.serviciodonacionesydonantes.asignacion.dto.AsignarDTO;
+import com.donaciones.serviciodonacionesydonantes.asignacion.dto.OpcionAsignacionResponse;
 import com.donaciones.serviciodonacionesydonantes.asignacion.jobs.GeneradorAsignacionesPosibles;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionesPosibles;
-import com.donaciones.serviciodonacionesydonantes.asignacion.models.OpcionEntidad;
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
+import com.donaciones.serviciodonacionesydonantes.excepciones.NoEncontradoException;
+import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -46,16 +48,17 @@ public class AsignacionController {
     }
 
     @GetMapping("/posibles/{idDonacion}")
-    public ResponseEntity<List<OpcionEntidad>> getAsignacionesPosibles(
+    public ResponseEntity<List<OpcionAsignacionResponse>> getAsignacionesPosibles(
             @Parameter(example = "1") @PathVariable int idDonacion) {
         AsignacionesPosibles asignacionesPosibles = gestorAsignacion.obtenerAsignacionesPosiblesDonacion(idDonacion);
 
         if (asignacionesPosibles == null) {
-            return ResponseEntity.notFound().build();
+            throw new NoEncontradoException("No hay asignaciones posibles para la donación " + idDonacion);
         }
 
-        List<OpcionEntidad> opcionesEntidades = asignacionesPosibles.getOpcionesEntidades();
-        return ResponseEntity.ok(opcionesEntidades);
+        return ResponseEntity.ok(asignacionesPosibles.getOpcionesEntidades().stream()
+            .map(OpcionAsignacionResponse::de)
+            .toList());
     }
 
     @GetMapping("/realizadas")
@@ -68,25 +71,18 @@ public class AsignacionController {
         mediaType = "application/json",
         examples = @ExampleObject(name = "Asignar donación", value = SwaggerExamples.ASIGNAR_DONACION)
     ))
-    public ResponseEntity<?> asignarDonacion(@RequestBody AsignarDTO asignarDTO) {
-        int idDonacion = asignarDTO.getIdDonacion();
-        String documentoEntidad = asignarDTO.getDocumentoEntidad();
-
-        if (idDonacion <= 0 || documentoEntidad == null || documentoEntidad.isEmpty()) {
-            return ResponseEntity.badRequest().build();
+    public ResponseEntity<Void> asignarDonacion(@RequestBody AsignarDTO asignarDTO) {
+        if (asignarDTO.idDonacion() <= 0 || asignarDTO.idNecesidad() <= 0) {
+            throw new SolicitudInvalidaException("idDonacion e idNecesidad deben ser positivos");
         }
-        AsignacionesPosibles asignacionesPosibles = gestorAsignacion.obtenerAsignacionesPosiblesDonacion(idDonacion);
 
+        AsignacionesPosibles asignacionesPosibles =
+            gestorAsignacion.obtenerAsignacionesPosiblesDonacion(asignarDTO.idDonacion());
         if (asignacionesPosibles == null) {
-            return ResponseEntity.notFound().build();
+            throw new NoEncontradoException("No hay asignaciones posibles para la donación " + asignarDTO.idDonacion());
         }
 
-        try {
-            asignacionesPosibles.asignar(documentoEntidad);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
-
+        asignacionesPosibles.asignar(asignarDTO.idNecesidad());
         return ResponseEntity.ok().build();
     }
 }
