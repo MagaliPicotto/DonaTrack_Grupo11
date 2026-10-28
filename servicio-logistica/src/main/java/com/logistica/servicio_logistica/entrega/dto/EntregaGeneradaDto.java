@@ -6,13 +6,13 @@ import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 
 public record EntregaGeneradaDto(
-    int idEntrega,
+    String idEntrega,       // ← cambio: int → String
     Integer cuadrante,
     List<Integer> idsDonaciones
 ) {
     public EntregaGeneradaDto(Entrega entrega) {
         this(
-            entrega.getId(),
+            entrega.getId(),               // ya devuelve String, encaja directo
             entrega.getCuadrante(),
             entrega.getCarga().stream()
                 .map(DonacionAsignada::getId)

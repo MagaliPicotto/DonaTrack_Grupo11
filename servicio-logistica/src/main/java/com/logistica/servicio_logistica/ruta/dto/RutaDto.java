@@ -12,11 +12,9 @@ public record RutaDto(
 ) {
     public RutaDto(Ruta ruta) {
         this(
-            ruta.getCamion().getPatente(),
+            ruta.getPatenteCamion(),      // antes: ruta.getCamion().getPatente()
             ruta.getFecha(),
-            ruta.getEntregas().stream()
-                .map(e -> String.valueOf(e.getId()))
-                .toList()
+            ruta.getIdsEntregas()         // antes: ruta.getEntregas().stream()...toList()
         );
     }
 }

@@ -9,6 +9,7 @@ import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
 
 
 @Document(collection = "entregas")
@@ -41,10 +42,10 @@ public class Entrega {
     public Entrega() {
         this.estadosEntrega = new ArrayList<>();
         this.carga = new ArrayList<>();
+        this.direccionEntrega = null;
     }
 
     public Entrega(List<DonacionAsignada> carga, Direccion direccionEntrega, Integer cuadrante) {
-        this.id = CONTADOR_ID.incrementAndGet();
         this.fechaEntrega = null;
         this.carga = carga;
         this.estadosEntrega = new ArrayList<>();
@@ -57,9 +58,10 @@ public class Entrega {
         this.estadosEntrega.add(estadoInicial);
     }
 
-    public int getId() {
+    
+     public String getId() {
         return this.id;
-    }
+     }
 
     public LocalDate getFechaEntrega() {
         return this.fechaEntrega;
