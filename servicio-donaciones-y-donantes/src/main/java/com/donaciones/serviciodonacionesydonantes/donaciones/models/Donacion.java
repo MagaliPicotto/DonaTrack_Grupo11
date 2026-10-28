@@ -10,6 +10,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 
 public class Donacion {
     private Integer id;
+    private LocalDate fecha;
     private Donante donante;
     private PersonaHumana representante;
     private String descripcion;
@@ -23,6 +24,7 @@ public class Donacion {
         List<Bien> bienes,
         List<DonacionIndependiente> segmentaciones
     ) {
+        this.fecha = LocalDate.now();
         this.donante = donante;
         this.representante = representante;
         this.descripcion = descripcion;
@@ -36,6 +38,14 @@ public class Donacion {
 
     public void setId(Integer id) {
         this.id = id;
+    }
+
+    public LocalDate getFecha() {
+        return this.fecha;
+    }
+
+    public void setFecha(LocalDate fecha) {
+        this.fecha = fecha;
     }
 
     public Donante getDonante() {
@@ -99,7 +109,6 @@ public class Donacion {
                     this.segmentaciones.size() + 1,
                     bienesSegmento,
                     this,
-                    LocalDate.now(),
                     null,
                     new ArrayList<>()
                 );

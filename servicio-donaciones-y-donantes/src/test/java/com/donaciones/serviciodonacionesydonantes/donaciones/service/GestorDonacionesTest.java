@@ -66,7 +66,7 @@ class GestorDonacionesTest {
         gestor.agregarDonacion(donacionConUnBien(otroDonante));
 
         DonacionIndependiente delDonante = gestor.obtenerDonacionesIndependientes(donante, null, null).get(0);
-        delDonante.setFecha(LocalDate.of(2026, 8, 10));
+        delDonante.getDonacion().setFecha(LocalDate.of(2026, 8, 10));
 
         List<DonacionIndependiente> enRango = gestor.obtenerDonacionesIndependientes(
             donante,
@@ -101,7 +101,6 @@ class GestorDonacionesTest {
             99,
             new ArrayList<>(),
             null,
-            LocalDate.of(2026, 8, 15),
             null,
             new ArrayList<>()
         );

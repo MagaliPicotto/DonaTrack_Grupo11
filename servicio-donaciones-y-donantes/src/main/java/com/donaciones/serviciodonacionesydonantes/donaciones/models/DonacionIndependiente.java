@@ -12,7 +12,6 @@ public class DonacionIndependiente {
     private Integer id;
     private List<Bien> bienes;
     private Donacion donacion;
-    private LocalDate fecha;
     private String usuarioUltimaModificacion;
     private List<EstadoDonacion> historialEstados;
 
@@ -20,19 +19,20 @@ public class DonacionIndependiente {
         Integer id,
         List<Bien> bienes,
         Donacion donacion,
-        LocalDate fecha,
         String usuarioUltimaModificacion,
         List<EstadoDonacion> historialEstados
     ) {
         this.id = id;
         this.bienes = bienes != null ? bienes : new ArrayList<>();
         this.donacion = donacion;
-        this.fecha = fecha != null ? fecha : LocalDate.now();
         this.usuarioUltimaModificacion = usuarioUltimaModificacion;
         this.historialEstados = historialEstados != null ? historialEstados : new ArrayList<>();
 
         if (this.historialEstados.isEmpty()) {
-            this.historialEstados.add(new EnDeposito(this.fecha.atStartOfDay()));
+            LocalDate fechaInicial = donacion != null && donacion.getFecha() != null
+                ? donacion.getFecha()
+                : LocalDate.now();
+            this.historialEstados.add(new EnDeposito(fechaInicial.atStartOfDay()));
         }
     }
 
@@ -72,12 +72,9 @@ public class DonacionIndependiente {
         return null;
     }
 
+    /** La fecha vive en {@link Donacion}; se expone acá solo por comodidad. */
     public LocalDate getFecha() {
-        return this.fecha;
-    }
-
-    public void setFecha(LocalDate fecha) {
-        this.fecha = fecha;
+        return this.donacion == null ? null : this.donacion.getFecha();
     }
 
     public String getUsuarioUltimaModificacion() {
