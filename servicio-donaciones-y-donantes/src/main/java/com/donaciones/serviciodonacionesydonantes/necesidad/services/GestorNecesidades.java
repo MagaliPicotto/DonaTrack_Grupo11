@@ -45,7 +45,7 @@ public class GestorNecesidades {
 
     /** Crea la necesidad (recurrente o extraordinaria según el DTO) para la entidad y le asigna un id. */
     public synchronized Necesidad crearNecesidad(NecesidadDto dto, int idEntidad) {
-        EntidadBeneficiaria entidad = obtenerEntidad(idEntidad);
+        EntidadBeneficiaria entidad = this.gestorEntidades.obtenerPorId(idEntidad);
         Subcategoria subcategoria = buscarSubcategoria(dto.subcategoria());
         int id = this.ultimoId + 1;
 
@@ -127,7 +127,7 @@ public class GestorNecesidades {
     }
 
     public List<Necesidad> listarNecesidadesDeEntidad(int idEntidad, Boolean activa, Boolean satisfecha) {
-        return filtrar(obtenerEntidad(idEntidad).getNecesidades(), activa, satisfecha);
+        return filtrar(this.gestorEntidades.obtenerPorId(idEntidad).getNecesidades(), activa, satisfecha);
     }
 
     /** Períodos ya cerrados de una recurrente (el actual no está incluido). */
@@ -147,14 +147,6 @@ public class GestorNecesidades {
             throw new SolicitudInvalidaException("La necesidad con id " + id + " no es recurrente");
         }
         return recurrente;
-    }
-
-    private EntidadBeneficiaria obtenerEntidad(int idEntidad) {
-        EntidadBeneficiaria entidad = this.gestorEntidades.obtenerPorId(idEntidad);
-        if (entidad == null) {
-            throw new NoEncontradoException("No existe la entidad beneficiaria con id " + idEntidad);
-        }
-        return entidad;
     }
 
     private Subcategoria buscarSubcategoria(String nombre) {

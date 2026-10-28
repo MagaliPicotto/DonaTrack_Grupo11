@@ -7,12 +7,21 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
 
 public class EntidadBeneficiaria {
+    private int id;
     private PersonaJuridica personaJuridica;
     private List<Necesidad> necesidades;
 
     public EntidadBeneficiaria(PersonaJuridica personaJuridica, List<Necesidad> necesidades) {
         this.personaJuridica = personaJuridica;
         this.necesidades = necesidades != null ? necesidades : new ArrayList<>();
+    }
+
+    public int getId() {
+        return this.id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
     }
 
     public PersonaJuridica getPersonaJuridica() {
@@ -39,7 +48,7 @@ public class EntidadBeneficiaria {
         List<Necesidad> necesidadesInsatisfechas = new ArrayList<>();
         
         for (Necesidad necesidad : this.necesidades) {
-            if (!necesidad.estaSatisfecha()) {
+            if (necesidad.isActiva() && !necesidad.estaSatisfecha()) {
                 necesidadesInsatisfechas.add(necesidad);
             }
         }

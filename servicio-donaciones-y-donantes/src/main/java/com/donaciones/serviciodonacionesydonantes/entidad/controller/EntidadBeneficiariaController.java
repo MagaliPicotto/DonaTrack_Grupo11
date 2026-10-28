@@ -49,26 +49,19 @@ public class EntidadBeneficiariaController {
         return ResponseEntity.ok(gestorEntidadesBeneficiarias.getEntidadesBeneficiarias());
     }
 
-    @GetMapping("/{cuit}")
-    public ResponseEntity<EntidadBeneficiaria> obtenerPorDocumento(
-            @Parameter(example = "30555555555") @PathVariable("cuit") String cuit) {
-        EntidadBeneficiaria entidad = gestorEntidadesBeneficiarias.obtenerPorDocumento(cuit);
-        if (entidad == null) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(entidad);
+    @GetMapping("/{id}")
+    public ResponseEntity<EntidadBeneficiaria> obtenerPorId(
+            @Parameter(example = "1") @PathVariable("id") int id) {
+        return ResponseEntity.ok(gestorEntidadesBeneficiarias.obtenerPorId(id));
     }
 
-    @GetMapping("/{cuit}/donaciones-asignadas")
+    @GetMapping("/{id}/donaciones-asignadas")
     public ResponseEntity<List<DonacionIndependiente>> obtenerDonacionesAsignadas(
-            @Parameter(example = "30555555555") @PathVariable("cuit") String cuit) {
-        List<DonacionIndependiente> donaciones = gestorEntidadesBeneficiarias.obtenerDonacionesAsignadas(
-            cuit,
+            @Parameter(example = "1") @PathVariable("id") int id) {
+        return ResponseEntity.ok(gestorEntidadesBeneficiarias.obtenerDonacionesAsignadas(
+            id,
             gestorAsignacion.getAsignacionesRealizadas()
-        );
-
-        if (donaciones == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(donaciones);
+        ));
     }
 
     @PostMapping
@@ -80,33 +73,30 @@ public class EntidadBeneficiariaController {
         List<Contacto> contactos = dto.contactos().stream()
             .map(c -> new Contacto(TipoContacto.valueOf(c.tipo()), c.detalle(), c.esPredeterminado()))
             .toList();
-        
+
         Direccion direccion = aDireccion(dto.direccion());
-        
+
         Documento documento = new Documento(TipoDocumento.valueOf(dto.documento().tipo()), dto.documento().detalle());
 
         PersonaJuridica personaJuridica = new PersonaJuridica(contactos, direccion, documento,
             dto.razonSocial(), new ArrayList<>(), dto.tipoJuridico(), dto.rubro());
 
-
         EntidadBeneficiaria entidad = new EntidadBeneficiaria(personaJuridica, null);
-        
-        if (gestorEntidadesBeneficiarias.crear(entidad) == null) {
-            return ResponseEntity.status(409).build();
-        }
-        return ResponseEntity.status(201).body(entidad);
+
+        return ResponseEntity.status(201).body(gestorEntidadesBeneficiarias.crear(entidad));
     }
 
-    @PutMapping("/{cuit}")
+    @PutMapping("/{id}")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
         examples = @ExampleObject(name = "Entidad beneficiaria", value = SwaggerExamples.ENTIDAD_BENEFICIARIA)
     ))
     public ResponseEntity<EntidadBeneficiaria> modificar(
-            @Parameter(example = "30555555555") @PathVariable("cuit") String cuit,
+            @Parameter(example = "1") @PathVariable("id") int id,
             @RequestBody EntidadBeneficiariaDto dto) {
-        EntidadBeneficiaria entidad = gestorEntidadesBeneficiarias.obtenerPorDocumento(cuit);
-        if (entidad == null) return ResponseEntity.notFound().build();
+        EntidadBeneficiaria entidad = gestorEntidadesBeneficiarias.obtenerPorId(id);
+        // Se valida antes de tocar la entidad: si el CUIT ya es de otra, no queda nada modificado.
+        gestorEntidadesBeneficiarias.validarDocumentoDisponible(dto.documento().detalle(), id);
 
         PersonaJuridica personaJuridica = entidad.getPersonaJuridica();
         personaJuridica.setRazonSocial(dto.razonSocial());
@@ -115,16 +105,12 @@ public class EntidadBeneficiariaController {
         personaJuridica.getDocumento().setTipo(TipoDocumento.valueOf(dto.documento().tipo()));
         personaJuridica.getDocumento().setDetalle(dto.documento().detalle());
         copiarDireccion(personaJuridica.getDireccion(), dto.direccion());
-        EntidadBeneficiaria modificada = gestorEntidadesBeneficiarias.modificar(entidad);
-        if (modificada == null) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(modificada);
+        return ResponseEntity.ok(entidad);
     }
 
-    @DeleteMapping("/{documento}")
-    public ResponseEntity<Void> eliminar(
-            @Parameter(example = "30555555555") @PathVariable("documento") String documento) {
-        boolean eliminado = gestorEntidadesBeneficiarias.eliminar(documento);
-        if (!eliminado) return ResponseEntity.notFound().build();
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@Parameter(example = "1") @PathVariable("id") int id) {
+        gestorEntidadesBeneficiarias.eliminar(id);
         return ResponseEntity.noContent().build();
     }
 
