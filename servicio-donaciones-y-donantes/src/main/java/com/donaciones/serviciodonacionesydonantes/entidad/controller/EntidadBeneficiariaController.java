@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
@@ -20,6 +21,8 @@ import com.donaciones.serviciodonacionesydonantes.donante.dto.DireccionDto;
 import com.donaciones.serviciodonacionesydonantes.entidad.dto.EntidadBeneficiariaDto;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
+import com.donaciones.serviciodonacionesydonantes.necesidad.dto.response.NecesidadResponse;
+import com.donaciones.serviciodonacionesydonantes.necesidad.services.GestorNecesidades;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
@@ -36,12 +39,15 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 public class EntidadBeneficiariaController {
     private final GestorEntidadesBeneficiarias gestorEntidadesBeneficiarias;
     private final GestorAsignacion gestorAsignacion;
+    private final GestorNecesidades gestorNecesidades;
 
     public EntidadBeneficiariaController(
             GestorEntidadesBeneficiarias gestorEntidadesBeneficiarias,
-            GestorAsignacion gestorAsignacion) {
+            GestorAsignacion gestorAsignacion,
+            GestorNecesidades gestorNecesidades) {
         this.gestorEntidadesBeneficiarias = gestorEntidadesBeneficiarias;
         this.gestorAsignacion = gestorAsignacion;
+        this.gestorNecesidades = gestorNecesidades;
     }
 
     @GetMapping
@@ -62,6 +68,16 @@ public class EntidadBeneficiariaController {
             id,
             gestorAsignacion.getAsignacionesRealizadas()
         ));
+    }
+
+    @GetMapping("/{id}/necesidades")
+    public ResponseEntity<List<NecesidadResponse>> obtenerNecesidades(
+            @Parameter(example = "1") @PathVariable("id") int id,
+            @RequestParam(required = false) Boolean activa,
+            @RequestParam(required = false) Boolean satisfecha) {
+        return ResponseEntity.ok(gestorNecesidades.listarNecesidadesDeEntidad(id, activa, satisfecha).stream()
+            .map(NecesidadResponse::de)
+            .toList());
     }
 
     @PostMapping
