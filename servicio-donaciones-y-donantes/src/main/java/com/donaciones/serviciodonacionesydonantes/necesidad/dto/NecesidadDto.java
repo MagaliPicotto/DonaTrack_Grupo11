@@ -1,10 +1,8 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.dto;
 
+/** Datos comunes para crear una necesidad; el id lo genera el servidor. */
 public interface NecesidadDto {
-    int id();
     String subcategoria();
-
-    record NecesidadRecurrenteDto(int id, String subcategoria) implements NecesidadDto {}
-
-    record NecesidadExtraordinariaDto(int id, String subcategoria) implements NecesidadDto {}
+    String descripcion();
+    float cantidadSolicitada();
 }

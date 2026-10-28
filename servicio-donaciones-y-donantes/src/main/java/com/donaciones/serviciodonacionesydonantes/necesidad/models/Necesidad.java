@@ -4,6 +4,7 @@ import java.time.LocalDate;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
+import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 public abstract class Necesidad {
@@ -67,7 +68,7 @@ public abstract class Necesidad {
     protected void validarCantidad(float cantidad) {
         if (this.subcategoria == null || this.subcategoria.getUnidadMedida() == null
                 || !this.subcategoria.getUnidadMedida().admiteCantidad(cantidad)) {
-            throw new IllegalArgumentException("La cantidad debe ser positiva y entera para la unidad UNIDAD");
+            throw new SolicitudInvalidaException("La cantidad debe ser positiva y entera para la unidad UNIDAD");
         }
     }
 }

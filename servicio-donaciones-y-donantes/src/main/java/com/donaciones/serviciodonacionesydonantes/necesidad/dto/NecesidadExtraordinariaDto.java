@@ -3,8 +3,6 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 public record NecesidadExtraordinariaDto(
-    @Schema(example = "2")
-    int id,
     @Schema(example = "Ropa")
     String subcategoria,
     @Schema(example = "Abrigos por ola de frío")

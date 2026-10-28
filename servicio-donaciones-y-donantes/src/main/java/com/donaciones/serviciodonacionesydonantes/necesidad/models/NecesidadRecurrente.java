@@ -6,6 +6,7 @@ import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
+import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 
 public class NecesidadRecurrente extends Necesidad {
     private final List<PeriodoNecesidad> historialPeriodos;
@@ -16,7 +17,7 @@ public class NecesidadRecurrente extends Necesidad {
             LocalDate inicioPrimerPeriodo, float cantidadSolicitada, GestorAsignacion gestorAsignacion) {
         super(id, subcategoria, descripcion, gestorAsignacion);
         if (tipoPeriodo == null || inicioPrimerPeriodo == null) {
-            throw new IllegalArgumentException("El tipo de período y el inicio son obligatorios");
+            throw new SolicitudInvalidaException("El tipo de período y el inicio son obligatorios");
         }
         validarCantidad(cantidadSolicitada);
         this.tipoPeriodo = tipoPeriodo;
@@ -52,7 +53,7 @@ public class NecesidadRecurrente extends Necesidad {
     /** El nuevo tipo rige ya: se mantiene el inicio del período actual y se recalcula su fin. */
     public void cambiarTipoPeriodo(TipoPeriodo nuevoTipo) {
         if (nuevoTipo == null) {
-            throw new IllegalArgumentException("El tipo de período es obligatorio");
+            throw new SolicitudInvalidaException("El tipo de período es obligatorio");
         }
         this.tipoPeriodo = nuevoTipo;
         this.periodoActual.recalcularFin(nuevoTipo);
