@@ -1,20 +1,48 @@
 package com.donaciones.serviciodonacionesydonantes.donante.models;
 
-import java.util.UUID;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapsId;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+
+@Entity
+@Table(name = "donante")
 public class Donante {
-    private Persona persona;
-    private List<Donacion> donaciones;
-    private LocalDate ultimaInteraccion;
-    private boolean notificadoPorInactividad;
+
+    @Id
+    @Column(name = "id_persona")
     private UUID id;
+
+    @OneToOne(fetch = FetchType.EAGER, optional = false)
+    @MapsId
+    @JoinColumn(name = "id_persona")
+    private Persona persona;
+
+    @Column(name = "ultima_interaccion")
+    private LocalDate ultimaInteraccion;
+
+    @Column(name = "notificado_inactividad", nullable = false)
+    private boolean notificadoPorInactividad;
+
+    @Transient
+    private List<Donacion> donaciones = new ArrayList<>();
+
+    /** Requerido por JPA. */
+    protected Donante() {}
 
     public Donante(Persona persona, List<Donacion> donaciones, UUID id) {
         this.persona = persona;
@@ -28,15 +56,19 @@ public class Donante {
         return this.persona;
     }
 
+    /** Si la persona ya tiene id (ya fue guardada), el donante lo adopta: comparten PK. */
     public void setPersona(Persona persona) {
         this.persona = persona;
+        if (persona != null && persona.getId() != null) {
+            this.id = persona.getId();
+        }
     }
 
     public void setId(UUID id) {
         this.id = id;
     }
 
-    public UUID getId(){
+    public UUID getId() {
         return this.id;
     }
 
