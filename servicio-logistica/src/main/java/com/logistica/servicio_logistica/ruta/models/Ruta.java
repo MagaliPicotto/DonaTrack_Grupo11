@@ -5,51 +5,80 @@ import java.util.List;
 
 import com.logistica.servicio_logistica.camion.models.Camion;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
 
+@Document(collection = "rutas")
 public class Ruta {
-    private Camion camion;
+
+    @Id
+    private String id;
+
+    @Field("patente_camion")
+    private String patenteCamion;
+    
+    @Field("fecha")
     private final LocalDate fecha;
-    private final List<Entrega> entregas;
+    
+    @Field("ids_entregas")
+    private List<String> idsEntregas;
+
+    @Field("proxima_entrega")
     private int proximaEntrega;
 
-    public Ruta(Camion camion, LocalDate fecha, List<Entrega> entregas) {
+    public Ruta() {
+    }
+    
+    }
+    public Ruta(String patenteCamion, LocalDate fecha, List<String> idsEntregas) {
         if (fecha == null) { fecha = LocalDate.now(); }
 
-        this.camion = camion;
+        this.patenteCamion = patenteCamion;
         this.fecha = fecha;
-        this.entregas = entregas;
+        this.idsEntregas = idsEntregas;
         this.proximaEntrega = 0;
     }
 
-    public Camion getCamion() {
-        return camion;
+    public String getId() { return id; }
+
+    public void setId(String id) { this.id = id; }
+
+    public String getPatenteCamion() {
+        return patenteCamion;
     }
+
+    public void setPatenteCamion(String patenteCamion) { this.patenteCamion = patenteCamion; }
 
     public LocalDate getFecha() {
         return fecha;
     }
 
-    public List<Entrega> getEntregas() {
-        return entregas;
+    public List<String> getIdsEntregas() {
+        return idsEntregas;
     }
 
-    public void setCamion(Camion camion) {
-        this.camion = camion;
-    }
+    public void setIdsEntregas(List<String> idsEntregas) { this.idsEntregas = idsEntregas; }
+    
+    public int getProximaEntrega() { return proximaEntrega; }
 
+    public void setProximaEntrega(int proximaEntrega) { this.proximaEntrega = proximaEntrega; }
+
+/*  
     public void iniciar() {
         for (Entrega entrega : entregas) {
             entrega.iniciarTraslado();
         }
     }
+ */
 
-    public Entrega obtenerProximaEntrega() {
-        if (proximaEntrega < entregas.size()) {
-            Entrega entrega = entregas.get(proximaEntrega);
+    public String obtenerProximaEntrega() {
+        if (proximaEntrega < idsEntregas.size()) {
+            String idEntrega = idsEntregas.get(proximaEntrega);
             proximaEntrega++;
-            return entrega;
+            return idEntrega;
         } 
         
+    
         else {
             return null; // No hay más entregas
         }

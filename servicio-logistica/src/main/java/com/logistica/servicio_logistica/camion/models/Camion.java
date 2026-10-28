@@ -1,11 +1,23 @@
 package com.logistica.servicio_logistica.camion.models;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
 
+@Document(collection = "camiones")
 public class Camion {
-
+    
+    @Id
     private String patente;
+  
+    @Field("volumen")
     private int volumen;
+
+    @Field("altura")
     private int altura;
+
+    @Field("peso")
     private int peso;
+
+    @Field("disponible")
     private boolean disponible;
 
     public Camion() {
