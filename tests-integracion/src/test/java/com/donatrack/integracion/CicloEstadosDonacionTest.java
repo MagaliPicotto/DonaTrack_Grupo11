@@ -54,6 +54,8 @@ class CicloEstadosDonacionTest {
     private String subcategoria;
     private int idDonante;
     private String cuitEntidad;
+    private int idEntidad;
+    private int idNecesidad;
     private int idVencida;
     private int idEntregada;
     private int idFallida;
@@ -109,7 +111,7 @@ class CicloEstadosDonacionTest {
                 """.formatted(MAIL_NOTIFICACIONES, dni)), 201);
         idDonante = Integer.parseInt(donante.cuerpo.trim());
 
-        exigir(enviar("POST", DONACIONES + "/entidades", """
+        idEntidad = exigir(enviar("POST", DONACIONES + "/entidades", """
                 {
                   "razonSocial": "Comedor Los Amigos %s",
                   "tipoJuridico": "ONG",
@@ -128,18 +130,17 @@ class CicloEstadosDonacionTest {
                   },
                   "documento": {"tipo": "CUIT", "detalle": "%s"}
                 }
-                """.formatted(sufijo, MAIL_NOTIFICACIONES, cuitEntidad)), 201);
+                """.formatted(sufijo, MAIL_NOTIFICACIONES, cuitEntidad)), 201).arbol().get("id").asInt();
 
-        exigir(enviar("POST", DONACIONES + "/necesidades/extraordinaria/" + cuitEntidad, """
+        idNecesidad = exigir(enviar("POST", DONACIONES + "/necesidades/extraordinaria/" + idEntidad, """
                 {
-                  "id": %s,
                   "subcategoria": "%s",
                   "descripcion": "Leche para el desayuno",
                   "cantidadSolicitada": 50,
                   "situacion": "Demanda del comedor"
                 }
-                """.formatted(sufijo, subcategoria)), 201);
-        traza("Datos listos. Donante " + idDonante + ", entidad " + cuitEntidad);
+                """.formatted(subcategoria)), 201).arbol().get("id").asInt();
+        traza("Datos listos. Donante " + idDonante + ", entidad " + idEntidad + ", necesidad " + idNecesidad);
     }
 
     @BeforeEach
@@ -163,10 +164,13 @@ class CicloEstadosDonacionTest {
         idEntregada = registrarDonacion();
         generarAsignacionesPosiblesPara(idEntregada);
         exigir(enviar("POST", DONACIONES + "/asignaciones/asignar", """
-                {"idDonacion":%d,"documentoEntidad":"%s"}
-                """.formatted(idEntregada, cuitEntidad)), 200);
+                {"idDonacion":%d,"idNecesidad":%d}
+                """.formatted(idEntregada, idNecesidad)), 200);
 
         assertEquals("Asignado", estadoDonacion(idEntregada));
+        Respuesta necesidad = exigir(enviar("GET", DONACIONES + "/necesidades/" + idNecesidad, null), 200);
+        assertTrue(necesidad.arbol().get("cantidadCubierta").asDouble() > 0,
+                "La necesidad deberia reflejar la donacion asignada como cubierta");
     }
 
     @Test
@@ -215,8 +219,8 @@ class CicloEstadosDonacionTest {
         idFallida = registrarDonacion();
         generarAsignacionesPosiblesPara(idFallida);
         exigir(enviar("POST", DONACIONES + "/asignaciones/asignar", """
-                {"idDonacion":%d,"documentoEntidad":"%s"}
-                """.formatted(idFallida, cuitEntidad)), 200);
+                {"idDonacion":%d,"idNecesidad":%d}
+                """.formatted(idFallida, idNecesidad)), 200);
         assertEquals("Asignado", estadoDonacion(idFallida));
 
         generarEntregasCon(idFallida);

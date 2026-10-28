@@ -143,22 +143,35 @@ public final class SwaggerExamples {
 
     public static final String NECESIDAD_RECURRENTE = """
         {
-          "id": 1,
           "subcategoria": "Leche",
           "descripcion": "Leche para el desayuno del comedor",
           "cantidadSolicitada": 50,
           "tipoPeriodo": "MENSUAL",
-          "inicioPeriodo": "2026-09-01"
+          "inicioPeriodo": "2026-11-01"
+        }
+        """;
+
+    public static final String NECESIDAD_RECURRENTE_MODIFICACION = """
+        {
+          "descripcion": "Leche para el desayuno y la merienda",
+          "cantidadSolicitada": 60,
+          "tipoPeriodo": "QUINCENAL"
         }
         """;
 
     public static final String NECESIDAD_EXTRAORDINARIA = """
         {
-          "id": 2,
           "subcategoria": "Ropa",
           "descripcion": "Abrigos por ola de frío",
           "cantidadSolicitada": 30,
           "situacion": "Emergencia climática"
+        }
+        """;
+
+    public static final String NECESIDAD_EXTRAORDINARIA_MODIFICACION = """
+        {
+          "descripcion": "Abrigos para adultos por ola de frío",
+          "cantidadSolicitada": 40
         }
         """;
 
@@ -191,7 +204,7 @@ public final class SwaggerExamples {
     public static final String ASIGNAR_DONACION = """
         {
           "idDonacion": 1,
-          "documentoEntidad": "30555555555"
+          "idNecesidad": 1
         }
         """;
 

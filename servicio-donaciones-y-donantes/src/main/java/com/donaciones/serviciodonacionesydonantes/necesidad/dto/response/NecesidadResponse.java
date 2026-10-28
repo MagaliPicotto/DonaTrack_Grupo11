@@ -1,0 +1,60 @@
+package com.donaciones.serviciodonacionesydonantes.necesidad.dto.response;
+
+import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
+import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
+import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadExtraordinaria;
+import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadRecurrente;
+import com.donaciones.serviciodonacionesydonantes.necesidad.models.TipoPeriodo;
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+/**
+ * Vista de una necesidad para la API. Los campos propios de cada tipo (situacion; tipoPeriodo y
+ * periodoActual) vienen null, y no se serializan, en el otro tipo.
+ * Para una recurrente, cantidadSolicitada y cantidadCubierta son las del período actual.
+ */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record NecesidadResponse(
+    int id,
+    String tipo,
+    String subcategoria,
+    UnidadMedida unidadMedida,
+    String descripcion,
+    boolean activa,
+    float cantidadSolicitada,
+    float cantidadCubierta,
+    boolean satisfecha,
+    String situacion,
+    TipoPeriodo tipoPeriodo,
+    PeriodoResponse periodoActual
+) {
+    public static NecesidadResponse de(Necesidad necesidad) {
+        String situacion = null;
+        TipoPeriodo tipoPeriodo = null;
+        PeriodoResponse periodoActual = null;
+        String tipo;
+
+        if (necesidad instanceof NecesidadRecurrente recurrente) {
+            tipo = "RECURRENTE";
+            tipoPeriodo = recurrente.getTipoPeriodo();
+            periodoActual = PeriodoResponse.de(recurrente.getPeriodoActual());
+        } else {
+            tipo = "EXTRAORDINARIA";
+            situacion = ((NecesidadExtraordinaria) necesidad).getSituacion();
+        }
+
+        return new NecesidadResponse(
+            necesidad.getId(),
+            tipo,
+            necesidad.getSubcategoria().getNombre(),
+            necesidad.getSubcategoria().getUnidadMedida(),
+            necesidad.getDescripcion(),
+            necesidad.isActiva(),
+            necesidad.getCantidadSolicitada(),
+            necesidad.cantidadCubierta(),
+            necesidad.estaSatisfecha(),
+            situacion,
+            tipoPeriodo,
+            periodoActual
+        );
+    }
+}

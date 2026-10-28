@@ -2,23 +2,10 @@ package com.donaciones.serviciodonacionesydonantes.asignacion.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-public class AsignarDTO {
+/** La necesidad ya pertenece a una entidad, así que identifica la opción completa. */
+public record AsignarDTO(
     @Schema(example = "1")
-    private int idDonacion;
-
-    @Schema(example = "30555555555")
-    private String documentoEntidad;
-
-    public AsignarDTO(int idDonacion, String documentoEntidad) {
-        this.idDonacion = idDonacion;
-        this.documentoEntidad = documentoEntidad;
-    }
-
-    public int getIdDonacion() {
-        return this.idDonacion;
-    }
-
-    public String getDocumentoEntidad() {
-        return this.documentoEntidad;
-    }
-}
+    int idDonacion,
+    @Schema(example = "1")
+    int idNecesidad
+) {}
