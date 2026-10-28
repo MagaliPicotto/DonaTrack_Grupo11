@@ -50,7 +50,7 @@ public class EntidadBeneficiaria {
         List<Necesidad> necesidadesInsatisfechas = new ArrayList<>();
         
         for (Necesidad necesidad : this.necesidades) {
-            if (!necesidad.estaSatisfecha()) {
+            if (necesidad.isActiva() && !necesidad.estaSatisfecha()) {
                 necesidadesInsatisfechas.add(necesidad);
             }
         }

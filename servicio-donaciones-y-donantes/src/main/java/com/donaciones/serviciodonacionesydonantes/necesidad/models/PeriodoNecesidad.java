@@ -1,63 +1,30 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 public class PeriodoNecesidad {
-    private Integer id;
-    private LocalDate inicioPeriodo;
-    private TipoPeriodo tipoPeriodo;
-    private List<DonacionIndependiente> segmentosPeriodo;
+    @JsonIgnore
+    private final Necesidad necesidad;
+    private final LocalDate inicioPeriodo;
+    private LocalDate finPeriodo;
     private float cantidadSolicitada;
 
-    public PeriodoNecesidad(LocalDate inicioPeriodo, TipoPeriodo tipoPeriodo, List<DonacionIndependiente> segmentosPeriodo,
-        float cantidadSolicitada) {
+    public PeriodoNecesidad(Necesidad necesidad, LocalDate inicioPeriodo, TipoPeriodo tipoPeriodo,
+            float cantidadSolicitada) {
+        this.necesidad = necesidad;
         this.inicioPeriodo = inicioPeriodo;
-        this.tipoPeriodo = tipoPeriodo;
-        this.segmentosPeriodo = segmentosPeriodo != null ? segmentosPeriodo : new ArrayList<>();
+        this.finPeriodo = tipoPeriodo.calcularFin(inicioPeriodo);
         this.cantidadSolicitada = cantidadSolicitada;
-    }
-
-    public PeriodoNecesidad(TipoPeriodo tipoPeriodo, float cantidad) {
-        this.tipoPeriodo = tipoPeriodo;
-        this.cantidadSolicitada = cantidad;
-        this.inicioPeriodo = LocalDate.now();
-        this.segmentosPeriodo = new ArrayList<>();
-    }
-
-    public Integer getId() {
-        return this.id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
     }
 
     public LocalDate getInicioPeriodo() {
         return this.inicioPeriodo;
     }
 
-    public void setInicioPeriodo(LocalDate inicioPeriodo) {
-        this.inicioPeriodo = inicioPeriodo;
-    }
-
-    public TipoPeriodo getTipoPeriodo() {
-        return this.tipoPeriodo;
-    }
-
-    public void setTipoPeriodo(TipoPeriodo tipoPeriodo) {
-        this.tipoPeriodo = tipoPeriodo;
-    }
-
-    public List<DonacionIndependiente> getSegmentosPeriodo() {
-        return this.segmentosPeriodo;
-    }
-
-    public void setSegmentosPeriodo(List<DonacionIndependiente> segmentosPeriodo) {
-        this.segmentosPeriodo = segmentosPeriodo;
+    public LocalDate getFinPeriodo() {
+        return this.finPeriodo;
     }
 
     public float getCantidadSolicitada() {
@@ -68,21 +35,26 @@ public class PeriodoNecesidad {
         this.cantidadSolicitada = cantidadSolicitada;
     }
 
+    /** Fin (inclusivo) que tendría este período con el tipo dado, manteniendo su inicio. */
+    public LocalDate calcularFinPeriodo(TipoPeriodo tipoPeriodo) {
+        return tipoPeriodo.calcularFin(this.inicioPeriodo);
+    }
+
+    /** Aplica un cambio de tipo de período: se mantiene el inicio y se recalcula el fin. */
+    public void recalcularFin(TipoPeriodo tipoPeriodo) {
+        this.finPeriodo = calcularFinPeriodo(tipoPeriodo);
+    }
+
+    public boolean contiene(LocalDate fecha) {
+        return !fecha.isBefore(this.inicioPeriodo) && !fecha.isAfter(this.finPeriodo);
+    }
+
+    /** Lo asignado a la necesidad con fecha de asignación dentro de [inicio, fin]. */
     public float cantidadCubierta() {
-        return (float) this.segmentosPeriodo.stream()
-                .mapToDouble(DonacionIndependiente::cantidadTotal)
-                .sum();
+        return this.necesidad.cantidadAsignada(this.inicioPeriodo, this.finPeriodo);
     }
 
-    public boolean satisfecha() {
-        return this.cantidadCubierta() >= this.cantidadSolicitada;
-    }
-
-    public LocalDate calcularFinPeriodo() {
-        return switch (this.tipoPeriodo) {
-            case SEMANAL -> this.inicioPeriodo.plusWeeks(1);
-            case MENSUAL -> this.inicioPeriodo.plusMonths(1);
-            case ANUAL -> this.inicioPeriodo.plusYears(1);
-        };
+    public boolean estaSatisfecha() {
+        return cantidadCubierta() >= this.cantidadSolicitada;
     }
 }

@@ -1,11 +1,8 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.dto;
 
-import java.util.UUID;
+/** Datos comunes para crear una necesidad; el id lo genera el servidor. */
 public interface NecesidadDto {
-    UUID id();
     String subcategoria();
-
-    record NecesidadRecurrenteDto(UUID id, String subcategoria) implements NecesidadDto {}
-
-    record NecesidadExtraordinariaDto(UUID id, String subcategoria) implements NecesidadDto {}
+    String descripcion();
+    float cantidadSolicitada();
 }

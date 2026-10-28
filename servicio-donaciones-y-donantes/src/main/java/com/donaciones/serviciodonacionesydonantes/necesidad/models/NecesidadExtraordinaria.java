@@ -1,34 +1,25 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 
+import java.time.LocalDate;
 import java.util.UUID;
-import java.util.ArrayList;
-import java.util.List;
 
+import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 
 public class NecesidadExtraordinaria extends Necesidad {
-    private List<DonacionIndependiente> segmentos;
-    private String situacion;
+    private final String situacion;
     private float cantidadSolicitada;
 
     public NecesidadExtraordinaria(UUID id, Subcategoria subcategoria, String descripcion, float cantidadSolicitada,
-        List<DonacionIndependiente> segmentos, String situacion) {
-        super(id, subcategoria, descripcion, EstadoNecesidad.PENDIENTE);
-        this.segmentos = segmentos != null ? segmentos : new ArrayList<>();
+            String situacion, GestorAsignacion gestorAsignacion) {
+        super(id, subcategoria, descripcion, gestorAsignacion);
         this.situacion = situacion;
         setCantidadSolicitada(cantidadSolicitada);
     }
 
-
     @Override
-    public boolean estaSatisfecha() {
-        return getCantidadCubierta() >= this.cantidadSolicitada;
-    }
-
-    @Override
-    public float getCantidadCubierta() {
-        return (float) this.segmentos.stream().mapToDouble(DonacionIndependiente::cantidadTotal).sum();
+    public float cantidadCubierta() {
+        return cantidadAsignada(null, null);
     }
 
     @Override
@@ -42,26 +33,21 @@ public class NecesidadExtraordinaria extends Necesidad {
     }
 
     @Override
-    public void asignarSegmento(DonacionIndependiente segmento) {
-        this.segmentos.add(segmento);
-        if (estaSatisfecha()) {
-            this.estadoNecesidad = EstadoNecesidad.SATISFECHA;
-    }
-}
-
-    public List<DonacionIndependiente> getSegmentos() {
-        return this.segmentos;
+    public boolean estaSatisfecha() {
+        return cantidadCubierta() >= this.cantidadSolicitada;
     }
 
-    public void setSegmentos(List<DonacionIndependiente> segmentos) {
-        this.segmentos = segmentos;
+    @Override
+    public boolean esElegible(LocalDate hoy) {
+        return this.activa;
+    }
+
+    @Override
+    public void reactivar() {
+        this.activa = true;
     }
 
     public String getSituacion() {
         return this.situacion;
-    }
-
-    public void setSituacion(String situacion) {
-        this.situacion = situacion;
     }
 }

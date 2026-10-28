@@ -7,6 +7,7 @@ import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
+import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
@@ -67,7 +68,7 @@ public class Asignacion {
 
     private void marcarDonacionAsignada() {
         if (!(this.donacion.estadoActual() instanceof EnDeposito enDeposito)) {
-            throw new IllegalStateException("La donación no está en depósito, no se puede asignar.");
+            throw new ConflictoException("La donación no está en depósito, no se puede asignar.");
         }
         enDeposito.asignar(this.donacion);
     }

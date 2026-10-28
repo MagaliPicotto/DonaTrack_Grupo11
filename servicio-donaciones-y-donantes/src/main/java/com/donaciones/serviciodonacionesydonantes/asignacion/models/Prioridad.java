@@ -1,13 +1,10 @@
 package com.donaciones.serviciodonacionesydonantes.asignacion.models;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
-import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
-import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
+import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 
 public class Prioridad extends AlgoritmoAsignacion {
     private final GestorAsignacion gestorAsignacion;
@@ -19,8 +16,12 @@ public class Prioridad extends AlgoritmoAsignacion {
     }
 
     @Override
-    public List<OpcionEntidad> armarRanking(DonacionIndependiente donacion, List<EntidadBeneficiaria> entidades) {
-        List<OpcionEntidad> ranking = filtrarEntidades(donacion, entidades);
+    public List<OpcionEntidad> armarRanking(
+        DonacionIndependiente donacion,
+        List<EntidadBeneficiaria> entidades,
+        boolean incluirSatisfechas
+    ) {
+        List<OpcionEntidad> ranking = filtrarEntidades(donacion, entidades, incluirSatisfechas);
 
         ranking.sort((o1, o2) -> {
             EntidadBeneficiaria entidad1 = o1.getEntidad();
@@ -37,26 +38,5 @@ public class Prioridad extends AlgoritmoAsignacion {
         }
 
         return ranking;
-    }
-
-    @Override
-    protected List<OpcionEntidad> filtrarEntidades(DonacionIndependiente donacion, List<EntidadBeneficiaria> entidades) {
-        Subcategoria subcategoriaDonacion = donacion.getSubcategoria();
-        if (subcategoriaDonacion == null || subcategoriaDonacion.getNombre() == null) {
-            return new ArrayList<>();
-        }
-
-        String nombreSubcategoriaDonacion = subcategoriaDonacion.getNombre();
-        List<OpcionEntidad> opciones = new ArrayList<>();
-
-        for (EntidadBeneficiaria entidad : entidades) {
-            for (Necesidad n : entidad.getNecesidades()) {
-                if (nombreSubcategoriaDonacion.equals(n.getSubcategoria().getNombre())) {
-                    opciones.add(new OpcionEntidad(entidad, n));
-                    break;
-                }
-            }
-        }
-        return opciones;
     }
 }

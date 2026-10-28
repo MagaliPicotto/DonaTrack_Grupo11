@@ -1,19 +1,18 @@
 package com.donaciones.serviciodonacionesydonantes.asignacion.dto;
 
-import java.util.UUID;
 import java.util.List;
+import java.util.UUID;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionesPosibles;
-import com.donaciones.serviciodonacionesydonantes.asignacion.models.OpcionEntidad;
 
 public record AsignacionesPosiblesGeneradasDto(
     UUID idDonacion,
-    List<OpcionEntidad> opciones
+    List<OpcionAsignacionResponse> opciones
 ) {
     public AsignacionesPosiblesGeneradasDto(AsignacionesPosibles asignacionesPosibles) {
         this(
             asignacionesPosibles.getDonacion().getId(),
-            asignacionesPosibles.getOpcionesEntidades()
+            asignacionesPosibles.getOpcionesEntidades().stream().map(OpcionAsignacionResponse::de).toList()
         );
     }
 }

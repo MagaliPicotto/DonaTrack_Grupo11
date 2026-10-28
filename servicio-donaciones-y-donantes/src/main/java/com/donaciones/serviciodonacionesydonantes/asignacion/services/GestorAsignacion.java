@@ -1,11 +1,12 @@
 package com.donaciones.serviciodonacionesydonantes.asignacion.services;
 
-import java.util.UUID;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
@@ -17,6 +18,7 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.models.Prioridad;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
+import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.plugins.BrokerLogisticaClient;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
@@ -100,6 +102,17 @@ public class GestorAsignacion {
         return this.asignacionesRealizadas.stream()
             .filter(asignacion -> Objects.equals(asignacion.getDonacion().getId(), idDonacion))
             .findFirst();
+    }
+
+    public float cantidadAsignada(Necesidad necesidad, LocalDate desde, LocalDate hasta) {
+        return (float) asignacionesRealizadas.stream()
+            .filter(asignacion -> Objects.equals(asignacion.getNecesidad().getId(), necesidad.getId()))
+            .filter(asignacion -> {
+                LocalDate fecha = asignacion.getFecha().toLocalDate();
+                return (desde == null || !fecha.isBefore(desde)) && (hasta == null || !fecha.isAfter(hasta));
+            })
+            .mapToDouble(asignacion -> asignacion.getDonacion().cantidadTotal())
+            .sum();
     }
 
     public int obtenerCantAsignaciones(EntidadBeneficiaria entidad, Integer mesesAtras) {

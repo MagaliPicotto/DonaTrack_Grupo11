@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.List;
 
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -45,6 +46,13 @@ public class DifusionesController {
         this.gestorDifusiones = gestorDifusiones;
         this.difusionesProperties = difusionesProperties;
         this.appProperties = appProperties;
+    }
+
+    @GetMapping
+    public List<PublicacionHitoResponse> listarPublicaciones() {
+        return gestorDifusiones.getHitos().stream()
+            .map(this::construirRespuesta)
+            .toList();
     }
 
     @PostMapping(value = "/{numeroPublicacion}/imagen", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
