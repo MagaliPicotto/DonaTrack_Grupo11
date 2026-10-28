@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.services;
 
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,7 +33,7 @@ public class GestorNecesidadService {
         return necesidad;
     }
 
-    public void modificarNecesidadRecurrente(int id, NecesidadRecurrente necesidadActualizada) {
+    public void modificarNecesidadRecurrente(UUID id, NecesidadRecurrente necesidadActualizada) {
         
         Necesidad necesidad = obtenerNecesidad(id);        
         if (!(necesidad instanceof NecesidadRecurrente recurrente)) {
@@ -45,7 +46,7 @@ public class GestorNecesidadService {
         recurrente.getHistorialPeriodos().add(recurrente.getPeriodoActual());        
     }
 
-    public void modificarNecesidadExtraordinaria(int id, NecesidadExtraordinaria necesidadActualizada) {
+    public void modificarNecesidadExtraordinaria(UUID id, NecesidadExtraordinaria necesidadActualizada) {
         Necesidad necesidad = obtenerNecesidad(id);
         if (!(necesidad instanceof NecesidadExtraordinaria extraordinaria)) {
             throw new IllegalArgumentException("La necesidad con id " + id + " no es extraordinaria");
@@ -55,7 +56,7 @@ public class GestorNecesidadService {
         extraordinaria.setCantidadSolicitada(necesidadActualizada.getCantidadSolicitada());
     }
 
-    public boolean eliminarNecesidad(int id) {
+    public boolean eliminarNecesidad(UUID id) {
         Necesidad necesidad = obtenerNecesidad(id);
         if (necesidad == null) return false;
         
@@ -70,9 +71,9 @@ public class GestorNecesidadService {
         return true;
     }
 
-    public Necesidad obtenerNecesidad(int id) {
+    public Necesidad obtenerNecesidad(UUID id) {
         return this.necesidades.stream()
-                .filter(n -> n.getId() == id)
+                .filter(n -> n.getId().equals(id))
                 .findFirst()
                 .orElse(null);
     }

@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.persona.repositories.jpa;
 
+import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 
@@ -58,7 +59,7 @@ abstract class JpaBasePersonaRepository<T extends Persona> implements BasePerson
     }
 
     @Override
-    public Optional<T> buscarPorId(Integer id) {
+    public Optional<T> buscarPorId(UUID id) {
         if (id == null) {
             return Optional.empty();
         }
@@ -116,7 +117,7 @@ abstract class JpaBasePersonaRepository<T extends Persona> implements BasePerson
 
     @Override
     @Transactional
-    public boolean eliminarPorId(Integer id) {
+    public boolean eliminarPorId(UUID id) {
         Optional<T> persona = buscarPorId(id);
         persona.ifPresent(em::remove);
         return persona.isPresent();

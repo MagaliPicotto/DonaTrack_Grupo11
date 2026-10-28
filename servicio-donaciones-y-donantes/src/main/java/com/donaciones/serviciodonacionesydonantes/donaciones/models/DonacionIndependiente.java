@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.models;
 
+import java.util.UUID;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -9,20 +10,20 @@ import com.donaciones.serviciodonacionesydonantes.bien.models.BienPerecedero;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 
 public class DonacionIndependiente {
-    private Integer id;
+    private UUID id;
     private List<Bien> bienes;
     private Donacion donacion;
     private String usuarioUltimaModificacion;
     private List<EstadoDonacion> historialEstados;
 
     public DonacionIndependiente(
-        Integer id,
+        UUID id,
         List<Bien> bienes,
         Donacion donacion,
         String usuarioUltimaModificacion,
         List<EstadoDonacion> historialEstados
     ) {
-        this.id = id;
+        this.id = id != null ? id : UUID.randomUUID();
         this.bienes = bienes != null ? bienes : new ArrayList<>();
         this.donacion = donacion;
         this.usuarioUltimaModificacion = usuarioUltimaModificacion;
@@ -36,11 +37,11 @@ public class DonacionIndependiente {
         }
     }
 
-    public Integer getId() {
+    public UUID getId() {
         return this.id;
     }
 
-    public void setId(Integer id) {
+    public void setId(UUID id) {
         this.id = id;
     }
 

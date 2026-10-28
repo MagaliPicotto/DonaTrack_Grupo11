@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.jobs;
 
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,7 +25,7 @@ public class ConsultorRutasListas {
     // Devuelve los ids de las donaciones que pasaron a ListoParaEntregar.
     // Cuando lo ejecuta el scheduler el resultado se ignora; el endpoint manual lo devuelve.
     @Scheduled(cron = "${app.rutas-listas.cron}", zone = "America/Argentina/Buenos_Aires")
-    public List<Integer> consultarRutasListas() {
+    public List<UUID> consultarRutasListas() {
         List<DonacionIndependiente> donaciones = brokerLogisticaClient.buscarDonacionesListasParaEntrega().stream()
             .map(gestorDonaciones::buscarDonacionIndependiente)
             .toList();
@@ -32,8 +33,8 @@ public class ConsultorRutasListas {
         return planificarRutas(donaciones);
     }
 
-    private List<Integer> planificarRutas(List<DonacionIndependiente> donaciones) {
-        List<Integer> planificadas = new ArrayList<>();
+    private List<UUID> planificarRutas(List<DonacionIndependiente> donaciones) {
+        List<UUID> planificadas = new ArrayList<>();
 
         for (DonacionIndependiente donacion : donaciones) {
             if (donacion.estadoActual() instanceof Asignado asignado) {

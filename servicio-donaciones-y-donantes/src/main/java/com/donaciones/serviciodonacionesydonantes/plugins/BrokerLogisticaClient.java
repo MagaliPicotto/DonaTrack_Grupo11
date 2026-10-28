@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.plugins;
 
+import java.util.UUID;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -21,7 +22,7 @@ public class BrokerLogisticaClient {
         this.restTemplate = new RestTemplate();
     }
 
-    public void cargarAsignacion(Integer id, int volumen, int altura, int peso, Direccion direccion) {
+    public void cargarAsignacion(UUID id, int volumen, int altura, int peso, Direccion direccion) {
         String endpoint = url + "/donaciones";
         CargarAsignacionDTO body = new CargarAsignacionDTO(id, volumen, altura, peso, direccion);
 
@@ -33,11 +34,11 @@ public class BrokerLogisticaClient {
         }
     }
 
-    public List<Integer> buscarDonacionesListasParaEntrega() {
+    public List<UUID> buscarDonacionesListasParaEntrega() {
         String endpoint = url + "/donaciones/listas-para-entrega";
 
         try {
-            Integer[] ids = restTemplate.getForObject(endpoint, Integer[].class);
+            UUID[] ids = restTemplate.getForObject(endpoint, UUID[].class);
             return ids == null ? List.of() : List.of(ids);
         } catch (RestClientException e) {
             System.err.println("Error al consultar donaciones listas para entrega: " + e.getMessage());

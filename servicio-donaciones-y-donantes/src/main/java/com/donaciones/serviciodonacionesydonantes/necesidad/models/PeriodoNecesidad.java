@@ -7,6 +7,7 @@ import java.util.List;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 
 public class PeriodoNecesidad {
+    private Integer id;
     private LocalDate inicioPeriodo;
     private TipoPeriodo tipoPeriodo;
     private List<DonacionIndependiente> segmentosPeriodo;
@@ -25,6 +26,14 @@ public class PeriodoNecesidad {
         this.cantidadSolicitada = cantidad;
         this.inicioPeriodo = LocalDate.now();
         this.segmentosPeriodo = new ArrayList<>();
+    }
+
+    public Integer getId() {
+        return this.id;
+    }
+
+    public void setId(Integer id) {
+        this.id = id;
     }
 
     public LocalDate getInicioPeriodo() {

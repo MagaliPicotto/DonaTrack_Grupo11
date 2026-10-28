@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.persona.models;
 
+import java.util.UUID;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -20,9 +21,9 @@ import jakarta.persistence.Table;
 public class Direccion {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id_direccion")
-    private Integer id;
+    private UUID id;
 
     @Schema(example = "Av. Corrientes")
     @Column(name = "calle")
@@ -76,7 +77,7 @@ public class Direccion {
         return new Ciudad(ciudad, provinciaEntidad);
     }
 
-    public Integer getId() {
+    public UUID getId() {
         return this.id;
     }
 

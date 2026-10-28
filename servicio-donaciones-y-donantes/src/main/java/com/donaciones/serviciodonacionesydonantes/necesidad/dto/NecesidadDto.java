@@ -1,10 +1,11 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.dto;
 
+import java.util.UUID;
 public interface NecesidadDto {
-    int id();
+    UUID id();
     String subcategoria();
 
-    record NecesidadRecurrenteDto(int id, String subcategoria) implements NecesidadDto {}
+    record NecesidadRecurrenteDto(UUID id, String subcategoria) implements NecesidadDto {}
 
-    record NecesidadExtraordinariaDto(int id, String subcategoria) implements NecesidadDto {}
+    record NecesidadExtraordinariaDto(UUID id, String subcategoria) implements NecesidadDto {}
 }

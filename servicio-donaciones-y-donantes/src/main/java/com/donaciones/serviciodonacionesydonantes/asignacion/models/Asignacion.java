@@ -14,6 +14,7 @@ import com.donaciones.serviciodonacionesydonantes.plugins.BrokerLogisticaClient;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
 public class Asignacion {
+    private Integer id;
     private final DonacionIndependiente donacion;
     private final EntidadBeneficiaria entidad;
     private final LocalDateTime fecha;
@@ -38,6 +39,14 @@ public class Asignacion {
         this.marcarDonacionAsignada();
         this.notificarAsignacion();
         this.cargarAsignacionEnLogistica();
+    }
+
+    public Integer getId() {
+        return this.id;
+    }
+
+    public void setId(Integer id) {
+        this.id = id;
     }
 
     public DonacionIndependiente getDonacion() {

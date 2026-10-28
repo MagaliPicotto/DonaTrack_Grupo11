@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.models;
 
+import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -12,7 +13,7 @@ class DonacionIndependienteEstadoTest {
 
     private DonacionIndependiente nuevaDonacion() {
         return new DonacionIndependiente(
-            1,
+            UUID.randomUUID(),
             new ArrayList<>(),
             null,
             null,

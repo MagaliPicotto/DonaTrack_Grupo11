@@ -1,12 +1,21 @@
 package com.donaciones.serviciodonacionesydonantes.categoria.models;
 
 public class Subcategoria {
+    private Integer id;
     private String nombre;
     private UnidadMedida unidadMedida;
 
     public Subcategoria(String nombre, UnidadMedida unidadMedida) {
         this.nombre = nombre;
         this.unidadMedida = unidadMedida;
+    }
+
+    public Integer getId() {
+        return this.id;
+    }
+
+    public void setId(Integer id) {
+        this.id = id;
     }
 
     public String getNombre() {

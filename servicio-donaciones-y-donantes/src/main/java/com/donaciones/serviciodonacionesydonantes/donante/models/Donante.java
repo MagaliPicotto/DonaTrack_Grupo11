@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donante.models;
 
+import java.util.UUID;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -13,14 +14,14 @@ public class Donante {
     private List<Donacion> donaciones;
     private LocalDate ultimaInteraccion;
     private boolean notificadoPorInactividad;
-    private int id;
+    private UUID id;
 
-    public Donante(Persona persona, List<Donacion> donaciones, int id) {
+    public Donante(Persona persona, List<Donacion> donaciones, UUID id) {
         this.persona = persona;
         this.donaciones = donaciones != null ? donaciones : new ArrayList<>();
         this.ultimaInteraccion = LocalDate.now();
         this.notificadoPorInactividad = false;
-        this.id = id;
+        this.id = id != null ? id : UUID.randomUUID();
     }
 
     public Persona getPersona() {
@@ -31,11 +32,11 @@ public class Donante {
         this.persona = persona;
     }
 
-    public void setId(int id) {
+    public void setId(UUID id) {
         this.id = id;
     }
 
-    public int getId(){
+    public UUID getId(){
         return this.id;
     }
 

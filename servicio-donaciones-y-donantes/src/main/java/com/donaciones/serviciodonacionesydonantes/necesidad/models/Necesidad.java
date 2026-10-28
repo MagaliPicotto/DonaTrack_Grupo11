@@ -1,17 +1,18 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 
+import java.util.UUID;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 
 public abstract class Necesidad {
-    protected int id;
+    protected UUID id;
     protected Subcategoria subcategoria;
     protected String descripcion;
     protected EstadoNecesidad estadoNecesidad;
 
 
-    public Necesidad(int id, Subcategoria subcategoria, String descripcion, EstadoNecesidad estadoNecesidad) {
-        this.id = id;
+    public Necesidad(UUID id, Subcategoria subcategoria, String descripcion, EstadoNecesidad estadoNecesidad) {
+        this.id = id != null ? id : UUID.randomUUID();
         this.subcategoria = subcategoria;
         this.descripcion = descripcion;
         this.estadoNecesidad = estadoNecesidad;
@@ -33,11 +34,11 @@ public abstract class Necesidad {
         this.descripcion = descripcion;
     }
 
-    public int getId() {
+    public UUID getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(UUID id) {
         this.id = id;
     }
 

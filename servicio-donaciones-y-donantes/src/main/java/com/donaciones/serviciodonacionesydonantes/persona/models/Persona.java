@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.persona.models;
 
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,9 +36,9 @@ import jakarta.persistence.Table;
 public abstract class Persona {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id_persona")
-    private Integer id;
+    private UUID id;
 
     // contacto.id_persona: el dueño de la relación es Contacto.
     @OneToMany(mappedBy = "persona", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
@@ -66,7 +67,7 @@ public abstract class Persona {
         setContactos(contactos);
     }
 
-    public Integer getId() { return this.id; }
+    public UUID getId() { return this.id; }
     public TipoPersona getTipoPersona() { return this.tipoPersona; }
     public List<Contacto> getContactos() { return this.contactos; }
 

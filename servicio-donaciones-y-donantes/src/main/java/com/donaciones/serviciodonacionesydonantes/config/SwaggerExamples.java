@@ -143,7 +143,7 @@ public final class SwaggerExamples {
 
     public static final String NECESIDAD_RECURRENTE = """
         {
-          "id": 1,
+          "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
           "subcategoria": "Leche",
           "descripcion": "Leche para el desayuno del comedor",
           "cantidadSolicitada": 50,
@@ -154,7 +154,7 @@ public final class SwaggerExamples {
 
     public static final String NECESIDAD_EXTRAORDINARIA = """
         {
-          "id": 2,
+          "id": "9b2c7e1a-4d3f-4f6e-8a51-0c1d2e3f4a5b",
           "subcategoria": "Ropa",
           "descripcion": "Abrigos por ola de frío",
           "cantidadSolicitada": 30,
@@ -190,7 +190,7 @@ public final class SwaggerExamples {
 
     public static final String ASIGNAR_DONACION = """
         {
-          "idDonacion": 1,
+          "idDonacion": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
           "documentoEntidad": "30555555555"
         }
         """;

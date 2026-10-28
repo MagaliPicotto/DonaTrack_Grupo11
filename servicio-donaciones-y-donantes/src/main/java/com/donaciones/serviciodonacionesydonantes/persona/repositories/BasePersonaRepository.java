@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.persona.repositories;
 
+import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,7 +16,7 @@ public interface BasePersonaRepository<T extends Persona> {
     /** Inserta si es nueva (sin id) o actualiza si ya existe. Devuelve la instancia gestionada. */
     T guardar(T persona);
 
-    Optional<T> buscarPorId(Integer id);
+    Optional<T> buscarPorId(UUID id);
 
     List<T> buscarTodas();
 
@@ -29,5 +30,5 @@ public interface BasePersonaRepository<T extends Persona> {
     void eliminar(T persona);
 
     /** @return {@code false} si no existía una persona de este tipo con ese id. */
-    boolean eliminarPorId(Integer id);
+    boolean eliminarPorId(UUID id);
 }

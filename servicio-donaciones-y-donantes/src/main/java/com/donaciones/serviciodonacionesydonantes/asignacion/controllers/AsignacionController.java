@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.asignacion.controllers;
 
+import java.util.UUID;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -47,7 +48,7 @@ public class AsignacionController {
 
     @GetMapping("/posibles/{idDonacion}")
     public ResponseEntity<List<OpcionEntidad>> getAsignacionesPosibles(
-            @Parameter(example = "1") @PathVariable int idDonacion) {
+            @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID idDonacion) {
         AsignacionesPosibles asignacionesPosibles = gestorAsignacion.obtenerAsignacionesPosiblesDonacion(idDonacion);
 
         if (asignacionesPosibles == null) {
@@ -69,10 +70,10 @@ public class AsignacionController {
         examples = @ExampleObject(name = "Asignar donación", value = SwaggerExamples.ASIGNAR_DONACION)
     ))
     public ResponseEntity<?> asignarDonacion(@RequestBody AsignarDTO asignarDTO) {
-        int idDonacion = asignarDTO.getIdDonacion();
+        UUID idDonacion = asignarDTO.getIdDonacion();
         String documentoEntidad = asignarDTO.getDocumentoEntidad();
 
-        if (idDonacion <= 0 || documentoEntidad == null || documentoEntidad.isEmpty()) {
+        if (idDonacion == null || documentoEntidad == null || documentoEntidad.isEmpty()) {
             return ResponseEntity.badRequest().build();
         }
         AsignacionesPosibles asignacionesPosibles = gestorAsignacion.obtenerAsignacionesPosiblesDonacion(idDonacion);

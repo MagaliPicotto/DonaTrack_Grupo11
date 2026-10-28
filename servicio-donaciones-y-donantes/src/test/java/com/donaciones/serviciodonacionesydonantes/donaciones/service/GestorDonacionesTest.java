@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.service;
 
+import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -98,7 +99,7 @@ class GestorDonacionesTest {
     @Test
     void buscarDonacionIndependiente_siNoExisteLanzaExcepcion() {
         DonacionIndependiente inexistente = new DonacionIndependiente(
-            99,
+            UUID.randomUUID(),
             new ArrayList<>(),
             null,
             null,
@@ -140,7 +141,7 @@ class GestorDonacionesTest {
             TipoJuridico.EMPRESA,
             "Alimentos"
         );
-        Donante donante = new Donante(empresa, new ArrayList<>(), 10);
+        Donante donante = new Donante(empresa, new ArrayList<>(), new UUID(0, 10));
         Donacion donacion = donacionConUnBien(donante);
         donacion.setRepresentante(representante);
 
@@ -161,7 +162,7 @@ class GestorDonacionesTest {
     }
 
     private Donante donanteHumano(int id, String numeroDocumento) {
-        return new Donante(personaHumana(numeroDocumento), new ArrayList<>(), id);
+        return new Donante(personaHumana(numeroDocumento), new ArrayList<>(), new UUID(0, id));
     }
 
     private PersonaHumana personaHumana(String numeroDocumento) {

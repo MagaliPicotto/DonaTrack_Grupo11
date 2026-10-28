@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donante.controllers;
 
+import java.util.UUID;
 import java.io.IOException;
 import java.util.List;
 
@@ -65,8 +66,8 @@ public class DonanteController {
             @ExampleObject(name = "Persona jurídica", value = SwaggerExamples.DONANTE_JURIDICA)
         }
     ))
-    public ResponseEntity<Integer> crear(@RequestBody CrearDonanteDTO request) {
-        Integer id = donanteService.crear(request);
+    public ResponseEntity<UUID> crear(@RequestBody CrearDonanteDTO request) {
+        UUID id = donanteService.crear(request);
         if (id == null) {
             return ResponseEntity.status(409).build();
         }
@@ -81,14 +82,14 @@ public class DonanteController {
             @ExampleObject(name = "Persona jurídica", value = SwaggerExamples.DONANTE_JURIDICA)
         }
     ))
-    public ResponseEntity<Void> modificar(@Parameter(example = "1") @PathVariable int id,
+    public ResponseEntity<Void> modificar(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
             @RequestBody CrearDonanteDTO request) {
         donanteService.modificar(id, request);
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@Parameter(example = "1") @PathVariable int id) {
+    public ResponseEntity<Void> eliminar(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
         donanteService.eliminar(id);
         return ResponseEntity.ok().build();
     }
@@ -107,7 +108,7 @@ public class DonanteController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Donante> buscarPorId(@Parameter(example = "1") @PathVariable int id) {
+    public ResponseEntity<Donante> buscarPorId(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
         return ResponseEntity.ok(donanteService.buscarPorId(id));
     }
 
@@ -118,7 +119,7 @@ public class DonanteController {
         mediaType = "application/json",
         examples = @ExampleObject(name = "Contacto WhatsApp", value = SwaggerExamples.CONTACTO)
     ))
-    public ResponseEntity<Void> agregarContacto(@Parameter(example = "1") @PathVariable int id,
+    public ResponseEntity<Void> agregarContacto(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
             @RequestBody Contacto contacto) {
         if (!donanteService.agregarContacto(id, contacto)) {
             return ResponseEntity.status(409).build();
@@ -127,7 +128,7 @@ public class DonanteController {
     }
 
     @DeleteMapping("/{id}/contactos/{tipoContacto}")
-    public ResponseEntity<Void> eliminarContacto(@Parameter(example = "1") @PathVariable int id,
+    public ResponseEntity<Void> eliminarContacto(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
             @Parameter(example = "MAIL") @PathVariable TipoContacto tipoContacto) {
         donanteService.eliminarContacto(id, tipoContacto);
         return ResponseEntity.ok().build();
@@ -139,7 +140,7 @@ public class DonanteController {
         examples = @ExampleObject(name = "Contacto mail", value = SwaggerExamples.CAMBIAR_CONTACTO)
     ))
     public ResponseEntity<Void> cambiarContactoPredeterminado(
-            @Parameter(example = "1") @PathVariable int id,
+            @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
             @RequestBody CambiarContacto request) {
         try {
             donanteService.cambiarContactoPredeterminado(id, request.tipo());
@@ -156,7 +157,7 @@ public class DonanteController {
         mediaType = "application/json",
         examples = @ExampleObject(name = "Dirección", value = SwaggerExamples.DIRECCION)
     ))
-    public ResponseEntity<Void> actualizarDireccion(@Parameter(example = "1") @PathVariable int id,
+    public ResponseEntity<Void> actualizarDireccion(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
             @RequestBody Direccion direccion) {
         donanteService.actualizarDireccion(id, direccion);
         return ResponseEntity.ok().build();

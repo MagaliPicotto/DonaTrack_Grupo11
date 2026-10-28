@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donante.services;
 
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,14 +28,12 @@ import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServ
 @Service
 public class DonanteService {
     private List<Donante> donantes;
-    private int ultimoId;
 
     private final ClienteServicioIncentivos clienteServicioIncentivos;
     private final NotificacionClient notificacionClient;
 
     public DonanteService(ClienteServicioIncentivos clienteServicioIncentivos, NotificacionClient notificacionClient) {
         this.donantes = new ArrayList<>();
-        this.ultimoId = 0;
         this.clienteServicioIncentivos = clienteServicioIncentivos;
         this.notificacionClient = notificacionClient;
     }
@@ -44,7 +43,7 @@ public class DonanteService {
      *
      * @return el id del donante creado, o {@code null} cuando el documento ya está registrado.
      */
-    public Integer crear(CrearDonanteDTO request) {
+    public UUID crear(CrearDonanteDTO request) {
         Documento documento = construirDocumento(request.personaGenerica().documento());
         if (existeDocumento(documento.getTipo(), documento.getDetalle())) {
             return null;
@@ -52,18 +51,18 @@ public class DonanteService {
 
         Persona persona = construirPersona(request);
         crearPerfilIncentivo(persona);
-        int id = registrar(persona);
+        UUID id = registrar(persona);
         enviarBienvenida(persona);
         return id;
     }
 
-    public void modificar(int id, CrearDonanteDTO request) {
+    public void modificar(UUID id, CrearDonanteDTO request) {
         Donante donante = buscarPorId(id);
         Persona persona = construirPersona(request);
         donante.setPersona(persona);
     }
 
-    public void eliminar(int id) {
+    public void eliminar(UUID id) {
         Donante donante = buscarPorId(id);
         this.donantes.remove(donante);
     }
@@ -72,9 +71,9 @@ public class DonanteService {
         return new ArrayList<>(this.donantes);
     }
 
-    public Donante buscarPorId(int id) {
+    public Donante buscarPorId(UUID id) {
         return donantes.stream()
-                .filter(d -> d.getId() == id)
+                .filter(d -> d.getId().equals(id))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("No se encontró el donante con id: " + id));
     }
@@ -117,7 +116,7 @@ public class DonanteService {
      *
      * @return {@code false} si el contacto ya estaba registrado.
      */
-    public boolean agregarContacto(int id, Contacto contacto) {
+    public boolean agregarContacto(UUID id, Contacto contacto) {
         Donante donante = buscarPorId(id);
         boolean contactoExistente = donante.getPersona().getContactos().stream()
                 .anyMatch(actual -> actual.getTipo() == contacto.getTipo()
@@ -130,7 +129,7 @@ public class DonanteService {
         return true;
     }
 
-    public void eliminarContacto(int id, TipoContacto tipoContacto) {
+    public void eliminarContacto(UUID id, TipoContacto tipoContacto) {
         Donante donante = buscarPorId(id);
         Contacto contacto = donante.getPersona().getContactos().stream()
                 .filter(c -> c.getTipo() == tipoContacto)
@@ -139,7 +138,7 @@ public class DonanteService {
         donante.getPersona().eliminarContacto(contacto);
     }
 
-    public void cambiarContactoPredeterminado(int id, TipoContacto tipoContacto) {
+    public void cambiarContactoPredeterminado(UUID id, TipoContacto tipoContacto) {
         Donante donante = buscarPorId(id);
         Contacto contacto = donante.getPersona().getContactos().stream()
                 .filter(c -> c.getTipo() == tipoContacto)
@@ -148,7 +147,7 @@ public class DonanteService {
         donante.getPersona().cambiarContactoPredeterminado(tipoContacto, contacto.getDetalle());
     }
 
-    public void actualizarDireccion(int id, Direccion direccion) {
+    public void actualizarDireccion(UUID id, Direccion direccion) {
         Donante donante = buscarPorId(id);
         donante.getPersona().setDireccion(direccion);
     }
@@ -161,11 +160,10 @@ public class DonanteService {
         return this.donantes;
     }
 
-    private int registrar(Persona persona) {
-        this.ultimoId++;
-        Donante donante = new Donante(persona, new ArrayList<>(), this.ultimoId);
+    private UUID registrar(Persona persona) {
+        Donante donante = new Donante(persona, new ArrayList<>(), UUID.randomUUID());
         this.donantes.add(donante);
-        return this.ultimoId;
+        return donante.getId();
     }
 
     private void crearPerfilIncentivo(Persona persona) {

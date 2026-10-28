@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.service;
 
+import java.util.UUID;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,7 +31,6 @@ public class GestorDonaciones {
     }
 
     public void agregarDonacion(Donacion donacion) {
-        donacion.setId(donaciones.size() + 1);
         donacion.segmentarDonacion();
         donaciones.add(donacion);
 
@@ -39,7 +39,6 @@ public class GestorDonaciones {
         }
 
         for (DonacionIndependiente donacionIndependiente : donacion.getSegmentaciones()) {
-            donacionIndependiente.setId(donacionesIndependientes.size() + 1);
             donacionesIndependientes.add(donacionIndependiente);
         }
         // Las asignaciones posibles ya no se generan al momento de crear la donación:
@@ -81,11 +80,11 @@ public class GestorDonaciones {
     }
 
     public DonacionIndependiente buscarDonacionIndependiente(DonacionIndependiente donacion) {
-        Integer idBuscado = donacion == null ? null : donacion.getId();
+        UUID idBuscado = donacion == null ? null : donacion.getId();
         return buscarDonacionIndependiente(idBuscado);
     }
 
-    public DonacionIndependiente buscarDonacionIndependiente(Integer id) {
+    public DonacionIndependiente buscarDonacionIndependiente(UUID id) {
         return donacionesIndependientes.stream()
             .filter(donacionIndependiente -> Objects.equals(donacionIndependiente.getId(), id))
             .findFirst()

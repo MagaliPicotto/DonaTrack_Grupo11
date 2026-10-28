@@ -1,8 +1,10 @@
 package com.donaciones.serviciodonacionesydonantes.bien.models;
 
+import java.util.UUID;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 
 public abstract class Bien {
+    protected UUID id;
 
     protected Subcategoria subCategoria;
     protected String descripcion;
@@ -25,6 +27,7 @@ public abstract class Bien {
         Float altura,
         Float volumen
     ) {
+        this.id = UUID.randomUUID();
         this.subCategoria = subCategoria;
         this.descripcion = descripcion;
         setCantidad(cantidad);
@@ -32,6 +35,14 @@ public abstract class Bien {
         this.peso = peso;
         this.altura = altura;
         this.volumen = volumen;
+    }
+
+    public UUID getId() {
+        return this.id;
+    }
+
+    public void setId(UUID id) {
+        this.id = id;
     }
 
     public boolean compararCon(Bien bien) {

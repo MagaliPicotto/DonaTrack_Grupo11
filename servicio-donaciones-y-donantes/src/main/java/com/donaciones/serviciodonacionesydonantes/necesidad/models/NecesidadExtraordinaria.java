@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,7 +12,7 @@ public class NecesidadExtraordinaria extends Necesidad {
     private String situacion;
     private float cantidadSolicitada;
 
-    public NecesidadExtraordinaria(int id, Subcategoria subcategoria, String descripcion, float cantidadSolicitada,
+    public NecesidadExtraordinaria(UUID id, Subcategoria subcategoria, String descripcion, float cantidadSolicitada,
         List<DonacionIndependiente> segmentos, String situacion) {
         super(id, subcategoria, descripcion, EstadoNecesidad.PENDIENTE);
         this.segmentos = segmentos != null ? segmentos : new ArrayList<>();

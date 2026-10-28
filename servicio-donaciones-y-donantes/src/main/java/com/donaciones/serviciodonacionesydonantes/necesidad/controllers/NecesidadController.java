@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.controllers;
 
+import java.util.UUID;
 import java.util.ArrayList;
 
 import org.springframework.http.HttpStatus;
@@ -58,7 +59,7 @@ class NecesidadController {
     }
     
     @GetMapping("/{id}")
-    public ResponseEntity<Necesidad> obtener(@Parameter(example = "1") @PathVariable int id) {
+    public ResponseEntity<Necesidad> obtener(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
         return ResponseEntity.ok(gestorNecesidades.obtenerNecesidad(id));
     }
 
@@ -70,7 +71,7 @@ class NecesidadController {
     public ResponseEntity<Necesidad> crearRecurrente(
             @Parameter(example = "30555555555") @PathVariable String cuit,
             @RequestBody NecesidadRecurrenteDto dto) {
-        if (gestorNecesidades.obtenerNecesidad(dto.id()) != null) {
+        if (dto.id() != null && gestorNecesidades.obtenerNecesidad(dto.id()) != null) {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
 
@@ -128,7 +129,7 @@ class NecesidadController {
         examples = @ExampleObject(name = "Necesidad recurrente", value = SwaggerExamples.NECESIDAD_RECURRENTE)
     ))
     public ResponseEntity<Void> modificarRecurrente(
-            @Parameter(example = "1") @PathVariable int id,
+            @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
             @RequestBody NecesidadRecurrenteDto dto) {
         if (gestorNecesidades.obtenerNecesidad(id) == null) {
             return ResponseEntity.notFound().build();
@@ -160,7 +161,7 @@ class NecesidadController {
         examples = @ExampleObject(name = "Necesidad extraordinaria", value = SwaggerExamples.NECESIDAD_EXTRAORDINARIA)
     ))
     public ResponseEntity<Void> modificarExtraordinaria(
-            @Parameter(example = "2") @PathVariable int id,
+            @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
             @RequestBody NecesidadExtraordinariaDto dto) {
         if (gestorNecesidades.obtenerNecesidad(id) == null) {
             return ResponseEntity.notFound().build();
@@ -182,7 +183,7 @@ class NecesidadController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@Parameter(example = "1") @PathVariable int id) {
+    public ResponseEntity<Void> eliminar(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
         if (!gestorNecesidades.eliminarNecesidad(id)) {
             return ResponseEntity.notFound().build();
         }

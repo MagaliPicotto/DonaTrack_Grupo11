@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -10,7 +11,7 @@ public class NecesidadRecurrente extends Necesidad {
     private List<PeriodoNecesidad> historialPeriodos;
     private PeriodoNecesidad periodoActual;
 
-    public NecesidadRecurrente(int id, Subcategoria subcategoria, String descripcion, PeriodoNecesidad periodoActual) {
+    public NecesidadRecurrente(UUID id, Subcategoria subcategoria, String descripcion, PeriodoNecesidad periodoActual) {
     super(id, subcategoria, descripcion, EstadoNecesidad.PENDIENTE);
     if (periodoActual == null) {
         throw new IllegalArgumentException("El período actual es obligatorio");

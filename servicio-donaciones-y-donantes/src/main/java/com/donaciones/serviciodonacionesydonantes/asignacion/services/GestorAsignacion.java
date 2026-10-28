@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.asignacion.services;
 
+import java.util.UUID;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -84,7 +85,7 @@ public class GestorAsignacion {
         this.asignacionesRealizadas.add(nuevaAsignacion);
     }
 
-    public AsignacionesPosibles obtenerAsignacionesPosiblesDonacion(int idDonacion) {
+    public AsignacionesPosibles obtenerAsignacionesPosiblesDonacion(UUID idDonacion) {
         return this.asignacionesPosibles.stream()
             .filter(a -> Objects.equals(a.getDonacion().getId(), idDonacion))
             .findFirst()
@@ -95,7 +96,7 @@ public class GestorAsignacion {
         this.algoritmos.add(algoritmo);
     }
 
-    public Optional<Asignacion> buscarAsignacionPorDonacion(Integer idDonacion) {
+    public Optional<Asignacion> buscarAsignacionPorDonacion(UUID idDonacion) {
         return this.asignacionesRealizadas.stream()
             .filter(asignacion -> Objects.equals(asignacion.getDonacion().getId(), idDonacion))
             .findFirst();
