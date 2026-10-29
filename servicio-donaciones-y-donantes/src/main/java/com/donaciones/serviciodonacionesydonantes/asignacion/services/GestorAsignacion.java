@@ -16,6 +16,7 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignaciones
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.CompatibilidadSemantica;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Prioridad;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
@@ -25,6 +26,7 @@ import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 @Service
 public class GestorAsignacion {
     private final GestorEntidadesBeneficiarias gestorEntidades;
+    private final GestorDonaciones gestorDonaciones;
     private final NotificacionClient notificacionClient;
     private final BrokerLogisticaClient brokerLogisticaClient;
     private final List<AsignacionesPosibles> asignacionesPosibles;
@@ -33,10 +35,12 @@ public class GestorAsignacion {
 
     public GestorAsignacion(
         GestorEntidadesBeneficiarias gestorEntidades,
+        GestorDonaciones gestorDonaciones,
         NotificacionClient notificacionClient,
         BrokerLogisticaClient brokerLogisticaClient
     ) {
         this.gestorEntidades = gestorEntidades;
+        this.gestorDonaciones = gestorDonaciones;
         this.notificacionClient = notificacionClient;
         this.brokerLogisticaClient = brokerLogisticaClient;
         this.asignacionesPosibles = new ArrayList<>();
@@ -85,6 +89,9 @@ public class GestorAsignacion {
 
     public void agregarAsignacionRealizada(Asignacion nuevaAsignacion) {
         this.asignacionesRealizadas.add(nuevaAsignacion);
+        if (nuevaAsignacion.getDonacion() != null) {
+            this.gestorDonaciones.guardar(nuevaAsignacion.getDonacion());
+        }
     }
 
     public AsignacionesPosibles obtenerAsignacionesPosiblesDonacion(UUID idDonacion) {

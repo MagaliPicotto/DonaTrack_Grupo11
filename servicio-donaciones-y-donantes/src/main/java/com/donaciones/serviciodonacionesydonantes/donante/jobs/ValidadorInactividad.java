@@ -29,7 +29,7 @@ public class ValidadorInactividad {
 
     @Scheduled(cron = "${app.inactividad.cron}")
     public void validarDonantes() {
-        // La BD filtra por inactividad y por no notificado; "tiene donaciones" se consulta al gestor (en memoria).
+        // La BD filtra por inactividad y por no notificado; "tiene donaciones" se consulta al repositorio.
         for (Donante donante : donanteService.buscarInactivosSinNotificar(diasInactividad)) {
             if (!gestorDonaciones.donanteTieneDonaciones(donante)) {
                 continue;

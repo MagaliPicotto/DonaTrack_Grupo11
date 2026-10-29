@@ -16,8 +16,7 @@ public interface DonanteRepository {
 
     /**
      * Guarda la persona del donante (con su dirección y contactos) y luego el donante. Inserta si es nuevo
-     * (queda con el id de su persona) o actualiza si ya existe. Devuelve la instancia gestionada, que puede ser distinta de la recibida:
-     * como {@code donaciones} aún no se persiste, la devuelta tiene esa lista vacía.
+     * (queda con el id de su persona) o actualiza si ya existe. Devuelve la instancia gestionada, que puede ser distinta de la recibida.
      */
     Donante guardar(Donante donante);
 
@@ -39,8 +38,7 @@ public interface DonanteRepository {
 
     /**
      * Donantes sin notificar cuya última interacción fue hace {@code dias} o más. No filtra por "tiene
-     * donaciones" (todavía no se persisten): el caller debe seguir validando con
-     * {@link Donante#debeNotificarInactividad(int)}.
+     * donaciones": eso se consulta en el repositorio de donaciones.
      */
     List<Donante> buscarInactivosSinNotificar(int dias);
 

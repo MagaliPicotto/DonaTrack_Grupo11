@@ -38,7 +38,8 @@ class AsignacionesPosiblesTest {
     private final GestorAsignacion cobertura = mock(GestorAsignacion.class);
     private final GestorEntidadesBeneficiarias gestorEntidades = mock(GestorEntidadesBeneficiarias.class);
     private final GestorAsignacion gestorAsignacion = new GestorAsignacion(
-        gestorEntidades, mock(NotificacionClient.class), mock(BrokerLogisticaClient.class));
+        gestorEntidades, mock(com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones.class),
+        mock(NotificacionClient.class), mock(BrokerLogisticaClient.class));
     private final DonacionIndependiente donacion = mock(DonacionIndependiente.class);
 
     @BeforeEach

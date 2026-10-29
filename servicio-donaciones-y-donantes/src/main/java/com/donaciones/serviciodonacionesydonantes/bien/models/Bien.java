@@ -14,6 +14,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -36,6 +38,11 @@ public abstract class Bien {
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "id_subcategoria", nullable = false)
     private Subcategoria subCategoria;
+
+    /** Dueño de la FK. No se llama getX() para no serializar el ciclo con el segmento. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_donacion_independiente")
+    private DonacionIndependiente donacionIndependiente;
 
     @Column(name = "descripcion", length = 50)
     private String descripcion;
@@ -99,6 +106,14 @@ public abstract class Bien {
 
     public void setSubCategoria(Subcategoria subCategoria) {
         this.subCategoria = subCategoria;
+    }
+
+    public DonacionIndependiente entidadDonacionIndependiente() {
+        return this.donacionIndependiente;
+    }
+
+    public void asignarDonacionIndependiente(DonacionIndependiente donacionIndependiente) {
+        this.donacionIndependiente = donacionIndependiente;
     }
 
     public String getDescripcion() {
