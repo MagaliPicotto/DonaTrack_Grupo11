@@ -54,7 +54,8 @@ public class GestorEntregas {
        return entregaRepository.findByEnrutada(true);
     }
 
-    puclic Entrega guardarEntrega(Entrega entrega) {
+    public Entrega guardarEntrega(Entrega entrega) {
         return entregaRepository.save(entrega);
     }
+
 }
