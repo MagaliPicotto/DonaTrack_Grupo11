@@ -201,8 +201,9 @@ public class DonacionesController {
             DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
 
             if (donacion.estadoActual() instanceof EnTraslado enTraslado) {
-                // Queda registrada la entrega fallida y la donación vuelve a Asignado para replanificar la ruta.
+                // La fila de entrega fallida se inserta antes de reemplazar el estado en memoria.
                 if (enTraslado.marcarEntregaFallida(donacion, request.justificacion()) instanceof EntregaFallida entregaFallida) {
+                    gestorDonaciones.guardar(donacion);
                     entregaFallida.retornarAsignado(donacion);
                 }
                 gestorAsignacion.buscarAsignacionPorDonacion(id)

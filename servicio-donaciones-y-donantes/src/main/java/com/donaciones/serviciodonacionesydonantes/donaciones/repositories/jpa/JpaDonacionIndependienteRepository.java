@@ -13,7 +13,6 @@ import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacionTipo;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.DonacionIndependienteRepository;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 
@@ -31,33 +30,22 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
     @Transactional
     public DonacionIndependiente guardar(DonacionIndependiente segmento) {
         reenganchar(segmento);
-        DonacionIndependiente gestionado = segmento.getId() == null ? persistir(segmento) : em.merge(segmento);
-        persistirEstados(gestionado, segmento);
-        adoptarEstado(gestionado);
+        EstadoDonacion estado = segmento.estadoActual();
+        DonacionIndependiente gestionado;
+        if (segmento.getId() == null) {
+            em.persist(segmento);
+            gestionado = segmento;
+        } else {
+            gestionado = em.merge(segmento);
+        }
+        if (estado != null && estado.getId() == null) {
+            estado.asignarDonacion(gestionado);
+            em.persist(estado);
+        }
+        if (gestionado != segmento) {
+            gestionado.adoptarEstadoPersistido(estado);
+        }
         return gestionado;
-    }
-
-    private DonacionIndependiente persistir(DonacionIndependiente segmento) {
-        em.persist(segmento);
-        return segmento;
-    }
-
-    /**
-     * Los estados nuevos están en el objeto que armó el gestor. Si {@code merge} devolvió otra instancia,
-     * se insertan igual, apuntando al segmento ya gestionado.
-     */
-    private void persistirEstados(DonacionIndependiente gestionado, DonacionIndependiente origen) {
-        for (EstadoDonacion estado : origen.estadosPorPersistir()) {
-            if (estado.getId() == null) {
-                estado.asignarDonacion(gestionado);
-                em.persist(estado);
-            }
-        }
-        origen.estadosPersistidos();
-        if (gestionado != origen) {
-            gestionado.adoptarEstadoPersistido(origen.estadoActual());
-            gestionado.estadosPersistidos();
-        }
     }
 
     private void reenganchar(DonacionIndependiente segmento) {
@@ -76,20 +64,15 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
         }
     }
 
+    /** Trae solo la fila más reciente. El resto del histórico queda en la tabla. */
     private void adoptarEstado(DonacionIndependiente segmento) {
         if (segmento.getId() == null || segmento.estadoActual() != null) {
             return;
         }
-        EstadoDonacionTipo tipo = segmento.tipoEstadoActual();
-        if (tipo == null) {
-            return;
-        }
         List<EstadoDonacion> filas = em.createQuery(
-                        "select e from EstadoDonacion e where e.donacion.id = :id and type(e) = :tipo"
-                                + " order by e.fechaCambio desc",
+                        "select e from EstadoDonacion e where e.donacion.id = :id order by e.fechaCambio desc",
                         EstadoDonacion.class)
                 .setParameter("id", segmento.getId())
-                .setParameter("tipo", tipo.clase())
                 .setMaxResults(1)
                 .getResultList();
         filas.stream().findFirst().ifPresent(segmento::adoptarEstadoPersistido);

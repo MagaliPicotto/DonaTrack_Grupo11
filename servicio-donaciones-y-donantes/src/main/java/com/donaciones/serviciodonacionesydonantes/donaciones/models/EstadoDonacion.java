@@ -1,6 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.models;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -58,5 +59,12 @@ public abstract class EstadoDonacion {
     /** La fija {@link DonacionIndependiente} al pasar a este estado. */
     public void asignarDonacion(DonacionIndependiente donacion) {
         this.donacion = donacion;
+    }
+
+    /** Si este instante no es posterior al anterior, lo corre un milisegundo. */
+    void asegurarPosteriorA(LocalDateTime anterior) {
+        if (anterior != null && (this.fechaCambio == null || !this.fechaCambio.isAfter(anterior))) {
+            this.fechaCambio = anterior.plus(1, ChronoUnit.MILLIS);
+        }
     }
 }

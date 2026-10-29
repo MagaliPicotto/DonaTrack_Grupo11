@@ -107,9 +107,7 @@ class GestorDonacionesTest {
         DonacionIndependiente inexistente = new DonacionIndependiente(
             UUID.randomUUID(),
             new ArrayList<>(),
-            null,
-            null,
-            new ArrayList<>()
+            null
         );
 
         assertThrows(IllegalArgumentException.class, () -> gestor.buscarDonacionIndependiente(inexistente));

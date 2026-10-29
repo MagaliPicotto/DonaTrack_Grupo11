@@ -164,9 +164,7 @@ public class Donacion {
                 DonacionIndependiente nuevoSegmento = new DonacionIndependiente(
                     null,
                     bienesSegmento,
-                    this,
-                    null,
-                    new ArrayList<>()
+                    this
                 );
                 this.segmentaciones.add(nuevoSegmento);
             } else {

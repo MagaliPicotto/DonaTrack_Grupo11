@@ -51,7 +51,7 @@ public class DonacionIndependiente {
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "estado_actual", nullable = false)
-    private EstadoDonacionTipo estadoActualTipo;
+    private TipoEstadoDonacion tipoEstadoDonacion;
 
     @Column(name = "fecha_vencimiento")
     private LocalDate fechaVencimiento;
@@ -59,49 +59,32 @@ public class DonacionIndependiente {
     @Column(name = "usado")
     private Boolean usado;
 
-    /** Todavía no hay usuarios administradores. */
-    @Transient
-    private String usuarioUltimaModificacion;
-
-    /** El objeto de estado vive en memoria; las filas anteriores quedan en el historial. */
-    @Transient
-    private EstadoDonacion estado;
-
-    @Transient
-    private final List<EstadoDonacion> estadosPendientes = new ArrayList<>();
+    @Column(name = "fecha_ultima_modificacion")
+    private LocalDate fechaUltimaModificacion;
 
     @OneToMany(mappedBy = "donacionIndependiente", cascade = { CascadeType.PERSIST, CascadeType.MERGE }, fetch = FetchType.EAGER)
     @Fetch(FetchMode.SUBSELECT)
     private List<Bien> bienes = new ArrayList<>();
 
+    /** Solo el último estado. Las filas anteriores viven en {@code historial_estado_donacion}. */
+    @Transient
+    private EstadoDonacion estado;
+
     /** Requerido por JPA. */
     protected DonacionIndependiente() {
     }
 
-    public DonacionIndependiente(
-        UUID id,
-        List<Bien> bienes,
-        Donacion donacion,
-        String usuarioUltimaModificacion,
-        List<EstadoDonacion> historialEstados
-    ) {
+    public DonacionIndependiente(UUID id, List<Bien> bienes, Donacion donacion) {
         this.id = id;
         this.donacion = donacion;
-        this.usuarioUltimaModificacion = usuarioUltimaModificacion;
         if (bienes != null) {
             bienes.forEach(this::agregarBien);
         }
-        if (!this.bienes.isEmpty()) {
-            copiarDatosDelBien(this.bienes.get(0));
-        }
-        if (historialEstados != null && !historialEstados.isEmpty()) {
-            historialEstados.forEach(this::agregarEstado);
-        } else {
-            LocalDate fechaInicial = donacion != null && donacion.getFecha() != null
-                ? donacion.getFecha()
-                : LocalDate.now();
-            agregarEstado(new EnDeposito(fechaInicial.atStartOfDay()));
-        }
+        LocalDate fechaInicial = donacion != null && donacion.getFecha() != null
+            ? donacion.getFecha()
+            : LocalDate.now();
+        agregarEstado(new EnDeposito(fechaInicial.atStartOfDay()));
+        registrarModificacion();
     }
 
     public UUID getId() {
@@ -120,6 +103,7 @@ public class DonacionIndependiente {
         if (!this.bienes.isEmpty()) {
             copiarDatosDelBien(this.bienes.get(0));
         }
+        registrarModificacion();
     }
 
     public void agregarBien(Bien bien) {
@@ -130,6 +114,7 @@ public class DonacionIndependiente {
         if (this.subcategoria == null) {
             copiarDatosDelBien(bien);
         }
+        registrarModificacion();
     }
 
     /** Copia subcategoría, vencimiento y usado del bien de referencia del segmento. */
@@ -161,34 +146,17 @@ public class DonacionIndependiente {
         return this.usado;
     }
 
+    public LocalDate getFechaUltimaModificacion() {
+        return this.fechaUltimaModificacion;
+    }
+
     /** La fecha vive en {@link Donacion}; se expone acá solo por comodidad. */
     public LocalDate getFecha() {
         return this.donacion == null ? null : this.donacion.getFecha();
     }
 
-    public String getUsuarioUltimaModificacion() {
-        return this.usuarioUltimaModificacion;
-    }
-
-    public void setUsuarioUltimaModificacion(String usuarioUltimaModificacion) {
-        this.usuarioUltimaModificacion = usuarioUltimaModificacion;
-    }
-
-    public EstadoDonacionTipo tipoEstadoActual() {
-        return this.estadoActualTipo;
-    }
-
-    /** Lo usa el repositorio al leer: la fila ya está en la base, no se vuelve a insertar. */
-    public void adoptarEstadoPersistido(EstadoDonacion estado) {
-        this.estado = estado;
-    }
-
-    public List<EstadoDonacion> estadosPorPersistir() {
-        return this.estadosPendientes;
-    }
-
-    public void estadosPersistidos() {
-        this.estadosPendientes.clear();
+    public TipoEstadoDonacion getTipoEstadoDonacion() {
+        return this.tipoEstadoDonacion;
     }
 
     public float cantidadTotal() {
@@ -203,11 +171,48 @@ public class DonacionIndependiente {
         return this.estadoActual() instanceof Asignado;
     }
 
+    /** Lo usa el repositorio al leer: la fila ya está en la base, no se vuelve a insertar. */
+    public void adoptarEstadoPersistido(EstadoDonacion estado) {
+        this.estado = estado;
+    }
+
     EstadoDonacion agregarEstado(EstadoDonacion nuevoEstado) {
         nuevoEstado.asignarDonacion(this);
+        if (this.estado != null) {
+            nuevoEstado.asegurarPosteriorA(this.estado.getFechaCambio());
+        }
         this.estado = nuevoEstado;
-        this.estadoActualTipo = EstadoDonacionTipo.desde(nuevoEstado);
-        this.estadosPendientes.add(nuevoEstado);
+        this.tipoEstadoDonacion = tipoDe(nuevoEstado);
+        registrarModificacion();
         return nuevoEstado;
+    }
+
+    private TipoEstadoDonacion tipoDe(EstadoDonacion estado) {
+        if (estado instanceof EnDeposito) {
+            return TipoEstadoDonacion.EN_DEPOSITO;
+        }
+        if (estado instanceof Asignado) {
+            return TipoEstadoDonacion.ASIGNADO;
+        }
+        if (estado instanceof ListoParaEntregar) {
+            return TipoEstadoDonacion.LISTO_PARA_ENTREGAR;
+        }
+        if (estado instanceof EnTraslado) {
+            return TipoEstadoDonacion.EN_TRASLADO;
+        }
+        if (estado instanceof Entregado) {
+            return TipoEstadoDonacion.ENTREGADO;
+        }
+        if (estado instanceof EntregaFallida) {
+            return TipoEstadoDonacion.ENTREGA_FALLIDA;
+        }
+        if (estado instanceof Vencido) {
+            return TipoEstadoDonacion.VENCIDO;
+        }
+        throw new IllegalArgumentException("Estado de donación no reconocido");
+    }
+
+    private void registrarModificacion() {
+        this.fechaUltimaModificacion = LocalDate.now();
     }
 }

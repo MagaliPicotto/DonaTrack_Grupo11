@@ -11,7 +11,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 /** Acceso a {@code donaciones.donacion_independiente}. */
 public interface DonacionIndependienteRepository {
 
-    /** Inserta o actualiza el segmento y las filas de historial que todavía no se guardaron. */
+    /** Inserta o actualiza el segmento y, si todavía no tiene id, la fila del estado actual. */
     DonacionIndependiente guardar(DonacionIndependiente segmento);
 
     Optional<DonacionIndependiente> buscarPorId(UUID id);

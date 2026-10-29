@@ -60,11 +60,7 @@ public class JpaDonacionRepository implements DonacionRepository {
         if (id == null) {
             return Optional.empty();
         }
-        Donacion donacion = em.find(Donacion.class, id);
-        if (donacion != null) {
-            donacion.getSegmentaciones().forEach(segmento -> segmentos.buscarPorId(segmento.getId()));
-        }
-        return Optional.ofNullable(donacion);
+        return Optional.ofNullable(em.find(Donacion.class, id));
     }
 
     @Override
