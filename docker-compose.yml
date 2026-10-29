@@ -67,7 +67,7 @@ services:
       - "8084:8084"
     environment:
       PORT: 8084
-      SERV_LOGISTICA_URL: ${SERV_LOGISTICA_URL:-https://donatrack-grupo11-7060.onrender.com/api}
+      SERV_LOGISTICA_URL: ${SERV_LOGISTICA_URL:-https://donatrack-grupo11.onrender.com/api}
     networks:
       - donatrack
 
