@@ -21,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CambiarContacto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
+import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaDonanteResponseDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaHumanaResponseDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.jobs.ValidadorInactividad;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
@@ -99,6 +100,12 @@ public class DonanteController {
     public ResponseEntity<PersonaHumanaResponseDTO> buscarPersonaHumanaPorDocumento(
             @Parameter(example = "40111222") @RequestParam String documento) {
         return ResponseEntity.ok(donanteService.buscarPersonaHumanaPorDocumento(documento));
+    }
+
+    @GetMapping("/{id}/persona")
+    public ResponseEntity<PersonaDonanteResponseDTO> buscarPersonaDonante(
+            @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
+        return ResponseEntity.ok(donanteService.buscarPersonaDonante(id));
     }
 
     @GetMapping("/{id}")

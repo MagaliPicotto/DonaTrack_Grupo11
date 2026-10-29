@@ -15,7 +15,6 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionInde
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacionTipo;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.DonacionIndependienteRepository;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -129,37 +128,6 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
                                 + " order by s.donacion.fecha",
                         DonacionIndependiente.class)
                 .setParameter("id", idDonante)
-                .setParameter("desde", fechaDesde)
-                .setParameter("hasta", fechaHasta)
-                .getResultList();
-        segmentos.forEach(this::adoptarEstado);
-        return segmentos;
-    }
-
-    @Override
-    public List<DonacionIndependiente> listarPorDocumento(Documento documento, LocalDate fechaDesde, LocalDate fechaHasta) {
-        if (documento == null || documento.getTipo() == null || documento.getDetalle() == null) {
-            return List.of();
-        }
-        List<DonacionIndependiente> segmentos = em.createQuery(
-                        "select s from DonacionIndependiente s"
-                                + " join s.donacion d"
-                                + " join d.donante donante"
-                                + " join donante.persona persona"
-                                + " where ("
-                                + "   (type(persona) = PersonaHumana"
-                                + "     and persona.documento.tipo = :tipo"
-                                + "     and lower(persona.documento.detalle) = lower(:detalle))"
-                                + "   or (type(persona) = PersonaJuridica"
-                                + "     and d.representante.documento.tipo = :tipo"
-                                + "     and lower(d.representante.documento.detalle) = lower(:detalle))"
-                                + " )"
-                                + " and (:desde is null or d.fecha >= :desde)"
-                                + " and (:hasta is null or d.fecha <= :hasta)"
-                                + " order by d.fecha",
-                        DonacionIndependiente.class)
-                .setParameter("tipo", documento.getTipo())
-                .setParameter("detalle", documento.getDetalle())
                 .setParameter("desde", fechaDesde)
                 .setParameter("hasta", fechaHasta)
                 .getResultList();

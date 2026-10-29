@@ -1,10 +1,11 @@
 package com.donaciones.serviciodonacionesydonantes.plugins.incentivos;
 
+import java.util.UUID;
+
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 import com.donaciones.serviciodonacionesydonantes.config.ServicioIncentivosProperties;
-import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
 @Service
 public class HttpClienteServicioIncentivos implements ClienteServicioIncentivos {
@@ -18,10 +19,10 @@ public class HttpClienteServicioIncentivos implements ClienteServicioIncentivos 
     }
 
     @Override
-    public void crearPerfilIncentivo(TipoDocumento tipoDocumento, String documento) {
+    public void crearPerfilIncentivo(UUID idPersona) {
         try {
             restClient.post()
-                .uri("/perfiles-incentivos/{tipoDocumento}/{documento}", tipoDocumento, documento)
+                .uri("/perfiles-incentivos/{idPersona}", idPersona)
                 .retrieve()
                 .toBodilessEntity();
         } catch (Exception e) {
@@ -30,10 +31,10 @@ public class HttpClienteServicioIncentivos implements ClienteServicioIncentivos 
     }
 
     @Override
-    public void actualizarProgresoMision(TipoDocumento tipoDocumento, String documento) {
+    public void actualizarProgresoMision(UUID idPersona) {
         try {
             restClient.patch()
-                .uri("/perfiles-incentivos/{tipoDocumento}/{documento}/mision-actual", tipoDocumento, documento)
+                .uri("/perfiles-incentivos/{idPersona}/mision-actual", idPersona)
                 .retrieve()
                 .toBodilessEntity();
         } catch (Exception e) {

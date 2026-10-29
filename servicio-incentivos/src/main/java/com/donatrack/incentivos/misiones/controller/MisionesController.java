@@ -1,6 +1,7 @@
 package com.donatrack.incentivos.misiones.controller;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -12,11 +13,9 @@ import com.donatrack.incentivos.misiones.dominio.Mision;
 import com.donatrack.incentivos.misiones.dto.EstadoMisionActualResponse;
 import com.donatrack.incentivos.misiones.dto.MisionDisponibleResponse;
 import com.donatrack.incentivos.misiones.service.GestorMisionesService;
-import com.donatrack.incentivos.perfil.dominio.Documento;
-import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 
 @RestController
-@RequestMapping("/perfiles-incentivos/{tipoDocumento}/{documento}")
+@RequestMapping("/perfiles-incentivos/{idPersona}")
 public class MisionesController {
 
     private final GestorMisionesService gestorMisionesService;
@@ -27,28 +26,25 @@ public class MisionesController {
 
     @PatchMapping("/mision-actual")
     public EstadoMisionActualResponse actualizarProgresoMisionActual(
-        @PathVariable TipoDocumento tipoDocumento,
-        @PathVariable String documento
+        @PathVariable UUID idPersona
     ) {
-        return gestorMisionesService.actualizarProgresoMisionActual(new Documento(tipoDocumento, documento));
+        return gestorMisionesService.actualizarProgresoMisionActual(idPersona);
     }
 
     @GetMapping("/misiones-disponibles")
     public List<MisionDisponibleResponse> getMisionesDisponibles(
-        @PathVariable TipoDocumento tipoDocumento,
-        @PathVariable String documento
+        @PathVariable UUID idPersona
     ) {
-        return gestorMisionesService.getMisionesDisponibles(new Documento(tipoDocumento, documento)).stream()
+        return gestorMisionesService.getMisionesDisponibles(idPersona).stream()
             .map(this::construirRespuestaMisionDisponible)
             .toList();
     }
 
     @GetMapping("/mision-actual")
     public EstadoMisionActualResponse getEstadoMisionActual(
-        @PathVariable TipoDocumento tipoDocumento,
-        @PathVariable String documento
+        @PathVariable UUID idPersona
     ) {
-        return gestorMisionesService.getEstadoMisionActual(new Documento(tipoDocumento, documento));
+        return gestorMisionesService.getEstadoMisionActual(idPersona);
     }
 
     private MisionDisponibleResponse construirRespuestaMisionDisponible(Mision mision) {

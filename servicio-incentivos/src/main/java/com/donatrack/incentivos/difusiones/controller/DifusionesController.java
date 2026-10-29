@@ -104,12 +104,7 @@ public class DifusionesController {
     private PublicacionHitoResponse construirRespuesta(PublicacionHito publicacion) {
         return new PublicacionHitoResponse(
             publicacion.getNumero(),
-            publicacion.getPerfil() == null || publicacion.getPerfil().getDocumento() == null || publicacion.getPerfil().getDocumento().getTipo() == null
-                ? null
-                : publicacion.getPerfil().getDocumento().getTipo().name(),
-            publicacion.getPerfil() == null || publicacion.getPerfil().getDocumento() == null
-                ? null
-                : publicacion.getPerfil().getDocumento().getDetalle(),
+            publicacion.getPerfil() == null ? null : publicacion.getPerfil().getIdPersona(),
             publicacion.getMision() == null ? null : publicacion.getMision().getDescripcion(),
             publicacion.getInsignia() == null ? null : publicacion.getInsignia().getTextoDescriptivo(),
             publicacion.getRedSocial() == null ? null : publicacion.getRedSocial().name(),

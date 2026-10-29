@@ -35,8 +35,7 @@ public class GeneradorRanking {
             .sorted(Comparator
                 .comparingInt((PerfilIncentivo perfil) -> perfil.obtenerCantidadMisionesCompletadasDelMes(mes, anio))
                 .reversed()
-                .thenComparing(perfil -> perfil.getDocumento().getTipo().name())
-                .thenComparing(perfil -> perfil.getDocumento().getDetalle()))
+                .thenComparing(PerfilIncentivo::getIdPersona))
             .toList();
 
         List<PosicionRanking> posiciones = new ArrayList<>();

@@ -13,6 +13,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,14 +45,14 @@ class PublicacionInsigniaTest {
 
     private static final String WEBHOOK_N8N = "http://n8n.test/webhook/difusion-hito";
 
-    private final Documento documento = new Documento(TipoDocumento.DNI, "30111222");
+    private final UUID idPersona = new UUID(0, 30111222);
     private MockRestServiceServer n8n;
     private GestorPerfilesIncentivoService perfiles;
     private GestorDifusiones gestorDifusiones;
 
     private final ClienteServicioDonaciones donanteQueCompletaLaPrimeraMision = new ClienteServicioDonaciones() {
         @Override
-        public HistorialDonaciones obtenerDonacionesPersona(Documento documento, LocalDate desde, LocalDate hasta) {
+        public HistorialDonaciones obtenerDonacionesPersona(UUID idPersona, LocalDate desde, LocalDate hasta) {
             YearMonth mesAnterior = YearMonth.now().minusMonths(1);
             YearMonth mesActual = YearMonth.now();
             return new HistorialDonaciones(List.of(
@@ -61,11 +62,12 @@ class PublicacionInsigniaTest {
         }
 
         @Override
-        public PersonaDonante obtenerPersona(Documento documento) {
+        public PersonaDonante obtenerPersona(UUID idPersona) {
             return new PersonaDonante(
-                documento,
+                idPersona,
                 "Juan",
                 "Perez",
+                null,
                 List.of(new ContactoDonante(TipoContacto.MAIL, "juan@mail.com", true))
             );
         }
@@ -73,13 +75,13 @@ class PublicacionInsigniaTest {
 
     private final ClienteServicioDonaciones donanteSinDonaciones = new ClienteServicioDonaciones() {
         @Override
-        public HistorialDonaciones obtenerDonacionesPersona(Documento documento, LocalDate desde, LocalDate hasta) {
+        public HistorialDonaciones obtenerDonacionesPersona(UUID idPersona, LocalDate desde, LocalDate hasta) {
             return new HistorialDonaciones(List.of());
         }
 
         @Override
-        public PersonaDonante obtenerPersona(Documento documento) {
-            return new PersonaDonante(documento, "Juan", "Perez");
+        public PersonaDonante obtenerPersona(UUID idPersona) {
+            return new PersonaDonante(idPersona, "Juan", "Perez");
         }
     };
 
@@ -103,10 +105,10 @@ class PublicacionInsigniaTest {
                 "Felicitamos a Juan Perez por completar Primer gran aporte y alcanzar Manos generosas."))
             .andRespond(withSuccess());
 
-        service.actualizarProgresoMisionActual(documento);
+        service.actualizarProgresoMisionActual(idPersona);
 
         n8n.verify();
-        assertEquals(List.of("Manos generosas"), perfiles.getInsignias(documento));
+        assertEquals(List.of("Manos generosas"), perfiles.getInsignias(idPersona));
 
         PublicacionHito publicacion = gestorDifusiones.buscarPublicacion(1);
         assertEquals(EstadoPublicacionHito.ENVIADA_A_N8N, publicacion.getEstado());
@@ -117,7 +119,7 @@ class PublicacionInsigniaTest {
     void laPublicacionTerminaPublicadaCuandoN8NInformaElResultado() {
         GestorMisionesService service = crearServicio(donanteQueCompletaLaPrimeraMision);
         n8n.expect(requestTo(WEBHOOK_N8N)).andRespond(withSuccess());
-        service.actualizarProgresoMisionActual(documento);
+        service.actualizarProgresoMisionActual(idPersona);
 
         // n8n sube la imagen generada y después informa el resultado de la publicación (callbacks).
         gestorDifusiones.registrarImagenGenerada(1, "http://incentivos/difusiones/imagenes/publicacion-1.png");
@@ -141,13 +143,13 @@ class PublicacionInsigniaTest {
         GestorMisionesService service = crearServicio(donanteQueCompletaLaPrimeraMision);
         n8n.expect(requestTo(WEBHOOK_N8N)).andRespond(withServerError());
 
-        service.actualizarProgresoMisionActual(documento);
+        service.actualizarProgresoMisionActual(idPersona);
 
         n8n.verify();
-        assertEquals(List.of("Manos generosas"), perfiles.getInsignias(documento));
+        assertEquals(List.of("Manos generosas"), perfiles.getInsignias(idPersona));
         assertEquals(
             "Donante constante",
-            perfiles.getPerfilIncentivo(documento).getMisionActual().getMision().getDescripcion()
+            perfiles.getPerfilIncentivo(idPersona).getMisionActual().getMision().getDescripcion()
         );
 
         PublicacionHito publicacion = gestorDifusiones.buscarPublicacion(1);
@@ -159,12 +161,12 @@ class PublicacionInsigniaTest {
     void siNoObtieneLaInsigniaNoSePublicaNada() {
         GestorMisionesService service = crearServicio(donanteSinDonaciones);
 
-        service.actualizarProgresoMisionActual(documento);
+        service.actualizarProgresoMisionActual(idPersona);
 
         // Sin expectativas cargadas: cualquier llamada a n8n haría fallar el test.
         n8n.verify();
         assertEquals(List.of(), gestorDifusiones.getHitos());
-        assertEquals(List.of(), perfiles.getInsignias(documento));
+        assertEquals(List.of(), perfiles.getInsignias(idPersona));
     }
 
     private GestorMisionesService crearServicio(ClienteServicioDonaciones clienteDonaciones) {
@@ -178,7 +180,7 @@ class PublicacionInsigniaTest {
 
         CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
-        perfiles.crearPerfilIncentivo(documento, categoriaInicial, categoriaInicial.primeraMision());
+        perfiles.crearPerfilIncentivo(idPersona, categoriaInicial, categoriaInicial.primeraMision());
 
         return new GestorMisionesService(
             catalogoMisiones,

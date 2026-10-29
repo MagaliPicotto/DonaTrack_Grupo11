@@ -2,6 +2,7 @@ package com.donatrack.incentivos.estadisticas.controller;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,11 +15,9 @@ import com.donatrack.incentivos.estadisticas.dto.AnaliticaDonanteResponse;
 import com.donatrack.incentivos.estadisticas.dto.ComparacionResponse;
 import com.donatrack.incentivos.estadisticas.dto.EvolucionPeriodoResponse;
 import com.donatrack.incentivos.estadisticas.service.GestorEstadisticasDonantes;
-import com.donatrack.incentivos.perfil.dominio.Documento;
-import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 
 @RestController
-@RequestMapping("/perfiles-incentivos/{tipoDocumento}/{documento}/estadisticas")
+@RequestMapping("/perfiles-incentivos/{idPersona}/estadisticas")
 public class EstadisticasController {
 
     private final GestorEstadisticasDonantes gestorEstadisticasDonantes;
@@ -29,34 +28,31 @@ public class EstadisticasController {
 
     @GetMapping
     public AnaliticaDonanteResponse getEstadisticasDonante(
-        @PathVariable TipoDocumento tipoDocumento,
-        @PathVariable String documento
+        @PathVariable UUID idPersona
     ) {
-        return gestorEstadisticasDonantes.getEstadisticasDonante(new Documento(tipoDocumento, documento));
+        return gestorEstadisticasDonantes.getEstadisticasDonante(idPersona);
     }
 
     @GetMapping("/evolucion")
     public List<EvolucionPeriodoResponse> getEvolucion(
-        @PathVariable TipoDocumento tipoDocumento,
-        @PathVariable String documento,
+        @PathVariable UUID idPersona,
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
         @RequestParam(defaultValue = "mes") String agrupacion
     ) {
-        return gestorEstadisticasDonantes.getEvolucion(new Documento(tipoDocumento, documento), desde, hasta, agrupacion);
+        return gestorEstadisticasDonantes.getEvolucion(idPersona, desde, hasta, agrupacion);
     }
 
     @GetMapping("/comparacion")
     public ComparacionResponse getComparacion(
-        @PathVariable TipoDocumento tipoDocumento,
-        @PathVariable String documento,
+        @PathVariable UUID idPersona,
         @RequestParam String mesBase,
         @RequestParam int anioBase,
         @RequestParam String mesComparacion,
         @RequestParam int anioComparacion
     ) {
         return gestorEstadisticasDonantes.getComparacion(
-            new Documento(tipoDocumento, documento),
+            idPersona,
             mesBase,
             anioBase,
             mesComparacion,

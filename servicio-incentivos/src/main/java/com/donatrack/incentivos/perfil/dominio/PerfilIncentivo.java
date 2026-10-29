@@ -3,6 +3,7 @@ package com.donatrack.incentivos.perfil.dominio;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import com.donatrack.incentivos.misiones.dominio.CategoriaDonante;
@@ -12,32 +13,32 @@ import com.donatrack.incentivos.misiones.dominio.MisionAsignada;
 
 public class PerfilIncentivo {
 
-    private Documento documento;
+    private UUID idPersona;
     private CategoriaDonante categoria;
     private MisionAsignada misionActual;
     private boolean insigniasVisibles;
     private List<MisionAsignada> misionesCompletadas;
 
     public PerfilIncentivo(
-        Documento documento,
+        UUID idPersona,
         CategoriaDonante categoria,
         Mision misionInicial,
         boolean insigniasVisibles,
         List<MisionAsignada> misionesCompletadas
     ) {
-        this.documento = documento;
+        this.idPersona = idPersona;
         this.categoria = categoria;
         this.misionActual = new MisionAsignada(misionInicial, 0, null);
         this.insigniasVisibles = insigniasVisibles;
         this.misionesCompletadas = misionesCompletadas;
     }
 
-    public Documento getDocumento() {
-        return documento;
+    public UUID getIdPersona() {
+        return idPersona;
     }
 
-    public void setDocumento(Documento documento) {
-        this.documento = documento;
+    public void setIdPersona(UUID idPersona) {
+        this.idPersona = idPersona;
     }
 
     public CategoriaDonante getCategoria() {

@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 
 /** Acceso a {@code donaciones.donacion_independiente}. */
 public interface DonacionIndependienteRepository {
@@ -19,6 +18,4 @@ public interface DonacionIndependienteRepository {
     List<DonacionIndependiente> buscarTodas();
 
     List<DonacionIndependiente> listarPorDonante(UUID idDonante, LocalDate fechaDesde, LocalDate fechaHasta);
-
-    List<DonacionIndependiente> listarPorDocumento(Documento documento, LocalDate fechaDesde, LocalDate fechaHasta);
 }

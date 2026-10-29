@@ -156,8 +156,8 @@ public class PublicacionHito {
         this.redSocial = redSocial;
     }
 
-    public String generarPromptImagen(String nombre, String apellido) {
-        String nombreCompleto = ((nombre == null ? "" : nombre) + " " + (apellido == null ? "" : apellido)).trim();
+    public String generarPromptImagen(String nombreDonante) {
+        String nombreCompleto = nombreDonante == null ? "" : nombreDonante.trim();
         String descripcionMision = mision == null ? "hito solidario" : mision.getDescripcion();
         String descripcionInsignia = insignia == null ? "insignia solidaria" : insignia.getTextoDescriptivo();
         this.textoPromptImagen = "Crear una imagen inspiradora para celebrar que "
@@ -187,8 +187,8 @@ public class PublicacionHito {
         }
     }
 
-    public String generarDescripcionPublicacion(String nombre, String apellido) {
-        String nombreCompleto = ((nombre == null ? "" : nombre) + " " + (apellido == null ? "" : apellido)).trim();
+    public String generarDescripcionPublicacion(String nombreDonante) {
+        String nombreCompleto = nombreDonante == null ? "" : nombreDonante.trim();
         String descripcionMision = mision == null ? "un nuevo hito" : mision.getDescripcion();
         String descripcionInsignia = insignia == null ? "una nueva insignia" : insignia.getTextoDescriptivo();
         this.descripcionPublicacion = "Felicitamos a "

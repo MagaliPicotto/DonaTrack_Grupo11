@@ -1,8 +1,9 @@
 package com.donatrack.incentivos.ranking.dto;
 
+import java.util.UUID;
+
 public record PosicionRankingResponse(
-    String tipoDocumento,
-    String documento,
+    UUID idPersona,
     int posicion,
     int misionesCompletadas
 ) {

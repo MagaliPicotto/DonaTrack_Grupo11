@@ -3,11 +3,11 @@ package com.donatrack.incentivos.ranking.service;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
-import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.ranking.dominio.RankingMes;
 
 @Service
@@ -40,13 +40,13 @@ public class GestorRanking {
         return new RankingMes(mes, anio, rankingMes.obtenerPosiciones(cantidadPosiciones));
     }
 
-    public Integer obtenerPosicionRankingActual(Documento documento) {
+    public Integer obtenerPosicionRankingActual(UUID idPersona) {
         YearMonth periodoActual = YearMonth.now();
         RankingMes rankingMes = buscarRanking(periodoActual.getMonthValue(), periodoActual.getYear());
         if (rankingMes == null) {
             rankingMes = generadorRanking.generarRankingMensual(periodoActual.getMonthValue(), periodoActual.getYear());
         }
-        return rankingMes.obtenerNumeroRanking(documento);
+        return rankingMes.obtenerNumeroRanking(idPersona);
     }
 
     private RankingMes buscarRanking(int mes, int anio) {

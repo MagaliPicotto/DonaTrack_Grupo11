@@ -1,6 +1,7 @@
 package com.donatrack.incentivos.perfil.controller;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,9 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
 import com.donatrack.incentivos.misiones.dominio.MisionAsignada;
 import com.donatrack.incentivos.perfil.dto.ConfigurarVisibilidadInsigniasRequest;
-import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
-import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 import com.donatrack.incentivos.perfil.dto.MisionAsignadaResponse;
 import com.donatrack.incentivos.perfil.dto.PerfilIncentivoResponse;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
@@ -36,35 +35,32 @@ public class PerfilIncentivoController {
         this.catalogoMisiones = catalogoMisiones;
     }
 
-    @PostMapping("/{tipoDocumento}/{documento}")
+    @PostMapping("/{idPersona}")
     public PerfilIncentivoResponse crearPerfilIncentivo(
-        @PathVariable TipoDocumento tipoDocumento,
-        @PathVariable String documento
+        @PathVariable UUID idPersona
     ) {
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         return construirRespuestaPerfil(
             gestorPerfilesIncentivoService.crearPerfilIncentivo(
-                new Documento(tipoDocumento, documento),
+                idPersona,
                 categoriaInicial,
                 categoriaInicial.primeraMision()
             )
         );
     }
 
-    @DeleteMapping("/{tipoDocumento}/{documento}")
+    @DeleteMapping("/{idPersona}")
     public void eliminarPerfilIncentivo(
-        @PathVariable TipoDocumento tipoDocumento,
-        @PathVariable String documento
+        @PathVariable UUID idPersona
     ) {
-        gestorPerfilesIncentivoService.eliminarPerfilIncentivo(new Documento(tipoDocumento, documento));
+        gestorPerfilesIncentivoService.eliminarPerfilIncentivo(idPersona);
     }
 
-    @GetMapping("/{tipoDocumento}/{documento}")
+    @GetMapping("/{idPersona}")
     public PerfilIncentivoResponse getPerfilIncentivo(
-        @PathVariable TipoDocumento tipoDocumento,
-        @PathVariable String documento
+        @PathVariable UUID idPersona
     ) {
-        return construirRespuestaPerfil(gestorPerfilesIncentivoService.getPerfilIncentivo(new Documento(tipoDocumento, documento)));
+        return construirRespuestaPerfil(gestorPerfilesIncentivoService.getPerfilIncentivo(idPersona));
     }
 
     @GetMapping
@@ -74,29 +70,26 @@ public class PerfilIncentivoController {
             .toList();
     }
 
-    @PatchMapping("/{tipoDocumento}/{documento}/visibilidad-insignias")
+    @PatchMapping("/{idPersona}/visibilidad-insignias")
     public PerfilIncentivoResponse configurarVisibilidadInsignias(
-        @PathVariable TipoDocumento tipoDocumento,
-        @PathVariable String documento,
+        @PathVariable UUID idPersona,
         @RequestBody ConfigurarVisibilidadInsigniasRequest request
     ) {
         return construirRespuestaPerfil(
-            gestorPerfilesIncentivoService.configurarVisibilidadInsignias(new Documento(tipoDocumento, documento), request.visible())
+            gestorPerfilesIncentivoService.configurarVisibilidadInsignias(idPersona, request.visible())
         );
     }
 
-    @GetMapping("/{tipoDocumento}/{documento}/insignias")
+    @GetMapping("/{idPersona}/insignias")
     public List<String> getInsignias(
-        @PathVariable TipoDocumento tipoDocumento,
-        @PathVariable String documento
+        @PathVariable UUID idPersona
     ) {
-        return gestorPerfilesIncentivoService.getInsignias(new Documento(tipoDocumento, documento));
+        return gestorPerfilesIncentivoService.getInsignias(idPersona);
     }
 
     private PerfilIncentivoResponse construirRespuestaPerfil(PerfilIncentivo perfil) {
         return new PerfilIncentivoResponse(
-            perfil.getDocumento() == null || perfil.getDocumento().getTipo() == null ? null : perfil.getDocumento().getTipo().name(),
-            perfil.getDocumento() == null ? null : perfil.getDocumento().getDetalle(),
+            perfil.getIdPersona(),
             perfil.getCategoria().getNombre().name(),
             perfil.getMisionActual() == null ? null : perfil.getMisionActual().getMision().getDescripcion(),
             perfil.isInsigniasVisibles(),

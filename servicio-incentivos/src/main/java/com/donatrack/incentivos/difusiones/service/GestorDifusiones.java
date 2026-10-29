@@ -47,13 +47,12 @@ public class GestorDifusiones {
             null,
             redSocial
         );
-        PersonaDonante persona = perfil == null || perfil.getDocumento() == null
+        PersonaDonante persona = perfil == null || perfil.getIdPersona() == null
             ? null
-            : clienteServicioDonaciones.obtenerPersona(perfil.getDocumento());
-        String nombre = persona == null ? null : persona.getNombre();
-        String apellido = persona == null ? null : persona.getApellido();
-        publicacion.generarPromptImagen(nombre, apellido);
-        publicacion.generarDescripcionPublicacion(nombre, apellido);
+            : clienteServicioDonaciones.obtenerPersona(perfil.getIdPersona());
+        String nombreDonante = persona == null ? null : persona.getNombreVisible();
+        publicacion.generarPromptImagen(nombreDonante);
+        publicacion.generarDescripcionPublicacion(nombreDonante);
         hitos.add(publicacion);
         return publicacion;
     }

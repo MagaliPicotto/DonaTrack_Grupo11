@@ -4,14 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
 import com.donatrack.incentivos.misiones.dominio.MisionAsignada;
-import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
-import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 import com.donatrack.incentivos.ranking.dominio.RankingMes;
 
@@ -23,8 +22,8 @@ class GeneradorRankingTest {
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
 
-        PerfilIncentivo perfil1 = perfiles.crearPerfilIncentivo(new Documento(TipoDocumento.DNI, "1"), categoriaInicial, categoriaInicial.primeraMision());
-        PerfilIncentivo perfil2 = perfiles.crearPerfilIncentivo(new Documento(TipoDocumento.DNI, "2"), categoriaInicial, categoriaInicial.primeraMision());
+        PerfilIncentivo perfil1 = perfiles.crearPerfilIncentivo(new UUID(0, 1), categoriaInicial, categoriaInicial.primeraMision());
+        PerfilIncentivo perfil2 = perfiles.crearPerfilIncentivo(new UUID(0, 2), categoriaInicial, categoriaInicial.primeraMision());
 
         perfil1.setMisionesCompletadas(new ArrayList<>());
         perfil2.setMisionesCompletadas(new ArrayList<>());
@@ -52,9 +51,9 @@ class GeneradorRankingTest {
         RankingMes ranking = generadorRanking.generarRankingMensual(6, 2026);
 
         assertEquals(2, ranking.getPosiciones().size());
-        assertEquals("2", ranking.getPosiciones().get(0).getPerfilIncentivo().getDocumento().getDetalle());
+        assertEquals(new UUID(0, 2), ranking.getPosiciones().get(0).getPerfilIncentivo().getIdPersona());
         assertEquals(1, ranking.getPosiciones().get(0).getPosicion());
-        assertEquals("1", ranking.getPosiciones().get(1).getPerfilIncentivo().getDocumento().getDetalle());
+        assertEquals(new UUID(0, 1), ranking.getPosiciones().get(1).getPerfilIncentivo().getIdPersona());
         assertEquals(2, ranking.getPosiciones().get(1).getPosicion());
     }
 }

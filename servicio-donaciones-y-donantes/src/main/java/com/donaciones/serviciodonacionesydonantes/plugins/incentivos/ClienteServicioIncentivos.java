@@ -1,10 +1,10 @@
 package com.donaciones.serviciodonacionesydonantes.plugins.incentivos;
 
-import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
+import java.util.UUID;
 
 public interface ClienteServicioIncentivos {
 
-    void crearPerfilIncentivo(TipoDocumento tipoDocumento, String documento);
+    void crearPerfilIncentivo(UUID idPersona);
 
-    void actualizarProgresoMision(TipoDocumento tipoDocumento, String documento);
+    void actualizarProgresoMision(UUID idPersona);
 }

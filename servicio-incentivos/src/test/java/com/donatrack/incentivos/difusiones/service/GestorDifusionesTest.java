@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.ArrayList;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
@@ -13,8 +14,6 @@ import com.donatrack.incentivos.difusiones.dominio.RedSocial;
 import com.donatrack.incentivos.donaciones.client.ClienteServicioDonaciones;
 import com.donatrack.incentivos.donaciones.dominio.PersonaDonante;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
-import com.donatrack.incentivos.perfil.dominio.Documento;
-import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 
 class GestorDifusionesTest {
@@ -22,7 +21,7 @@ class GestorDifusionesTest {
     private final ClienteServicioDonaciones clienteServicioDonaciones = new ClienteServicioDonaciones() {
         @Override
         public com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones obtenerDonacionesPersona(
-            Documento documento,
+            UUID idPersona,
             java.time.LocalDate desde,
             java.time.LocalDate hasta
         ) {
@@ -30,8 +29,8 @@ class GestorDifusionesTest {
         }
 
         @Override
-        public PersonaDonante obtenerPersona(Documento documento) {
-            return new PersonaDonante(documento, "Juan", "Perez");
+        public PersonaDonante obtenerPersona(UUID idPersona) {
+            return new PersonaDonante(idPersona, "Juan", "Perez");
         }
     };
 
@@ -46,7 +45,7 @@ class GestorDifusionesTest {
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         var perfil = perfiles.crearPerfilIncentivo(
-            new Documento(TipoDocumento.DNI, "10"),
+            new UUID(0, 10),
             categoriaInicial,
             categoriaInicial.primeraMision()
         );
@@ -74,7 +73,7 @@ class GestorDifusionesTest {
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         var perfil = perfiles.crearPerfilIncentivo(
-            new Documento(TipoDocumento.DNI, "11"),
+            new UUID(0, 11),
             categoriaInicial,
             categoriaInicial.primeraMision()
         );

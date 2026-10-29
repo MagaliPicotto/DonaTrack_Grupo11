@@ -1,10 +1,10 @@
 package com.donatrack.incentivos.perfil.dto;
 
 import java.util.List;
+import java.util.UUID;
 
 public record PerfilIncentivoResponse(
-    String tipoDocumento,
-    String documento,
+    UUID idPersona,
     String categoria,
     String misionActual,
     boolean insigniasVisibles,

@@ -1,8 +1,8 @@
 package com.donatrack.incentivos.ranking.dominio;
 
 import java.util.List;
+import java.util.UUID;
 
-import com.donatrack.incentivos.perfil.dominio.Documento;
 
 public class RankingMes {
 
@@ -40,9 +40,9 @@ public class RankingMes {
         this.posiciones = posiciones;
     }
 
-    public Integer obtenerNumeroRanking(Documento documento) {
+    public Integer obtenerNumeroRanking(UUID idPersona) {
         return posiciones.stream()
-            .filter(posicionRanking -> posicionRanking.getPerfilIncentivo().getDocumento().equals(documento))
+            .filter(posicionRanking -> posicionRanking.getPerfilIncentivo().getIdPersona().equals(idPersona))
             .map(PosicionRanking::getPosicion)
             .findFirst()
             .orElse(null);

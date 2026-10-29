@@ -1,9 +1,10 @@
 package com.donatrack.incentivos.difusiones.dto;
 
+import java.util.UUID;
+
 public record PublicacionHitoResponse(
     int numero,
-    String tipoDocumento,
-    String documento,
+    UUID idPersona,
     String mision,
     String insignia,
     String redSocial,
