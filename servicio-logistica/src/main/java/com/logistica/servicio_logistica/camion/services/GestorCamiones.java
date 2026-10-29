@@ -3,37 +3,34 @@ package com.logistica.servicio_logistica.camion.services;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
-
+import com.logistica.servicio_logistica.camion.repository.CamionRepository;
 import com.logistica.servicio_logistica.camion.models.Camion;
 
 @Service
 public class GestorCamiones{
-    private final List<Camion> camiones;
+    //private final List<Camion> camiones;
+    private final CamionRepository camionRepository;
 
-    public GestorCamiones(List<Camion> camiones) {
-        this.camiones = camiones;
+    public GestorCamiones(CamionRepository camionRepository) {
+        this.camionRepository = camionRepository;
+        //this.camiones = camiones;
     }
 
     public List<Camion> buscarCamionesDisponibles() {
-        return this.camiones.stream()
-                .filter(camion -> camion.estaDisponible())
-                .toList();
+        return camionRepository.findByDisponible(true);
     }
 
     public Camion buscarCamion(String patente) {
-        return camiones.stream()
-                .filter(c -> c.getPatente().equalsIgnoreCase(patente))
-                .findFirst()
-                .orElse(null);
+        return camionRepository.findByPatente(patente);
     }
 
-    public void agregarCamion(Camion camion) {
-        this.camiones.add(camion);
+    public Camion agregarCamion(Camion camion) {
+        return camionRepository.save(camion);
     }
 
     public void eliminarCamion(String patente) {
-        camiones.removeIf(c -> c.getPatente().equalsIgnoreCase(patente));
+        camionRepository.deleteByPatenteId(patente);
     }
 
-    public List<Camion> getCamiones() { return camiones; }
+    public List<Camion> getCamiones() { return camionRepository.findAll(); }
 }

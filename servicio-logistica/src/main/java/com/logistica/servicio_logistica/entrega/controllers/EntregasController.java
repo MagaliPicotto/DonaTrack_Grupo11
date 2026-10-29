@@ -36,7 +36,7 @@ public class EntregasController {
     })
     @PostMapping("{idEntrega}/recibida")
     public ResponseEntity<String> confirmarEntrega(
-            @Parameter(description = "Id de la entrega.") @PathVariable int idEntrega,
+            @Parameter(description = "Id de la entrega.") @PathVariable String idEntrega,
             @RequestBody EntregaRecibidaDto entregaRecibidaDto) {
         Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
 
@@ -52,6 +52,9 @@ public class EntregasController {
 
         entrega.confirmarRecepcion();
         entrega.cargarFoto(foto);
+
+       this.gestorEntregas.agregarEntrega(null, null);
+
         return ResponseEntity.ok("Foto de entrega subida exitosamente.");
     }
 
@@ -63,7 +66,7 @@ public class EntregasController {
     })
     @PostMapping("{idEntrega}/no-recibida")
     public ResponseEntity<String> noConfirmarEntrega(
-            @Parameter(description = "Id de la entrega.") @PathVariable int idEntrega) {
+            @Parameter(description = "Id de la entrega.") @PathVariable String idEntrega) {
         Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
 
         if (entrega == null) {
@@ -82,7 +85,7 @@ public class EntregasController {
     })
     @PostMapping("{idEntrega}/pendiente")
     public ResponseEntity<String> marcarEntregaComoPendiente(
-            @Parameter(description = "Id de la entrega.") @PathVariable int idEntrega) {
+            @Parameter(description = "Id de la entrega.") @PathVariable String idEntrega) {
         Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
 
         if (entrega == null) {

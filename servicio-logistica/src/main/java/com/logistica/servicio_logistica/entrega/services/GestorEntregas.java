@@ -7,15 +7,16 @@ import org.springframework.stereotype.Service;
 
 import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
-import com.logistica.servicio_logistica.entrega.models.Entrega;;
+import com.logistica.servicio_logistica.entrega.models.Entrega;
+import com.logistica.servicio_logistica.entrega.repository.EntregaRepository;
 
 @Service
 public class GestorEntregas {
-    private final List<Entrega> entregas;
+    private final EntregaRepository entregaRepository;
     private final SelectorCuadrante selectorCuadrante;
 
     public GestorEntregas(SelectorCuadrante selectorCuadrante) {
-        this.entregas = new ArrayList<>();
+        this.entregaRepository = entregaRepository;
         this.selectorCuadrante = selectorCuadrante;
     }
 
@@ -24,44 +25,35 @@ public class GestorEntregas {
             direccionEntrega.getLatitud(), direccionEntrega.getLongitud());
         Entrega entrega = new Entrega(carga, direccionEntrega, cuadrante);
 
-        entregas.add(entrega);
-        return entrega;
+        return entregaRepository.save(entrega);;
     }
 
     public List<Entrega> getEntregas() {
-        return entregas;
+        return entregaRepository.findAll();
     }
 
-    public Entrega buscarEntregaPorId(int id) {
-        for (Entrega entrega : entregas) {
-            if (entrega.getId() == id) {
-                return entrega;
-            }
-        }
-        return null; // Retorna null si no se encuentra la entrega con el ID especificado
+    public Entrega buscarEntregaPorId(String id) {
+        return entregaRepository.findById(id).orElse(null);
     }
 
-    public List<Entrega> buscarEntregasPendientes() {
+ /*  public List<Entrega> buscarEntregasPendientes() {
         List<Entrega> entregasPendientes = new ArrayList<>();
 
         for (Entrega entrega : entregas) {
             if (entrega.estaParaEntregar()) {
                 entregasPendientes.add(entrega);
             }
-        }
+        }   return entregasPendientes;  } */
 
-        return entregasPendientes;
+    public List<Entrega> buscarEntregasPendientes() {
+        // Podríamos filtrar con el repositorio o usar stream sobre todas las entregas 
+        // para evaluar la lógica de negocio "estaParaEntregar()" de la clase Entrega.
+        return entregaRepository.findAll().stream()
+                .filter(Entrega::estaParaEntregar)
+                .toList();
     }
 
     public List<Entrega> buscarEntregasEnrutadas() {
-        List<Entrega> entregasEnrutadas = new ArrayList<>();
-
-        for (Entrega entrega : entregas) {
-            if (entrega.isEnrutada()) {
-                entregasEnrutadas.add(entrega);
-            }
-        }
-
-        return entregasEnrutadas;
+       return entregaRepository.findByEnrutada(true);
     }
 }

@@ -1,8 +1,7 @@
 package com.logistica.servicio_logistica.camion.models;
-
-import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
+import org.springframework.data.annotation.Id;
 
 @Document(collection = "camiones")
 public class Camion {
