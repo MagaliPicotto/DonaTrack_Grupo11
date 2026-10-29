@@ -1,0 +1,93 @@
+package com.donaciones.serviciodonacionesydonantes.entidad.repositories.jpa;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
+import com.donaciones.serviciodonacionesydonantes.entidad.repositories.EntidadBeneficiariaRepository;
+import com.donaciones.serviciodonacionesydonantes.persona.repositories.PersonaJuridicaRepository;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+
+@Repository
+@Transactional(readOnly = true)
+public class JpaEntidadBeneficiariaRepository implements EntidadBeneficiariaRepository {
+
+    @PersistenceContext
+    private EntityManager em;
+
+    private final PersonaJuridicaRepository personaJuridicaRepository;
+
+    public JpaEntidadBeneficiariaRepository(PersonaJuridicaRepository personaJuridicaRepository) {
+        this.personaJuridicaRepository = personaJuridicaRepository;
+    }
+
+    @Override
+    @Transactional
+    public EntidadBeneficiaria guardar(EntidadBeneficiaria entidad) {
+        // La persona va primero: resuelve la dirección contra el catálogo y queda con su id.
+        personaJuridicaRepository.guardar(entidad.getPersonaJuridica());
+        // merge y no persist: el id de la entidad se asigna en el dominio (UUID), no al insertar.
+        return em.merge(entidad);
+    }
+
+    @Override
+    public Optional<EntidadBeneficiaria> buscarPorId(UUID id) {
+        if (id == null) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(em.find(EntidadBeneficiaria.class, id));
+    }
+
+    @Override
+    public List<EntidadBeneficiaria> buscarTodas() {
+        return em.createQuery("select e from EntidadBeneficiaria e order by e.id", EntidadBeneficiaria.class)
+                .getResultList();
+    }
+
+    @Override
+    public Optional<EntidadBeneficiaria> buscarPorCuit(String cuit) {
+        if (cuit == null) {
+            return Optional.empty();
+        }
+        return em.createQuery("select e from EntidadBeneficiaria e"
+                        + " where lower(e.personaJuridica.documento.detalle) = lower(:cuit) order by e.id",
+                        EntidadBeneficiaria.class)
+                .setParameter("cuit", cuit)
+                .setMaxResults(1)
+                .getResultList().stream().findFirst();
+    }
+
+    @Override
+    public boolean existePorCuit(String cuit, UUID idExcluido) {
+        if (cuit == null) {
+            return false;
+        }
+        Long cantidad = em.createQuery("select count(e) from EntidadBeneficiaria e"
+                        + " where lower(e.personaJuridica.documento.detalle) = lower(:cuit)"
+                        + " and (:idExcluido is null or e.id <> :idExcluido)", Long.class)
+                .setParameter("cuit", cuit)
+                .setParameter("idExcluido", idExcluido)
+                .getSingleResult();
+        return cantidad > 0;
+    }
+
+    @Override
+    @Transactional
+    public void eliminar(EntidadBeneficiaria entidad) {
+        em.remove(em.contains(entidad) ? entidad : em.merge(entidad));
+    }
+
+    @Override
+    @Transactional
+    public boolean eliminarPorId(UUID id) {
+        Optional<EntidadBeneficiaria> entidad = buscarPorId(id);
+        entidad.ifPresent(em::remove);
+        return entidad.isPresent();
+    }
+}

@@ -1,17 +1,21 @@
 package com.donaciones.serviciodonacionesydonantes.donante.services;
 
-import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.DireccionDto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.DocumentoDto;
+import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaHumanaRequestDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaHumanaResponseDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
+import com.donaciones.serviciodonacionesydonantes.donante.repositories.DonanteRepository;
+import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
@@ -27,13 +31,14 @@ import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServ
 
 @Service
 public class DonanteService {
-    private List<Donante> donantes;
-
+    private final DonanteRepository donanteRepository;
     private final ClienteServicioIncentivos clienteServicioIncentivos;
     private final NotificacionClient notificacionClient;
 
-    public DonanteService(ClienteServicioIncentivos clienteServicioIncentivos, NotificacionClient notificacionClient) {
-        this.donantes = new ArrayList<>();
+    public DonanteService(DonanteRepository donanteRepository,
+            ClienteServicioIncentivos clienteServicioIncentivos,
+            NotificacionClient notificacionClient) {
+        this.donanteRepository = donanteRepository;
         this.clienteServicioIncentivos = clienteServicioIncentivos;
         this.notificacionClient = notificacionClient;
     }
@@ -45,53 +50,77 @@ public class DonanteService {
      */
     public UUID crear(CrearDonanteDTO request) {
         Documento documento = construirDocumento(request.personaGenerica().documento());
-        if (existeDocumento(documento.getTipo(), documento.getDetalle())) {
+        if (donanteRepository.existePorDocumento(documento.getTipo(), documento.getDetalle())) {
             return null;
         }
 
         Persona persona = construirPersona(request);
+        // Primero se guarda (puede fallar, p. ej. ubicación fuera del catálogo) y recién después se avisa a otros servicios.
+        Donante donante = donanteRepository.guardar(new Donante(persona));
         crearPerfilIncentivo(persona);
-        UUID id = registrar(persona);
         enviarBienvenida(persona);
-        return id;
+        return donante.getId();
     }
 
+    @Transactional
     public void modificar(UUID id, CrearDonanteDTO request) {
         Donante donante = buscarPorId(id);
-        Persona persona = construirPersona(request);
-        donante.setPersona(persona);
+        Persona persona = donante.getPersona();
+
+        List<Contacto> contactos = construirContactos(request.personaGenerica().contactos());
+        Direccion direccion = construirDireccion(request.personaGenerica().direccion());
+        Documento documento = construirDocumento(request.personaGenerica().documento());
+
+        // Se valida el tipo antes de mutar nada.
+        String tipoSolicitado = String.valueOf(request.tipoPersona()).toUpperCase();
+        if (persona instanceof PersonaHumana humana && tipoSolicitado.equals("HUMANA")) {
+            PersonaHumanaRequestDTO datos = request.personaHumana();
+            humana.setNombre(datos.nombre());
+            humana.setApellido(datos.apellido());
+            humana.setFechaNacimiento(datos.fechaNacimiento());
+            humana.setGenero(construirGenero(datos.genero()));
+        } else if (persona instanceof PersonaJuridica juridica && tipoSolicitado.equals("JURIDICA")) {
+            var datos = request.personaJuridica();
+            juridica.setRazonSocial(datos.razonSocial());
+            juridica.setRepresentantes(construirRepresentantes(datos.representantes(), direccion));
+            juridica.setTipo(TipoJuridico.valueOf(String.valueOf(datos.tipoJuridico()).toUpperCase()));
+            juridica.setRubro(datos.rubro());
+        } else {
+            throw new SolicitudInvalidaException("No se puede cambiar el tipo de persona de un donante ("
+                    + persona.getTipoPersona() + " → " + tipoSolicitado + ")");
+        }
+
+        persona.setContactos(contactos);
+        persona.setDireccion(direccion);
+        persona.setDocumento(documento);
+        donanteRepository.guardar(donante);
     }
 
-    public void eliminar(UUID id) {
-        Donante donante = buscarPorId(id);
-        this.donantes.remove(donante);
+    /** Persiste los cambios de un donante (p. ej. última interacción o el flag de inactividad). */
+    public Donante guardar(Donante donante) {
+        return donanteRepository.guardar(donante);
     }
 
     public List<Donante> listar() {
-        return new ArrayList<>(this.donantes);
+        return donanteRepository.buscarTodos();
     }
 
     public Donante buscarPorId(UUID id) {
-        return donantes.stream()
-                .filter(d -> d.getId().equals(id))
-                .findFirst()
+        return donanteRepository.buscarPorId(id)
                 .orElseThrow(() -> new IllegalArgumentException("No se encontró el donante con id: " + id));
     }
 
     public Donante buscarPorEmail(String email) {
-        return donantes.stream()
-                .filter(d -> d.getPersona().getContactos().stream()
-                        .anyMatch(c -> c.getTipo() == TipoContacto.MAIL
-                                && c.getDetalle().equalsIgnoreCase(email)))
-                .findFirst()
-                .orElse(null);
+        return donanteRepository.buscarPorEmail(email).orElse(null);
+    }
+
+    /** Donantes inactivos hace {@code dias} o más que todavía no fueron notificados. */
+    public List<Donante> buscarInactivosSinNotificar(int dias) {
+        return donanteRepository.buscarInactivosSinNotificar(dias);
     }
 
     public PersonaHumanaResponseDTO buscarPersonaHumanaPorDocumento(String documento) {
-        return donantes.stream()
-                .map(d -> buscarPersonaHumanaPorDocumentoEnPersona(d.getPersona(), documento))
-                .filter(java.util.Objects::nonNull)
-                .findFirst()
+        return donanteRepository.buscarPersonaHumanaPorNumeroDocumento(documento)
                 .map(this::toPersonaHumanaResponseDTO)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "No se encontró persona humana con documento: " + documento));
@@ -102,13 +131,7 @@ public class DonanteService {
         if (tipoDocumento == null || numeroDocumento == null || numeroDocumento.isBlank()) {
             return null;
         }
-
-        return donantes.stream()
-                .map(d -> buscarPersonaHumanaPorDocumentoEnPersona(
-                        d.getPersona(), tipoDocumento, numeroDocumento))
-                .filter(java.util.Objects::nonNull)
-                .findFirst()
-                .orElse(null);
+        return donanteRepository.buscarPersonaHumana(tipoDocumento, numeroDocumento).orElse(null);
     }
 
     /**
@@ -116,6 +139,7 @@ public class DonanteService {
      *
      * @return {@code false} si el contacto ya estaba registrado.
      */
+    @Transactional
     public boolean agregarContacto(UUID id, Contacto contacto) {
         Donante donante = buscarPorId(id);
         boolean contactoExistente = donante.getPersona().getContactos().stream()
@@ -126,44 +150,38 @@ public class DonanteService {
             return false;
         }
         donante.getPersona().agregarContacto(contacto);
+        donanteRepository.guardar(donante);
         return true;
     }
 
+    @Transactional
     public void eliminarContacto(UUID id, TipoContacto tipoContacto) {
         Donante donante = buscarPorId(id);
-        Contacto contacto = donante.getPersona().getContactos().stream()
-                .filter(c -> c.getTipo() == tipoContacto)
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No se encontró contacto de tipo: " + tipoContacto));
+        Contacto contacto = buscarContacto(donante, tipoContacto);
         donante.getPersona().eliminarContacto(contacto);
+        donanteRepository.guardar(donante);
     }
 
+    @Transactional
     public void cambiarContactoPredeterminado(UUID id, TipoContacto tipoContacto) {
         Donante donante = buscarPorId(id);
-        Contacto contacto = donante.getPersona().getContactos().stream()
-                .filter(c -> c.getTipo() == tipoContacto)
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No se encontró contacto de tipo: " + tipoContacto));
+        Contacto contacto = buscarContacto(donante, tipoContacto);
         donante.getPersona().cambiarContactoPredeterminado(tipoContacto, contacto.getDetalle());
+        donanteRepository.guardar(donante);
     }
 
+    @Transactional
     public void actualizarDireccion(UUID id, Direccion direccion) {
         Donante donante = buscarPorId(id);
         donante.getPersona().setDireccion(direccion);
+        donanteRepository.guardar(donante);
     }
 
-    public void setDonantes(List<Donante> donantes) {
-        this.donantes = donantes;
-    }
-
-    public List<Donante> obtenerDonantes() {
-        return this.donantes;
-    }
-
-    private UUID registrar(Persona persona) {
-        Donante donante = new Donante(persona, new ArrayList<>(), UUID.randomUUID());
-        this.donantes.add(donante);
-        return donante.getId();
+    private Contacto buscarContacto(Donante donante, TipoContacto tipoContacto) {
+        return donante.getPersona().getContactos().stream()
+                .filter(c -> c.getTipo() == tipoContacto)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró contacto de tipo: " + tipoContacto));
     }
 
     private void crearPerfilIncentivo(Persona persona) {
@@ -231,32 +249,43 @@ public class DonanteService {
                 request.personaHumana().nombre(),
                 request.personaHumana().apellido(),
                 request.personaHumana().fechaNacimiento(),
-                Genero.valueOf(String.valueOf(request.personaHumana().genero()).toUpperCase()));
+                construirGenero(request.personaHumana().genero()));
     }
 
     private PersonaJuridica construirPersonaJuridica(CrearDonanteDTO request,
             List<Contacto> contactos,
             Direccion direccion,
             Documento documento) {
-        List<PersonaHumana> representantes = request.personaJuridica().representantes().stream()
-                .map(r -> new PersonaHumana(
-                        new ArrayList<>(),
-                        null,
-                        null,
-                        r.nombre(),
-                        r.apellido(),
-                        r.fechaNacimiento(),
-                        Genero.valueOf(String.valueOf(r.genero()).toUpperCase())))
-                .toList();
-
         return new PersonaJuridica(
                 contactos,
                 direccion,
                 documento,
                 request.personaJuridica().razonSocial(),
-                representantes,
+                construirRepresentantes(request.personaJuridica().representantes(), direccion),
                 TipoJuridico.valueOf(String.valueOf(request.personaJuridica().tipoJuridico()).toUpperCase()),
                 request.personaJuridica().rubro());
+    }
+
+    /** Cada representante usa su dirección si la trae; si no, la de la persona jurídica (persona.id_direccion es obligatoria). */
+    private List<PersonaHumana> construirRepresentantes(List<PersonaHumanaRequestDTO> representantes,
+            Direccion direccionJuridica) {
+        if (representantes == null) {
+            return new ArrayList<>();
+        }
+        return new ArrayList<>(representantes.stream()
+                .map(r -> new PersonaHumana(
+                        new ArrayList<>(),
+                        r.direccion() != null ? construirDireccion(r.direccion()) : direccionJuridica,
+                        null,
+                        r.nombre(),
+                        r.apellido(),
+                        r.fechaNacimiento(),
+                        construirGenero(r.genero())))
+                .toList());
+    }
+
+    private Genero construirGenero(Genero genero) {
+        return Genero.valueOf(String.valueOf(genero).toUpperCase());
     }
 
     private List<Contacto> construirContactos(List<ContactoDto> contactosDto) {
@@ -283,38 +312,6 @@ public class DonanteService {
         return new Documento(
                 TipoDocumento.valueOf(String.valueOf(dto.tipo()).toUpperCase()),
                 dto.detalle());
-    }
-
-    private PersonaHumana buscarPersonaHumanaPorDocumentoEnPersona(Persona persona, String documento) {
-        if (persona instanceof PersonaHumana humana && documentoCoincide(humana.getDocumento(), documento)) {
-            return humana;
-        }
-
-        if (persona instanceof PersonaJuridica juridica) {
-            return juridica.getRepresentantes().stream()
-                    .filter(r -> documentoCoincide(r.getDocumento(), documento))
-                    .findFirst()
-                    .orElse(null);
-        }
-
-        return null;
-    }
-
-    private PersonaHumana buscarPersonaHumanaPorDocumentoEnPersona(
-            Persona persona, TipoDocumento tipoDocumento, String numeroDocumento) {
-        if (persona instanceof PersonaHumana humana
-                && documentoCoincide(humana.getDocumento(), tipoDocumento, numeroDocumento)) {
-            return humana;
-        }
-
-        if (persona instanceof PersonaJuridica juridica) {
-            return juridica.getRepresentantes().stream()
-                    .filter(r -> documentoCoincide(r.getDocumento(), tipoDocumento, numeroDocumento))
-                    .findFirst()
-                    .orElse(null);
-        }
-
-        return null;
     }
 
     private PersonaHumanaResponseDTO toPersonaHumanaResponseDTO(PersonaHumana humana) {
@@ -352,34 +349,5 @@ public class DonanteService {
             return null;
         }
         return new DocumentoDto(documento.getTipo().name(), documento.getDetalle());
-    }
-
-    private boolean documentoCoincide(Documento documento, String valor) {
-        return documento != null
-                && documento.getDetalle() != null
-                && documento.getDetalle().equalsIgnoreCase(valor);
-    }
-
-    private boolean documentoCoincide(Documento documento, TipoDocumento tipo, String valor) {
-        return documento != null
-                && documento.getTipo() == tipo
-                && documentoCoincide(documento, valor);
-    }
-
-    private boolean existeDocumento(TipoDocumento tipoDocumento, String numeroDocumento) {
-        return donantes.stream()
-                .map(Donante::getPersona)
-                .anyMatch(persona -> personaTieneDocumento(persona, tipoDocumento, numeroDocumento));
-    }
-
-    private boolean personaTieneDocumento(Persona persona, TipoDocumento tipoDocumento, String numeroDocumento) {
-        if (documentoCoincide(persona.getDocumento(), tipoDocumento, numeroDocumento)) {
-            return true;
-        }
-
-        return persona instanceof PersonaJuridica juridica
-                && juridica.getRepresentantes().stream()
-                        .anyMatch(representante -> documentoCoincide(
-                                representante.getDocumento(), tipoDocumento, numeroDocumento));
     }
 }

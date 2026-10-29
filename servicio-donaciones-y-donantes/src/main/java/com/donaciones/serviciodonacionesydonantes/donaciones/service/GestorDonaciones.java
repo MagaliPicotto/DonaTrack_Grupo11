@@ -60,6 +60,13 @@ public class GestorDonaciones {
         clienteServicioIncentivos.actualizarProgresoMision(documento.getTipo(), documento.getDetalle());
     }
 
+    /** Las donaciones todavía viven en memoria: un Donante leído de la BD no trae su lista, se consulta acá. */
+    public boolean donanteTieneDonaciones(Donante donante) {
+        return donante != null && donaciones.stream()
+            .anyMatch(donacion -> donacion.getDonante() != null
+                && Objects.equals(donacion.getDonante().getId(), donante.getId()));
+    }
+
     public List<DonacionIndependiente> obtenerTodasLasDonacionesIndependientes() {
         return List.copyOf(donacionesIndependientes);
     }

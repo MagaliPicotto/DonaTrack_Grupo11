@@ -1,20 +1,59 @@
 package com.donaciones.serviciodonacionesydonantes.donante.models;
 
-import java.util.UUID;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapsId;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+
+@Entity
+@Table(name = "donante")
 public class Donante {
-    private Persona persona;
-    private List<Donacion> donaciones;
-    private LocalDate ultimaInteraccion;
-    private boolean notificadoPorInactividad;
+
+    @Id
+    @Column(name = "id_persona")
     private UUID id;
+
+    @OneToOne(fetch = FetchType.EAGER, optional = false)
+    @MapsId
+    @JoinColumn(name = "id_persona")
+    private Persona persona;
+
+    @Column(name = "ultima_interaccion")
+    private LocalDate ultimaInteraccion;
+
+    @Column(name = "notificado_inactividad", nullable = false)
+    private boolean notificadoPorInactividad;
+
+    @Transient
+    private List<Donacion> donaciones = new ArrayList<>();
+
+    /** Requerido por JPA. */
+    protected Donante() {}
+
+    /**
+     * Donante nuevo: su id es el de la persona y se asigna al guardarla (PK compartida), por eso queda en null.
+     * La persona se define una sola vez, acá, y no se puede reemplazar: para cambiar sus datos se modifica la
+     * propia persona.
+     */
+    public Donante(Persona persona) {
+        this.persona = persona;
+        this.ultimaInteraccion = LocalDate.now();
+        this.notificadoPorInactividad = false;
+    }
 
     public Donante(Persona persona, List<Donacion> donaciones, UUID id) {
         this.persona = persona;
@@ -28,15 +67,11 @@ public class Donante {
         return this.persona;
     }
 
-    public void setPersona(Persona persona) {
-        this.persona = persona;
-    }
-
-    public void setId(UUID id) {
-        this.id = id;
-    }
-
-    public UUID getId(){
+    /** Id del donante = id de su persona (PK compartida). */
+    public UUID getId() {
+        if (this.id == null && this.persona != null) {
+            return this.persona.getId();
+        }
         return this.id;
     }
 
