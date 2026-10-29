@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
@@ -15,6 +16,7 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignaciones
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.CompatibilidadSemantica;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Prioridad;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
@@ -24,6 +26,7 @@ import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 @Service
 public class GestorAsignacion {
     private final GestorEntidadesBeneficiarias gestorEntidades;
+    private final GestorDonaciones gestorDonaciones;
     private final NotificacionClient notificacionClient;
     private final BrokerLogisticaClient brokerLogisticaClient;
     private final List<AsignacionesPosibles> asignacionesPosibles;
@@ -32,10 +35,12 @@ public class GestorAsignacion {
 
     public GestorAsignacion(
         GestorEntidadesBeneficiarias gestorEntidades,
+        GestorDonaciones gestorDonaciones,
         NotificacionClient notificacionClient,
         BrokerLogisticaClient brokerLogisticaClient
     ) {
         this.gestorEntidades = gestorEntidades;
+        this.gestorDonaciones = gestorDonaciones;
         this.notificacionClient = notificacionClient;
         this.brokerLogisticaClient = brokerLogisticaClient;
         this.asignacionesPosibles = new ArrayList<>();
@@ -84,9 +89,12 @@ public class GestorAsignacion {
 
     public void agregarAsignacionRealizada(Asignacion nuevaAsignacion) {
         this.asignacionesRealizadas.add(nuevaAsignacion);
+        if (nuevaAsignacion.getDonacion() != null) {
+            this.gestorDonaciones.guardar(nuevaAsignacion.getDonacion());
+        }
     }
 
-    public AsignacionesPosibles obtenerAsignacionesPosiblesDonacion(int idDonacion) {
+    public AsignacionesPosibles obtenerAsignacionesPosiblesDonacion(UUID idDonacion) {
         return this.asignacionesPosibles.stream()
             .filter(a -> Objects.equals(a.getDonacion().getId(), idDonacion))
             .findFirst()
@@ -97,7 +105,7 @@ public class GestorAsignacion {
         this.algoritmos.add(algoritmo);
     }
 
-    public Optional<Asignacion> buscarAsignacionPorDonacion(Integer idDonacion) {
+    public Optional<Asignacion> buscarAsignacionPorDonacion(UUID idDonacion) {
         return this.asignacionesRealizadas.stream()
             .filter(asignacion -> Objects.equals(asignacion.getDonacion().getId(), idDonacion))
             .findFirst();
@@ -105,7 +113,7 @@ public class GestorAsignacion {
 
     public float cantidadAsignada(Necesidad necesidad, LocalDate desde, LocalDate hasta) {
         return (float) asignacionesRealizadas.stream()
-            .filter(asignacion -> asignacion.getNecesidad().getId() == necesidad.getId())
+            .filter(asignacion -> Objects.equals(asignacion.getNecesidad().getId(), necesidad.getId()))
             .filter(asignacion -> {
                 LocalDate fecha = asignacion.getFecha().toLocalDate();
                 return (desde == null || !fecha.isBefore(desde)) && (hasta == null || !fecha.isAfter(hasta));

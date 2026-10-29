@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
@@ -25,8 +26,8 @@ class FinalizadorPeriodosTest {
     private final GestorAsignacion gestorAsignacion = mock(GestorAsignacion.class);
     private final GestorNecesidades gestorNecesidades = mock(GestorNecesidades.class);
 
-    private NecesidadRecurrente semanal(int id, LocalDate inicio) {
-        return new NecesidadRecurrente(id, LECHE, "desc", TipoPeriodo.SEMANAL, inicio, 50f, gestorAsignacion);
+    private NecesidadRecurrente semanal(long id, LocalDate inicio) {
+        return new NecesidadRecurrente(new UUID(0, id), LECHE, "desc", TipoPeriodo.SEMANAL, inicio, 50f, gestorAsignacion);
     }
 
     @Test
@@ -37,7 +38,7 @@ class FinalizadorPeriodosTest {
         NecesidadRecurrente desactivada = semanal(3, hoy.minusWeeks(3));
         desactivada.desactivar();
         NecesidadExtraordinaria extraordinaria =
-            new NecesidadExtraordinaria(4, LECHE, "desc", 30f, "situacion", gestorAsignacion);
+            new NecesidadExtraordinaria(new UUID(0, 4), LECHE, "desc", 30f, "situacion", gestorAsignacion);
         when(gestorNecesidades.getNecesidades())
             .thenReturn(List.<Necesidad>of(vencida, vigente, desactivada, extraordinaria));
 

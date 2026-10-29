@@ -1,11 +1,12 @@
 package com.donaciones.serviciodonacionesydonantes.asignacion.dto;
 
 import java.util.List;
+import java.util.UUID;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionesPosibles;
 
 public record AsignacionesPosiblesGeneradasDto(
-    int idDonacion,
+    UUID idDonacion,
     List<OpcionAsignacionResponse> opciones
 ) {
     public AsignacionesPosiblesGeneradasDto(AsignacionesPosibles asignacionesPosibles) {

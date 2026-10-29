@@ -2,7 +2,17 @@ package com.donaciones.serviciodonacionesydonantes.donaciones.models;
 
 import java.time.LocalDateTime;
 
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+
+@Entity
+@DiscriminatorValue("EN_TRASLADO")
 public class EnTraslado extends EstadoDonacion {
+
+    /** Requerido por JPA. */
+    protected EnTraslado() {
+    }
+
     public EnTraslado(LocalDateTime fechaCambio) {
         super(fechaCambio);
     }

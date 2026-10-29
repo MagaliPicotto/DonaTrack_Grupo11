@@ -1,10 +1,11 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.dto;
 
+import java.util.UUID;
 import java.time.LocalDate;
 
 public record SegmentoDisponibleResponse(
-    Integer idNecesidad,
-    Integer idDonante,
+    UUID idNecesidad,
+    UUID idDonante,
     String descripcionDonacion,
     String subcategoria,
     Float cantidadTotal,

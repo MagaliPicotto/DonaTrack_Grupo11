@@ -3,6 +3,8 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.services;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.springframework.stereotype.Service;
@@ -28,7 +30,6 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.models.PeriodoNecesi
 public class GestorNecesidades {
     // Lista concurrente: la leen el job de períodos y los requests a la vez.
     private final List<Necesidad> necesidades = new CopyOnWriteArrayList<>();
-    private int ultimoId = 0;
     private final GestorEntidadesBeneficiarias gestorEntidades;
     private final GestorCategoria gestorCategoria;
     private final GestorAsignacion gestorAsignacion;
@@ -44,10 +45,10 @@ public class GestorNecesidades {
     }
 
     /** Crea la necesidad (recurrente o extraordinaria según el DTO) para la entidad y le asigna un id. */
-    public synchronized Necesidad crearNecesidad(NecesidadDto dto, int idEntidad) {
+    public synchronized Necesidad crearNecesidad(NecesidadDto dto, UUID idEntidad) {
         EntidadBeneficiaria entidad = this.gestorEntidades.obtenerPorId(idEntidad);
         Subcategoria subcategoria = buscarSubcategoria(dto.subcategoria());
-        int id = this.ultimoId + 1;
+        UUID id = UUID.randomUUID();
 
         Necesidad necesidad;
         if (dto instanceof NecesidadRecurrenteDto recurrente) {
@@ -73,7 +74,6 @@ public class GestorNecesidades {
             throw new SolicitudInvalidaException("Tipo de necesidad no soportado");
         }
 
-        this.ultimoId = id;
         entidad.agregarNecesidad(necesidad);
         this.necesidades.add(necesidad);
         return necesidad;
@@ -105,17 +105,17 @@ public class GestorNecesidades {
     }
 
     /** Borrado lógico: la necesidad queda inactiva y conserva su historial. Se puede reactivar. */
-    public void eliminarNecesidad(int id) {
+    public void eliminarNecesidad(UUID id) {
         obtenerNecesidad(id).desactivar();
     }
 
-    public void reactivarNecesidad(int id) {
+    public void reactivarNecesidad(UUID id) {
         obtenerNecesidad(id).reactivar();
     }
 
-    public Necesidad obtenerNecesidad(int id) {
+    public Necesidad obtenerNecesidad(UUID id) {
         Necesidad necesidad = this.necesidades.stream()
-            .filter(n -> n.getId() == id)
+            .filter(n -> Objects.equals(n.getId(), id))
             .findFirst()
             .orElseThrow(() -> new NoEncontradoException("No existe la necesidad con id " + id));
         verificarPeriodo(necesidad);
@@ -126,12 +126,12 @@ public class GestorNecesidades {
         return filtrar(this.necesidades, activa, satisfecha);
     }
 
-    public List<Necesidad> listarNecesidadesDeEntidad(int idEntidad, Boolean activa, Boolean satisfecha) {
+    public List<Necesidad> listarNecesidadesDeEntidad(UUID idEntidad, Boolean activa, Boolean satisfecha) {
         return filtrar(this.gestorEntidades.obtenerPorId(idEntidad).getNecesidades(), activa, satisfecha);
     }
 
     /** Períodos ya cerrados de una recurrente (el actual no está incluido). */
-    public List<PeriodoNecesidad> obtenerHistorialPeriodos(int id) {
+    public List<PeriodoNecesidad> obtenerHistorialPeriodos(UUID id) {
         return List.copyOf(obtenerRecurrente(id).getHistorialPeriodos());
     }
 
@@ -141,7 +141,7 @@ public class GestorNecesidades {
 
     // Helpers
 
-    private NecesidadRecurrente obtenerRecurrente(int id) {
+    private NecesidadRecurrente obtenerRecurrente(UUID id) {
         Necesidad necesidad = obtenerNecesidad(id);
         if (!(necesidad instanceof NecesidadRecurrente recurrente)) {
             throw new SolicitudInvalidaException("La necesidad con id " + id + " no es recurrente");

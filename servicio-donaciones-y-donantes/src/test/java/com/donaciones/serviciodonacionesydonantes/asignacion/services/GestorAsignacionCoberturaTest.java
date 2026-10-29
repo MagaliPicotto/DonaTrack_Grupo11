@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
@@ -24,14 +25,15 @@ class GestorAsignacionCoberturaTest {
 
     private final GestorAsignacion gestor = new GestorAsignacion(
         mock(GestorEntidadesBeneficiarias.class),
+        mock(com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones.class),
         mock(NotificacionClient.class),
         mock(BrokerLogisticaClient.class)
     );
     private final Necesidad necesidad = necesidad(1);
     private final Necesidad otraNecesidad = necesidad(2);
 
-    private Necesidad necesidad(int id) {
-        return new NecesidadExtraordinaria(id, LECHE, "desc", 100f, "situacion", mock(GestorAsignacion.class));
+    private Necesidad necesidad(long id) {
+        return new NecesidadExtraordinaria(new UUID(0, id), LECHE, "desc", 100f, "situacion", mock(GestorAsignacion.class));
     }
 
     private void asignar(Necesidad paraNecesidad, LocalDateTime fecha, float cantidad) {

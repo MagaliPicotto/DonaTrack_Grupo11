@@ -2,6 +2,8 @@ package com.donaciones.serviciodonacionesydonantes.entidad.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -10,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
@@ -36,13 +39,14 @@ class GestorEntidadesBeneficiariasTest {
     }
 
     @Test
-    void crear_asignaIdsCorrelativosDesdeUno() {
+    void crear_asignaIdsDistintos() {
         EntidadBeneficiaria primera = gestor.crear(entidad("30111111111"));
         EntidadBeneficiaria segunda = gestor.crear(entidad("30222222222"));
 
-        assertEquals(1, primera.getId());
-        assertEquals(2, segunda.getId());
-        assertSame(segunda, gestor.obtenerPorId(2));
+        assertNotNull(primera.getId());
+        assertNotNull(segunda.getId());
+        assertNotEquals(primera.getId(), segunda.getId());
+        assertSame(segunda, gestor.obtenerPorId(segunda.getId()));
     }
 
     @Test
@@ -55,7 +59,7 @@ class GestorEntidadesBeneficiariasTest {
 
     @Test
     void obtenerPorId_inexistenteEsNoEncontrado() {
-        assertThrows(NoEncontradoException.class, () -> gestor.obtenerPorId(5));
+        assertThrows(NoEncontradoException.class, () -> gestor.obtenerPorId(UUID.randomUUID()));
     }
 
     @Test
@@ -73,7 +77,7 @@ class GestorEntidadesBeneficiariasTest {
         EntidadBeneficiaria entidad = gestor.crear(entidad("30111111111"));
         Subcategoria leche = new Subcategoria("Leche", UnidadMedida.LITRO);
         NecesidadExtraordinaria necesidad =
-            new NecesidadExtraordinaria(1, leche, "desc", 10f, "situacion", mock(GestorAsignacion.class));
+            new NecesidadExtraordinaria(UUID.randomUUID(), leche, "desc", 10f, "situacion", mock(GestorAsignacion.class));
         entidad.agregarNecesidad(necesidad);
 
         gestor.eliminar(entidad.getId());
@@ -84,7 +88,7 @@ class GestorEntidadesBeneficiariasTest {
 
     @Test
     void eliminar_inexistenteEsNoEncontrado() {
-        assertThrows(NoEncontradoException.class, () -> gestor.eliminar(5));
+        assertThrows(NoEncontradoException.class, () -> gestor.eliminar(UUID.randomUUID()));
     }
 
     @Test
@@ -101,7 +105,8 @@ class GestorEntidadesBeneficiariasTest {
 
         assertEquals(1, donaciones.size());
         assertTrue(donaciones.contains(donacionDeUna));
-        assertThrows(NoEncontradoException.class, () -> gestor.obtenerDonacionesAsignadas(9, asignaciones));
+        assertThrows(NoEncontradoException.class,
+            () -> gestor.obtenerDonacionesAsignadas(UUID.randomUUID(), asignaciones));
     }
 
     private Asignacion asignacion(EntidadBeneficiaria entidad, DonacionIndependiente donacion) {

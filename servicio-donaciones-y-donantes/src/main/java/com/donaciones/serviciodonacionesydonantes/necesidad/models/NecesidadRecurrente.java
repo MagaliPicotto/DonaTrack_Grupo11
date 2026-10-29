@@ -3,6 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
@@ -13,7 +14,7 @@ public class NecesidadRecurrente extends Necesidad {
     private PeriodoNecesidad periodoActual;
     private TipoPeriodo tipoPeriodo;
 
-    public NecesidadRecurrente(int id, Subcategoria subcategoria, String descripcion, TipoPeriodo tipoPeriodo,
+    public NecesidadRecurrente(UUID id, Subcategoria subcategoria, String descripcion, TipoPeriodo tipoPeriodo,
             LocalDate inicioPrimerPeriodo, float cantidadSolicitada, GestorAsignacion gestorAsignacion) {
         super(id, subcategoria, descripcion, gestorAsignacion);
         if (tipoPeriodo == null || inicioPrimerPeriodo == null) {

@@ -1,15 +1,16 @@
 package com.donaciones.serviciodonacionesydonantes.plugins.dto;
 
+import java.util.UUID;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 
 public class CargarAsignacionDTO {
-    private final Integer id;
+    private final UUID id;
     private final int volumen;
     private final int altura;
     private final int peso;
     private final Direccion direccion;
 
-    public CargarAsignacionDTO(Integer id, int volumen, int altura, int peso, Direccion direccion) {
+    public CargarAsignacionDTO(UUID id, int volumen, int altura, int peso, Direccion direccion) {
         this.id = id;
         this.volumen = volumen;
         this.altura = altura;
@@ -17,7 +18,7 @@ public class CargarAsignacionDTO {
         this.direccion = direccion;
     }
 
-    public Integer getId() {
+    public UUID getId() {
         return id;
     }
 

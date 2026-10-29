@@ -2,6 +2,8 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -10,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,6 +36,8 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.models.TipoPeriodo;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
 
 class GestorNecesidadesTest {
+    private static final UUID ID_ENTIDAD = UUID.fromString("3fa85f64-5717-4562-b3fc-2c963f66afa6");
+    private static final UUID ID_INEXISTENTE = UUID.fromString("00000000-0000-0000-0000-000000000063");
     private static final Subcategoria LECHE = new Subcategoria("Leche", UnidadMedida.LITRO);
     private static final Subcategoria PAN = new Subcategoria("Pan", UnidadMedida.UNIDAD);
 
@@ -44,8 +49,8 @@ class GestorNecesidadesTest {
 
     @BeforeEach
     void prepararMocks() {
-        when(gestorEntidades.obtenerPorId(1)).thenReturn(entidad);
-        when(gestorEntidades.obtenerPorId(99)).thenThrow(new NoEncontradoException("No existe la entidad"));
+        when(gestorEntidades.obtenerPorId(ID_ENTIDAD)).thenReturn(entidad);
+        when(gestorEntidades.obtenerPorId(ID_INEXISTENTE)).thenThrow(new NoEncontradoException("No existe la entidad"));
         when(gestorCategoria.buscarSubcategoriaPorNombre("Leche")).thenReturn(LECHE);
         when(gestorCategoria.buscarSubcategoriaPorNombre("Pan")).thenReturn(PAN);
         when(gestorCategoria.buscarSubcategoriaPorNombre("Inexistente"))
@@ -63,19 +68,20 @@ class GestorNecesidadesTest {
     // --- Crear
 
     @Test
-    void crearNecesidad_asignaIdsCorrelativosYLaAgregaALaEntidad() {
-        Necesidad primera = gestor.crearNecesidad(recurrente(null), 1);
-        Necesidad segunda = gestor.crearNecesidad(extraordinaria("Leche", 30f), 1);
+    void crearNecesidad_asignaIdsDistintosYLaAgregaALaEntidad() {
+        Necesidad primera = gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
+        Necesidad segunda = gestor.crearNecesidad(extraordinaria("Leche", 30f), ID_ENTIDAD);
 
-        assertEquals(1, primera.getId());
-        assertEquals(2, segunda.getId());
+        assertNotNull(primera.getId());
+        assertNotNull(segunda.getId());
+        assertNotEquals(primera.getId(), segunda.getId());
         assertEquals(2, entidad.getNecesidades().size());
-        assertSame(primera, gestor.obtenerNecesidad(1));
+        assertSame(primera, gestor.obtenerNecesidad(primera.getId()));
     }
 
     @Test
     void crearRecurrente_sinInicioArrancaHoy() {
-        NecesidadRecurrente necesidad = (NecesidadRecurrente) gestor.crearNecesidad(recurrente(null), 1);
+        NecesidadRecurrente necesidad = (NecesidadRecurrente) gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
 
         assertEquals(LocalDate.now(), necesidad.getPeriodoActual().getInicioPeriodo());
     }
@@ -84,7 +90,7 @@ class GestorNecesidadesTest {
     void crearRecurrente_conInicioFuturoLoRespeta() {
         LocalDate futuro = LocalDate.now().plusDays(10);
 
-        NecesidadRecurrente necesidad = (NecesidadRecurrente) gestor.crearNecesidad(recurrente(futuro), 1);
+        NecesidadRecurrente necesidad = (NecesidadRecurrente) gestor.crearNecesidad(recurrente(futuro), ID_ENTIDAD);
 
         assertEquals(futuro, necesidad.getPeriodoActual().getInicioPeriodo());
     }
@@ -93,26 +99,30 @@ class GestorNecesidadesTest {
     void crearRecurrente_conInicioPasadoEsInvalido() {
         LocalDate ayer = LocalDate.now().minusDays(1);
 
-        assertThrows(SolicitudInvalidaException.class, () -> gestor.crearNecesidad(recurrente(ayer), 1));
+        assertThrows(SolicitudInvalidaException.class, () -> gestor.crearNecesidad(recurrente(ayer), ID_ENTIDAD));
         assertTrue(entidad.getNecesidades().isEmpty());
     }
 
     @Test
     void crearNecesidad_conEntidadInexistenteEsNoEncontrado() {
-        assertThrows(NoEncontradoException.class, () -> gestor.crearNecesidad(recurrente(null), 99));
+        assertThrows(NoEncontradoException.class, () -> gestor.crearNecesidad(recurrente(null), ID_INEXISTENTE));
     }
 
     @Test
-    void crearNecesidad_conSubcategoriaInexistenteEsInvalidoYNoConsumeId() {
+    void crearNecesidad_conSubcategoriaInexistenteNoAgregaNada() {
         assertThrows(SolicitudInvalidaException.class,
-            () -> gestor.crearNecesidad(extraordinaria("Inexistente", 30f), 1));
+            () -> gestor.crearNecesidad(extraordinaria("Inexistente", 30f), ID_ENTIDAD));
+        assertTrue(entidad.getNecesidades().isEmpty());
 
-        assertEquals(1, gestor.crearNecesidad(extraordinaria("Leche", 30f), 1).getId());
+        Necesidad creada = gestor.crearNecesidad(extraordinaria("Leche", 30f), ID_ENTIDAD);
+        assertNotNull(creada.getId());
+        assertEquals(1, entidad.getNecesidades().size());
     }
 
     @Test
     void crearNecesidad_conCantidadFraccionariaParaUnidadEsInvalido() {
-        assertThrows(SolicitudInvalidaException.class, () -> gestor.crearNecesidad(extraordinaria("Pan", 2.5f), 1));
+        assertThrows(SolicitudInvalidaException.class,
+            () -> gestor.crearNecesidad(extraordinaria("Pan", 2.5f), ID_ENTIDAD));
         assertTrue(entidad.getNecesidades().isEmpty());
     }
 
@@ -120,31 +130,33 @@ class GestorNecesidadesTest {
 
     @Test
     void eliminarNecesidad_desactivaSinBorrarYSePuedeReactivar() {
-        gestor.crearNecesidad(recurrente(null), 1);
+        Necesidad creada = gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
 
-        gestor.eliminarNecesidad(1);
-        assertFalse(gestor.obtenerNecesidad(1).isActiva());
+        gestor.eliminarNecesidad(creada.getId());
+        assertFalse(gestor.obtenerNecesidad(creada.getId()).isActiva());
 
-        gestor.reactivarNecesidad(1);
-        assertTrue(gestor.obtenerNecesidad(1).isActiva());
+        gestor.reactivarNecesidad(creada.getId());
+        assertTrue(gestor.obtenerNecesidad(creada.getId()).isActiva());
     }
 
     @Test
     void obtenerEliminarYReactivar_conIdInexistenteEsNoEncontrado() {
-        assertThrows(NoEncontradoException.class, () -> gestor.obtenerNecesidad(7));
-        assertThrows(NoEncontradoException.class, () -> gestor.eliminarNecesidad(7));
-        assertThrows(NoEncontradoException.class, () -> gestor.reactivarNecesidad(7));
+        UUID inexistente = UUID.randomUUID();
+        assertThrows(NoEncontradoException.class, () -> gestor.obtenerNecesidad(inexistente));
+        assertThrows(NoEncontradoException.class, () -> gestor.eliminarNecesidad(inexistente));
+        assertThrows(NoEncontradoException.class, () -> gestor.reactivarNecesidad(inexistente));
     }
 
     // --- Modificar
 
     @Test
     void modificarRecurrente_cambiaDescripcionCantidadYTipo() {
-        gestor.crearNecesidad(recurrente(null), 1);
+        Necesidad creada = gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
 
-        gestor.modificarNecesidad(new ModificarNecesidadRecurrenteDto(1, "Leche entera", 80f, TipoPeriodo.SEMANAL));
+        gestor.modificarNecesidad(new ModificarNecesidadRecurrenteDto(
+            creada.getId(), "Leche entera", 80f, TipoPeriodo.SEMANAL));
 
-        NecesidadRecurrente necesidad = (NecesidadRecurrente) gestor.obtenerNecesidad(1);
+        NecesidadRecurrente necesidad = (NecesidadRecurrente) gestor.obtenerNecesidad(creada.getId());
         assertEquals("Leche entera", necesidad.getDescripcion());
         assertEquals(80f, necesidad.getCantidadSolicitada());
         assertEquals(TipoPeriodo.SEMANAL, necesidad.getTipoPeriodo());
@@ -152,20 +164,21 @@ class GestorNecesidadesTest {
 
     @Test
     void modificarRecurrente_sinTipoMantieneElTipoActual() {
-        gestor.crearNecesidad(recurrente(null), 1);
+        Necesidad creada = gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
 
-        gestor.modificarNecesidad(new ModificarNecesidadRecurrenteDto(1, "Otra descripción", 60f, null));
+        gestor.modificarNecesidad(new ModificarNecesidadRecurrenteDto(
+            creada.getId(), "Otra descripción", 60f, null));
 
-        assertEquals(TipoPeriodo.MENSUAL, ((NecesidadRecurrente) gestor.obtenerNecesidad(1)).getTipoPeriodo());
+        assertEquals(TipoPeriodo.MENSUAL, ((NecesidadRecurrente) gestor.obtenerNecesidad(creada.getId())).getTipoPeriodo());
     }
 
     @Test
     void modificarExtraordinaria_cambiaDescripcionYCantidad() {
-        gestor.crearNecesidad(extraordinaria("Leche", 30f), 1);
+        Necesidad creada = gestor.crearNecesidad(extraordinaria("Leche", 30f), ID_ENTIDAD);
 
-        gestor.modificarNecesidad(new ModificarNecesidadExtraordinariaDto(1, "Más abrigos", 40f));
+        gestor.modificarNecesidad(new ModificarNecesidadExtraordinariaDto(creada.getId(), "Más abrigos", 40f));
 
-        NecesidadExtraordinaria necesidad = (NecesidadExtraordinaria) gestor.obtenerNecesidad(1);
+        NecesidadExtraordinaria necesidad = (NecesidadExtraordinaria) gestor.obtenerNecesidad(creada.getId());
         assertEquals("Más abrigos", necesidad.getDescripcion());
         assertEquals(40f, necesidad.getCantidadSolicitada());
         assertEquals("Emergencia", necesidad.getSituacion());
@@ -173,23 +186,24 @@ class GestorNecesidadesTest {
 
     @Test
     void modificar_conElTipoEquivocadoEsInvalido() {
-        gestor.crearNecesidad(recurrente(null), 1);
-        gestor.crearNecesidad(extraordinaria("Leche", 30f), 1);
+        Necesidad recurrente = gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
+        Necesidad extraordinaria = gestor.crearNecesidad(extraordinaria("Leche", 30f), ID_ENTIDAD);
 
         assertThrows(SolicitudInvalidaException.class,
-            () -> gestor.modificarNecesidad(new ModificarNecesidadRecurrenteDto(2, "x", 10f, null)));
+            () -> gestor.modificarNecesidad(new ModificarNecesidadRecurrenteDto(extraordinaria.getId(), "x", 10f, null)));
         assertThrows(SolicitudInvalidaException.class,
-            () -> gestor.modificarNecesidad(new ModificarNecesidadExtraordinariaDto(1, "x", 10f)));
+            () -> gestor.modificarNecesidad(new ModificarNecesidadExtraordinariaDto(recurrente.getId(), "x", 10f)));
     }
 
     @Test
     void modificar_conCantidadInvalidaNoDejaNadaAMedioModificar() {
-        gestor.crearNecesidad(extraordinaria("Pan", 10f), 1);
+        Necesidad creada = gestor.crearNecesidad(extraordinaria("Pan", 10f), ID_ENTIDAD);
 
         assertThrows(SolicitudInvalidaException.class,
-            () -> gestor.modificarNecesidad(new ModificarNecesidadExtraordinariaDto(1, "Descripción nueva", 2.5f)));
+            () -> gestor.modificarNecesidad(
+                new ModificarNecesidadExtraordinariaDto(creada.getId(), "Descripción nueva", 2.5f)));
 
-        Necesidad necesidad = gestor.obtenerNecesidad(1);
+        Necesidad necesidad = gestor.obtenerNecesidad(creada.getId());
         assertEquals("Abrigos por ola de frío", necesidad.getDescripcion());
         assertEquals(10f, necesidad.getCantidadSolicitada());
     }
@@ -198,35 +212,37 @@ class GestorNecesidadesTest {
 
     @Test
     void listarNecesidades_filtraPorActivaYSatisfecha() {
-        gestor.crearNecesidad(recurrente(null), 1);
-        gestor.crearNecesidad(extraordinaria("Leche", 30f), 1);
-        gestor.eliminarNecesidad(1);
+        Necesidad recurrente = gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
+        Necesidad extraordinaria = gestor.crearNecesidad(extraordinaria("Leche", 30f), ID_ENTIDAD);
+        gestor.eliminarNecesidad(recurrente.getId());
 
-        assertEquals(List.of(2), ids(gestor.listarNecesidades(true, null)));
-        assertEquals(List.of(1), ids(gestor.listarNecesidades(false, null)));
-        assertEquals(List.of(1, 2), ids(gestor.listarNecesidades(null, false)));
+        assertEquals(List.of(extraordinaria.getId()), ids(gestor.listarNecesidades(true, null)));
+        assertEquals(List.of(recurrente.getId()), ids(gestor.listarNecesidades(false, null)));
+        assertEquals(List.of(recurrente.getId(), extraordinaria.getId()), ids(gestor.listarNecesidades(null, false)));
         assertTrue(gestor.listarNecesidades(null, true).isEmpty());
     }
 
     @Test
     void listarNecesidadesDeEntidad_traeSoloLasDeEsaEntidad() {
-        gestor.crearNecesidad(recurrente(null), 1);
-        gestor.crearNecesidad(extraordinaria("Leche", 30f), 1);
+        Necesidad recurrente = gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
+        Necesidad extraordinaria = gestor.crearNecesidad(extraordinaria("Leche", 30f), ID_ENTIDAD);
 
-        assertEquals(List.of(1, 2), ids(gestor.listarNecesidadesDeEntidad(1, null, null)));
-        assertThrows(NoEncontradoException.class, () -> gestor.listarNecesidadesDeEntidad(99, null, null));
+        assertEquals(List.of(recurrente.getId(), extraordinaria.getId()),
+            ids(gestor.listarNecesidadesDeEntidad(ID_ENTIDAD, null, null)));
+        assertThrows(NoEncontradoException.class,
+            () -> gestor.listarNecesidadesDeEntidad(ID_INEXISTENTE, null, null));
     }
 
     @Test
     void obtenerHistorialPeriodos_soloParaRecurrentes() {
-        gestor.crearNecesidad(recurrente(null), 1);
-        gestor.crearNecesidad(extraordinaria("Leche", 30f), 1);
+        Necesidad recurrente = gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
+        Necesidad extraordinaria = gestor.crearNecesidad(extraordinaria("Leche", 30f), ID_ENTIDAD);
 
-        assertTrue(gestor.obtenerHistorialPeriodos(1).isEmpty());
-        assertThrows(SolicitudInvalidaException.class, () -> gestor.obtenerHistorialPeriodos(2));
+        assertTrue(gestor.obtenerHistorialPeriodos(recurrente.getId()).isEmpty());
+        assertThrows(SolicitudInvalidaException.class, () -> gestor.obtenerHistorialPeriodos(extraordinaria.getId()));
     }
 
-    private List<Integer> ids(List<Necesidad> necesidades) {
+    private List<UUID> ids(List<Necesidad> necesidades) {
         return necesidades.stream().map(Necesidad::getId).toList();
     }
 }

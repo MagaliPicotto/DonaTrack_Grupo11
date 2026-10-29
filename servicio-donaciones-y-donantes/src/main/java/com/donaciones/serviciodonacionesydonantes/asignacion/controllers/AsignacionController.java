@@ -1,6 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.asignacion.controllers;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,7 +50,7 @@ public class AsignacionController {
 
     @GetMapping("/posibles/{idDonacion}")
     public ResponseEntity<List<OpcionAsignacionResponse>> getAsignacionesPosibles(
-            @Parameter(example = "1") @PathVariable int idDonacion) {
+            @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID idDonacion) {
         AsignacionesPosibles asignacionesPosibles = gestorAsignacion.obtenerAsignacionesPosiblesDonacion(idDonacion);
 
         if (asignacionesPosibles == null) {
@@ -72,8 +73,8 @@ public class AsignacionController {
         examples = @ExampleObject(name = "Asignar donación", value = SwaggerExamples.ASIGNAR_DONACION)
     ))
     public ResponseEntity<Void> asignarDonacion(@RequestBody AsignarDTO asignarDTO) {
-        if (asignarDTO.idDonacion() <= 0 || asignarDTO.idNecesidad() <= 0) {
-            throw new SolicitudInvalidaException("idDonacion e idNecesidad deben ser positivos");
+        if (asignarDTO.idDonacion() == null || asignarDTO.idNecesidad() == null) {
+            throw new SolicitudInvalidaException("idDonacion e idNecesidad son obligatorios");
         }
 
         AsignacionesPosibles asignacionesPosibles =

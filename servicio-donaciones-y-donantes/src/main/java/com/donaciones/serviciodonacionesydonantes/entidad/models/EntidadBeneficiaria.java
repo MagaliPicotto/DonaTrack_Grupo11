@@ -1,26 +1,54 @@
 package com.donaciones.serviciodonacionesydonantes.entidad.models;
 
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
 
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+
+/** Tabla {@code donaciones.entidad_beneficiaria}: una entidad por persona jurídica (id_persona_juridica UNIQUE). */
+@Entity
+@Table(name = "entidad_beneficiaria")
 public class EntidadBeneficiaria {
-    private int id;
+    @Id
+    @Column(name = "id_entidad_beneficiaria")
+    private UUID id;
+
+    // La persona jurídica se guarda antes (en el repositorio), por eso no hay cascade.
+    @OneToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "id_persona_juridica", nullable = false, unique = true)
     private PersonaJuridica personaJuridica;
+
+    // Todavía no se persiste: Necesidad aún no es entidad JPA.
+    @Transient
     private List<Necesidad> necesidades;
 
+    /** Requerido por JPA. */
+    protected EntidadBeneficiaria() {
+        this.necesidades = new ArrayList<>();
+    }
+
     public EntidadBeneficiaria(PersonaJuridica personaJuridica, List<Necesidad> necesidades) {
+        this.id = UUID.randomUUID();
         this.personaJuridica = personaJuridica;
         this.necesidades = necesidades != null ? necesidades : new ArrayList<>();
     }
 
-    public int getId() {
+    public UUID getId() {
         return this.id;
     }
 
-    public void setId(int id) {
+    public void setId(UUID id) {
         this.id = id;
     }
 

@@ -1,6 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
@@ -9,7 +10,7 @@ public class NecesidadExtraordinaria extends Necesidad {
     private final String situacion;
     private float cantidadSolicitada;
 
-    public NecesidadExtraordinaria(int id, Subcategoria subcategoria, String descripcion, float cantidadSolicitada,
+    public NecesidadExtraordinaria(UUID id, Subcategoria subcategoria, String descripcion, float cantidadSolicitada,
             String situacion, GestorAsignacion gestorAsignacion) {
         super(id, subcategoria, descripcion, gestorAsignacion);
         this.situacion = situacion;

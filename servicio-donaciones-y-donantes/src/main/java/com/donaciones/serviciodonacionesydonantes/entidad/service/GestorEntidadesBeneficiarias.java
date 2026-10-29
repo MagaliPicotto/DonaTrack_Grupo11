@@ -3,6 +3,8 @@ package com.donaciones.serviciodonacionesydonantes.entidad.service;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.springframework.stereotype.Service;
@@ -18,7 +20,6 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 public class GestorEntidadesBeneficiarias {
     // Lista concurrente: la leen los jobs de asignación y los requests a la vez.
     private final List<EntidadBeneficiaria> entidadesBeneficiarias = new CopyOnWriteArrayList<>();
-    private int ultimoId = 0;
 
     public List<EntidadBeneficiaria> getEntidadesBeneficiarias() {
         return Collections.unmodifiableList(entidadesBeneficiarias);
@@ -28,29 +29,29 @@ public class GestorEntidadesBeneficiarias {
     public synchronized EntidadBeneficiaria crear(EntidadBeneficiaria entidad) {
         validarDocumentoDisponible(cuitDe(entidad), null);
 
-        entidad.setId(++ultimoId);
+        entidad.setId(UUID.randomUUID());
         entidadesBeneficiarias.add(entidad);
         return entidad;
     }
 
-    public EntidadBeneficiaria obtenerPorId(int id) {
+    public EntidadBeneficiaria obtenerPorId(UUID id) {
         return entidadesBeneficiarias.stream()
-            .filter(e -> e.getId() == id)
+            .filter(e -> Objects.equals(e.getId(), id))
             .findFirst()
             .orElseThrow(() -> new NoEncontradoException("No existe la entidad beneficiaria con id " + id));
     }
 
     /** Falla con 409 si otra entidad (distinta de {@code idExcluido}, si se informa) ya usa ese CUIT. */
-    public void validarDocumentoDisponible(String documento, Integer idExcluido) {
+    public void validarDocumentoDisponible(String documento, UUID idExcluido) {
         boolean repetido = entidadesBeneficiarias.stream()
-            .anyMatch(e -> cuitDe(e).equals(documento) && (idExcluido == null || e.getId() != idExcluido));
+            .anyMatch(e -> cuitDe(e).equals(documento) && (idExcluido == null || !e.getId().equals(idExcluido)));
         if (repetido) {
             throw new ConflictoException("Ya existe una entidad beneficiaria con el documento " + documento);
         }
     }
 
     /** Elimina la entidad; sus necesidades quedan desactivadas (conservan su historial). */
-    public void eliminar(int id) {
+    public void eliminar(UUID id) {
         EntidadBeneficiaria entidad = obtenerPorId(id);
         entidad.getNecesidades().forEach(Necesidad::desactivar);
         entidadesBeneficiarias.remove(entidad);
@@ -68,7 +69,7 @@ public class GestorEntidadesBeneficiarias {
         return entidadesConNecesidadesInsatisfechas;
     }
 
-    public List<DonacionIndependiente> obtenerDonacionesAsignadas(int id, List<Asignacion> asignaciones) {
+    public List<DonacionIndependiente> obtenerDonacionesAsignadas(UUID id, List<Asignacion> asignaciones) {
         EntidadBeneficiaria entidad = obtenerPorId(id);
 
         return asignaciones.stream()

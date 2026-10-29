@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,8 @@ class AsignacionesPosiblesTest {
     private final GestorAsignacion cobertura = mock(GestorAsignacion.class);
     private final GestorEntidadesBeneficiarias gestorEntidades = mock(GestorEntidadesBeneficiarias.class);
     private final GestorAsignacion gestorAsignacion = new GestorAsignacion(
-        gestorEntidades, mock(NotificacionClient.class), mock(BrokerLogisticaClient.class));
+        gestorEntidades, mock(com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones.class),
+        mock(NotificacionClient.class), mock(BrokerLogisticaClient.class));
     private final DonacionIndependiente donacion = mock(DonacionIndependiente.class);
 
     @BeforeEach
@@ -46,8 +48,9 @@ class AsignacionesPosiblesTest {
         when(donacion.cantidadTotal()).thenReturn(10f);
     }
 
-    private NecesidadExtraordinaria necesidad(int id, Subcategoria subcategoria, float solicitada, float cubierta) {
-        NecesidadExtraordinaria necesidad = new NecesidadExtraordinaria(id, subcategoria, "desc", solicitada, "s", cobertura);
+    private NecesidadExtraordinaria necesidad(long id, Subcategoria subcategoria, float solicitada, float cubierta) {
+        NecesidadExtraordinaria necesidad = new NecesidadExtraordinaria(
+            new UUID(0, id), subcategoria, "desc", solicitada, "s", cobertura);
         when(cobertura.cantidadAsignada(same(necesidad), any(), any())).thenReturn(cubierta);
         return necesidad;
     }
@@ -62,7 +65,11 @@ class AsignacionesPosiblesTest {
         when(gestorEntidades.getEntidadesBeneficiarias()).thenReturn(List.of(entidades));
     }
 
-    private List<Integer> ids(List<OpcionEntidad> opciones) {
+    private static UUID id(long valor) {
+        return new UUID(0, valor);
+    }
+
+    private List<UUID> ids(List<OpcionEntidad> opciones) {
         return opciones.stream().map(opcion -> opcion.getNecesidad().getId()).toList();
     }
 
@@ -76,7 +83,7 @@ class AsignacionesPosiblesTest {
 
         AsignacionesPosibles posibles = new AsignacionesPosibles(donacion, gestorAsignacion);
 
-        assertEquals(List.of(1), ids(posibles.getOpcionesEntidades()));
+        assertEquals(List.of(id(1)), ids(posibles.getOpcionesEntidades()));
     }
 
     @Test
@@ -86,7 +93,7 @@ class AsignacionesPosiblesTest {
 
         AsignacionesPosibles posibles = new AsignacionesPosibles(donacion, gestorAsignacion);
 
-        assertEquals(List.of(1), ids(posibles.getOpcionesEntidades()));
+        assertEquals(List.of(id(1)), ids(posibles.getOpcionesEntidades()));
     }
 
     @Test
@@ -115,20 +122,20 @@ class AsignacionesPosiblesTest {
 
         AsignacionesPosibles posibles = new AsignacionesPosibles(donacion, gestorAsignacion);
 
-        assertEquals(List.of(1, 2), ids(posibles.getOpcionesEntidades()));
+        assertEquals(List.of(id(1), id(2)), ids(posibles.getOpcionesEntidades()));
     }
 
     @Test
     void unaRecurrenteConInicioFuturoNoSeOfreceYUnaVigenteSi() {
         NecesidadRecurrente futura = new NecesidadRecurrente(
-            1, LECHE, "desc", TipoPeriodo.MENSUAL, LocalDate.now().plusDays(10), 50f, cobertura);
+            id(1), LECHE, "desc", TipoPeriodo.MENSUAL, LocalDate.now().plusDays(10), 50f, cobertura);
         NecesidadRecurrente vigente = new NecesidadRecurrente(
-            2, LECHE, "desc", TipoPeriodo.MENSUAL, LocalDate.now(), 50f, cobertura);
+            id(2), LECHE, "desc", TipoPeriodo.MENSUAL, LocalDate.now(), 50f, cobertura);
         hayEntidades(entidadCon(futura), entidadCon(vigente));
 
         AsignacionesPosibles posibles = new AsignacionesPosibles(donacion, gestorAsignacion);
 
-        assertEquals(List.of(2), ids(posibles.getOpcionesEntidades()));
+        assertEquals(List.of(id(2)), ids(posibles.getOpcionesEntidades()));
     }
 
     // --- Ranking por compatibilidad
@@ -141,7 +148,7 @@ class AsignacionesPosiblesTest {
         List<OpcionEntidad> ranking = new CompatibilidadSemantica().armarRanking(
             donacion, List.of(entidadCon(casiCubierta), entidadCon(sinCubrir)), false);
 
-        assertEquals(List.of(2, 1), ids(ranking));
+        assertEquals(List.of(id(2), id(1)), ids(ranking));
     }
 
     // --- Asignar
@@ -151,7 +158,7 @@ class AsignacionesPosiblesTest {
         hayEntidades(entidadCon(necesidad(1, LECHE, 50f, 0f)));
         AsignacionesPosibles posibles = new AsignacionesPosibles(donacion, gestorAsignacion);
 
-        assertThrows(SolicitudInvalidaException.class, () -> posibles.asignar(99));
+        assertThrows(SolicitudInvalidaException.class, () -> posibles.asignar(id(99)));
     }
 
     @Test
@@ -162,6 +169,6 @@ class AsignacionesPosiblesTest {
 
         necesidad.desactivar();
 
-        assertThrows(ConflictoException.class, () -> posibles.asignar(1));
+        assertThrows(ConflictoException.class, () -> posibles.asignar(necesidad.getId()));
     }
 }

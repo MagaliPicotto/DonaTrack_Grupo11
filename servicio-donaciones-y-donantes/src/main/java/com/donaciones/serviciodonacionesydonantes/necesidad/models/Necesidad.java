@@ -1,6 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
@@ -8,7 +9,7 @@ import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaE
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 public abstract class Necesidad {
-    protected int id;
+    protected UUID id;
     protected Subcategoria subcategoria;
     protected String descripcion;
     protected boolean activa;
@@ -17,7 +18,7 @@ public abstract class Necesidad {
     @JsonIgnore
     protected final GestorAsignacion gestorAsignacion;
 
-    public Necesidad(int id, Subcategoria subcategoria, String descripcion, GestorAsignacion gestorAsignacion) {
+    public Necesidad(UUID id, Subcategoria subcategoria, String descripcion, GestorAsignacion gestorAsignacion) {
         this.id = id;
         this.subcategoria = subcategoria;
         this.descripcion = descripcion;
@@ -25,7 +26,7 @@ public abstract class Necesidad {
         this.activa = true;
     }
 
-    public int getId() {
+    public UUID getId() {
         return this.id;
     }
 

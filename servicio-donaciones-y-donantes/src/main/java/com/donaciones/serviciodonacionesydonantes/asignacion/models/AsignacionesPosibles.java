@@ -3,6 +3,8 @@ package com.donaciones.serviciodonacionesydonantes.asignacion.models;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
@@ -97,7 +99,7 @@ public class AsignacionesPosibles {
 
     // Las opciones se comparan por necesidad: una misma entidad puede tener varias.
     private boolean contieneNecesidad(List<OpcionEntidad> ranking, Necesidad necesidad) {
-        return ranking.stream().anyMatch(o -> o.getNecesidad().getId() == necesidad.getId());
+        return ranking.stream().anyMatch(o -> Objects.equals(o.getNecesidad().getId(), necesidad.getId()));
     }
 
     private List<OpcionEntidad> unionRankings(List<List<OpcionEntidad>> rankings) {
@@ -120,9 +122,9 @@ public class AsignacionesPosibles {
         gestorAsignaciones.agregarAsignacionesPosibles(this);
     }
 
-    public void asignar(int idNecesidad) {
+    public void asignar(UUID idNecesidad) {
         OpcionEntidad opcionElegida = this.entidades.stream()
-            .filter(opcion -> opcion.getNecesidad().getId() == idNecesidad)
+            .filter(opcion -> Objects.equals(opcion.getNecesidad().getId(), idNecesidad))
             .findFirst()
             .orElseThrow(() -> new SolicitudInvalidaException(
                 "La necesidad " + idNecesidad + " no es una opción válida para esta donación."));
