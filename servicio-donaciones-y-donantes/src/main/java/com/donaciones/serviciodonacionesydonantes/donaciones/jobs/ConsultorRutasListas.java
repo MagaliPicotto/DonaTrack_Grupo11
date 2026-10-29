@@ -39,6 +39,7 @@ public class ConsultorRutasListas {
         for (DonacionIndependiente donacion : donaciones) {
             if (donacion.estadoActual() instanceof Asignado asignado) {
                 asignado.planificarRuta(donacion);
+                gestorDonaciones.guardar(donacion);
                 planificadas.add(donacion.getId());
             }
         }

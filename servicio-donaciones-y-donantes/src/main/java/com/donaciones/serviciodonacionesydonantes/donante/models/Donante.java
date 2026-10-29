@@ -2,11 +2,8 @@ package com.donaciones.serviciodonacionesydonantes.donante.models;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
 
 import jakarta.persistence.Column;
@@ -17,7 +14,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
 
 @Entity
 @Table(name = "donante")
@@ -38,9 +34,6 @@ public class Donante {
     @Column(name = "notificado_inactividad", nullable = false)
     private boolean notificadoPorInactividad;
 
-    @Transient
-    private List<Donacion> donaciones = new ArrayList<>();
-
     /** Requerido por JPA. */
     protected Donante() {}
 
@@ -55,11 +48,8 @@ public class Donante {
         this.notificadoPorInactividad = false;
     }
 
-    public Donante(Persona persona, List<Donacion> donaciones, UUID id) {
-        this.persona = persona;
-        this.donaciones = donaciones != null ? donaciones : new ArrayList<>();
-        this.ultimaInteraccion = LocalDate.now();
-        this.notificadoPorInactividad = false;
+    public Donante(Persona persona, UUID id) {
+        this(persona);
         this.id = id != null ? id : UUID.randomUUID();
     }
 
@@ -75,26 +65,12 @@ public class Donante {
         return this.id;
     }
 
-    public List<Donacion> getDonaciones() {
-        return this.donaciones;
-    }
-
-    public void setDonaciones(List<Donacion> donaciones) {
-        this.donaciones = donaciones;
-    }
-
-    public void agregarDonacion(Donacion donacion) {
-        this.donaciones.add(donacion);
-        this.ultimaInteraccion = LocalDate.now();
-        this.notificadoPorInactividad = false;
-    }
-
     public boolean estaInactivoHace(int dias) {
         return ChronoUnit.DAYS.between(ultimaInteraccion, LocalDate.now()) >= dias;
     }
 
     public boolean debeNotificarInactividad(int dias) {
-        return !this.donaciones.isEmpty() && estaInactivoHace(dias) && !this.notificadoPorInactividad;
+        return estaInactivoHace(dias) && !this.notificadoPorInactividad;
     }
 
     public LocalDate getUltimaInteraccion() {

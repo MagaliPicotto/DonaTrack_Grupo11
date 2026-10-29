@@ -25,6 +25,7 @@ class GestorAsignacionCoberturaTest {
 
     private final GestorAsignacion gestor = new GestorAsignacion(
         mock(GestorEntidadesBeneficiarias.class),
+        mock(com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones.class),
         mock(NotificacionClient.class),
         mock(BrokerLogisticaClient.class)
     );

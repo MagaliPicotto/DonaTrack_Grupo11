@@ -161,6 +161,7 @@ public class DonacionesController {
         }
 
         enDeposito.marcarVencido(donacion);
+        gestorDonaciones.guardar(donacion);
         return ResponseEntity.ok().build();
     }
 
@@ -171,6 +172,7 @@ public class DonacionesController {
 
             if (donacion.estadoActual() instanceof ListoParaEntregar listoParaEntregar) {
                 listoParaEntregar.iniciarTraslado(donacion);
+                gestorDonaciones.guardar(donacion);
             }
         }
 
@@ -186,6 +188,7 @@ public class DonacionesController {
                 EstadoDonacion nuevoEstado = enTraslado.confirmarEntrega(donacion, request.patenteCamion());
                 gestorAsignacion.buscarAsignacionPorDonacion(id)
                     .ifPresent(asignacion -> asignacion.notificarEntrega(nuevoEstado.getFechaCambio(), request.patenteCamion()));
+                gestorDonaciones.guardar(donacion);
             }
         }
 
@@ -204,6 +207,7 @@ public class DonacionesController {
                 }
                 gestorAsignacion.buscarAsignacionPorDonacion(id)
                     .ifPresent(asignacion -> asignacion.notificarEntregaFallida(request.justificacion()));
+                gestorDonaciones.guardar(donacion);
             }
         }
 
@@ -250,7 +254,7 @@ public class DonacionesController {
                 bienRequest.rutaFoto(),
                 bienRequest.fechaVencimiento()
             );
-            case USABLE, COMUN -> new BienUsable(
+            case USABLE -> new BienUsable(
                 subcategoria,
                 bienRequest.descripcion(),
                 bienRequest.cantidad(),
@@ -283,7 +287,7 @@ public class DonacionesController {
             donacion.getDonacion() == null ? null : donacion.getDonacion().getDescripcion(),
             subcategoria == null ? null : subcategoria.getNombre(),
             donacion.cantidadTotal(),
-            donacion.getHistorialEstados().get(donacion.getHistorialEstados().size() - 1).getClass().getSimpleName(),
+            donacion.estadoActual() == null ? null : donacion.estadoActual().getClass().getSimpleName(),
             donacion.getFecha(),
             donacion.getFechaVencimiento(),
             organizacionCuit,

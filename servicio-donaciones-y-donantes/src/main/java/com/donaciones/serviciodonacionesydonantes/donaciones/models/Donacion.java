@@ -1,22 +1,64 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.models;
 
-import java.util.UUID;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+
+/** Tabla {@code donaciones.donacion}. El id lo genera la base. Los bienes cuelgan del segmento. */
+@Entity
+@Table(name = "donacion")
 public class Donacion {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id_donacion")
     private UUID id;
+
+    @Column(name = "fecha")
     private LocalDate fecha;
+
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "id_donante", nullable = false)
     private Donante donante;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "id_representante")
     private PersonaHumana representante;
+
+    @Column(name = "descripcion", length = 50)
     private String descripcion;
-    private List<Bien> bienes;
-    private List<DonacionIndependiente> segmentaciones;
+
+    /** Se parten en segmentos antes de persistir. El DER no los cuelga de esta tabla. */
+    @Transient
+    private List<Bien> bienes = new ArrayList<>();
+
+    @OneToMany(mappedBy = "donacion", fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    private List<DonacionIndependiente> segmentaciones = new ArrayList<>();
+
+    /** Requerido por JPA. */
+    protected Donacion() {
+    }
 
     public Donacion(
         Donante donante,
@@ -25,21 +67,20 @@ public class Donacion {
         List<Bien> bienes,
         List<DonacionIndependiente> segmentaciones
     ) {
-        this.id = UUID.randomUUID();
         this.fecha = LocalDate.now();
         this.donante = donante;
         this.representante = representante;
         this.descripcion = descripcion;
-        this.bienes = bienes != null ? bienes : new ArrayList<>();
-        this.segmentaciones = segmentaciones != null ? segmentaciones : new ArrayList<>();
+        if (bienes != null) {
+            this.bienes.addAll(bienes);
+        }
+        if (segmentaciones != null) {
+            segmentaciones.forEach(this::agregarSegmento);
+        }
     }
 
     public UUID getId() {
         return this.id;
-    }
-
-    public void setId(UUID id) {
-        this.id = id;
     }
 
     public LocalDate getFecha() {
@@ -79,7 +120,10 @@ public class Donacion {
     }
 
     public void setBienes(List<Bien> bienes) {
-        this.bienes = bienes;
+        this.bienes.clear();
+        if (bienes != null) {
+            this.bienes.addAll(bienes);
+        }
     }
 
     public List<DonacionIndependiente> getSegmentaciones() {
@@ -87,11 +131,21 @@ public class Donacion {
     }
 
     public void setSegmentaciones(List<DonacionIndependiente> segmentaciones) {
-        this.segmentaciones = segmentaciones;
+        this.segmentaciones.clear();
+        if (segmentaciones != null) {
+            segmentaciones.forEach(this::agregarSegmento);
+        }
+    }
+
+    private void agregarSegmento(DonacionIndependiente segmento) {
+        segmento.setDonacion(this);
+        if (!this.segmentaciones.contains(segmento)) {
+            this.segmentaciones.add(segmento);
+        }
     }
 
     public void segmentarDonacion() {
-        this.segmentaciones = new ArrayList<>();
+        this.segmentaciones.clear();
 
         for (Bien bien : this.bienes) {
             DonacionIndependiente segmentoExistente = null;
@@ -116,7 +170,7 @@ public class Donacion {
                 );
                 this.segmentaciones.add(nuevoSegmento);
             } else {
-                segmentoExistente.getBienes().add(bien);
+                segmentoExistente.agregarBien(bien);
             }
         }
     }

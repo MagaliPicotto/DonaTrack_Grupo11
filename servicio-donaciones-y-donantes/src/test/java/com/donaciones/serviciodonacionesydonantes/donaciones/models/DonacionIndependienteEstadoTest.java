@@ -26,7 +26,7 @@ class DonacionIndependienteEstadoTest {
         DonacionIndependiente donacion = nuevaDonacion();
 
         assertFalse(donacion.asignado());
-        assertEquals(1, donacion.getHistorialEstados().size());
-        assertInstanceOf(EnDeposito.class, donacion.getHistorialEstados().get(0));
+        assertInstanceOf(EnDeposito.class, donacion.estadoActual());
+        assertEquals(1, donacion.estadosPorPersistir().size());
     }
 }
