@@ -1,7 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.entidad.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -27,13 +26,17 @@ import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBenefici
 import com.donaciones.serviciodonacionesydonantes.entidad.repositories.EntidadBeneficiariaRepository;
 import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
 import com.donaciones.serviciodonacionesydonantes.excepciones.NoEncontradoException;
+import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadExtraordinaria;
+import com.donaciones.serviciodonacionesydonantes.necesidad.repositories.NecesidadRepository;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
 class GestorEntidadesBeneficiariasTest {
-    private final GestorEntidadesBeneficiarias gestor = new GestorEntidadesBeneficiarias(new RepositorioEnMemoria());
+    private final NecesidadRepository necesidadRepository = mock(NecesidadRepository.class);
+    private final GestorEntidadesBeneficiarias gestor =
+        new GestorEntidadesBeneficiarias(new RepositorioEnMemoria(), necesidadRepository);
 
     private EntidadBeneficiaria entidad(String cuit) {
         PersonaJuridica personaJuridica = mock(PersonaJuridica.class);
@@ -76,17 +79,30 @@ class GestorEntidadesBeneficiariasTest {
     }
 
     @Test
-    void eliminar_desactivaSusNecesidadesYSacaLaEntidad() {
+    void eliminar_sinNecesidadesSacaLaEntidad() {
         EntidadBeneficiaria entidad = gestor.crear(entidad("30111111111"));
-        Subcategoria leche = new Subcategoria("Leche", UnidadMedida.LITRO);
-        NecesidadExtraordinaria necesidad =
-            new NecesidadExtraordinaria(UUID.randomUUID(), leche, "desc", 10f, "situacion", mock(GestorAsignacion.class));
-        entidad.agregarNecesidad(necesidad);
 
         gestor.eliminar(entidad.getId());
 
-        assertFalse(necesidad.isActiva());
         assertThrows(NoEncontradoException.class, () -> gestor.obtenerPorId(entidad.getId()));
+    }
+
+    @Test
+    void eliminar_conNecesidadesEsConflictoYNoSacaLaEntidad() {
+        EntidadBeneficiaria entidad = gestor.crear(entidad("30111111111"));
+        when(necesidadRepository.buscarPorEntidad(entidad.getId())).thenReturn(List.<Necesidad>of(unaNecesidad()));
+
+        assertThrows(ConflictoException.class, () -> gestor.eliminar(entidad.getId()));
+        assertSame(entidad, gestor.obtenerPorId(entidad.getId()));
+    }
+
+    @Test
+    void obtenerPorId_cargaLasNecesidadesDesdeElRepositorio() {
+        EntidadBeneficiaria entidad = gestor.crear(entidad("30111111111"));
+        Necesidad necesidad = unaNecesidad();
+        when(necesidadRepository.buscarPorEntidad(entidad.getId())).thenReturn(List.of(necesidad));
+
+        assertEquals(List.of(necesidad), gestor.obtenerPorId(entidad.getId()).getNecesidades());
     }
 
     @Test
@@ -110,6 +126,11 @@ class GestorEntidadesBeneficiariasTest {
         assertTrue(donaciones.contains(donacionDeUna));
         assertThrows(NoEncontradoException.class,
             () -> gestor.obtenerDonacionesAsignadas(UUID.randomUUID(), asignaciones));
+    }
+
+    private Necesidad unaNecesidad() {
+        Subcategoria leche = new Subcategoria("Leche", UnidadMedida.LITRO);
+        return new NecesidadExtraordinaria(UUID.randomUUID(), leche, "desc", 10f, "situacion", mock(GestorAsignacion.class));
     }
 
     private Asignacion asignacion(EntidadBeneficiaria entidad, DonacionIndependiente donacion) {

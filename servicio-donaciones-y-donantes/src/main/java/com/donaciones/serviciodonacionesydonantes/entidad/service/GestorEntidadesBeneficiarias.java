@@ -2,10 +2,7 @@ package com.donaciones.serviciodonacionesydonantes.entidad.service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.springframework.stereotype.Service;
 
@@ -15,19 +12,20 @@ import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBenefici
 import com.donaciones.serviciodonacionesydonantes.entidad.repositories.EntidadBeneficiariaRepository;
 import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
 import com.donaciones.serviciodonacionesydonantes.excepciones.NoEncontradoException;
-import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
+import com.donaciones.serviciodonacionesydonantes.necesidad.repositories.NecesidadRepository;
 
 @Service
 public class GestorEntidadesBeneficiarias {
     private final EntidadBeneficiariaRepository entidadRepository;
+    // Las necesidades no son una columna de la entidad: viven en su tabla y se cargan en cada lectura.
+    private final NecesidadRepository necesidadRepository;
 
-    // TEMPORAL: las necesidades todavía no se persisten (Necesidad no es entidad JPA), así que las entidades que
-    // vienen de la base llegan sin ellas. Se guardan acá por id y se reinyectan en cada lectura; la lista es la
-    // misma instancia, por lo que entidad.agregarNecesidad(...) sigue funcionando. Se borra cuando se persistan.
-    private final Map<UUID, List<Necesidad>> necesidadesPorEntidad = new ConcurrentHashMap<>();
-
-    public GestorEntidadesBeneficiarias(EntidadBeneficiariaRepository entidadRepository) {
+    public GestorEntidadesBeneficiarias(
+        EntidadBeneficiariaRepository entidadRepository,
+        NecesidadRepository necesidadRepository
+    ) {
         this.entidadRepository = entidadRepository;
+        this.necesidadRepository = necesidadRepository;
     }
 
     public List<EntidadBeneficiaria> getEntidadesBeneficiarias() {
@@ -39,7 +37,6 @@ public class GestorEntidadesBeneficiarias {
         validarDocumentoDisponible(cuitDe(entidad), null);
 
         entidad.setId(UUID.randomUUID());
-        necesidadesPorEntidad.put(entidad.getId(), new CopyOnWriteArrayList<>(entidad.getNecesidades()));
         return conNecesidades(entidadRepository.guardar(entidad));
     }
 
@@ -61,10 +58,16 @@ public class GestorEntidadesBeneficiarias {
         }
     }
 
-    /** Elimina la entidad; sus necesidades quedan desactivadas (conservan su historial). */
+    /**
+     * Elimina la entidad. Si ya tiene necesidades (activas o no) da 409: la fila no se puede borrar sin perder
+     * su historial, porque las necesidades la referencian.
+     */
     public void eliminar(UUID id) {
         EntidadBeneficiaria entidad = obtenerPorId(id);
-        entidad.getNecesidades().forEach(Necesidad::desactivar);
+        if (!entidad.getNecesidades().isEmpty()) {
+            throw new ConflictoException(
+                "No se puede eliminar la entidad beneficiaria con id " + id + ": tiene necesidades registradas");
+        }
         entidadRepository.eliminar(entidad);
     }
 
@@ -90,7 +93,8 @@ public class GestorEntidadesBeneficiarias {
     }
 
     private EntidadBeneficiaria conNecesidades(EntidadBeneficiaria entidad) {
-        entidad.setNecesidades(necesidadesPorEntidad.computeIfAbsent(entidad.getId(), k -> new CopyOnWriteArrayList<>()));
+        // Lista propia y modificable: entidad.agregarNecesidad(...) la sigue usando.
+        entidad.setNecesidades(new ArrayList<>(necesidadRepository.buscarPorEntidad(entidad.getId())));
         return entidad;
     }
 

@@ -11,7 +11,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +36,7 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadExtraordinaria;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadRecurrente;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.TipoPeriodo;
+import com.donaciones.serviciodonacionesydonantes.necesidad.repositories.NecesidadRepository;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
 
 class GestorNecesidadesTest {
@@ -44,11 +48,14 @@ class GestorNecesidadesTest {
     private final GestorEntidadesBeneficiarias gestorEntidades = mock(GestorEntidadesBeneficiarias.class);
     private final GestorCategoria gestorCategoria = mock(GestorCategoria.class);
     private final GestorAsignacion gestorAsignacion = mock(GestorAsignacion.class);
-    private final GestorNecesidades gestor = new GestorNecesidades(gestorEntidades, gestorCategoria, gestorAsignacion);
+    private final NecesidadesEnMemoria necesidades = new NecesidadesEnMemoria();
+    private final GestorNecesidades gestor =
+        new GestorNecesidades(gestorEntidades, gestorCategoria, gestorAsignacion, necesidades);
     private final EntidadBeneficiaria entidad = new EntidadBeneficiaria(mock(PersonaJuridica.class), null);
 
     @BeforeEach
     void prepararMocks() {
+        entidad.setId(ID_ENTIDAD);
         when(gestorEntidades.obtenerPorId(ID_ENTIDAD)).thenReturn(entidad);
         when(gestorEntidades.obtenerPorId(ID_INEXISTENTE)).thenThrow(new NoEncontradoException("No existe la entidad"));
         when(gestorCategoria.buscarSubcategoriaPorNombre("Leche")).thenReturn(LECHE);
@@ -242,7 +249,92 @@ class GestorNecesidadesTest {
         assertThrows(SolicitudInvalidaException.class, () -> gestor.obtenerHistorialPeriodos(extraordinaria.getId()));
     }
 
+    // --- Cierre de períodos
+
+    private NecesidadRecurrente semanal(long id, LocalDate inicio) {
+        return new NecesidadRecurrente(new UUID(0, id), LECHE, "desc", TipoPeriodo.SEMANAL, inicio, 50f, gestorAsignacion);
+    }
+
+    @Test
+    void finalizarPeriodosVencidos_cierraLosVencidosYGuardaSoloLosQueCambiaron() {
+        LocalDate hoy = LocalDate.now();
+        NecesidadRecurrente vencida = semanal(1, hoy.minusWeeks(3));
+        NecesidadRecurrente vigente = semanal(2, hoy);
+        NecesidadRecurrente desactivada = semanal(3, hoy.minusWeeks(3));
+        desactivada.desactivar();
+        NecesidadExtraordinaria extraordinaria =
+            new NecesidadExtraordinaria(new UUID(0, 4), LECHE, "desc", 30f, "situacion", gestorAsignacion);
+        List.<Necesidad>of(vencida, vigente, desactivada, extraordinaria).forEach(necesidades::precargar);
+
+        gestor.finalizarPeriodosVencidos();
+
+        assertEquals(1, vencida.getHistorialPeriodos().size());
+        assertTrue(vencida.getPeriodoActual().contiene(hoy));
+        assertTrue(vigente.getHistorialPeriodos().isEmpty());
+        assertTrue(desactivada.getHistorialPeriodos().isEmpty());
+        assertEquals(hoy.minusWeeks(3), desactivada.getPeriodoActual().getInicioPeriodo());
+        assertEquals(1, necesidades.guardados());
+    }
+
+    @Test
+    void obtenerNecesidad_conElPeriodoVencidoLoCierraYLoGuarda() {
+        NecesidadRecurrente vencida = semanal(1, LocalDate.now().minusWeeks(3));
+        necesidades.precargar(vencida);
+
+        gestor.obtenerNecesidad(vencida.getId());
+
+        assertEquals(1, vencida.getHistorialPeriodos().size());
+        assertEquals(1, necesidades.guardados());
+    }
+
     private List<UUID> ids(List<Necesidad> necesidades) {
         return necesidades.stream().map(Necesidad::getId).toList();
+    }
+
+    /** Repositorio de prueba: guarda las necesidades en orden de alta y cuenta cuántas veces se guardó. */
+    private static class NecesidadesEnMemoria implements NecesidadRepository {
+        private final Map<UUID, Necesidad> porId = new LinkedHashMap<>();
+        private int guardados;
+
+        /** Deja una necesidad ya "existente" sin contarla como guardado. */
+        void precargar(Necesidad necesidad) {
+            porId.put(necesidad.getId(), necesidad);
+        }
+
+        int guardados() {
+            return guardados;
+        }
+
+        @Override
+        public Necesidad guardar(Necesidad necesidad) {
+            guardados++;
+            porId.put(necesidad.getId(), necesidad);
+            return necesidad;
+        }
+
+        @Override
+        public Optional<Necesidad> buscarPorId(UUID id) {
+            return Optional.ofNullable(porId.get(id));
+        }
+
+        @Override
+        public List<Necesidad> buscarTodas() {
+            return List.copyOf(porId.values());
+        }
+
+        @Override
+        public List<Necesidad> buscarPorEntidad(UUID idEntidad) {
+            return porId.values().stream()
+                .filter(n -> n.entidadBeneficiaria() != null && idEntidad.equals(n.entidadBeneficiaria().getId()))
+                .toList();
+        }
+
+        @Override
+        public List<NecesidadRecurrente> buscarRecurrentes() {
+            return porId.values().stream()
+                .filter(NecesidadRecurrente.class::isInstance)
+                .map(NecesidadRecurrente.class::cast)
+                .toList();
+        }
     }
 }

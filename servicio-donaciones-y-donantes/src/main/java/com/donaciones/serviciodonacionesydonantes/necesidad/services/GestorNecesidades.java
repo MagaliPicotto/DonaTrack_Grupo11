@@ -3,9 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.services;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.springframework.stereotype.Service;
 
@@ -25,11 +23,15 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadExtraordinaria;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadRecurrente;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.PeriodoNecesidad;
+import com.donaciones.serviciodonacionesydonantes.necesidad.repositories.NecesidadRepository;
 
+/**
+ * Las necesidades salen de la base ya desligadas de la sesión: cada cambio hay que volver a guardarlo
+ * con {@link NecesidadRepository#guardar} y seguir usando la instancia que devuelve.
+ */
 @Service
 public class GestorNecesidades {
-    // Lista concurrente: la leen el job de períodos y los requests a la vez.
-    private final List<Necesidad> necesidades = new CopyOnWriteArrayList<>();
+    private final NecesidadRepository necesidadRepository;
     private final GestorEntidadesBeneficiarias gestorEntidades;
     private final GestorCategoria gestorCategoria;
     private final GestorAsignacion gestorAsignacion;
@@ -37,15 +39,17 @@ public class GestorNecesidades {
     public GestorNecesidades(
         GestorEntidadesBeneficiarias gestorEntidades,
         GestorCategoria gestorCategoria,
-        GestorAsignacion gestorAsignacion
+        GestorAsignacion gestorAsignacion,
+        NecesidadRepository necesidadRepository
     ) {
         this.gestorEntidades = gestorEntidades;
         this.gestorCategoria = gestorCategoria;
         this.gestorAsignacion = gestorAsignacion;
+        this.necesidadRepository = necesidadRepository;
     }
 
-    /** Crea la necesidad (recurrente o extraordinaria según el DTO) para la entidad y le asigna un id. */
-    public synchronized Necesidad crearNecesidad(NecesidadDto dto, UUID idEntidad) {
+    /** Crea la necesidad (recurrente o extraordinaria según el DTO) para la entidad y la guarda. */
+    public Necesidad crearNecesidad(NecesidadDto dto, UUID idEntidad) {
         EntidadBeneficiaria entidad = this.gestorEntidades.obtenerPorId(idEntidad);
         Subcategoria subcategoria = buscarSubcategoria(dto.subcategoria());
         UUID id = UUID.randomUUID();
@@ -75,8 +79,7 @@ public class GestorNecesidades {
         }
 
         entidad.agregarNecesidad(necesidad);
-        this.necesidades.add(necesidad);
-        return necesidad;
+        return this.necesidadRepository.guardar(necesidad);
     }
 
     /** Modifica descripción, cantidad y (opcionalmente) tipo de período de una recurrente. */
@@ -89,7 +92,7 @@ public class GestorNecesidades {
         if (dto.tipoPeriodo() != null && dto.tipoPeriodo() != recurrente.getTipoPeriodo()) {
             recurrente.cambiarTipoPeriodo(dto.tipoPeriodo());
         }
-        return recurrente;
+        return this.necesidadRepository.guardar(recurrente);
     }
 
     /** Modifica descripción y cantidad de una extraordinaria. */
@@ -101,33 +104,36 @@ public class GestorNecesidades {
 
         extraordinaria.setCantidadSolicitada(dto.cantidadSolicitada());
         extraordinaria.setDescripcion(dto.descripcion());
-        return extraordinaria;
+        return this.necesidadRepository.guardar(extraordinaria);
     }
 
     /** Borrado lógico: la necesidad queda inactiva y conserva su historial. Se puede reactivar. */
     public void eliminarNecesidad(UUID id) {
-        obtenerNecesidad(id).desactivar();
+        Necesidad necesidad = obtenerNecesidad(id);
+        necesidad.desactivar();
+        this.necesidadRepository.guardar(necesidad);
     }
 
     public void reactivarNecesidad(UUID id) {
-        obtenerNecesidad(id).reactivar();
+        Necesidad necesidad = obtenerNecesidad(id);
+        necesidad.reactivar();
+        this.necesidadRepository.guardar(necesidad);
     }
 
     public Necesidad obtenerNecesidad(UUID id) {
-        Necesidad necesidad = this.necesidades.stream()
-            .filter(n -> Objects.equals(n.getId(), id))
-            .findFirst()
+        Necesidad necesidad = this.necesidadRepository.buscarPorId(id)
             .orElseThrow(() -> new NoEncontradoException("No existe la necesidad con id " + id));
-        verificarPeriodo(necesidad);
-        return necesidad;
+        return verificarPeriodo(necesidad);
     }
 
     public List<Necesidad> listarNecesidades(Boolean activa, Boolean satisfecha) {
-        return filtrar(this.necesidades, activa, satisfecha);
+        return filtrar(this.necesidadRepository.buscarTodas(), activa, satisfecha);
     }
 
     public List<Necesidad> listarNecesidadesDeEntidad(UUID idEntidad, Boolean activa, Boolean satisfecha) {
-        return filtrar(this.gestorEntidades.obtenerPorId(idEntidad).getNecesidades(), activa, satisfecha);
+        // Se pide la entidad para que una inexistente dé 404 en vez de una lista vacía.
+        this.gestorEntidades.obtenerPorId(idEntidad);
+        return filtrar(this.necesidadRepository.buscarPorEntidad(idEntidad), activa, satisfecha);
     }
 
     /** Períodos ya cerrados de una recurrente (el actual no está incluido). */
@@ -136,7 +142,12 @@ public class GestorNecesidades {
     }
 
     public List<Necesidad> getNecesidades() {
-        return List.copyOf(this.necesidades);
+        return this.necesidadRepository.buscarTodas();
+    }
+
+    /** Lo que corre el job: cierra los períodos vencidos de las recurrentes y guarda las que cambiaron. */
+    public void finalizarPeriodosVencidos() {
+        this.necesidadRepository.buscarRecurrentes().forEach(this::verificarPeriodo);
     }
 
     // Helpers
@@ -173,15 +184,21 @@ public class GestorNecesidades {
     }
 
     // Verificación "al usar la necesidad": evita mostrar un período vencido entre corridas del job.
-    private void verificarPeriodo(Necesidad necesidad) {
+    // Si el período cambió, se guarda y se devuelve la instancia guardada.
+    private Necesidad verificarPeriodo(Necesidad necesidad) {
         if (necesidad instanceof NecesidadRecurrente recurrente) {
+            PeriodoNecesidad antes = recurrente.getPeriodoActual();
             recurrente.verificarFinPeriodo();
+            if (recurrente.getPeriodoActual() != antes) {
+                return this.necesidadRepository.guardar(recurrente);
+            }
         }
+        return necesidad;
     }
 
-    private List<Necesidad> filtrar(Collection<Necesidad> origen, Boolean activa, Boolean satisfecha) {
-        origen.forEach(this::verificarPeriodo);
+    private List<Necesidad> filtrar(Collection<? extends Necesidad> origen, Boolean activa, Boolean satisfecha) {
         return origen.stream()
+            .map(this::verificarPeriodo)
             .filter(n -> activa == null || n.isActiva() == activa)
             .filter(n -> satisfecha == null || n.estaSatisfecha() == satisfecha)
             .toList();
