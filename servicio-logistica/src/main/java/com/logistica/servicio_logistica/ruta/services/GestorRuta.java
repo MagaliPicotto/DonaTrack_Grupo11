@@ -2,6 +2,9 @@ package com.logistica.servicio_logistica.ruta.services;
 
 import com.logistica.servicio_logistica.ruta.models.Ruta;
 import com.logistica.servicio_logistica.ruta.repository.RutaRepository;
+import com.logistica.servicio_logistica.entrega.models.Entrega;
+import com.logistica.servicio_logistica.entrega.repository.EntregaRepository;
+
 import java.util.List;
 import java.time.LocalDate;
 
@@ -11,10 +14,12 @@ import org.springframework.stereotype.Service;
 public class GestorRuta {
 
     private final RutaRepository rutaRepository;
+    private final EntregaRepository entregaRepository;
     //private List<Ruta> rutas; ahora se obtiene directamente de la base de datos
 
-    public GestorRuta(RutaRepository rutaRepository) {
+    public GestorRuta(RutaRepository rutaRepository, EntregaRepository entregaRepository) {
         this.rutaRepository = rutaRepository;
+        this.entregaRepository = entregaRepository;
     }
 
     public Ruta agregarRuta(Ruta ruta) {

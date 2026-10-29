@@ -101,7 +101,7 @@ public class RutaController {
         }
 
 
-        return ResponseEntity.ok(siguienteEntrega);
+        return ResponseEntity.ok(entrega);
     }
 
     @Operation(summary = "Iniciar una ruta", description = "Marca todas las entregas de la ruta como EN_TRASLADO.")
