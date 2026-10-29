@@ -231,6 +231,27 @@ class NecesidadRecurrenteTest {
         assertFalse(necesidad.estaSatisfecha());
     }
 
+    @Test
+    void alCerrarUnPeriodoQuedaGuardadoLoQueLlegoACubrir() {
+        NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
+        when(gestorAsignacion.cantidadAsignada(same(necesidad), eq(INICIO), eq(fecha(9, 30)))).thenReturn(35f);
+
+        necesidad.verificarFinPeriodo(fecha(10, 1));
+
+        assertEquals(35f, necesidad.getHistorialPeriodos().get(0).cantidadCubiertaRegistrada());
+    }
+
+    @Test
+    void sincronizarCobertura_guardaLoCubiertoDelPeriodoActual() {
+        NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
+        when(gestorAsignacion.cantidadAsignada(same(necesidad), eq(INICIO), eq(fecha(9, 30)))).thenReturn(20f);
+        assertEquals(0f, necesidad.getPeriodoActual().cantidadCubiertaRegistrada());
+
+        necesidad.sincronizarCobertura();
+
+        assertEquals(20f, necesidad.getPeriodoActual().cantidadCubiertaRegistrada());
+    }
+
     // --- Validaciones
 
     @Test

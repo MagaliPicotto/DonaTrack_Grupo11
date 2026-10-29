@@ -30,7 +30,6 @@ public class EntidadBeneficiaria {
     @JoinColumn(name = "id_persona_juridica", nullable = false, unique = true)
     private PersonaJuridica personaJuridica;
 
-    // Todavía no se persiste: Necesidad aún no es entidad JPA.
     @Transient
     private List<Necesidad> necesidades;
 
@@ -70,6 +69,7 @@ public class EntidadBeneficiaria {
     }
 
     public void agregarNecesidad(Necesidad necesidad){
+        necesidad.asignarEntidad(this);
         this.necesidades.add(necesidad);
     }
 

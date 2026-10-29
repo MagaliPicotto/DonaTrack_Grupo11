@@ -30,6 +30,11 @@ class NecesidadExtraordinariaTest {
     }
 
     @Test
+    void guardaLaUnidadDeLaSubcategoria() {
+        assertEquals(UnidadMedida.UNIDAD, abrigos().getUnidad());
+    }
+
+    @Test
     void cantidadCubierta_sumaTodasLasAsignacionesSinAcotarPorFecha() {
         NecesidadExtraordinaria necesidad = abrigos();
         when(gestorAsignacion.cantidadAsignada(same(necesidad), isNull(), isNull())).thenReturn(10f);
