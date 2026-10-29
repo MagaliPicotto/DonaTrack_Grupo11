@@ -56,19 +56,28 @@ public class GestorMisionesService {
         PerfilIncentivo perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(idPersona);
         HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(idPersona, null, null);
         MisionAsignada misionAsignada = perfil.getMisionActual();
+        if (misionAsignada == null) {
+            // Ya completó todas las misiones del catálogo.
+            return null;
+        }
         Mision mision = misionAsignada.getMision();
         misionAsignada.medirProgreso(historial);
 
-        if (mision.estaCompleta(historial, misionAsignada)) {
+        if (!mision.estaCompleta(historial, misionAsignada)) {
+            gestorPerfilesIncentivoService.guardar(perfil);
+        } else {
             CategoriaDonante categoriaAnterior = perfil.getCategoria();
             perfil.completarMisionActual(LocalDate.now());
+            avanzarMision(perfil, mision);
+            // Se guarda antes de notificar: si falla una notificación, la misión igual queda completada.
+            perfil = gestorPerfilesIncentivoService.guardar(perfil);
+
             notificar(
                 idPersona,
                 "Completaste la mision " + mision.getDescripcion()
                     + " y ganaste la insignia " + mision.getInsignia().getTextoDescriptivo()
             );
             difundirHito(perfil, mision);
-            avanzarMision(perfil);
 
             if (!perfil.getCategoria().getNombre().equals(categoriaAnterior.getNombre())) {
                 notificar(
@@ -125,6 +134,9 @@ public class GestorMisionesService {
     }
 
     private EstadoMisionActualResponse construirEstadoMisionActual(MisionAsignada misionAsignada, HistorialDonaciones historial) {
+        if (misionAsignada == null) {
+            return null;
+        }
         Mision mision = misionAsignada.getMision();
         return new EstadoMisionActualResponse(
             mision.getDescripcion(),
@@ -135,8 +147,8 @@ public class GestorMisionesService {
         );
     }
 
-    private void avanzarMision(PerfilIncentivo perfil) {
-        Mision siguienteMision = perfil.getCategoria().siguienteMision(perfil.getMisionActual().getMision());
+    private void avanzarMision(PerfilIncentivo perfil, Mision misionCompletada) {
+        Mision siguienteMision = perfil.getCategoria().siguienteMision(misionCompletada);
         if (siguienteMision != null) {
             perfil.asignarNuevaMision(siguienteMision);
             return;

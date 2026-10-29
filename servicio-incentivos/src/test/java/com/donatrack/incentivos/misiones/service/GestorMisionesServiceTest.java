@@ -27,6 +27,7 @@ import com.donatrack.incentivos.notificaciones.client.ClienteServicioNotificacio
 import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
 import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
+import com.donatrack.incentivos.perfil.repository.PerfilIncentivoRepositoryEnMemoria;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 
 class GestorMisionesServiceTest {
@@ -70,7 +71,7 @@ class GestorMisionesServiceTest {
     @Test
     void debeObtenerProgresoDeMisionActual() {
         CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
-        GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
+        GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService(new PerfilIncentivoRepositoryEnMemoria());
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         UUID idPersona = new UUID(0, 9);
         perfiles.crearPerfilIncentivo(idPersona, categoriaInicial, categoriaInicial.primeraMision());
@@ -93,7 +94,7 @@ class GestorMisionesServiceTest {
     @Test
     void debeActualizarMisionYCompletarSiCorresponde() {
         CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
-        GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
+        GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService(new PerfilIncentivoRepositoryEnMemoria());
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         UUID idPersona = new UUID(0, 10);
         perfiles.crearPerfilIncentivo(idPersona, categoriaInicial, categoriaInicial.primeraMision());
@@ -124,7 +125,7 @@ class GestorMisionesServiceTest {
     @Test
     void debeEnviarNotificacionCuandoCambiaDeCategoria() {
         CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
-        GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
+        GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService(new PerfilIncentivoRepositoryEnMemoria());
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         UUID idPersona = new UUID(0, 12);
         perfiles.crearPerfilIncentivo(idPersona, categoriaInicial, categoriaInicial.primeraMision());
@@ -173,7 +174,7 @@ class GestorMisionesServiceTest {
         };
         GestorDifusiones gestorDifusionesSinProgreso = new GestorDifusiones(clienteSinProgreso, clienteServicioDifusiones);
         CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
-        GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
+        GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService(new PerfilIncentivoRepositoryEnMemoria());
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         UUID idPersona = new UUID(0, 11);
         perfiles.crearPerfilIncentivo(idPersona, categoriaInicial, categoriaInicial.primeraMision());

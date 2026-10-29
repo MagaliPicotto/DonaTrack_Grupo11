@@ -38,6 +38,7 @@ import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisionesDePrueba;
 import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
+import com.donatrack.incentivos.perfil.repository.PerfilIncentivoRepositoryEnMemoria;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 
 // Verifica que al obtener una insignia se publique el hito en n8n con el pedido HTTP correcto.
@@ -88,7 +89,7 @@ class PublicacionInsigniaTest {
 
     @BeforeEach
     void setUp() {
-        perfiles = new GestorPerfilesIncentivoService();
+        perfiles = new GestorPerfilesIncentivoService(new PerfilIncentivoRepositoryEnMemoria());
     }
 
     @Test

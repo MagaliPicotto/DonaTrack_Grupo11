@@ -2,43 +2,67 @@ package com.donatrack.incentivos.perfil.dominio;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
 
 import com.donatrack.incentivos.misiones.dominio.CategoriaDonante;
 import com.donatrack.incentivos.misiones.dominio.Insignia;
 import com.donatrack.incentivos.misiones.dominio.Mision;
 import com.donatrack.incentivos.misiones.dominio.MisionAsignada;
 
+@Entity
+@Table(name = "perfil_incentivo")
 public class PerfilIncentivo {
 
+    // Mismo id que la persona en servicio-donaciones: no se genera acá.
+    @Id
+    @Column(name = "id_persona")
     private UUID idPersona;
+
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "id_categoria_donante", nullable = false)
     private CategoriaDonante categoria;
-    private MisionAsignada misionActual;
+
+    @Column(name = "insignias_visibles", nullable = false)
     private boolean insigniasVisibles;
-    private List<MisionAsignada> misionesCompletadas;
+
+    // La misión actual es la que no tiene fecha de completada; el resto son las completadas.
+    @OneToMany(fetch = FetchType.EAGER, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "id_persona", nullable = false)
+    @OrderBy("id")
+    private List<MisionAsignada> misiones = new ArrayList<>();
+
+    /** Requerido por JPA. */
+    protected PerfilIncentivo() {
+    }
 
     public PerfilIncentivo(
         UUID idPersona,
         CategoriaDonante categoria,
         Mision misionInicial,
-        boolean insigniasVisibles,
-        List<MisionAsignada> misionesCompletadas
+        boolean insigniasVisibles
     ) {
         this.idPersona = idPersona;
         this.categoria = categoria;
-        this.misionActual = new MisionAsignada(misionInicial, 0, null);
         this.insigniasVisibles = insigniasVisibles;
-        this.misionesCompletadas = misionesCompletadas;
+        asignarNuevaMision(misionInicial);
     }
 
     public UUID getIdPersona() {
         return idPersona;
-    }
-
-    public void setIdPersona(UUID idPersona) {
-        this.idPersona = idPersona;
     }
 
     public CategoriaDonante getCategoria() {
@@ -49,12 +73,12 @@ public class PerfilIncentivo {
         this.categoria = categoria;
     }
 
+    /** La misión en curso, o {@code null} si ya completó todas. */
     public MisionAsignada getMisionActual() {
-        return misionActual;
-    }
-
-    public void setMisionActual(MisionAsignada misionActual) {
-        this.misionActual = misionActual;
+        return misiones.stream()
+            .filter(mision -> mision.getFechaCompletada() == null)
+            .findFirst()
+            .orElse(null);
     }
 
     public boolean isInsigniasVisibles() {
@@ -66,20 +90,19 @@ public class PerfilIncentivo {
     }
 
     public List<MisionAsignada> getMisionesCompletadas() {
-        return misionesCompletadas;
-    }
-
-    public void setMisionesCompletadas(List<MisionAsignada> misionesCompletadas) {
-        this.misionesCompletadas = misionesCompletadas;
+        return misiones.stream()
+            .filter(mision -> mision.getFechaCompletada() != null)
+            .toList();
     }
 
     public void completarMisionActual(LocalDate fechaCompletada) {
-        misionActual.setFechaCompletada(fechaCompletada);
-        misionesCompletadas.add(misionActual);
+        getMisionActual().setFechaCompletada(fechaCompletada);
     }
 
     public void asignarNuevaMision(Mision mision) {
-        this.misionActual = mision == null ? null : new MisionAsignada(mision, 0, null);
+        if (mision != null) {
+            misiones.add(new MisionAsignada(mision, 0, null));
+        }
     }
 
     public void pasarCategoria(CategoriaDonante categoria) {
@@ -91,16 +114,15 @@ public class PerfilIncentivo {
     }
 
     public List<Insignia> getInsigniasObtenidas() {
-        return misionesCompletadas.stream()
+        return getMisionesCompletadas().stream()
             .map(MisionAsignada::obtenerInsignia)
             .collect(Collectors.toList());
     }
 
     public int obtenerCantidadMisionesCompletadasDelMes(int mes, int anio) {
         YearMonth periodo = YearMonth.of(anio, mes);
-        return (int) misionesCompletadas.stream()
+        return (int) getMisionesCompletadas().stream()
             .filter(misionCompletada -> YearMonth.from(misionCompletada.getFechaCompletada()).equals(periodo))
             .count();
     }
 }
-

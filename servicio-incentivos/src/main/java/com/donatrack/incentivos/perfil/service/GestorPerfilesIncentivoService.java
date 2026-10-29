@@ -1,6 +1,5 @@
 package com.donatrack.incentivos.perfil.service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -9,48 +8,44 @@ import org.springframework.stereotype.Service;
 import com.donatrack.incentivos.misiones.dominio.CategoriaDonante;
 import com.donatrack.incentivos.misiones.dominio.Mision;
 import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
+import com.donatrack.incentivos.perfil.repository.PerfilIncentivoRepository;
 
 @Service
 public class GestorPerfilesIncentivoService {
 
-    private final List<PerfilIncentivo> perfiles = new ArrayList<>();
+    private final PerfilIncentivoRepository perfiles;
 
+    public GestorPerfilesIncentivoService(PerfilIncentivoRepository perfiles) {
+        this.perfiles = perfiles;
+    }
+
+    /** Si la persona ya tiene perfil se devuelve el existente (donaciones puede reintentar la creación). */
     public PerfilIncentivo crearPerfilIncentivo(UUID idPersona, CategoriaDonante categoriaInicial, Mision misionInicial) {
-        PerfilIncentivo perfil = new PerfilIncentivo(
-            idPersona,
-            categoriaInicial,
-            misionInicial,
-            true,
-            new ArrayList<>()
-        );
-        perfiles.add(perfil);
+        return perfiles.findById(idPersona)
+            .orElseGet(() -> perfiles.save(new PerfilIncentivo(idPersona, categoriaInicial, misionInicial, true)));
+    }
 
-        return perfil;
+    public PerfilIncentivo guardar(PerfilIncentivo perfil) {
+        return perfiles.save(perfil);
     }
 
     public void eliminarPerfilIncentivo(UUID idPersona) {
-        perfiles.removeIf(perfil -> perfil.getIdPersona().equals(idPersona));
+        perfiles.deleteById(idPersona);
     }
 
     public PerfilIncentivo getPerfilIncentivo(UUID idPersona) {
-        PerfilIncentivo perfil = perfiles.stream()
-            .filter(perfilActual -> perfilActual.getIdPersona().equals(idPersona))
-            .findFirst()
-            .orElse(null);
-        if (perfil == null) {
-            throw new IllegalArgumentException("No existe un perfil incentivo para la persona " + idPersona);
-        }
-        return perfil;
+        return perfiles.findById(idPersona)
+            .orElseThrow(() -> new IllegalArgumentException("No existe un perfil incentivo para la persona " + idPersona));
     }
 
     public List<PerfilIncentivo> getPerfilesIncentivos() {
-        return perfiles;
+        return perfiles.findAll();
     }
 
     public PerfilIncentivo configurarVisibilidadInsignias(UUID idPersona, boolean visible) {
         PerfilIncentivo perfil = getPerfilIncentivo(idPersona);
         perfil.configurarVisibilidadInsignias(visible);
-        return perfil;
+        return perfiles.save(perfil);
     }
 
     public List<String> getInsignias(UUID idPersona) {
@@ -60,4 +55,3 @@ public class GestorPerfilesIncentivoService {
             .toList();
     }
 }
-

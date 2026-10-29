@@ -3,7 +3,6 @@ package com.donatrack.incentivos.difusiones.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import java.util.ArrayList;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -15,6 +14,7 @@ import com.donatrack.incentivos.donaciones.client.ClienteServicioDonaciones;
 import com.donatrack.incentivos.donaciones.dominio.PersonaDonante;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisionesDePrueba;
+import com.donatrack.incentivos.perfil.repository.PerfilIncentivoRepositoryEnMemoria;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 
 class GestorDifusionesTest {
@@ -43,14 +43,13 @@ class GestorDifusionesTest {
     @Test
     void debeCrearPublicacionConPromptYDescripcion() {
         CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
-        GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
+        GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService(new PerfilIncentivoRepositoryEnMemoria());
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         var perfil = perfiles.crearPerfilIncentivo(
             new UUID(0, 10),
             categoriaInicial,
             categoriaInicial.primeraMision()
         );
-        perfil.setMisionesCompletadas(new ArrayList<>());
 
         GestorDifusiones service = new GestorDifusiones(clienteServicioDonaciones, clienteServicioDifusiones);
 
@@ -71,7 +70,7 @@ class GestorDifusionesTest {
     @Test
     void debeActualizarEstadosDeLaPublicacion() {
         CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
-        GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
+        GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService(new PerfilIncentivoRepositoryEnMemoria());
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         var perfil = perfiles.crearPerfilIncentivo(
             new UUID(0, 11),

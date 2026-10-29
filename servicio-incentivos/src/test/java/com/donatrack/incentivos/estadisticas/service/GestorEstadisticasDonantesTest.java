@@ -13,6 +13,7 @@ import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisionesDePrueba;
 import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
+import com.donatrack.incentivos.perfil.repository.PerfilIncentivoRepositoryEnMemoria;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 import com.donatrack.incentivos.ranking.service.GeneradorRanking;
 import com.donatrack.incentivos.ranking.service.GestorRanking;
@@ -32,7 +33,7 @@ class GestorEstadisticasDonantesTest {
 
     private final CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
     private final GestorPerfilesIncentivoService gestorPerfilesIncentivoService =
-        new GestorPerfilesIncentivoService();
+        new GestorPerfilesIncentivoService(new PerfilIncentivoRepositoryEnMemoria());
     private final GestorRanking gestorRanking = crearGestorRanking(gestorPerfilesIncentivoService);
     private final GestorEstadisticasDonantes service =
         new GestorEstadisticasDonantes(clienteDonaciones, gestorRanking);
