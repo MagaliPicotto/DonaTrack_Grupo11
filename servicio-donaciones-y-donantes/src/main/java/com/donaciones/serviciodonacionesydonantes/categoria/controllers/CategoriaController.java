@@ -68,8 +68,11 @@ public class CategoriaController {
     public ResponseEntity<Subcategoria> agregarSubcategoria(
             @Parameter(example = "Alimentos") @PathVariable String nombre,
             @RequestBody SubcategoriaDto dto) {
+        if (gestorCategoria.obtenerPorNombre(nombre) == null) {
+            return ResponseEntity.notFound().build();
+        }
         Subcategoria subcategoria = gestorCategoria.agregarSubcategoria(nombre, dto);
-        if (subcategoria == null) return ResponseEntity.notFound().build();
+        if (subcategoria == null) return ResponseEntity.status(409).build();
         return ResponseEntity.status(201).body(subcategoria);
     }
 }

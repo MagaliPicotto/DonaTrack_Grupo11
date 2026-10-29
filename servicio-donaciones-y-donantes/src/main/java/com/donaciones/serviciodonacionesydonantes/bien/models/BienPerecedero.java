@@ -5,9 +5,21 @@ import java.util.Objects;
 
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+
+/** Misma tabla {@code bien}. {@code fecha_vencimiento} queda null en un usable. */
+@Entity
+@DiscriminatorValue("PERECEDERO")
 public class BienPerecedero extends Bien {
 
+    @Column(name = "fecha_vencimiento")
     private LocalDate fechaVencimiento;
+
+    /** Requerido por JPA. */
+    protected BienPerecedero() {
+    }
 
     public BienPerecedero(
         Subcategoria subCategoria,

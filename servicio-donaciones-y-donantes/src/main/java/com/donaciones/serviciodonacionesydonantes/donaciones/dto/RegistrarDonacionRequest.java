@@ -3,6 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.donaciones.dto;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.donaciones.serviciodonacionesydonantes.bien.models.TipoBien;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
@@ -14,13 +15,6 @@ public record RegistrarDonacionRequest(
     RepresentanteRequest representante,
     List<BienRequest> bienes
 ) {
-    @Schema(example = "PERECEDERO")
-    public enum TipoBien {
-        PERECEDERO,
-        USABLE,
-        COMUN
-    }
-
     public record RepresentanteRequest(
         @Schema(example = "DNI")
         TipoDocumento tipoDocumento,

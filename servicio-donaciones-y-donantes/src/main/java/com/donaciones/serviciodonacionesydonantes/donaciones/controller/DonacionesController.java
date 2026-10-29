@@ -248,7 +248,7 @@ public class DonacionesController {
                 bienRequest.rutaFoto(),
                 bienRequest.fechaVencimiento()
             );
-            case USABLE, COMUN -> new BienUsable(
+            case USABLE -> new BienUsable(
                 subcategoria,
                 bienRequest.descripcion(),
                 bienRequest.cantidad(),
