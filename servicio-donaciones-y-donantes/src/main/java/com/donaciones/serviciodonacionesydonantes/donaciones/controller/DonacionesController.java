@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
+import com.donaciones.serviciodonacionesydonantes.asignacion.services.AvisadorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
@@ -58,6 +59,7 @@ public class DonacionesController {
     private final DonanteService donanteService;
     private final GestorCategoria gestorCategoria;
     private final GestorAsignacion gestorAsignacion;
+    private final AvisadorAsignacion avisador;
     private final ConsultorRutasListas consultorRutasListas;
 
     public DonacionesController(
@@ -65,12 +67,14 @@ public class DonacionesController {
         DonanteService donanteService,
         GestorCategoria gestorCategoria,
         GestorAsignacion gestorAsignacion,
+        AvisadorAsignacion avisador,
         ConsultorRutasListas consultorRutasListas
     ) {
         this.gestorDonaciones = gestorDonaciones;
         this.donanteService = donanteService;
         this.gestorCategoria = gestorCategoria;
         this.gestorAsignacion = gestorAsignacion;
+        this.avisador = avisador;
         this.consultorRutasListas = consultorRutasListas;
     }
 
@@ -186,8 +190,7 @@ public class DonacionesController {
 
             if (donacion.estadoActual() instanceof EnTraslado enTraslado) {
                 EstadoDonacion nuevoEstado = enTraslado.confirmarEntrega(donacion, request.patenteCamion());
-                gestorAsignacion.buscarAsignacionPorDonacion(id)
-                    .ifPresent(asignacion -> asignacion.notificarEntrega(nuevoEstado.getFechaCambio(), request.patenteCamion()));
+                avisador.alEntregar(id, nuevoEstado.getFechaCambio(), request.patenteCamion());
                 gestorDonaciones.guardar(donacion);
             }
         }
@@ -206,8 +209,7 @@ public class DonacionesController {
                     gestorDonaciones.guardar(donacion);
                     entregaFallida.retornarAsignado(donacion);
                 }
-                gestorAsignacion.buscarAsignacionPorDonacion(id)
-                    .ifPresent(asignacion -> asignacion.notificarEntregaFallida(request.justificacion()));
+                avisador.alFallarEntrega(id, request.justificacion());
                 gestorDonaciones.guardar(donacion);
             }
         }
@@ -277,7 +279,7 @@ public class DonacionesController {
 
     private DonacionResponse construirRespuestaDonacion(DonacionIndependiente donacion, UUID idDonante) {
         Subcategoria subcategoria = donacion.getSubcategoria();
-        String organizacionCuit = gestorAsignacion.buscarAsignacionPorDonacion(donacion.getId())
+        String organizacionCuit = gestorAsignacion.buscarRealizada(donacion.getId())
             .map(Asignacion::getEntidad)
             .map(entidad -> entidad.getPersonaJuridica().getDocumento().getDetalle())
             .orElse(null);

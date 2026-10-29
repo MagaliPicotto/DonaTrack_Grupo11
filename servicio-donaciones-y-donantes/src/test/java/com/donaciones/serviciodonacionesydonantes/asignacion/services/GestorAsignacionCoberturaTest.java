@@ -11,24 +11,19 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
+import com.donaciones.serviciodonacionesydonantes.asignacion.repositories.AsignacionPosibleRepositoryEnMemoria;
+import com.donaciones.serviciodonacionesydonantes.asignacion.repositories.AsignacionRepositoryEnMemoria;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadExtraordinaria;
-import com.donaciones.serviciodonacionesydonantes.plugins.BrokerLogisticaClient;
-import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
 class GestorAsignacionCoberturaTest {
     private static final Subcategoria LECHE = new Subcategoria("Leche", UnidadMedida.LITRO);
 
     private final GestorAsignacion gestor = new GestorAsignacion(
-        mock(GestorEntidadesBeneficiarias.class),
-        mock(com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones.class),
-        mock(NotificacionClient.class),
-        mock(BrokerLogisticaClient.class)
-    );
+            new AsignacionPosibleRepositoryEnMemoria(), new AsignacionRepositoryEnMemoria());
     private final Necesidad necesidad = necesidad(1);
     private final Necesidad otraNecesidad = necesidad(2);
 
@@ -43,7 +38,7 @@ class GestorAsignacionCoberturaTest {
         when(asignacion.getFecha()).thenReturn(fecha);
         when(asignacion.getDonacion()).thenReturn(donacion);
         when(donacion.cantidadTotal()).thenReturn(cantidad);
-        gestor.agregarAsignacionRealizada(asignacion);
+        gestor.guardar(asignacion);
     }
 
     @Test
@@ -71,10 +66,10 @@ class GestorAsignacionCoberturaTest {
     void elRangoDeFechasEsInclusivoYCompararPorDia() {
         LocalDate desde = LocalDate.of(2026, 9, 1);
         LocalDate hasta = LocalDate.of(2026, 9, 30);
-        asignar(necesidad, LocalDateTime.of(2026, 8, 31, 23, 59), 1f);   // antes: fuera
-        asignar(necesidad, LocalDateTime.of(2026, 9, 1, 0, 0), 10f);     // primer día: adentro
-        asignar(necesidad, LocalDateTime.of(2026, 9, 30, 23, 59), 20f);  // último día a última hora: adentro
-        asignar(necesidad, LocalDateTime.of(2026, 10, 1, 0, 0), 100f);   // después: fuera
+        asignar(necesidad, LocalDateTime.of(2026, 8, 31, 23, 59), 1f);
+        asignar(necesidad, LocalDateTime.of(2026, 9, 1, 0, 0), 10f);
+        asignar(necesidad, LocalDateTime.of(2026, 9, 30, 23, 59), 20f);
+        asignar(necesidad, LocalDateTime.of(2026, 10, 1, 0, 0), 100f);
 
         assertEquals(30f, gestor.cantidadAsignada(necesidad, desde, hasta));
     }

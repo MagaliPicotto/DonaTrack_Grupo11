@@ -1,0 +1,117 @@
+package com.donaciones.serviciodonacionesydonantes.asignacion.repositories.jpa;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
+import com.donaciones.serviciodonacionesydonantes.asignacion.repositories.AsignacionRepository;
+import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+
+@Repository
+@Transactional(readOnly = true)
+public class JpaAsignacionRepository implements AsignacionRepository {
+
+    private static final String CON_GRAFO =
+            "select distinct a from Asignacion a"
+                    + " join fetch a.donacion d"
+                    + " join fetch d.donacion"
+                    + " join fetch a.necesidad n"
+                    + " join fetch n.entidad e"
+                    + " join fetch e.personaJuridica";
+
+    @PersistenceContext
+    private EntityManager em;
+
+    private final ObjectProvider<GestorAsignacion> gestorAsignacion;
+
+    public JpaAsignacionRepository(ObjectProvider<GestorAsignacion> gestorAsignacion) {
+        this.gestorAsignacion = gestorAsignacion;
+    }
+
+    @Override
+    @Transactional
+    public Asignacion guardar(Asignacion asignacion) {
+        reenganchar(asignacion);
+        if (asignacion.getId() == null) {
+            em.persist(asignacion);
+            return enganchar(asignacion);
+        }
+        return enganchar(em.merge(asignacion));
+    }
+
+    @Override
+    public List<Asignacion> listar() {
+        return em.createQuery(CON_GRAFO + " order by a.id", Asignacion.class)
+                .getResultList().stream().map(this::enganchar).toList();
+    }
+
+    @Override
+    public Optional<Asignacion> buscarPorDonacion(UUID idDonacion) {
+        if (idDonacion == null) {
+            return Optional.empty();
+        }
+        return em.createQuery(CON_GRAFO + " where d.id = :id", Asignacion.class)
+                .setParameter("id", idDonacion)
+                .getResultList().stream().findFirst()
+                .map(this::enganchar);
+    }
+
+    @Override
+    public List<Asignacion> listarPorNecesidad(UUID idNecesidad) {
+        if (idNecesidad == null) {
+            return List.of();
+        }
+        return em.createQuery(CON_GRAFO + " where n.id = :id order by a.fecha", Asignacion.class)
+                .setParameter("id", idNecesidad)
+                .getResultList().stream().map(this::enganchar).toList();
+    }
+
+    @Override
+    public int contarPorEntidadDesde(UUID idEntidad, LocalDateTime desde) {
+        if (idEntidad == null) {
+            return 0;
+        }
+        Long cantidad = em.createQuery(
+                        "select count(a) from Asignacion a"
+                                + " where a.necesidad.entidad.id = :id"
+                                + " and (:desde is null or a.fecha > :desde)",
+                        Long.class)
+                .setParameter("id", idEntidad)
+                .setParameter("desde", desde)
+                .getSingleResult();
+        return cantidad.intValue();
+    }
+
+    private void reenganchar(Asignacion asignacion) {
+        DonacionIndependiente donacion = asignacion.getDonacion();
+        Necesidad necesidad = asignacion.getNecesidad();
+        if (donacion != null && donacion.getId() != null && !em.contains(donacion)) {
+            donacion = em.getReference(DonacionIndependiente.class, donacion.getId());
+        }
+        if (necesidad != null && necesidad.getId() != null && !em.contains(necesidad)) {
+            necesidad = em.getReference(Necesidad.class, necesidad.getId());
+        }
+        asignacion.reengancharReferencias(donacion, necesidad);
+    }
+
+    private Asignacion enganchar(Asignacion asignacion) {
+        if (asignacion.getNecesidad() != null) {
+            asignacion.getNecesidad().vincularGestorAsignacion(gestorAsignacion.getIfAvailable());
+        }
+        if (asignacion.getDonacion() != null) {
+            asignacion.getDonacion().getBienes().size();
+        }
+        return asignacion;
+    }
+}

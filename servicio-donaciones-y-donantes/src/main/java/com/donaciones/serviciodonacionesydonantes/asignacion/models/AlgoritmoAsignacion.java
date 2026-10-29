@@ -15,13 +15,13 @@ public abstract class AlgoritmoAsignacion {
         para recibir la donación, según el criterio propio del algoritmo.
         Con incluirSatisfechas=false solo se consideran necesidades que todavía no están cubiertas.
      */
-    public abstract List<OpcionEntidad> armarRanking(
+    public abstract List<AsignacionPosible> armarRanking(
         DonacionIndependiente donacion,
         List<EntidadBeneficiaria> entidades,
         boolean incluirSatisfechas
     );
 
-    protected List<OpcionEntidad> filtrarEntidades(
+    protected List<AsignacionPosible> filtrarEntidades(
         DonacionIndependiente donacion,
         List<EntidadBeneficiaria> entidades,
         boolean incluirSatisfechas
@@ -33,14 +33,17 @@ public abstract class AlgoritmoAsignacion {
 
         String nombreSubcategoriaDonacion = subcategoriaDonacion.getNombre();
         LocalDate hoy = LocalDate.now();
-        List<OpcionEntidad> opciones = new ArrayList<>();
+        List<AsignacionPosible> opciones = new ArrayList<>();
 
         for (EntidadBeneficiaria entidad : entidades) {
             for (Necesidad necesidad : entidad.getNecesidades()) {
                 boolean mismaSubcategoria = nombreSubcategoriaDonacion.equals(necesidad.getSubcategoria().getNombre());
                 // esElegible va antes de estaSatisfecha: actualiza el período de una recurrente vencida.
                 if (mismaSubcategoria && necesidad.esElegible(hoy) && (incluirSatisfechas || !necesidad.estaSatisfecha())) {
-                    opciones.add(new OpcionEntidad(entidad, necesidad));
+                    if (necesidad.entidadBeneficiaria() == null) {
+                        necesidad.asignarEntidad(entidad);
+                    }
+                    opciones.add(new AsignacionPosible(donacion, necesidad));
                 }
             }
         }
