@@ -13,6 +13,7 @@ import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
 import com.donatrack.incentivos.perfil.repository.PerfilIncentivoRepositoryEnMemoria;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 import com.donatrack.incentivos.ranking.dominio.RankingMes;
+import com.donatrack.incentivos.ranking.repository.RankingMesRepositoryEnMemoria;
 
 class GeneradorRankingTest {
 
@@ -31,7 +32,7 @@ class GeneradorRankingTest {
         perfil2.asignarNuevaMision(categoriaInicial.siguienteMision(categoriaInicial.primeraMision()));
         perfil2.completarMisionActual(LocalDate.of(2026, 6, 12));
 
-        GestorRanking gestorRanking = new GestorRanking(null);
+        GestorRanking gestorRanking = new GestorRanking(new RankingMesRepositoryEnMemoria(), null);
         GeneradorRanking generadorRanking = new GeneradorRanking(gestorRanking, perfiles);
         gestorRanking.setGeneradorRanking(generadorRanking);
 

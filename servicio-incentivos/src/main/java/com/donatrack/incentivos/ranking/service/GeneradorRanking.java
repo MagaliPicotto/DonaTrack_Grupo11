@@ -49,8 +49,6 @@ public class GeneradorRanking {
         }
 
         RankingMes rankingMes = new RankingMes(mes, anio, posiciones);
-        gestorRanking.agregarRankingMensual(rankingMes);
-
-        return rankingMes;
+        return gestorRanking.agregarRankingMensual(rankingMes);
     }
 }

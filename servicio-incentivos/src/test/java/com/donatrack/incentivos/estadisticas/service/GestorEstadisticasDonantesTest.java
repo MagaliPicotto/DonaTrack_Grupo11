@@ -15,6 +15,7 @@ import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 import com.donatrack.incentivos.perfil.repository.PerfilIncentivoRepositoryEnMemoria;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
+import com.donatrack.incentivos.ranking.repository.RankingMesRepositoryEnMemoria;
 import com.donatrack.incentivos.ranking.service.GeneradorRanking;
 import com.donatrack.incentivos.ranking.service.GestorRanking;
 import java.time.LocalDate;
@@ -40,7 +41,7 @@ class GestorEstadisticasDonantesTest {
     private final UUID idPersona = new UUID(0, 99);
 
     private static GestorRanking crearGestorRanking(GestorPerfilesIncentivoService perfiles) {
-        GestorRanking gestorRanking = new GestorRanking(null);
+        GestorRanking gestorRanking = new GestorRanking(new RankingMesRepositoryEnMemoria(), null);
         GeneradorRanking generadorRanking = new GeneradorRanking(gestorRanking, perfiles);
         gestorRanking.setGeneradorRanking(generadorRanking);
         return gestorRanking;
