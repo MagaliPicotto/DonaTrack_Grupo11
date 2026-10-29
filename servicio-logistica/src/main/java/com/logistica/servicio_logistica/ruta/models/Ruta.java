@@ -60,8 +60,5 @@ public class Ruta {
         return null;
     }
 
-    public void iniciar() {
-    // lógica para marcar la ruta como iniciada
-}
 
 }

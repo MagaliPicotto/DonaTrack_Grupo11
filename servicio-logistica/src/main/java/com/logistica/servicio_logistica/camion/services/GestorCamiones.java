@@ -21,7 +21,7 @@ public class GestorCamiones{
     }
 
     public Camion buscarCamion(String patente) {
-        return camionRepository.findByPatente(patente);
+        return camionRepository.findByPatente(patente).orElse(null);
     }
 
     public Camion agregarCamion(Camion camion) {
@@ -29,7 +29,7 @@ public class GestorCamiones{
     }
 
     public void eliminarCamion(String patente) {
-        camionRepository.deleteByPatenteId(patente);
+        camionRepository.deleteByPatente(patente);
     }
 
     public List<Camion> getCamiones() { return camionRepository.findAll(); }

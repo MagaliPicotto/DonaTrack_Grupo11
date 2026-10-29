@@ -29,11 +29,9 @@ public class HistorialDonaciones {
     }
 
     public String getId() { return id; }
-        public LocalDate getFecha() {
-            return fecha;
-        }
 
-        public List<DonacionAsignada> getDonaciones() {
-            return donaciones;
-        }
+    public LocalDate getFecha() { return fecha; }
+
+    public List<DonacionAsignada> getDonaciones() { return donaciones; }
+    
     }

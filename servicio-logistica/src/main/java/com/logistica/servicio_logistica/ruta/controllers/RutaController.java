@@ -87,15 +87,19 @@ public class RutaController {
 
         String siguienteEntrega = ruta.obtenerProximaEntregaId();//id de prox entrega
         
-        if (siguienteEntregaId == null) {
+        if (siguienteEntrega == null) {
         return ResponseEntity.noContent().build();
         }
+
+        gestorRuta.agregarRuta(ruta); 
+
         // Buscamos el objeto Entrega completo usando el gestor
-        Entrega entrega = gestorEntregas.buscarEntregaPorId(idSiguienteEntrega);
+        Entrega entrega = gestorEntregas.buscarEntregaPorId(siguienteEntrega);
 
         if (entrega == null) {
             return ResponseEntity.notFound().build();
         }
+
 
         return ResponseEntity.ok(siguienteEntrega);
     }
@@ -115,7 +119,7 @@ public class RutaController {
             return ResponseEntity.notFound().build();
         }
 
-        ruta.iniciar();
+        gestorRuta.iniciar(ruta);
 
         gestorRuta.agregarRuta(ruta); //guardamos los cambios de la ruta
 

@@ -85,6 +85,7 @@ public class CamionController {
         }
 
         camion.setDisponible(!camion.estaDisponible());
+        gestorCamiones.agregarCamion(camion); // Guardar los cambios en el repositorio
         String mensaje = camion.estaDisponible() ? "El camión pasa a estar disponible." : "El camion deja de estar disponible.";
         return ResponseEntity.ok(mensaje);
     }
@@ -121,7 +122,7 @@ public class CamionController {
         if (camionModificado.estaDisponible() != camion.estaDisponible()) {
             camion.setDisponible(camionModificado.estaDisponible());
         }
-
+        gestorCamiones.agregarCamion(camion); // Guardar los cambios en el repositorio
         return ResponseEntity.ok("Camión modificado exitosamente.");
     }
 

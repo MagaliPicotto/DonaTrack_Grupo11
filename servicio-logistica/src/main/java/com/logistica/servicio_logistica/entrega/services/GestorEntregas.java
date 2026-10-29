@@ -1,6 +1,4 @@
 package com.logistica.servicio_logistica.entrega.services;
-
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -15,7 +13,7 @@ public class GestorEntregas {
     private final EntregaRepository entregaRepository;
     private final SelectorCuadrante selectorCuadrante;
 
-    public GestorEntregas(SelectorCuadrante selectorCuadrante) {
+    public GestorEntregas(EntregaRepository entregaRepository, SelectorCuadrante selectorCuadrante) {
         this.entregaRepository = entregaRepository;
         this.selectorCuadrante = selectorCuadrante;
     }
@@ -24,8 +22,7 @@ public class GestorEntregas {
         Integer cuadrante = selectorCuadrante.seleccionarCuadrante(
             direccionEntrega.getLatitud(), direccionEntrega.getLongitud());
         Entrega entrega = new Entrega(carga, direccionEntrega, cuadrante);
-
-        return entregaRepository.save(entrega);;
+        return entregaRepository.save(entrega);
     }
 
     public List<Entrega> getEntregas() {
@@ -55,5 +52,9 @@ public class GestorEntregas {
 
     public List<Entrega> buscarEntregasEnrutadas() {
        return entregaRepository.findByEnrutada(true);
+    }
+
+    puclic Entrega guardarEntrega(Entrega entrega) {
+        return entregaRepository.save(entrega);
     }
 }

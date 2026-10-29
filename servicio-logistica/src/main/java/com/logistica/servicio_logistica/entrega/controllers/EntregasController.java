@@ -53,7 +53,7 @@ public class EntregasController {
         entrega.confirmarRecepcion();
         entrega.cargarFoto(foto);
 
-       this.gestorEntregas.agregarEntrega(null, null);
+       this.gestorEntregas.guardarEntrega(entrega);
 
         return ResponseEntity.ok("Foto de entrega subida exitosamente.");
     }
@@ -75,6 +75,7 @@ public class EntregasController {
 
         entrega.marcarComoNoRecibida();
         entrega.marcarComoPendiente();
+        this.gestorEntregas.guardarEntrega(entrega);
         return ResponseEntity.ok("Entrega marcada como no recibida y vuelta a pendiente.");
     }
 
@@ -93,6 +94,7 @@ public class EntregasController {
         }
 
         entrega.marcarComoPendiente();
+        this.gestorEntregas.guardarEntrega(entrega);
         return ResponseEntity.ok("Entrega marcada como pendiente.");
     }
 }

@@ -3,7 +3,6 @@ package com.logistica.servicio_logistica.entrega.models;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
@@ -22,13 +21,13 @@ public class Entrega {
     private LocalDate fechaEntrega;
 
     @Field("carga")
-    private final List<DonacionAsignada> carga;
+    private  List<DonacionAsignada> carga;
 
     @Field("estados_entrega")
-    private final List<EstadoEntrega> estadosEntrega;
+    private  List<EstadoEntrega> estadosEntrega;
 
     @Field("direccion_entrega")
-    private final Direccion direccionEntrega;
+    private  Direccion direccionEntrega;
 
     @Field("path_foto_confirmacion")
     private String pathFotoConfirmacion;

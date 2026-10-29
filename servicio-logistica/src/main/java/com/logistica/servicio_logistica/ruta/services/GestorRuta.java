@@ -3,7 +3,6 @@ package com.logistica.servicio_logistica.ruta.services;
 import com.logistica.servicio_logistica.ruta.models.Ruta;
 import com.logistica.servicio_logistica.ruta.repository.RutaRepository;
 import java.util.List;
-import java.util.ArrayList;
 import java.time.LocalDate;
 
 import org.springframework.stereotype.Service;
@@ -27,18 +26,20 @@ public class GestorRuta {
     }
 
     public Ruta obtenerRuta(String patente, LocalDate fecha) {
-       /* for (Ruta ruta : rutas) {
-            if (ruta.getCamion().getPatente().equals(patente) && ruta.getFecha().equals(fecha)) {
-                return ruta;
-            }*/
-            List<Ruta> rutasEncontradas = rutaRepository.findByPatenteCamionAndFecha(patente, fecha);
+         List<Ruta> rutasEncontradas = rutaRepository.findByPatenteCamionAndFecha(patente, fecha);
         return rutasEncontradas.isEmpty() ? null : rutasEncontradas.get(0);
         }
-/*
-        return null;
-    }*/
     
     public List<Ruta> obtenerTodas() {
         return rutaRepository.findAll();
     }
+
+    public void iniciar(Ruta ruta) {
+    for (String idEntrega : ruta.getIdsEntregas()) {
+        entregaRepository.findById(idEntrega).ifPresent(entrega -> {
+            entrega.iniciarTraslado();
+            entregaRepository.save(entrega);
+        });
+    }
+}
 }
