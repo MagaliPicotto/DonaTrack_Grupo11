@@ -14,6 +14,7 @@ import com.donatrack.incentivos.difusiones.dominio.RedSocial;
 import com.donatrack.incentivos.donaciones.client.ClienteServicioDonaciones;
 import com.donatrack.incentivos.donaciones.dominio.PersonaDonante;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
+import com.donatrack.incentivos.misiones.dominio.CatalogoMisionesDePrueba;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 
 class GestorDifusionesTest {
@@ -41,7 +42,7 @@ class GestorDifusionesTest {
 
     @Test
     void debeCrearPublicacionConPromptYDescripcion() {
-        CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
+        CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         var perfil = perfiles.crearPerfilIncentivo(
@@ -69,7 +70,7 @@ class GestorDifusionesTest {
 
     @Test
     void debeActualizarEstadosDeLaPublicacion() {
-        CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
+        CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         var perfil = perfiles.crearPerfilIncentivo(

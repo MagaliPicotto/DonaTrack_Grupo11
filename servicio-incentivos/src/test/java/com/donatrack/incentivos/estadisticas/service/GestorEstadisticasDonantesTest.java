@@ -10,6 +10,7 @@ import com.donatrack.incentivos.estadisticas.dto.AnaliticaDonanteResponse;
 import com.donatrack.incentivos.estadisticas.dto.ComparacionResponse;
 import com.donatrack.incentivos.estadisticas.dto.EvolucionPeriodoResponse;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
+import com.donatrack.incentivos.misiones.dominio.CatalogoMisionesDePrueba;
 import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
@@ -29,7 +30,7 @@ class GestorEstadisticasDonantesTest {
         new DonacionResumen("Utiles", 1, LocalDate.of(2026, 2, 18), EstadoDonacion.ENTREGADA, new Documento(TipoDocumento.CUIT, "12"))
     ));
 
-    private final CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
+    private final CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
     private final GestorPerfilesIncentivoService gestorPerfilesIncentivoService =
         new GestorPerfilesIncentivoService();
     private final GestorRanking gestorRanking = crearGestorRanking(gestorPerfilesIncentivoService);

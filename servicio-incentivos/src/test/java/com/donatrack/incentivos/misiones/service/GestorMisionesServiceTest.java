@@ -21,6 +21,7 @@ import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
 import com.donatrack.incentivos.donaciones.dominio.PersonaDonante;
 import com.donatrack.incentivos.donaciones.dominio.TipoContacto;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
+import com.donatrack.incentivos.misiones.dominio.CatalogoMisionesDePrueba;
 import com.donatrack.incentivos.misiones.dto.EstadoMisionActualResponse;
 import com.donatrack.incentivos.notificaciones.client.ClienteServicioNotificaciones;
 import com.donatrack.incentivos.perfil.dominio.Documento;
@@ -68,7 +69,7 @@ class GestorMisionesServiceTest {
 
     @Test
     void debeObtenerProgresoDeMisionActual() {
-        CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
+        CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         UUID idPersona = new UUID(0, 9);
@@ -91,7 +92,7 @@ class GestorMisionesServiceTest {
 
     @Test
     void debeActualizarMisionYCompletarSiCorresponde() {
-        CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
+        CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         UUID idPersona = new UUID(0, 10);
@@ -122,7 +123,7 @@ class GestorMisionesServiceTest {
 
     @Test
     void debeEnviarNotificacionCuandoCambiaDeCategoria() {
-        CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
+        CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         UUID idPersona = new UUID(0, 12);
@@ -171,7 +172,7 @@ class GestorMisionesServiceTest {
             }
         };
         GestorDifusiones gestorDifusionesSinProgreso = new GestorDifusiones(clienteSinProgreso, clienteServicioDifusiones);
-        CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
+        CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         UUID idPersona = new UUID(0, 11);

@@ -35,6 +35,7 @@ import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
 import com.donatrack.incentivos.donaciones.dominio.PersonaDonante;
 import com.donatrack.incentivos.donaciones.dominio.TipoContacto;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
+import com.donatrack.incentivos.misiones.dominio.CatalogoMisionesDePrueba;
 import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
@@ -178,7 +179,7 @@ class PublicacionInsigniaTest {
 
         gestorDifusiones = new GestorDifusiones(clienteDonaciones, new HttpClienteServicioDifusiones(builder, properties));
 
-        CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
+        CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         perfiles.crearPerfilIncentivo(idPersona, categoriaInicial, categoriaInicial.primeraMision());
 

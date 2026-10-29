@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
+import com.donatrack.incentivos.misiones.dominio.CatalogoMisionesDePrueba;
 import com.donatrack.incentivos.misiones.dominio.CategoriaDonante;
 import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
 
@@ -16,7 +17,7 @@ class GestorPerfilesIncentivoServiceTest {
     @Test
     void debeCrearPerfilConCategoriaYMisionInicial() {
         GestorPerfilesIncentivoService service = new GestorPerfilesIncentivoService();
-        CategoriaDonante categoriaInicial = new CatalogoMisiones().primeraCategoria();
+        CategoriaDonante categoriaInicial = CatalogoMisionesDePrueba.crear().primeraCategoria();
         UUID idPersona = new UUID(0, 7);
 
         PerfilIncentivo perfil = service.crearPerfilIncentivo(idPersona, categoriaInicial, categoriaInicial.primeraMision());

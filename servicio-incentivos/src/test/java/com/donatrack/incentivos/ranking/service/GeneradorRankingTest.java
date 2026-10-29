@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
+import com.donatrack.incentivos.misiones.dominio.CatalogoMisionesDePrueba;
 import com.donatrack.incentivos.misiones.dominio.MisionAsignada;
 import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
@@ -18,7 +19,7 @@ class GeneradorRankingTest {
 
     @Test
     void debeGenerarRankingOrdenadoPorMisionesCompletadas() {
-        CatalogoMisiones catalogoMisiones = new CatalogoMisiones();
+        CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
 
