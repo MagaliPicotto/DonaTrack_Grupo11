@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -55,9 +56,9 @@ public class DifusionesController {
             .toList();
     }
 
-    @PostMapping(value = "/{numeroPublicacion}/imagen", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = "/{idPublicacion}/imagen", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ImagenSubidaResponse subirImagen(
-        @PathVariable int numeroPublicacion,
+        @PathVariable UUID idPublicacion,
         @RequestPart("data") MultipartFile data
     ) throws IOException {
         if (data == null || data.isEmpty()) {
@@ -68,12 +69,12 @@ public class DifusionesController {
         Path directorio = Paths.get(obtenerUploadDir()).toAbsolutePath().normalize();
         Files.createDirectories(directorio);
 
-        String nombreArchivo = "publicacion-" + numeroPublicacion + extension;
+        String nombreArchivo = "publicacion-" + idPublicacion + extension;
         Path destino = directorio.resolve(nombreArchivo);
         Files.copy(data.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
 
         String imagenUrl = appProperties.getBaseUrlPublic() + "/difusiones/imagenes/" + nombreArchivo;
-        gestorDifusiones.registrarImagenGenerada(numeroPublicacion, imagenUrl);
+        gestorDifusiones.registrarImagenGenerada(idPublicacion, imagenUrl);
         return new ImagenSubidaResponse(imagenUrl);
     }
 
@@ -103,7 +104,7 @@ public class DifusionesController {
 
     private PublicacionHitoResponse construirRespuesta(PublicacionHito publicacion) {
         return new PublicacionHitoResponse(
-            publicacion.getNumero(),
+            publicacion.getId(),
             publicacion.getPerfil() == null ? null : publicacion.getPerfil().getIdPersona(),
             publicacion.getMision() == null ? null : publicacion.getMision().getDescripcion(),
             publicacion.getInsignia() == null ? null : publicacion.getInsignia().getTextoDescriptivo(),

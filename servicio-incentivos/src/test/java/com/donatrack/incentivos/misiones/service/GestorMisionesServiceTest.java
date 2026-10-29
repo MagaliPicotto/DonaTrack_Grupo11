@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import com.donatrack.incentivos.difusiones.client.ClienteServicioDifusiones;
 import com.donatrack.incentivos.difusiones.dominio.EstadoPublicacionHito;
+import com.donatrack.incentivos.difusiones.repository.PublicacionHitoRepositoryEnMemoria;
 import com.donatrack.incentivos.difusiones.service.GestorDifusiones;
 import com.donatrack.incentivos.donaciones.client.ClienteServicioDonaciones;
 import com.donatrack.incentivos.donaciones.dominio.ContactoDonante;
@@ -60,13 +61,13 @@ class GestorMisionesServiceTest {
     private final List<String> notificacionesEnviadas = new ArrayList<>();
     private final ClienteServicioNotificaciones clienteServicioNotificaciones =
         (tipoContacto, detalleContacto, mensaje) -> notificacionesEnviadas.add(tipoContacto + ":" + detalleContacto + ":" + mensaje);
-    private final List<Integer> publicacionesEnviadas = new ArrayList<>();
+    private final List<UUID> publicacionesEnviadas = new ArrayList<>();
     private final ClienteServicioDifusiones clienteServicioDifusiones = publicacion -> {
-        publicacionesEnviadas.add(publicacion.getNumero());
+        publicacionesEnviadas.add(publicacion.getId());
         publicacion.setEstado(EstadoPublicacionHito.ENVIADA_A_N8N);
         publicacion.setMensajeError(null);
     };
-    private final GestorDifusiones gestorDifusiones = new GestorDifusiones(clienteDonaciones, clienteServicioDifusiones);
+    private final GestorDifusiones gestorDifusiones = new GestorDifusiones(new PublicacionHitoRepositoryEnMemoria(), clienteDonaciones, clienteServicioDifusiones);
 
     @Test
     void debeObtenerProgresoDeMisionActual() {
@@ -118,8 +119,8 @@ class GestorMisionesServiceTest {
             List.of("MAIL:juan@mail.com:Completaste la mision Primer gran aporte y ganaste la insignia Manos generosas"),
             notificacionesEnviadas
         );
-        assertEquals(List.of(1), publicacionesEnviadas);
-        assertEquals("ENVIADA_A_N8N", gestorDifusiones.buscarPublicacion(1).getEstado().name());
+        assertEquals(1, publicacionesEnviadas.size());
+        assertEquals("ENVIADA_A_N8N", gestorDifusiones.buscarPublicacion(publicacionesEnviadas.get(0)).getEstado().name());
     }
 
     @Test
@@ -148,7 +149,7 @@ class GestorMisionesServiceTest {
             ),
             notificacionesEnviadas
         );
-        assertEquals(List.of(1, 2), publicacionesEnviadas);
+        assertEquals(2, publicacionesEnviadas.size());
     }
 
     @Test
@@ -172,7 +173,7 @@ class GestorMisionesServiceTest {
                 );
             }
         };
-        GestorDifusiones gestorDifusionesSinProgreso = new GestorDifusiones(clienteSinProgreso, clienteServicioDifusiones);
+        GestorDifusiones gestorDifusionesSinProgreso = new GestorDifusiones(new PublicacionHitoRepositoryEnMemoria(), clienteSinProgreso, clienteServicioDifusiones);
         CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
         GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService(new PerfilIncentivoRepositoryEnMemoria());
         var categoriaInicial = catalogoMisiones.primeraCategoria();

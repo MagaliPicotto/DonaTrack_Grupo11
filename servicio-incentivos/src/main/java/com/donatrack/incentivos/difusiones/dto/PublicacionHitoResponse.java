@@ -3,7 +3,7 @@ package com.donatrack.incentivos.difusiones.dto;
 import java.util.UUID;
 
 public record PublicacionHitoResponse(
-    int numero,
+    UUID id,
     UUID idPersona,
     String mision,
     String insignia,

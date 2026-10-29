@@ -26,6 +26,7 @@ import com.donatrack.incentivos.config.ServicioDifusionesProperties;
 import com.donatrack.incentivos.difusiones.client.HttpClienteServicioDifusiones;
 import com.donatrack.incentivos.difusiones.dominio.EstadoPublicacionHito;
 import com.donatrack.incentivos.difusiones.dominio.PublicacionHito;
+import com.donatrack.incentivos.difusiones.repository.PublicacionHitoRepositoryEnMemoria;
 import com.donatrack.incentivos.difusiones.service.GestorDifusiones;
 import com.donatrack.incentivos.donaciones.client.ClienteServicioDonaciones;
 import com.donatrack.incentivos.donaciones.dominio.ContactoDonante;
@@ -99,7 +100,7 @@ class PublicacionInsigniaTest {
         n8n.expect(requestTo(WEBHOOK_N8N))
             .andExpect(method(HttpMethod.POST))
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.numeroPublicacion").value(1))
+            .andExpect(jsonPath("$.numeroPublicacion").isString())
             .andExpect(jsonPath("$.redSocial").value("INSTAGRAM"))
             .andExpect(jsonPath("$.textoPromptImagen").value(containsString("Juan Perez")))
             .andExpect(jsonPath("$.textoPromptImagen").value(containsString("Manos generosas")))
@@ -112,7 +113,7 @@ class PublicacionInsigniaTest {
         n8n.verify();
         assertEquals(List.of("Manos generosas"), perfiles.getInsignias(idPersona));
 
-        PublicacionHito publicacion = gestorDifusiones.buscarPublicacion(1);
+        PublicacionHito publicacion = gestorDifusiones.buscarPublicacion(idPrimeraPublicacion());
         assertEquals(EstadoPublicacionHito.ENVIADA_A_N8N, publicacion.getEstado());
         assertEquals("Manos generosas", publicacion.getInsignia().getTextoDescriptivo());
     }
@@ -124,17 +125,17 @@ class PublicacionInsigniaTest {
         service.actualizarProgresoMisionActual(idPersona);
 
         // n8n sube la imagen generada y después informa el resultado de la publicación (callbacks).
-        gestorDifusiones.registrarImagenGenerada(1, "http://incentivos/difusiones/imagenes/publicacion-1.png");
-        assertEquals(EstadoPublicacionHito.IMAGEN_GENERADA, gestorDifusiones.buscarPublicacion(1).getEstado());
+        gestorDifusiones.registrarImagenGenerada(idPrimeraPublicacion(), "http://incentivos/difusiones/imagenes/publicacion-1.png");
+        assertEquals(EstadoPublicacionHito.IMAGEN_GENERADA, gestorDifusiones.buscarPublicacion(idPrimeraPublicacion()).getEstado());
 
         gestorDifusiones.registrarResultadoPublicacion(
-            1,
+            idPrimeraPublicacion(),
             "https://www.instagram.com/p/hito-1",
             EstadoPublicacionHito.PUBLICADA,
             null
         );
 
-        PublicacionHito publicacion = gestorDifusiones.buscarPublicacion(1);
+        PublicacionHito publicacion = gestorDifusiones.buscarPublicacion(idPrimeraPublicacion());
         assertEquals(EstadoPublicacionHito.PUBLICADA, publicacion.getEstado());
         assertEquals("https://www.instagram.com/p/hito-1", publicacion.getUrlPublicacion());
         assertEquals("http://incentivos/difusiones/imagenes/publicacion-1.png", publicacion.getImagenGeneradaUrl());
@@ -154,7 +155,7 @@ class PublicacionInsigniaTest {
             perfiles.getPerfilIncentivo(idPersona).getMisionActual().getMision().getDescripcion()
         );
 
-        PublicacionHito publicacion = gestorDifusiones.buscarPublicacion(1);
+        PublicacionHito publicacion = gestorDifusiones.buscarPublicacion(idPrimeraPublicacion());
         assertEquals(EstadoPublicacionHito.ERROR, publicacion.getEstado());
         assertTrue(publicacion.getMensajeError().startsWith("No se pudo enviar a n8n"));
     }
@@ -178,7 +179,7 @@ class PublicacionInsigniaTest {
         ServicioDifusionesProperties properties = new ServicioDifusionesProperties();
         properties.setWebhookUrl(WEBHOOK_N8N);
 
-        gestorDifusiones = new GestorDifusiones(clienteDonaciones, new HttpClienteServicioDifusiones(builder, properties));
+        gestorDifusiones = new GestorDifusiones(new PublicacionHitoRepositoryEnMemoria(), clienteDonaciones, new HttpClienteServicioDifusiones(builder, properties));
 
         CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
         var categoriaInicial = catalogoMisiones.primeraCategoria();
@@ -191,5 +192,9 @@ class PublicacionInsigniaTest {
             (tipoContacto, detalleContacto, mensaje) -> { },
             gestorDifusiones
         );
+    }
+
+    private UUID idPrimeraPublicacion() {
+        return gestorDifusiones.getHitos().get(0).getId();
     }
 }

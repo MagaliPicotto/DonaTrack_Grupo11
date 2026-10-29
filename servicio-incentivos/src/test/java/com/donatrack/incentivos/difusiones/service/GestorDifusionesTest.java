@@ -1,6 +1,7 @@
 package com.donatrack.incentivos.difusiones.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.UUID;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import com.donatrack.incentivos.difusiones.client.ClienteServicioDifusiones;
 import com.donatrack.incentivos.difusiones.dominio.EstadoPublicacionHito;
 import com.donatrack.incentivos.difusiones.dominio.RedSocial;
+import com.donatrack.incentivos.difusiones.repository.PublicacionHitoRepositoryEnMemoria;
 import com.donatrack.incentivos.donaciones.client.ClienteServicioDonaciones;
 import com.donatrack.incentivos.donaciones.dominio.PersonaDonante;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
@@ -51,7 +53,7 @@ class GestorDifusionesTest {
             categoriaInicial.primeraMision()
         );
 
-        GestorDifusiones service = new GestorDifusiones(clienteServicioDonaciones, clienteServicioDifusiones);
+        GestorDifusiones service = new GestorDifusiones(new PublicacionHitoRepositoryEnMemoria(), clienteServicioDonaciones, clienteServicioDifusiones);
 
         var publicacion = service.crearPublicacionHito(
             perfil,
@@ -60,7 +62,7 @@ class GestorDifusionesTest {
             RedSocial.INSTAGRAM
         );
 
-        assertEquals(1, publicacion.getNumero());
+        assertNotNull(publicacion.getId());
         assertEquals(EstadoPublicacionHito.PENDIENTE, publicacion.getEstado());
         assertEquals("INSTAGRAM", publicacion.getRedSocial().name());
         assertEquals(true, publicacion.getTextoPromptImagen().contains("Juan Perez"));
@@ -78,7 +80,7 @@ class GestorDifusionesTest {
             categoriaInicial.primeraMision()
         );
 
-        GestorDifusiones service = new GestorDifusiones(clienteServicioDonaciones, clienteServicioDifusiones);
+        GestorDifusiones service = new GestorDifusiones(new PublicacionHitoRepositoryEnMemoria(), clienteServicioDonaciones, clienteServicioDifusiones);
         var publicacion = service.crearPublicacionHito(
             perfil,
             perfil.getMisionActual().getMision(),
@@ -86,17 +88,17 @@ class GestorDifusionesTest {
             RedSocial.INSTAGRAM
         );
 
-        service.registrarImagenGenerada(publicacion.getNumero(), "http://localhost/imagen.png");
-        assertEquals(EstadoPublicacionHito.IMAGEN_GENERADA, service.buscarPublicacion(publicacion.getNumero()).getEstado());
+        service.registrarImagenGenerada(publicacion.getId(), "http://localhost/imagen.png");
+        assertEquals(EstadoPublicacionHito.IMAGEN_GENERADA, service.buscarPublicacion(publicacion.getId()).getEstado());
 
         service.registrarResultadoPublicacion(
-            publicacion.getNumero(),
+            publicacion.getId(),
             "http://instagram/post",
             EstadoPublicacionHito.PUBLICADA,
             null
         );
 
-        var actualizada = service.buscarPublicacion(publicacion.getNumero());
+        var actualizada = service.buscarPublicacion(publicacion.getId());
         assertEquals(EstadoPublicacionHito.PUBLICADA, actualizada.getEstado());
         assertEquals("http://instagram/post", actualizada.getUrlPublicacion());
         assertNull(actualizada.getMensajeError());

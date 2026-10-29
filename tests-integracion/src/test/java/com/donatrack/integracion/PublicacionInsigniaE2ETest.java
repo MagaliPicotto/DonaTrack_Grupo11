@@ -115,7 +115,7 @@ class PublicacionInsigniaE2ETest {
         // ERROR significa que n8n no aceptó el webhook (n8n caído o workflow sin importar/activar).
         assertNotEquals("ERROR", publicacion.get("estado").asText(),
             "n8n no recibió la publicación: " + publicacion.get("mensajeError").asText());
-        traza("Publicación " + publicacion.get("numero").asInt() + " en estado " + publicacion.get("estado").asText());
+        traza("Publicación " + publicacion.get("id").asText() + " en estado " + publicacion.get("estado").asText());
     }
 
     private JsonNode publicacionDe(JsonNode publicaciones, String idDonante) {

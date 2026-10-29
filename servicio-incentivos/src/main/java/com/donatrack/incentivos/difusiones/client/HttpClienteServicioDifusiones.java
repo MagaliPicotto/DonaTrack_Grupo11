@@ -28,7 +28,7 @@ public class HttpClienteServicioDifusiones implements ClienteServicioDifusiones 
         restClient.post()
             .uri(properties.getWebhookUrl())
             .body(new EnviarHitoRequest(
-                publicacion.getNumero(),
+                publicacion.getId(),
                 publicacion.getRedSocial().name(),
                 publicacion.getTextoPromptImagen(),
                 publicacion.getDescripcionPublicacion()

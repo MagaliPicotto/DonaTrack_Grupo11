@@ -1,29 +1,77 @@
 package com.donatrack.incentivos.difusiones.dominio;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 import com.donatrack.incentivos.misiones.dominio.Insignia;
 import com.donatrack.incentivos.misiones.dominio.Mision;
 import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
 
+@Entity
+@Table(name = "publicacion_hito")
 public class PublicacionHito {
 
-    private int numero;
+    // UUID y no secuencial: viaja a n8n y forma parte de URLs públicas (subida y descarga de la imagen).
+    @Id
+    @Column(name = "id_hito")
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "id_persona", nullable = false)
     private PerfilIncentivo perfil;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "id_mision")
     private Mision mision;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "id_insignia")
     private Insignia insignia;
+
+    @Column(name = "texto_prompt_imagen", columnDefinition = "TEXT")
     private String textoPromptImagen;
+
+    @Column(name = "descripcion_publicacion", columnDefinition = "TEXT")
     private String descripcionPublicacion;
+
+    @Column(name = "imagen_generada_url", length = 500)
     private String imagenGeneradaUrl;
+
+    @Column(name = "url_publicacion", length = 500)
     private String urlPublicacion;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado", nullable = false, length = 30)
     private EstadoPublicacionHito estado;
+
+    @Column(name = "fecha_creacion", nullable = false)
     private LocalDateTime fechaCreacion;
+
+    @Column(name = "fecha_publicacion")
     private LocalDateTime fechaPublicacion;
+
+    @Column(name = "mensaje_error", columnDefinition = "TEXT")
     private String mensajeError;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "red_social", nullable = false, length = 30)
     private RedSocial redSocial;
 
+    /** Requerido por JPA. */
+    protected PublicacionHito() {
+    }
+
     public PublicacionHito(
-        int numero,
         PerfilIncentivo perfil,
         Mision mision,
         Insignia insignia,
@@ -37,7 +85,7 @@ public class PublicacionHito {
         String mensajeError,
         RedSocial redSocial
     ) {
-        this.numero = numero;
+        this.id = UUID.randomUUID();
         this.perfil = perfil;
         this.mision = mision;
         this.insignia = insignia;
@@ -52,12 +100,8 @@ public class PublicacionHito {
         this.redSocial = redSocial;
     }
 
-    public int getNumero() {
-        return numero;
-    }
-
-    public void setNumero(int numero) {
-        this.numero = numero;
+    public UUID getId() {
+        return id;
     }
 
     public PerfilIncentivo getPerfil() {
