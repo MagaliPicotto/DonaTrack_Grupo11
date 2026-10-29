@@ -3,6 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.entidad.models;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
@@ -82,5 +83,18 @@ public class EntidadBeneficiaria {
         }
         
         return necesidadesInsatisfechas;
+    }
+
+    /** Igualdad por id: la misma entidad leída dos veces de la base son instancias distintas. */
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof EntidadBeneficiaria otra)) return false;
+        return id != null && id.equals(otra.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
     }
 }

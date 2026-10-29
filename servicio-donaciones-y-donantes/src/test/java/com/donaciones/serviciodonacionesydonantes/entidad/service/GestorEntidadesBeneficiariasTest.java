@@ -11,7 +11,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -22,6 +24,7 @@ import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
+import com.donaciones.serviciodonacionesydonantes.entidad.repositories.EntidadBeneficiariaRepository;
 import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
 import com.donaciones.serviciodonacionesydonantes.excepciones.NoEncontradoException;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadExtraordinaria;
@@ -30,7 +33,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
 class GestorEntidadesBeneficiariasTest {
-    private final GestorEntidadesBeneficiarias gestor = new GestorEntidadesBeneficiarias();
+    private final GestorEntidadesBeneficiarias gestor = new GestorEntidadesBeneficiarias(new RepositorioEnMemoria());
 
     private EntidadBeneficiaria entidad(String cuit) {
         PersonaJuridica personaJuridica = mock(PersonaJuridica.class);
@@ -115,5 +118,52 @@ class GestorEntidadesBeneficiariasTest {
         when(asignacion.getDonacion()).thenReturn(donacion);
         when(asignacion.getFecha()).thenReturn(LocalDateTime.now());
         return asignacion;
+    }
+
+    /** Repositorio de prueba: guarda las entidades en una lista, igual que el gestor en memoria de antes. */
+    private static class RepositorioEnMemoria implements EntidadBeneficiariaRepository {
+        private final List<EntidadBeneficiaria> entidades = new ArrayList<>();
+
+        private static String cuit(EntidadBeneficiaria e) {
+            return e.getPersonaJuridica().getDocumento().getDetalle();
+        }
+
+        @Override
+        public EntidadBeneficiaria guardar(EntidadBeneficiaria entidad) {
+            entidades.removeIf(e -> e.equals(entidad));
+            entidades.add(entidad);
+            return entidad;
+        }
+
+        @Override
+        public Optional<EntidadBeneficiaria> buscarPorId(UUID id) {
+            return entidades.stream().filter(e -> e.getId().equals(id)).findFirst();
+        }
+
+        @Override
+        public List<EntidadBeneficiaria> buscarTodas() {
+            return List.copyOf(entidades);
+        }
+
+        @Override
+        public Optional<EntidadBeneficiaria> buscarPorCuit(String cuit) {
+            return entidades.stream().filter(e -> cuit(e).equalsIgnoreCase(cuit)).findFirst();
+        }
+
+        @Override
+        public boolean existePorCuit(String cuit, UUID idExcluido) {
+            return entidades.stream()
+                .anyMatch(e -> cuit(e).equalsIgnoreCase(cuit) && (idExcluido == null || !e.getId().equals(idExcluido)));
+        }
+
+        @Override
+        public void eliminar(EntidadBeneficiaria entidad) {
+            entidades.remove(entidad);
+        }
+
+        @Override
+        public boolean eliminarPorId(UUID id) {
+            return entidades.removeIf(e -> e.getId().equals(id));
+        }
     }
 }

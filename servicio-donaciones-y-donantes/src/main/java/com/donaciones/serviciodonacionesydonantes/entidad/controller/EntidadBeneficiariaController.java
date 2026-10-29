@@ -122,7 +122,8 @@ public class EntidadBeneficiariaController {
         personaJuridica.getDocumento().setTipo(TipoDocumento.valueOf(dto.documento().tipo()));
         personaJuridica.getDocumento().setDetalle(dto.documento().detalle());
         copiarDireccion(personaJuridica.getDireccion(), dto.direccion());
-        return ResponseEntity.ok(entidad);
+        
+        return ResponseEntity.ok(gestorEntidadesBeneficiarias.guardar(entidad));
     }
 
     @DeleteMapping("/{id}")
