@@ -10,13 +10,13 @@ public class Camion {
     private String patente;
 
     @Field("volumen")
-    private int volumen;
+    private float volumen;
 
     @Field("altura")
-    private int altura;
+    private float altura;
 
     @Field("peso_maxima")
-    private int peso;
+    private float peso;
 
     @Field("disponible")
     private boolean disponible;
@@ -24,7 +24,7 @@ public class Camion {
     public Camion() {
     }
 
-    public Camion(String patente, int volumen, int altura, int peso, boolean disponible) {
+    public Camion(String patente, float volumen, float altura, float peso, boolean disponible) {
         this.patente = patente;
         this.volumen = volumen;
         this.altura = altura;
@@ -35,14 +35,14 @@ public class Camion {
     public String getPatente() { return patente; }
     public void setPatente(String patente) { this.patente = patente; }
 
-    public int getVolumen() { return volumen; }
-    public void setVolumen(int volumen) { this.volumen = volumen; }
+    public float getVolumen() { return volumen; }
+    public void setVolumen(float volumen) { this.volumen = volumen; }
 
-    public int getAltura() { return altura; }
-    public void setAltura(int altura) { this.altura = altura; }
+    public float getAltura() { return altura; }
+    public void setAltura(float altura) { this.altura = altura; }
 
-    public int getPeso() { return peso; }
-    public void setPeso(int peso) { this.peso = peso; }
+    public float getPeso() { return peso; }
+    public void setPeso(float peso) { this.peso = peso; }
 
     public boolean estaDisponible() { return disponible; }
     public void setDisponible(boolean disponible) { this.disponible = disponible; }

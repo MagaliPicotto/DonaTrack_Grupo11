@@ -5,9 +5,9 @@ import com.logistica.servicio_logistica.camion.models.Camion;
 
 public record CamionDto(
     String patente,
-    int volumen,
-    int altura,
-    int peso,
+    float volumen,
+    float altura,
+    float peso,
     boolean disponible
 ) {
     public CamionDto(Camion camion) {
