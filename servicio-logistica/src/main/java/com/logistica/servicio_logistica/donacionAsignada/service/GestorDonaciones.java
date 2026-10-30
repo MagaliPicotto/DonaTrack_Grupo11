@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
+import com.logistica.servicio_logistica.donacionAsignada.repository.HistorialDonacionesRepository;
 import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
 import com.logistica.servicio_logistica.donacionAsignada.models.HistorialDonaciones;
@@ -18,13 +19,15 @@ import com.logistica.servicio_logistica.conexiones.dtos.RespuestaGeocode;
 @Service
 public class GestorDonaciones {
     private final List<DonacionAsignada> donacionesParaEntregar;
-    private final List<HistorialDonaciones> historialDonaciones;
+    private final HistorialDonacionesRepository historialDonacionesRepository;
     private final GestorEntregas gestorEntregas;
     private final GeocodeClient geocodeClient;
 
-    public GestorDonaciones(GestorEntregas gestorEntregas, GeocodeClient geocodeClient) {
+    public GestorDonaciones(GestorEntregas gestorEntregas, GeocodeClient geocodeClient,
+            HistorialDonacionesRepository historialDonacionesRepository) {
+
         this.donacionesParaEntregar = new ArrayList<>();
-        this.historialDonaciones = new ArrayList<>();
+        this.historialDonacionesRepository = historialDonacionesRepository;
         this.gestorEntregas = gestorEntregas;
         this.geocodeClient = geocodeClient;
     }
@@ -69,6 +72,10 @@ public class GestorDonaciones {
 
     private void guardarHistorial(List<DonacionAsignada> donaciones) {
         HistorialDonaciones historial = new HistorialDonaciones(donaciones);
-        this.historialDonaciones.add(historial);
+        this.historialDonacionesRepository.save(historial);
+    }
+
+    public List<HistorialDonaciones> getHistorialDonaciones() {
+        return historialDonacionesRepository.findAll();
     }
 }

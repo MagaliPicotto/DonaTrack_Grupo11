@@ -7,6 +7,7 @@ import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
@@ -83,7 +84,14 @@ public class GeneradorRuta {
 
             if (!entregasCamion.isEmpty()) {
                 entregasCamion.forEach(entrega -> entrega.setEnrutada(true));
-                rutasGeneradas.add(new Ruta(camionActual, LocalDate.now(), entregasCamion));
+                
+                //convertimos la lista de entregas a una lista de ids de entregas
+                List<String> idsEntregas = entregasCamion.stream()
+                .map(Entrega::getId)
+                .collect(Collectors.toList());
+                
+                //para poder generar la ruta
+                rutasGeneradas.add(new Ruta(camionActual.getPatente(), LocalDate.now(), idsEntregas));
             }
 
             indexCamion++;

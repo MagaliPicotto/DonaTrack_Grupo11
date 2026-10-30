@@ -1,13 +1,24 @@
 package com.logistica.servicio_logistica.donacionAsignada.models;
 
+import org.springframework.data.mongodb.core.mapping.Field;
+
 public class DonacionAsignada {
 
+    @Field("id")
     private Integer id;
-    private int volumen;
-    private int altura;
-    private int peso;
-    private Direccion direccion;
 
+    @Field("volumen")
+    private int volumen;
+
+    @Field("altura")
+    private int altura;
+
+    @Field("peso")
+    private int peso;
+
+    @Field("direccion")
+    private Direccion direccion;
+    
     public DonacionAsignada() {
     }
 

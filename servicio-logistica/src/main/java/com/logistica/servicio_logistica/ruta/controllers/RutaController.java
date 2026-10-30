@@ -10,7 +10,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Optional;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
+import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 import com.logistica.servicio_logistica.ruta.dto.RutaDto;
 import com.logistica.servicio_logistica.ruta.jobs.InicializadorParaGenerador;
 import com.logistica.servicio_logistica.ruta.models.Ruta;
@@ -28,10 +30,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class RutaController {
     private final GestorRuta gestorRuta;
     private final InicializadorParaGenerador inicializadorParaGenerador;
+    private final GestorEntregas gestorEntregas;
 
-    public RutaController(GestorRuta gestorRuta, InicializadorParaGenerador inicializadorParaGenerador) {
+    public RutaController(GestorRuta gestorRuta, InicializadorParaGenerador inicializadorParaGenerador, GestorEntregas gestorEntregas) {
         this.gestorRuta = gestorRuta;
         this.inicializadorParaGenerador = inicializadorParaGenerador;
+        this.gestorEntregas = gestorEntregas;
     }
 
     @Operation(summary = "Generar rutas",
@@ -81,13 +85,23 @@ public class RutaController {
             return ResponseEntity.notFound().build();
         }
 
-        Entrega siguienteEntrega = ruta.obtenerProximaEntrega();
-
+        String siguienteEntrega = ruta.obtenerProximaEntregaId();//id de prox entrega
+        
         if (siguienteEntrega == null) {
-            return ResponseEntity.noContent().build();
+        return ResponseEntity.noContent().build();
         }
 
-        return ResponseEntity.ok(siguienteEntrega);
+        gestorRuta.agregarRuta(ruta); 
+
+        // Buscamos el objeto Entrega completo usando el gestor
+        Entrega entrega = gestorEntregas.buscarEntregaPorId(siguienteEntrega);
+
+        if (entrega == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+
+        return ResponseEntity.ok(entrega);
     }
 
     @Operation(summary = "Iniciar una ruta", description = "Marca todas las entregas de la ruta como EN_TRASLADO.")
@@ -105,7 +119,10 @@ public class RutaController {
             return ResponseEntity.notFound().build();
         }
 
-        ruta.iniciar();
+        gestorRuta.iniciar(ruta);
+
+        gestorRuta.agregarRuta(ruta); //guardamos los cambios de la ruta
+
         return ResponseEntity.ok("Ruta iniciada correctamente.");
     }
 }

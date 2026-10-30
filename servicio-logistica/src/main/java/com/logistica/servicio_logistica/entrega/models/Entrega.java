@@ -3,25 +3,48 @@ package com.logistica.servicio_logistica.entrega.models;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
 
+
+@Document(collection = "entregas")
 public class Entrega {
-    private static final AtomicInteger CONTADOR_ID = new AtomicInteger(0);
 
-    private final int id;
+    @Id
+    private String id;
+
+    @Field("fecha_entrega")
     private LocalDate fechaEntrega;
-    private final List<DonacionAsignada> carga;
-    private final List<EstadoEntrega> estadosEntrega;
-    private final Direccion direccionEntrega;
+
+    @Field("carga")
+    private  List<DonacionAsignada> carga;
+
+    @Field("estados_entrega")
+    private  List<EstadoEntrega> estadosEntrega;
+
+    @Field("direccion_entrega")
+    private  Direccion direccionEntrega;
+
+    @Field("path_foto_confirmacion")
     private String pathFotoConfirmacion;
+
+    @Field("cuadrante")
     private Integer cuadrante;
+
+    @Field("enrutada")
     private boolean enrutada;
 
+    public Entrega() {
+        this.estadosEntrega = new ArrayList<>();
+        this.carga = new ArrayList<>();
+        this.direccionEntrega = null;
+    }
+
     public Entrega(List<DonacionAsignada> carga, Direccion direccionEntrega, Integer cuadrante) {
-        this.id = CONTADOR_ID.incrementAndGet();
         this.fechaEntrega = null;
         this.carga = carga;
         this.estadosEntrega = new ArrayList<>();
@@ -34,9 +57,10 @@ public class Entrega {
         this.estadosEntrega.add(estadoInicial);
     }
 
-    public int getId() {
+    
+     public String getId() {
         return this.id;
-    }
+     }
 
     public LocalDate getFechaEntrega() {
         return this.fechaEntrega;
