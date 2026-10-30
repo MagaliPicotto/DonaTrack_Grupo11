@@ -13,6 +13,27 @@ services:
     networks:
       - donatrack
 
+  # Base compartida por donaciones e incentivos (un schema por servicio). Las tablas las crea
+  # cada servicio con ddl-auto=update; los datos quedan en el volumen postgres_data.
+  postgres:
+    image: postgres:16
+    container_name: postgres-donatrack
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: donatrack
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASS:-postgres}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d donatrack"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - donatrack
+
   servicio-notificaciones:
     build:
       context: ./servicio-notificaciones
@@ -48,7 +69,12 @@ services:
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: guest
       RABBITMQ_PASS: guest
+      DB_URL: jdbc:postgresql://postgres:5432/donatrack
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASS: ${DB_PASS:-postgres}
     depends_on:
+      postgres:
+        condition: service_healthy
       servicio-notificaciones:
         condition: service_started
       broker:
@@ -87,10 +113,12 @@ services:
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: guest
       RABBITMQ_PASS: guest
-      DB_URL: ${DB_URL:-jdbc:postgresql://host.docker.internal:5432/donatrack}
+      DB_URL: jdbc:postgresql://postgres:5432/donatrack
       DB_USER: ${DB_USER:-postgres}
-      DB_PASS: ${DB_PASS:-}
+      DB_PASS: ${DB_PASS:-postgres}
     depends_on:
+      postgres:
+        condition: service_healthy
       servicio-donaciones:
         condition: service_started
       servicio-notificaciones:
@@ -126,5 +154,6 @@ networks:
     driver: bridge
 
 volumes:
+  postgres_data:
   rabbitmq_data:
   n8n_data:
