@@ -17,7 +17,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 
 import com.donatrack.incentivos.misiones.dominio.CategoriaDonante;
 import com.donatrack.incentivos.misiones.dominio.Insignia;
@@ -39,12 +38,6 @@ public class PerfilIncentivo {
 
     @Column(name = "insignias_visibles", nullable = false)
     private boolean insigniasVisibles;
-
-    // Control de concurrencia optimista: si dos pedidos modifican el mismo perfil a la vez, el segundo
-    // falla en lugar de pisar al primero. En null indica perfil nuevo (Spring Data hace persist, no merge).
-    @Version
-    @Column(name = "version")
-    private Long version;
 
     // Baja lógica: el perfil no se borra para no alterar rankings cerrados ni publicaciones ya hechas.
     @Column(name = "fecha_baja")
