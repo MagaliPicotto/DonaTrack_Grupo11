@@ -1,5 +1,6 @@
 package com.donatrack.incentivos.perfil.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,17 +30,28 @@ public class GestorPerfilesIncentivoService {
         return perfiles.save(perfil);
     }
 
+    /** Baja lógica: el perfil deja de usarse pero se conserva para los rankings y publicaciones anteriores. */
     public void eliminarPerfilIncentivo(UUID idPersona) {
-        perfiles.deleteById(idPersona);
+        perfiles.findById(idPersona)
+            .filter(PerfilIncentivo::estaActivo)
+            .ifPresent(perfil -> {
+                perfil.darDeBaja(LocalDateTime.now());
+                perfiles.save(perfil);
+            });
     }
 
+    /** Solo perfiles activos: uno dado de baja se trata como inexistente. */
     public PerfilIncentivo getPerfilIncentivo(UUID idPersona) {
         return perfiles.findById(idPersona)
+            .filter(PerfilIncentivo::estaActivo)
             .orElseThrow(() -> new IllegalArgumentException("No existe un perfil incentivo para la persona " + idPersona));
     }
 
+    /** Perfiles activos (los que participan del job de progreso y de los rankings). */
     public List<PerfilIncentivo> getPerfilesIncentivos() {
-        return perfiles.findAll();
+        return perfiles.findAll().stream()
+            .filter(PerfilIncentivo::estaActivo)
+            .toList();
     }
 
     public PerfilIncentivo configurarVisibilidadInsignias(UUID idPersona, boolean visible) {

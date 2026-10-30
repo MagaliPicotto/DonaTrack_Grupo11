@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.context.annotation.Lazy;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import com.donatrack.incentivos.ranking.dominio.RankingMes;
@@ -30,7 +31,16 @@ public class GestorRanking {
     /** Guarda el ranking de un mes cerrado. Si ese mes ya estaba guardado, no se regenera: se devuelve el existente. */
     public RankingMes agregarRankingMensual(RankingMes rankingMes) {
         return rankings.findByMesAndAnio(rankingMes.getMes(), rankingMes.getAnio())
-            .orElseGet(() -> rankings.save(rankingMes));
+            .orElseGet(() -> guardarSiNoExiste(rankingMes));
+    }
+
+    // Si otro pedido lo guardó entre la búsqueda y el guardado, choca con UNIQUE (mes, anio): se usa el guardado.
+    private RankingMes guardarSiNoExiste(RankingMes rankingMes) {
+        try {
+            return rankings.save(rankingMes);
+        } catch (DataIntegrityViolationException e) {
+            return rankings.findByMesAndAnio(rankingMes.getMes(), rankingMes.getAnio()).orElseThrow(() -> e);
+        }
     }
 
     /** El ranking de un mes recién existe cuando el mes cerró; para el mes en curso o uno futuro no hay posiciones. */

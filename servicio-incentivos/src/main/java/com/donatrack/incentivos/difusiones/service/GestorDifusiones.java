@@ -71,14 +71,24 @@ public class GestorDifusiones {
         );
 
         // Si n8n falla, la insignia ya se ganó igual: la publicación queda en ERROR para reintentarla.
+        EstadoPublicacionHito estadoTrasEnvio = EstadoPublicacionHito.ENVIADA_A_N8N;
+        String mensajeError = null;
         try {
             clienteServicioDifusiones.enviarN8NHito(publicacion);
         } catch (RuntimeException e) {
-            publicacion.setEstado(EstadoPublicacionHito.ERROR);
-            publicacion.setMensajeError("No se pudo enviar a n8n: " + e.getMessage());
+            estadoTrasEnvio = EstadoPublicacionHito.ERROR;
+            mensajeError = "No se pudo enviar a n8n: " + e.getMessage();
         }
 
-        return hitos.save(publicacion);
+        // n8n responde al webhook recién al final de su flujo, después de llamar a los callbacks
+        // (imagen y resultado). Se relee la publicación para no pisar con esta copia lo que ya guardaron.
+        PublicacionHito actual = buscarPublicacion(publicacion.getId());
+        if (actual.getEstado() != EstadoPublicacionHito.PENDIENTE) {
+            return actual;
+        }
+        actual.setEstado(estadoTrasEnvio);
+        actual.setMensajeError(mensajeError);
+        return hitos.save(actual);
     }
 
     public PublicacionHito registrarImagenGenerada(UUID idHito, String imagenUrl) {

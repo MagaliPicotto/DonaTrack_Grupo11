@@ -29,9 +29,4 @@ public class PerfilIncentivoRepositoryEnMemoria implements PerfilIncentivoReposi
     public List<PerfilIncentivo> findAll() {
         return new ArrayList<>(perfiles.values());
     }
-
-    @Override
-    public void deleteById(UUID idPersona) {
-        perfiles.remove(idPersona);
-    }
 }

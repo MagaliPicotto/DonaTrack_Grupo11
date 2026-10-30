@@ -2,10 +2,8 @@ package com.donatrack.incentivos.seed;
 
 import java.util.List;
 
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.donatrack.incentivos.misiones.dominio.Categoria;
 import com.donatrack.incentivos.misiones.dominio.CategoriaDonante;
@@ -16,9 +14,13 @@ import com.donatrack.incentivos.misiones.dominio.strategy.HabilDonador;
 import com.donatrack.incentivos.misiones.dominio.strategy.Racha;
 import com.donatrack.incentivos.misiones.repository.CategoriaDonanteRepository;
 
-/** Seed: si la base no tiene categorías, carga el catálogo inicial de categorías, misiones e insignias. */
+/**
+ * Seed: si la base no tiene categorías, carga el catálogo inicial de categorías, misiones e insignias.
+ * Corre al terminar de crear los beans y antes de que arranque el servidor web, para que ningún
+ * pedido (p. ej. la creación de un perfil) encuentre el catálogo vacío.
+ */
 @Component
-public class CatalogoMisionesSeed implements ApplicationRunner {
+public class CatalogoMisionesSeed implements SmartInitializingSingleton {
 
     private final CategoriaDonanteRepository repositorio;
 
@@ -27,11 +29,10 @@ public class CatalogoMisionesSeed implements ApplicationRunner {
     }
 
     @Override
-    @Transactional
-    public void run(ApplicationArguments args) {
+    public void afterSingletonsInstantiated() {
         if (repositorio.count() == 0) {
-            // Se guardan en orden: el id define el orden de las categorías.
-            categoriasIniciales().forEach(repositorio::save);
+            // saveAll guarda en una sola transacción y en orden: el id define el orden de las categorías.
+            repositorio.saveAll(categoriasIniciales());
         }
     }
 

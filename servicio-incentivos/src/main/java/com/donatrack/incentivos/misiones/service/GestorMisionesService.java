@@ -4,6 +4,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +27,9 @@ import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 
 @Service
 public class GestorMisionesService {
+
+    private static final Logger log = LoggerFactory.getLogger(GestorMisionesService.class);
+    private static final int INTENTOS_ANTE_CONFLICTO = 3;
 
     private final CatalogoMisiones catalogoMisiones;
     private final GestorPerfilesIncentivoService gestorPerfilesIncentivoService;
@@ -48,11 +54,29 @@ public class GestorMisionesService {
     @Scheduled(cron = "${app.progreso.cron}")
     public void actualizarProgresoMisionesPeriodico() {
         for (PerfilIncentivo perfil : gestorPerfilesIncentivoService.getPerfilesIncentivos()) {
-            actualizarProgresoMisionActual(perfil.getIdPersona());
+            // Un perfil que falla (p. ej. su donante ya no existe en donaciones) no corta al resto.
+            try {
+                actualizarProgresoMisionActual(perfil.getIdPersona());
+            } catch (RuntimeException e) {
+                log.warn("No se pudo actualizar el progreso del perfil {}: {}", perfil.getIdPersona(), e.getMessage());
+            }
         }
     }
 
     public EstadoMisionActualResponse actualizarProgresoMisionActual(UUID idPersona) {
+        // Si otro pedido modificó el mismo perfil a la vez (choque de @Version), se relee y se reintenta.
+        for (int intento = 1; ; intento++) {
+            try {
+                return intentarActualizarProgreso(idPersona);
+            } catch (OptimisticLockingFailureException e) {
+                if (intento == INTENTOS_ANTE_CONFLICTO) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    private EstadoMisionActualResponse intentarActualizarProgreso(UUID idPersona) {
         PerfilIncentivo perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(idPersona);
         HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(idPersona, null, null);
         MisionAsignada misionAsignada = perfil.getMisionActual();

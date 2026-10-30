@@ -16,6 +16,4 @@ public interface PerfilIncentivoRepository extends Repository<PerfilIncentivo, U
     Optional<PerfilIncentivo> findById(UUID idPersona);
 
     List<PerfilIncentivo> findAll();
-
-    void deleteById(UUID idPersona);
 }
