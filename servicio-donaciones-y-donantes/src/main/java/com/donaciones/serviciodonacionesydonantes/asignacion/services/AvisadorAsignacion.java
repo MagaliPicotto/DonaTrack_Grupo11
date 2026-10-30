@@ -48,11 +48,12 @@ public class AvisadorAsignacion {
         Necesidad necesidad = necesidades.buscarPorId(asignacion.getNecesidad().getId()).orElseThrow();
         EntidadBeneficiaria entidad = necesidad.entidadBeneficiaria();
 
+        // Primero logística: si falla, no se avisa de una asignación que no se concretó.
+        cargarEnLogistica(donacion, entidad);
         entidad.notificar(notificaciones,
                 "Se ha realizado una asignación de la donación " + donacion.getId() + " para su necesidad " + necesidad.getId() + ".");
         donacion.getDonacion().getDonante().notificar(notificaciones,
                 "Se ha asignado su donación " + donacion.getId() + " a la entidad " + entidad.getPersonaJuridica().getRazonSocial() + ".");
-        cargarEnLogistica(donacion, entidad);
     }
 
     /** Donaciones avisa al donante; acá solo se resuelve a qué entidad iba la donación. */
