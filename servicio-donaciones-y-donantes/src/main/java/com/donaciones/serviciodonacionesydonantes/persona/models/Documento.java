@@ -1,7 +1,5 @@
 package com.donaciones.serviciodonacionesydonantes.persona.models;
 
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
@@ -13,7 +11,6 @@ import jakarta.persistence.Enumerated;
 public class Documento {
 
     @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "tipo_documento")
     private TipoDocumento tipo;
 

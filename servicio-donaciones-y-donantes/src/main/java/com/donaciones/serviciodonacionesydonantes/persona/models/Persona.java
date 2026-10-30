@@ -6,8 +6,6 @@ import java.util.List;
 
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -56,7 +54,6 @@ public abstract class Persona {
 
     // Discriminador "a mano": columna tipo_persona_enum (FISICA/JURIDICA), la fija cada subclase.
     @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "tipo_persona", nullable = false, updatable = false)
     private TipoPersona tipoPersona;
 

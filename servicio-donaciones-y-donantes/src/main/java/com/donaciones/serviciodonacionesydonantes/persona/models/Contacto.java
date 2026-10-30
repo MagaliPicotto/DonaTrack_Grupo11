@@ -1,7 +1,5 @@
 package com.donaciones.serviciodonacionesydonantes.persona.models;
 
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Column;
@@ -31,7 +29,6 @@ public class Contacto {
 
     @Schema(example = "WHATSAPP")
     @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "tipo")
     private TipoContacto tipo;
 

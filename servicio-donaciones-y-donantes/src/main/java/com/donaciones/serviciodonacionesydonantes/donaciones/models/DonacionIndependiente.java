@@ -7,8 +7,6 @@ import java.util.UUID;
 
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienPerecedero;
@@ -49,7 +47,6 @@ public class DonacionIndependiente {
     private Subcategoria subcategoria;
 
     @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "estado_actual", nullable = false)
     private TipoEstadoDonacion tipoEstadoDonacion;
 

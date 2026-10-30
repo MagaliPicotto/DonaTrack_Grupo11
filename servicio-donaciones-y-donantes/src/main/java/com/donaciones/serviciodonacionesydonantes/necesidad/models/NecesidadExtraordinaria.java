@@ -3,8 +3,6 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
@@ -32,7 +30,6 @@ public class NecesidadExtraordinaria extends Necesidad {
 
     /** Unidad de la subcategoría al crear la necesidad; la cantidad solicitada se expresa en ella. */
     @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "unidad")
     private UnidadMedida unidad;
 

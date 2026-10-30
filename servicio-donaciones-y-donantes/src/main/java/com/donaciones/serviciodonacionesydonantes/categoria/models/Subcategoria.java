@@ -1,7 +1,5 @@
 package com.donaciones.serviciodonacionesydonantes.categoria.models;
 
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -32,7 +30,6 @@ public class Subcategoria {
     private String nombre;
 
     @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "unidad_medida", nullable = false)
     private UnidadMedida unidadMedida;
 
