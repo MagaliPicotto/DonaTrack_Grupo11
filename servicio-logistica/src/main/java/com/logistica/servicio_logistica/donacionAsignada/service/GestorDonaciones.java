@@ -7,7 +7,9 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
+import com.logistica.servicio_logistica.donacionAsignada.repository.DonacionPendienteRepository;
 import com.logistica.servicio_logistica.donacionAsignada.repository.HistorialDonacionesRepository;
+import com.logistica.servicio_logistica.donacionAsignada.models.DonacionPendiente;
 import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
 import com.logistica.servicio_logistica.donacionAsignada.models.HistorialDonaciones;
@@ -18,15 +20,17 @@ import com.logistica.servicio_logistica.conexiones.dtos.RespuestaGeocode;
 
 @Service
 public class GestorDonaciones {
-    private final List<DonacionAsignada> donacionesParaEntregar;
+    // Las donaciones pendientes se guardan en Mongo hasta el job de las 22:00 para no perderlas si el servicio reinicia.
+    private final DonacionPendienteRepository donacionesPendientesRepository;
     private final HistorialDonacionesRepository historialDonacionesRepository;
     private final GestorEntregas gestorEntregas;
     private final GeocodeClient geocodeClient;
 
     public GestorDonaciones(GestorEntregas gestorEntregas, GeocodeClient geocodeClient,
-            HistorialDonacionesRepository historialDonacionesRepository) {
+            HistorialDonacionesRepository historialDonacionesRepository,
+            DonacionPendienteRepository donacionesPendientesRepository) {
 
-        this.donacionesParaEntregar = new ArrayList<>();
+        this.donacionesPendientesRepository = donacionesPendientesRepository;
         this.historialDonacionesRepository = historialDonacionesRepository;
         this.gestorEntregas = gestorEntregas;
         this.geocodeClient = geocodeClient;
@@ -39,11 +43,12 @@ public class GestorDonaciones {
         direccion.setLatitud(coordenadas.latitud());
         direccion.setLongitud(coordenadas.longitud());
 
-        this.donacionesParaEntregar.add(donacion);
+        this.donacionesPendientesRepository.save(new DonacionPendiente(donacion));
     }
 
     public List<Entrega> cargarDonacionesParaEntregar() {
-        Map<String, List<DonacionAsignada>> donacionesAgrupadas = agruparDonacionesPorDireccion();
+        List<DonacionPendiente> pendientes = this.donacionesPendientesRepository.findAll();
+        Map<String, List<DonacionAsignada>> donacionesAgrupadas = agruparDonacionesPorDireccion(pendientes);
         List<Entrega> entregasGeneradas = new ArrayList<>();
 
         for (Map.Entry<String, List<DonacionAsignada>> entry : donacionesAgrupadas.entrySet()) {
@@ -54,12 +59,14 @@ public class GestorDonaciones {
             this.guardarHistorial(donaciones);
         }
 
-        this.donacionesParaEntregar.clear();
+        // Solo se borran las que se procesaron: las que lleguen mientras corre el job quedan para la próxima carga.
+        this.donacionesPendientesRepository.deleteAll(pendientes);
         return entregasGeneradas;
     }
 
-    private Map<String, List<DonacionAsignada>> agruparDonacionesPorDireccion() {
-        return donacionesParaEntregar.stream()
+    private Map<String, List<DonacionAsignada>> agruparDonacionesPorDireccion(List<DonacionPendiente> pendientes) {
+        return pendientes.stream()
+                .map(DonacionPendiente::getDonacion)
                 .collect(Collectors.groupingBy(this::obtenerClaveDireccion));
     }
 

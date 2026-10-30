@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -22,6 +24,8 @@ import com.broker.broker.entrega.dto.EntregaRecibida;
 
 @Service
 public class ClienteLogisticaPropia implements ClienteLogistica {
+
+    private static final Logger log = LoggerFactory.getLogger(ClienteLogisticaPropia.class);
     private final RestTemplate restTemplate;
     private final String url;
 
@@ -79,9 +83,15 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
 
     @Override
     public List<UUID> buscarDonacionesListasParaEntrega() {
-        UUID[] ids = restTemplate.getForObject(url + "/donaciones/listas-para-entrega", UUID[].class);
-        // Se descartan ids nulos (List.of no los acepta).
-        return ids == null ? List.of() : Arrays.stream(ids).filter(Objects::nonNull).toList();
+        try {
+            UUID[] ids = restTemplate.getForObject(url + "/donaciones/listas-para-entrega", UUID[].class);
+            // Se descartan ids nulos (List.of no los acepta).
+            return ids == null ? List.of() : Arrays.stream(ids).filter(Objects::nonNull).toList();
+        } catch (RestClientException e) {
+            // Si logística no responde no hay donaciones para marcar: el job de donaciones vuelve a consultar en la próxima corrida.
+            log.warn("No se pudo consultar las donaciones listas para entrega en logística: {}", e.getMessage());
+            return List.of();
+        }
     }
 
     private String urlRuta(String path, String patente, String fecha) {
