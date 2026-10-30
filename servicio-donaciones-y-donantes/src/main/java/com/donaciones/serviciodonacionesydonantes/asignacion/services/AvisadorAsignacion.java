@@ -93,9 +93,9 @@ public class AvisadorAsignacion {
 
     private void cargarEnLogistica(DonacionIndependiente donacion, EntidadBeneficiaria entidad) {
         List<Bien> bienes = donacion.getBienes();
-        int volumen = (int) bienes.stream().mapToDouble(bien -> bien.getVolumen() != null ? bien.getVolumen() : 0).sum();
-        int peso = (int) bienes.stream().mapToDouble(bien -> bien.getPeso() != null ? bien.getPeso() : 0).sum();
-        int altura = (int) bienes.stream().mapToDouble(bien -> bien.getAltura() != null ? bien.getAltura() : 0).max().orElse(0);
+        float volumen = (float) bienes.stream().mapToDouble(bien -> bien.getVolumen() != null ? bien.getVolumen() : 0).sum();
+        float peso = (float) bienes.stream().mapToDouble(bien -> bien.getPeso() != null ? bien.getPeso() : 0).sum();
+        float altura = (float) bienes.stream().mapToDouble(bien -> bien.getAltura() != null ? bien.getAltura() : 0).max().orElse(0);
         Direccion direccionEntidad = entidad.getPersonaJuridica().getDireccion();
 
         broker.cargarAsignacion(donacion.getId(), volumen, altura, peso, direccionEntidad);

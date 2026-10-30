@@ -4,9 +4,9 @@ import java.util.UUID;
 
 public class DonacionAsignada {
     private UUID id;
-    private int volumen;
-    private int altura;
-    private int peso;
+    private float volumen;
+    private float altura;
+    private float peso;
     private Direccion direccion;
 
     public DonacionAsignada() {
@@ -20,27 +20,27 @@ public class DonacionAsignada {
         this.id = id;
     }
 
-    public int getVolumen() {
+    public float getVolumen() {
         return volumen;
     }
 
-    public void setVolumen(int volumen) {
+    public void setVolumen(float volumen) {
         this.volumen = volumen;
     }
 
-    public int getAltura() {
+    public float getAltura() {
         return altura;
     }
 
-    public void setAltura(int altura) {
+    public void setAltura(float altura) {
         this.altura = altura;
     }
 
-    public int getPeso() {
+    public float getPeso() {
         return peso;
     }
 
-    public void setPeso(int peso) {
+    public void setPeso(float peso) {
         this.peso = peso;
     }
 

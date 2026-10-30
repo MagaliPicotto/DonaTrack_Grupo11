@@ -5,12 +5,12 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 
 public class CargarAsignacionDTO {
     private final UUID id;
-    private final int volumen;
-    private final int altura;
-    private final int peso;
+    private final float volumen;
+    private final float altura;
+    private final float peso;
     private final DireccionDTO direccion;
 
-    public CargarAsignacionDTO(UUID id, int volumen, int altura, int peso, Direccion direccion) {
+    public CargarAsignacionDTO(UUID id, float volumen, float altura, float peso, Direccion direccion) {
         this.id = id;
         this.volumen = volumen;
         this.altura = altura;
@@ -22,15 +22,15 @@ public class CargarAsignacionDTO {
         return id;
     }
 
-    public int getVolumen() {
+    public float getVolumen() {
         return volumen;
     }
 
-    public int getAltura() {
+    public float getAltura() {
         return altura;
     }
 
-    public int getPeso() {
+    public float getPeso() {
         return peso;
     }
 

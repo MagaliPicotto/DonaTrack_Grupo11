@@ -122,8 +122,8 @@ public class Entrega {
         return this.enrutada;
     }
 
-    public int calcularVolumen() {
-        int volumenTotal = 0;
+    public float calcularVolumen() {
+        float volumenTotal = 0;
         for (DonacionAsignada donacion : this.carga) {
             volumenTotal += donacion.getVolumen();
         }
@@ -131,8 +131,8 @@ public class Entrega {
         return volumenTotal;
     }
 
-    public int calcularPeso() {
-        int pesoTotal = 0;
+    public float calcularPeso() {
+        float pesoTotal = 0;
         for (DonacionAsignada donacion : this.carga) {
             pesoTotal += donacion.getPeso();
         }
@@ -140,8 +140,8 @@ public class Entrega {
         return pesoTotal;
     }
 
-    public int calcularAltura() {
-        int alturaMaxima = 0;
+    public float calcularAltura() {
+        float alturaMaxima = 0;
         for (DonacionAsignada donacion : this.carga) {
             if (donacion.getAltura() > alturaMaxima) {
                 alturaMaxima = donacion.getAltura();

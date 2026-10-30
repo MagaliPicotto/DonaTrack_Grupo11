@@ -22,7 +22,7 @@ public class BrokerLogisticaClient {
         this.restTemplate = new RestTemplate();
     }
 
-    public void cargarAsignacion(UUID id, int volumen, int altura, int peso, Direccion direccion) {
+    public void cargarAsignacion(UUID id, float volumen, float altura, float peso, Direccion direccion) {
         String endpoint = url + "/donaciones";
         CargarAsignacionDTO body = new CargarAsignacionDTO(id, volumen, altura, peso, direccion);
 

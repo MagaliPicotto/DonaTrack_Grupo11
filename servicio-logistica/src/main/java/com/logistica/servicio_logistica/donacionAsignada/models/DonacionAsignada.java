@@ -10,13 +10,13 @@ public class DonacionAsignada {
     private UUID id;
 
     @Field("volumen")
-    private int volumen;
+    private float volumen;
 
     @Field("altura")
-    private int altura;
+    private float altura;
 
     @Field("peso")
-    private int peso;
+    private float peso;
 
     @Field("direccion")
     private Direccion direccion;
@@ -24,14 +24,14 @@ public class DonacionAsignada {
     public DonacionAsignada() {
     }
 
-    public DonacionAsignada(int volumen, int altura, int peso, Direccion direccion) {
+    public DonacionAsignada(float volumen, float altura, float peso, Direccion direccion) {
         this.volumen = volumen;
         this.altura = altura;
         this.peso = peso;
         this.direccion = direccion;
     }
 
-    public DonacionAsignada(UUID id, int volumen, int altura, int peso, Direccion direccion) {
+    public DonacionAsignada(UUID id, float volumen, float altura, float peso, Direccion direccion) {
         this.id = id;
         this.volumen = volumen;
         this.altura = altura;
@@ -47,27 +47,27 @@ public class DonacionAsignada {
         this.id = id;
     }
 
-    public int getVolumen() {
+    public float getVolumen() {
         return volumen;
     }
 
-    public void setVolumen(int volumen) {
+    public void setVolumen(float volumen) {
         this.volumen = volumen;
     }
 
-    public int getAltura() {
+    public float getAltura() {
         return altura;
     }
 
-    public void setAltura(int altura) {
+    public void setAltura(float altura) {
         this.altura = altura;
     }
 
-    public int getPeso() {
+    public float getPeso() {
         return peso;
     }
 
-    public void setPeso(int peso) {
+    public void setPeso(float peso) {
         this.peso = peso;
     }
 

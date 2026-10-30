@@ -63,8 +63,8 @@ public class GeneradorRuta {
         while (!entregasCuadrante.isEmpty() && indexCamion < camiones.size()) {
             Camion camionActual = camiones.get(indexCamion);    
             List<Entrega> entregasCamion = new ArrayList<>();
-            int pesoAcumulado = 0;
-            int volumenAcumulado = 0;
+            float pesoAcumulado = 0;
+            float volumenAcumulado = 0;
 
             Iterator<Entrega> iterador = entregasCuadrante.iterator();
             while (iterador.hasNext()) {
@@ -101,10 +101,10 @@ public class GeneradorRuta {
     }
 
     // Chequea que la entrega no haga superar al camion sus limites de peso, volumen y altura.
-    private boolean entregaEntraEnCamion(Entrega entrega, Camion camion, int pesoAcumulado, int volumenAcumulado) {
-        int pesoEntrega = entrega.calcularPeso();
-        int volumenEntrega = entrega.calcularVolumen();
-        int alturaEntrega = entrega.calcularAltura();
+    private boolean entregaEntraEnCamion(Entrega entrega, Camion camion, float pesoAcumulado, float volumenAcumulado) {
+        float pesoEntrega = entrega.calcularPeso();
+        float volumenEntrega = entrega.calcularVolumen();
+        float alturaEntrega = entrega.calcularAltura();
 
         return pesoAcumulado + pesoEntrega <= camion.getPeso()
             && volumenAcumulado + volumenEntrega <= camion.getVolumen()
