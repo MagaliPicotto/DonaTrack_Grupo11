@@ -19,6 +19,7 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonaci
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.DonacionIndependienteRepository;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.DonacionRepository;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
+import com.donaciones.serviciodonacionesydonantes.excepciones.NoEncontradoException;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
 
@@ -145,7 +146,7 @@ public class GestorDonaciones {
 
     public DonacionIndependiente buscarDonacionIndependiente(UUID id) {
         return donacionIndependienteRepository.buscarPorId(id)
-            .orElseThrow(() -> new IllegalArgumentException(
+            .orElseThrow(() -> new NoEncontradoException(
                 "No existe la donacion independiente con id " + id
             ));
     }

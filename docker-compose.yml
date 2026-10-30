@@ -19,7 +19,7 @@ services:
     image: postgres:16
     container_name: postgres-donatrack
     ports:
-      - "5432:5432"
+      - "5433:5433"
     environment:
       POSTGRES_DB: donatrack
       POSTGRES_USER: ${DB_USER:-postgres}

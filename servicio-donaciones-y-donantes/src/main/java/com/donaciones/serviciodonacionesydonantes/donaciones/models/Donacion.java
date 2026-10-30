@@ -11,6 +11,7 @@ import org.hibernate.annotations.FetchMode;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -126,6 +127,8 @@ public class Donacion {
         }
     }
 
+    // Cada segmento referencia a su donación: serializarlos desde acá arma un JSON infinito.
+    @JsonIgnore
     public List<DonacionIndependiente> getSegmentaciones() {
         return this.segmentaciones;
     }

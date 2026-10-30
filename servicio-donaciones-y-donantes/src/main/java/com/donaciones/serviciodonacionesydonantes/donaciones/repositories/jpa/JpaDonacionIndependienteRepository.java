@@ -104,17 +104,20 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
         if (idDonante == null) {
             return List.of();
         }
-        List<DonacionIndependiente> segmentos = em.createQuery(
-                        "select s from DonacionIndependiente s"
-                                + " where s.donacion.donante.id = :id"
-                                + " and (:desde is null or s.donacion.fecha >= :desde)"
-                                + " and (:hasta is null or s.donacion.fecha <= :hasta)"
-                                + " order by s.donacion.fecha",
-                        DonacionIndependiente.class)
-                .setParameter("id", idDonante)
-                .setParameter("desde", fechaDesde)
-                .setParameter("hasta", fechaHasta)
-                .getResultList();
+        // Los filtros por fecha se agregan solo si hay fecha: con ":desde is null" y desde == null,
+        // Postgres no puede inferir el tipo del parámetro y la consulta falla.
+        String jpql = "select s from DonacionIndependiente s where s.donacion.donante.id = :id"
+                + (fechaDesde == null ? "" : " and s.donacion.fecha >= :desde")
+                + (fechaHasta == null ? "" : " and s.donacion.fecha <= :hasta")
+                + " order by s.donacion.fecha";
+        var consulta = em.createQuery(jpql, DonacionIndependiente.class).setParameter("id", idDonante);
+        if (fechaDesde != null) {
+            consulta.setParameter("desde", fechaDesde);
+        }
+        if (fechaHasta != null) {
+            consulta.setParameter("hasta", fechaHasta);
+        }
+        List<DonacionIndependiente> segmentos = consulta.getResultList();
         segmentos.forEach(this::adoptarEstado);
         return segmentos;
     }

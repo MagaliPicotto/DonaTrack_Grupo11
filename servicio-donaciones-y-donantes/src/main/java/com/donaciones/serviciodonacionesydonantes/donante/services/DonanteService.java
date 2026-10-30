@@ -18,6 +18,7 @@ import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaHumanaReque
 import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaHumanaResponseDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.donante.repositories.DonanteRepository;
+import com.donaciones.serviciodonacionesydonantes.excepciones.NoEncontradoException;
 import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
@@ -112,7 +113,7 @@ public class DonanteService {
 
     public Donante buscarPorId(UUID id) {
         return donanteRepository.buscarPorId(id)
-                .orElseThrow(() -> new IllegalArgumentException("No se encontró el donante con id: " + id));
+                .orElseThrow(() -> new NoEncontradoException("No se encontró el donante con id: " + id));
     }
 
     public Donante buscarPorEmail(String email) {

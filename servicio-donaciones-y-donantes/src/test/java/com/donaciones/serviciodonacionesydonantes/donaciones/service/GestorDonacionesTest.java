@@ -20,6 +20,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.donaciones.serviciodonacionesydonantes.excepciones.NoEncontradoException;
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.AvisadorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienPerecedero;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
@@ -126,7 +127,7 @@ class GestorDonacionesTest {
             null
         );
 
-        assertThrows(IllegalArgumentException.class, () -> gestor.buscarDonacionIndependiente(inexistente));
+        assertThrows(NoEncontradoException.class, () -> gestor.buscarDonacionIndependiente(inexistente));
     }
 
     @Test
