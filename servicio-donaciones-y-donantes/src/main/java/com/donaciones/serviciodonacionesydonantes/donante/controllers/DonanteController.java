@@ -78,10 +78,7 @@ public class DonanteController {
     @PutMapping("/{id}")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
-        examples = {
-            @ExampleObject(name = "Persona humana", value = SwaggerExamples.DONANTE_HUMANA),
-            @ExampleObject(name = "Persona jurídica", value = SwaggerExamples.DONANTE_JURIDICA)
-        }
+        examples = @ExampleObject(name = "Persona humana", value = SwaggerExamples.DONANTE_HUMANA_MODIFICACION)
     ))
     public ResponseEntity<Void> modificar(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
             @RequestBody CrearDonanteDTO request) {
@@ -130,7 +127,7 @@ public class DonanteController {
 
     @DeleteMapping("/{id}/contactos/{tipoContacto}")
     public ResponseEntity<Void> eliminarContacto(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
-            @Parameter(example = "MAIL") @PathVariable TipoContacto tipoContacto) {
+            @Parameter(example = "WHATSAPP") @PathVariable TipoContacto tipoContacto) {
         donanteService.eliminarContacto(id, tipoContacto);
         return ResponseEntity.ok().build();
     }

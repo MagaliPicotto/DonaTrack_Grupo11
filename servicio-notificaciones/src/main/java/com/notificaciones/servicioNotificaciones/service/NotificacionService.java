@@ -1,36 +1,55 @@
 package com.notificaciones.servicioNotificaciones.service;
 
-import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import com.notificaciones.servicioNotificaciones.models.Contacto;
 import com.notificaciones.servicioNotificaciones.models.EstadoNotificacion;
 import com.notificaciones.servicioNotificaciones.models.Notificacion;
 import com.notificaciones.servicioNotificaciones.notificadores.NotificadorFactory;
+import com.notificaciones.servicioNotificaciones.repository.ContactoRepository;
+import com.notificaciones.servicioNotificaciones.repository.NotificacionRepository;
 
 @Service
 public class NotificacionService {
-    private final NotificadorFactory notificadorFactory;
-    private final List<Notificacion> notificacionesEnviadas;
+    private static final Logger log = LoggerFactory.getLogger(NotificacionService.class);
 
-    public NotificacionService(NotificadorFactory notificadorFactory) {
+    private final NotificadorFactory notificadorFactory;
+    private final ContactoRepository contactos;
+    private final NotificacionRepository notificaciones;
+
+    public NotificacionService(
+        NotificadorFactory notificadorFactory,
+        ContactoRepository contactos,
+        NotificacionRepository notificaciones
+    ) {
         this.notificadorFactory = notificadorFactory;
-        this.notificacionesEnviadas = new ArrayList<>();
+        this.contactos = contactos;
+        this.notificaciones = notificaciones;
     }
 
     public Notificacion enviarNotificacion(String tipoContacto, String detalleContacto, String mensaje) {
-        Notificacion notificacion = new Notificacion(tipoContacto, detalleContacto, mensaje);
+        Contacto nuevo = new Contacto(tipoContacto, detalleContacto);
+        Contacto contacto = contactos.findByTipoAndDetalle(nuevo.getTipo(), nuevo.getDetalle())
+            .orElseGet(() -> contactos.save(nuevo));
+        Notificacion notificacion = notificaciones.save(new Notificacion(contacto, mensaje));
 
-        this.notificadorFactory.obtenerNotificador(notificacion.getContacto().getTipo())
-            .enviarNotificacion(notificacion);
-
-        notificacion.setEstado(EstadoNotificacion.ENVIADA);
-        this.notificacionesEnviadas.add(notificacion);
-        return notificacion;
+        // Si el envío falla queda FALLIDA y no se relanza: relanzar hacía que Rabbit reencolara el mensaje para siempre.
+        try {
+            this.notificadorFactory.obtenerNotificador(contacto.getTipo())
+                .enviarNotificacion(notificacion);
+            notificacion.setEstado(EstadoNotificacion.ENVIADA);
+        } catch (RuntimeException e) {
+            log.warn("No se pudo enviar la notificación {} a {}: {}", notificacion.getId(), contacto.getDetalle(), e.getMessage());
+            notificacion.setEstado(EstadoNotificacion.FALLIDA);
+        }
+        return notificaciones.save(notificacion);
     }
 
     public List<Notificacion> getNotificacionesEnviadas() {
-        return List.copyOf(this.notificacionesEnviadas);
+        return notificaciones.findByEstado(EstadoNotificacion.ENVIADA);
     }
 }

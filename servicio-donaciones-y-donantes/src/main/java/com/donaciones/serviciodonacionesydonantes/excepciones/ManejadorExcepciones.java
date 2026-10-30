@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.excepciones;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -22,5 +23,11 @@ public class ManejadorExcepciones {
     @ExceptionHandler(ConflictoException.class)
     public ProblemDetail conflicto(ConflictoException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    /** Un dato único repetido que no atajó el dominio (p. ej. el documento de una persona dada de baja). */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail datoRepetido(DataIntegrityViolationException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Ya existe un registro con esos datos");
     }
 }

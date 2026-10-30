@@ -19,7 +19,7 @@ services:
     image: postgres:16
     container_name: postgres-donatrack
     ports:
-      - "5433:5433"
+      - "5433:5432"
     environment:
       POSTGRES_DB: donatrack
       POSTGRES_USER: ${DB_USER:-postgres}
@@ -48,7 +48,12 @@ services:
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: guest
       RABBITMQ_PASS: guest
+      DB_URL: jdbc:postgresql://postgres:5432/donatrack
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASS: ${DB_PASS:-postgres}
     depends_on:
+      postgres:
+        condition: service_healthy
       rabbitmq:
         condition: service_started
     networks:

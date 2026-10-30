@@ -1,5 +1,6 @@
 package com.notificaciones.servicioNotificaciones.controller;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -7,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.notificaciones.servicioNotificaciones.dtos.NotificacionDto;
+import com.notificaciones.servicioNotificaciones.models.EstadoNotificacion;
 import com.notificaciones.servicioNotificaciones.models.Notificacion;
 import com.notificaciones.servicioNotificaciones.responses.NotificacionResponse;
 import com.notificaciones.servicioNotificaciones.service.NotificacionService;
@@ -28,6 +30,9 @@ public class ControllerNotificacion {
             notificacionDto.getMensaje()
         );
 
+        if (notificacion.getEstado() == EstadoNotificacion.FALLIDA) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();
+        }
         return ResponseEntity.ok(new NotificacionResponse(notificacion));
     }
 }

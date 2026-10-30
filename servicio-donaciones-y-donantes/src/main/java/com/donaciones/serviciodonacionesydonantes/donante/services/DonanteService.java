@@ -205,7 +205,7 @@ public class DonanteService {
         return donante.getPersona().getContactos().stream()
                 .filter(c -> c.getTipo() == tipoContacto)
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No se encontró contacto de tipo: " + tipoContacto));
+                .orElseThrow(() -> new NoEncontradoException("No se encontró contacto de tipo: " + tipoContacto));
     }
 
     private void crearPerfilIncentivo(Donante donante) {

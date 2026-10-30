@@ -39,8 +39,8 @@ public class CategoriaController {
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
         examples = {
-            @ExampleObject(name = "Alimentos", value = SwaggerExamples.CATEGORIA),
-            @ExampleObject(name = "Indumentaria", value = SwaggerExamples.CATEGORIA_INDUMENTARIA)
+            @ExampleObject(name = "Higiene", value = SwaggerExamples.CATEGORIA),
+            @ExampleObject(name = "Útiles escolares", value = SwaggerExamples.CATEGORIA_UTILES)
         }
     ))
     public ResponseEntity<Categoria> crear(@RequestBody CategoriaDto dto) {
@@ -61,8 +61,8 @@ public class CategoriaController {
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
         examples = {
-            @ExampleObject(name = "Leche", value = SwaggerExamples.SUBCATEGORIA_LECHE),
-            @ExampleObject(name = "Ropa", value = SwaggerExamples.SUBCATEGORIA_ROPA)
+            @ExampleObject(name = "Fideos", value = SwaggerExamples.SUBCATEGORIA_FIDEOS),
+            @ExampleObject(name = "Aceite", value = SwaggerExamples.SUBCATEGORIA_ACEITE)
         }
     ))
     public ResponseEntity<Subcategoria> agregarSubcategoria(

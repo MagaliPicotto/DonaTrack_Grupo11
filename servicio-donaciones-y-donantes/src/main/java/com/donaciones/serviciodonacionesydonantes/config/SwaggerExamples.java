@@ -1,5 +1,10 @@
 package com.donaciones.serviciodonacionesydonantes.config;
 
+/**
+ * Ejemplos de Swagger. Los de alta usan datos nuevos (no chocan con los datos de ejemplo del seed) y los
+ * de modificación apuntan a los datos de ejemplo; los ids los completa {@link EjemplosSwaggerCustomizer}.
+ * Los mails son de example.com para no escribirle a nadie real.
+ */
 public final class SwaggerExamples {
 
     private SwaggerExamples() {}
@@ -8,9 +13,9 @@ public final class SwaggerExamples {
         {
           "tipoPersona": "HUMANA",
           "personaHumana": {
-            "nombre": "Ana",
-            "apellido": "Pérez",
-            "fechaNacimiento": "1995-04-12",
+            "nombre": "Martina",
+            "apellido": "López",
+            "fechaNacimiento": "1998-07-21",
             "genero": "FEMENINO"
           },
           "personaJuridica": null,
@@ -18,22 +23,22 @@ public final class SwaggerExamples {
             "contactos": [
               {
                 "tipo": "MAIL",
-                "detalle": "ana.perez@mail.com",
+                "detalle": "martina.lopez@example.com",
                 "esPredeterminado": true
               }
             ],
             "direccion": {
-              "calle": "Av. Corrientes",
-              "numero": 1234,
+              "calle": "Av. Callao",
+              "numero": 500,
               "ciudad": "CABA",
               "provincia": "Buenos Aires",
               "pais": "Argentina",
-              "departamento": "3A",
-              "codigoPostal": "C1043"
+              "departamento": "5B",
+              "codigoPostal": "C1022"
             },
             "documento": {
               "tipo": "DNI",
-              "detalle": "40111222"
+              "detalle": "41222333"
             }
           }
         }
@@ -44,43 +49,80 @@ public final class SwaggerExamples {
           "tipoPersona": "JURIDICA",
           "personaHumana": null,
           "personaJuridica": {
-            "razonSocial": "Alimentos del Sur S.A.",
+            "razonSocial": "Distribuidora Norte S.R.L.",
             "representantes": [
               {
-                "nombre": "Luis",
-                "apellido": "Gómez",
-                "fechaNacimiento": "1980-09-03",
+                "nombre": "Carlos",
+                "apellido": "Díaz",
+                "fechaNacimiento": "1975-02-14",
                 "genero": "MASCULINO"
               }
             ],
             "tipoJuridico": "EMPRESA",
-            "rubro": "Alimentación"
+            "rubro": "Distribución"
           },
           "personaGenerica": {
             "contactos": [
               {
                 "tipo": "MAIL",
-                "detalle": "contacto@alimentossur.com",
+                "detalle": "contacto@distribuidoranorte.example.com",
                 "esPredeterminado": true
               }
             ],
             "direccion": {
-              "calle": "Av. San Martín",
-              "numero": 450,
-              "ciudad": "Rosario",
-              "provincia": "Santa Fe",
+              "calle": "Bv. San Juan",
+              "numero": 320,
+              "ciudad": "Córdoba",
+              "provincia": "Córdoba",
               "pais": "Argentina",
               "departamento": null,
-              "codigoPostal": "S2000"
+              "codigoPostal": "X5000"
             },
             "documento": {
               "tipo": "CUIT",
-              "detalle": "30712345678"
+              "detalle": "30798765432"
             }
           }
         }
         """;
 
+    /** Modificación de Ana Pérez, la donante de ejemplo (mismo documento). */
+    public static final String DONANTE_HUMANA_MODIFICACION = """
+        {
+          "tipoPersona": "HUMANA",
+          "personaHumana": {
+            "nombre": "Ana María",
+            "apellido": "Pérez",
+            "fechaNacimiento": "1995-04-12",
+            "genero": "FEMENINO"
+          },
+          "personaJuridica": null,
+          "personaGenerica": {
+            "contactos": [
+              {
+                "tipo": "MAIL",
+                "detalle": "ana.perez@example.com",
+                "esPredeterminado": true
+              }
+            ],
+            "direccion": {
+              "calle": "Av. Corrientes",
+              "numero": 1500,
+              "ciudad": "CABA",
+              "provincia": "Buenos Aires",
+              "pais": "Argentina",
+              "departamento": "8C",
+              "codigoPostal": "C1043"
+            },
+            "documento": {
+              "tipo": "DNI",
+              "detalle": "40111222"
+            }
+          }
+        }
+        """;
+
+    /** La dona Alimentos del Sur y la entrega Ana Pérez como representante (los dos son datos de ejemplo). */
     public static final String REGISTRAR_DONACION = """
         {
           "descripcion": "Donación de alimentos y ropa",
@@ -96,7 +138,7 @@ public final class SwaggerExamples {
               "descripcion": "Leche entera en tetra pack",
               "cantidad": 20,
               "rutaFoto": "https://ejemplo.com/leche.jpg",
-              "fechaVencimiento": "2026-12-31",
+              "fechaVencimiento": "2027-03-31",
               "usado": null
             },
             {
@@ -115,13 +157,42 @@ public final class SwaggerExamples {
 
     public static final String ENTIDAD_BENEFICIARIA = """
         {
-          "razonSocial": "Comedor Los Amigos",
+          "razonSocial": "Merendero Los Pibes",
           "tipoJuridico": "ONG",
-          "rubro": "Asistencia alimentaria",
+          "rubro": "Merienda infantil",
           "contactos": [
             {
               "tipo": "MAIL",
-              "detalle": "contacto@comedorlosamigos.org",
+              "detalle": "contacto@merenderolospibes.example.org",
+              "esPredeterminado": true
+            }
+          ],
+          "direccion": {
+            "calle": "Av. Belgrano",
+            "numero": 900,
+            "ciudad": "Rosario",
+            "provincia": "Santa Fe",
+            "pais": "Argentina",
+            "departamento": null,
+            "codigoPostal": "S2000"
+          },
+          "documento": {
+            "tipo": "CUIT",
+            "detalle": "30666666666"
+          }
+        }
+        """;
+
+    /** Modificación del Comedor Los Amigos, la entidad de ejemplo (mismo CUIT). */
+    public static final String ENTIDAD_BENEFICIARIA_MODIFICACION = """
+        {
+          "razonSocial": "Comedor Los Amigos",
+          "tipoJuridico": "ONG",
+          "rubro": "Asistencia alimentaria y merienda",
+          "contactos": [
+            {
+              "tipo": "MAIL",
+              "detalle": "contacto@comedorlosamigos.example.org",
               "esPredeterminado": true
             }
           ],
@@ -177,27 +248,27 @@ public final class SwaggerExamples {
 
     public static final String CATEGORIA = """
         {
-          "nombre": "Alimentos"
+          "nombre": "Higiene"
         }
         """;
 
-    public static final String CATEGORIA_INDUMENTARIA = """
+    public static final String CATEGORIA_UTILES = """
         {
-          "nombre": "Indumentaria"
+          "nombre": "Útiles escolares"
         }
         """;
 
-    public static final String SUBCATEGORIA_LECHE = """
+    public static final String SUBCATEGORIA_FIDEOS = """
         {
-          "nombre": "Leche",
+          "nombre": "Fideos",
+          "unidadMedida": "KILOGRAMO"
+        }
+        """;
+
+    public static final String SUBCATEGORIA_ACEITE = """
+        {
+          "nombre": "Aceite",
           "unidadMedida": "LITRO"
-        }
-        """;
-
-    public static final String SUBCATEGORIA_ROPA = """
-        {
-          "nombre": "Ropa",
-          "unidadMedida": "UNIDAD"
         }
         """;
 

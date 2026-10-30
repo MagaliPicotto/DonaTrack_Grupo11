@@ -1,8 +1,33 @@
 package com.notificaciones.servicioNotificaciones.models;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+
+// Un contacto se guarda una sola vez y lo comparten todas las notificaciones que se le mandan.
+@Entity
+@Table(name = "contacto", uniqueConstraints = @UniqueConstraint(columnNames = {"tipo_contacto", "detalle_contacto"}))
 public class Contacto {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_contacto")
+    private Long id;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_contacto", nullable = false, length = 20)
     private TipoContacto tipo;
+
+    @Column(name = "detalle_contacto", nullable = false, length = 100)
     private String detalle;
+
+    protected Contacto() {
+    }
 
     public Contacto(String tipoContactoStr, String detalle) {
         this.tipo = obtenerTipoContacto(tipoContactoStr);
@@ -10,6 +35,10 @@ public class Contacto {
     }
 
     //Getters and Setters
+    public Long getId() {
+        return id;
+    }
+
     public TipoContacto getTipo() {
         return tipo;
     }
