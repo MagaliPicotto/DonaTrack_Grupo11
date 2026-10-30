@@ -30,7 +30,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class CicloEstadosDonacionTest {
     private static final String DONACIONES = System.getenv().getOrDefault("DONACIONES_URL", "http://localhost:8080/api");
-    private static final String LOGISTICA = System.getenv().getOrDefault("LOGISTICA_URL", "https://donatrack-grupo11-7060.onrender.com/api");
+    private static final String LOGISTICA = System.getenv().getOrDefault("LOGISTICA_URL", "https://donatrack-grupo11.onrender.com/api");
     private static final String BROKER = System.getenv().getOrDefault("BROKER_URL", "http://localhost:8084/api");
     private static final String MAIL_NOTIFICACIONES = "danmedina@frba.utn.edu.ar";
 

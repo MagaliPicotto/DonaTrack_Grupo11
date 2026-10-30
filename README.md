@@ -64,7 +64,7 @@ docker compose down
 | `servicio-donaciones` | 8080 | Donaciones y donantes |
 | `servicio-notificaciones` | 8081 | Envío de notificaciones |
 | `servicio-incentivos` | 8082 | Misiones, ranking y estadísticas |
-| `servicio-logistica` | — | Gestión de entregas (desplegado en Render: https://donatrack-grupo11-7060.onrender.com/api, no se levanta con Docker) |
+| `servicio-logistica` | — | Gestión de entregas (desplegado en Render: https://donatrack-grupo11.onrender.com/api, no se levanta con Docker) |
 | `broker` | 8084 | Integración con el servicio de logística |
 | `rabbitmq` | 5672 / 15672 | Cola de mensajes (panel web en el puerto 15672) |
 | `n8n` | 5678 | Orquesta la difusión de hitos en Instagram |
