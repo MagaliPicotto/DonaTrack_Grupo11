@@ -5,6 +5,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
+import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -55,6 +56,10 @@ public class Donante {
 
     public Persona getPersona() {
         return this.persona;
+    }
+
+    public boolean notificar(NotificacionClient notificador, String mensaje) {
+        return this.persona.notificar(notificador, mensaje);
     }
 
     /** Id del donante = id de su persona (PK compartida). */

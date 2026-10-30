@@ -16,6 +16,7 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.repositories.Asigna
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadExtraordinaria;
 
@@ -23,7 +24,8 @@ class GestorAsignacionCoberturaTest {
     private static final Subcategoria LECHE = new Subcategoria("Leche", UnidadMedida.LITRO);
 
     private final GestorAsignacion gestor = new GestorAsignacion(
-            new AsignacionPosibleRepositoryEnMemoria(), new AsignacionRepositoryEnMemoria());
+            new AsignacionPosibleRepositoryEnMemoria(), new AsignacionRepositoryEnMemoria(),
+            mock(GestorDonaciones.class), mock(AvisadorAsignacion.class));
     private final Necesidad necesidad = necesidad(1);
     private final Necesidad otraNecesidad = necesidad(2);
 

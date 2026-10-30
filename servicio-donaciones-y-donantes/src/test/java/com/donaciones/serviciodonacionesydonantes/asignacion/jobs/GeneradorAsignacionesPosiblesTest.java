@@ -16,8 +16,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.donaciones.serviciodonacionesydonantes.asignacion.controllers.AsignacionController;
-import com.donaciones.serviciodonacionesydonantes.asignacion.dto.AsignarDTO;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionPosible;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.CompatibilidadSemantica;
 import com.donaciones.serviciodonacionesydonantes.asignacion.repositories.AsignacionPosibleRepositoryEnMemoria;
@@ -48,7 +46,8 @@ class GeneradorAsignacionesPosiblesTest {
     private final GestorEntidadesBeneficiarias gestorEntidades = mock(GestorEntidadesBeneficiarias.class);
     private final GestorDonaciones gestorDonaciones = mock(GestorDonaciones.class);
     private final GestorAsignacion gestorAsignacion = new GestorAsignacion(
-            new AsignacionPosibleRepositoryEnMemoria(), new AsignacionRepositoryEnMemoria());
+            new AsignacionPosibleRepositoryEnMemoria(), new AsignacionRepositoryEnMemoria(),
+            mock(GestorDonaciones.class), mock(AvisadorAsignacion.class));
     private final GeneradorAsignacionesPosibles generador = new GeneradorAsignacionesPosibles(
             gestorDonaciones, gestorAsignacion, gestorEntidades);
     private final DonacionIndependiente donacion = mock(DonacionIndependiente.class);
@@ -166,11 +165,9 @@ class GeneradorAsignacionesPosiblesTest {
     void asignar_conUnaNecesidadQueNoEsOpcionEsInvalido() {
         hayEntidades(entidadCon(necesidad(1, LECHE, 50f, 0f)));
         generadas();
-        AsignacionController controller = new AsignacionController(
-                gestorAsignacion, mock(GestorDonaciones.class), mock(AvisadorAsignacion.class), generador);
 
         assertThrows(SolicitudInvalidaException.class,
-                () -> controller.asignarDonacion(new AsignarDTO(ID_DONACION, id(99))));
+                () -> gestorAsignacion.asignar(ID_DONACION, id(99)));
     }
 
     @Test

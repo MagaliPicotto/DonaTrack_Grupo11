@@ -1,6 +1,5 @@
 package com.donaciones.serviciodonacionesydonantes.asignacion.services;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -15,12 +14,11 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.Donaci
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.repositories.NecesidadRepository;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 import com.donaciones.serviciodonacionesydonantes.plugins.BrokerLogisticaClient;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
-/** Avisa a donante y entidad, y carga la logística. Lee los datos dentro de la transacción. */
+/** Al asignar avisa a donante y entidad y carga la logística; en la entrega solo avisa a la entidad. */
 @Service
 public class AvisadorAsignacion {
 
@@ -50,45 +48,28 @@ public class AvisadorAsignacion {
         Necesidad necesidad = necesidades.buscarPorId(asignacion.getNecesidad().getId()).orElseThrow();
         EntidadBeneficiaria entidad = necesidad.entidadBeneficiaria();
 
-        // Primero logística: si falla, no se avisa de una asignación que no se concretó.
+        entidad.notificar(notificaciones,
+                "Se ha realizado una asignación de la donación " + donacion.getId() + " para su necesidad " + necesidad.getId() + ".");
+        donacion.getDonacion().getDonante().notificar(notificaciones,
+                "Se ha asignado su donación " + donacion.getId() + " a la entidad " + entidad.getPersonaJuridica().getRazonSocial() + ".");
         cargarEnLogistica(donacion, entidad);
-        notificar(
-                entidad,
-                donacion,
-                "Se ha realizado una asignación de la donación " + donacion.getId() + " para su necesidad " + necesidad.getId() + ".",
-                "Se ha asignado su donación " + donacion.getId() + " a la entidad " + entidad.getPersonaJuridica().getRazonSocial() + "."
-        );
     }
 
+    /** Donaciones avisa al donante; acá solo se resuelve a qué entidad iba la donación. */
     @Transactional(readOnly = true)
-    public void alEntregar(UUID idDonacion, LocalDateTime fechaHora, String camion) {
-        asignaciones.buscarPorDonacion(idDonacion).ifPresent(asignacion -> {
-            String comprobante = "Fecha: " + fechaHora.toLocalDate() + ", hora: " + fechaHora.toLocalTime() + ", camión: " + camion + ".";
-            notificar(
-                    asignacion.getEntidad(),
-                    asignacion.getDonacion(),
-                    "Se confirmó la entrega de la donación " + idDonacion + ". " + comprobante,
-                    "Tu donación " + idDonacion + " fue entregada con éxito. " + comprobante
-            );
-        });
+    public void alEntregar(UUID idDonacion, String comprobante) {
+        asignaciones.buscarPorDonacion(idDonacion).ifPresent(asignacion -> asignacion.getEntidad().notificar(
+                notificaciones,
+                "Se confirmó la entrega de la donación " + idDonacion + ". " + comprobante
+        ));
     }
 
     @Transactional(readOnly = true)
     public void alFallarEntrega(UUID idDonacion, String justificacion) {
-        asignaciones.buscarPorDonacion(idDonacion).ifPresent(asignacion -> notificar(
-                asignacion.getEntidad(),
-                asignacion.getDonacion(),
-                "No se pudo concretar la entrega de la donación " + idDonacion + ". Motivo: " + justificacion,
-                "No se pudo concretar la entrega de tu donación " + idDonacion + ". Motivo: " + justificacion
+        asignaciones.buscarPorDonacion(idDonacion).ifPresent(asignacion -> asignacion.getEntidad().notificar(
+                notificaciones,
+                "No se pudo concretar la entrega de la donación " + idDonacion + ". Motivo: " + justificacion
         ));
-    }
-
-    private void notificar(EntidadBeneficiaria entidad, DonacionIndependiente donacion, String aLaEntidad, String alDonante) {
-        Contacto contacto = entidad.getPersonaJuridica().obtenerContactoPredeterminado();
-        notificaciones.enviarNotificacion(contacto, aLaEntidad);
-
-        contacto = donacion.getDonacion().getDonante().getPersona().obtenerContactoPredeterminado();
-        notificaciones.enviarNotificacion(contacto, alDonante);
     }
 
     private void cargarEnLogistica(DonacionIndependiente donacion, EntidadBeneficiaria entidad) {

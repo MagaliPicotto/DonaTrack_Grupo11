@@ -2,8 +2,14 @@ package com.donaciones.serviciodonacionesydonantes.donaciones.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.lang.reflect.Field;
 import java.time.LocalDate;
@@ -14,18 +20,26 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.donaciones.serviciodonacionesydonantes.asignacion.services.AvisadorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienPerecedero;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.Asignado;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.Entregado;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.ListoParaEntregar;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.DonacionIndependienteRepository;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.DonacionRepository;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Genero;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
+import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
+import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
 
 class GestorDonacionesTest {
@@ -41,10 +55,14 @@ class GestorDonacionesTest {
     };
 
     private final AlmacenDonaciones almacen = new AlmacenDonaciones();
+    private final NotificacionClient notificaciones = mock(NotificacionClient.class);
+    private final AvisadorAsignacion avisadorAsignacion = mock(AvisadorAsignacion.class);
     private final GestorDonaciones gestor = new GestorDonaciones(
         clienteServicioIncentivos,
         almacen.donaciones(),
-        almacen.segmentos()
+        almacen.segmentos(),
+        notificaciones,
+        avisadorAsignacion
     );
 
     @Test
@@ -109,6 +127,56 @@ class GestorDonacionesTest {
         );
 
         assertThrows(IllegalArgumentException.class, () -> gestor.buscarDonacionIndependiente(inexistente));
+    }
+
+    @Test
+    void confirmarEntrega_enTraslado_quedaEntregadaAvisaAlDonanteYALaEntidad() {
+        Contacto contacto = new Contacto(TipoContacto.MAIL, "ana@mail.com", true);
+        DonacionIndependiente donacion = donacionEnTraslado(contacto);
+
+        gestor.confirmarEntrega(List.of(donacion.getId()), "AB123CD");
+
+        assertInstanceOf(Entregado.class, donacion.estadoActual());
+        verify(notificaciones).enviarNotificacion(eq(contacto), argThat(mensaje -> mensaje.contains("AB123CD")));
+        verify(avisadorAsignacion).alEntregar(eq(donacion.getId()), argThat(comprobante -> comprobante.contains("AB123CD")));
+    }
+
+    @Test
+    void marcarEntregaFallida_enTraslado_vuelveAAsignadoAvisaAlDonanteYALaEntidad() {
+        Contacto contacto = new Contacto(TipoContacto.MAIL, "ana@mail.com", true);
+        DonacionIndependiente donacion = donacionEnTraslado(contacto);
+
+        gestor.marcarEntregaFallida(List.of(donacion.getId()), "cerrado");
+
+        assertInstanceOf(Asignado.class, donacion.estadoActual());
+        verify(notificaciones).enviarNotificacion(eq(contacto), argThat(mensaje -> mensaje.contains("cerrado")));
+        verify(avisadorAsignacion).alFallarEntrega(donacion.getId(), "cerrado");
+    }
+
+    @Test
+    void confirmarEntrega_siNoEstaEnTraslado_noCambiaNadaNiAvisa() {
+        Donante donante = donanteHumano(1, "12345678");
+        gestor.agregarDonacion(donacionConUnBien(donante));
+        DonacionIndependiente donacion = gestor.obtenerDonacionesIndependientes(donante, null, null).get(0);
+
+        gestor.confirmarEntrega(List.of(donacion.getId()), "AB123CD");
+
+        assertInstanceOf(EnDeposito.class, donacion.estadoActual());
+        verifyNoInteractions(notificaciones);
+        verifyNoInteractions(avisadorAsignacion);
+    }
+
+    private DonacionIndependiente donacionEnTraslado(Contacto contacto) {
+        PersonaHumana persona = personaHumana("12345678");
+        persona.agregarContacto(contacto);
+        Donante donante = new Donante(persona, new UUID(0, 1));
+        gestor.agregarDonacion(donacionConUnBien(donante));
+
+        DonacionIndependiente donacion = gestor.obtenerDonacionesIndependientes(donante, null, null).get(0);
+        ((EnDeposito) donacion.estadoActual()).asignar(donacion);
+        ((Asignado) donacion.estadoActual()).planificarRuta(donacion);
+        ((ListoParaEntregar) donacion.estadoActual()).iniciarTraslado(donacion);
+        return donacion;
     }
 
     private Donante donanteHumano(int id, String numeroDocumento) {

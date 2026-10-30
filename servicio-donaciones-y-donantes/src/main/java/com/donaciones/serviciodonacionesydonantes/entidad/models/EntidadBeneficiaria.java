@@ -7,6 +7,7 @@ import java.util.Objects;
 
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
+import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -58,6 +59,10 @@ public class EntidadBeneficiaria {
 
     public void setPersonaJuridica(PersonaJuridica personaJuridica) {
         this.personaJuridica = personaJuridica;
+    }
+
+    public boolean notificar(NotificacionClient notificador, String mensaje) {
+        return this.personaJuridica.notificar(notificador, mensaje);
     }
 
     public List<Necesidad> getNecesidades() {

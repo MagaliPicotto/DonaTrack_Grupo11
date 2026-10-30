@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component;
 import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.donante.services.DonanteService;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 
 @Component
@@ -35,16 +34,13 @@ public class ValidadorInactividad {
                 continue;
             }
 
-            Contacto contacto = donante.getPersona().obtenerContactoPredeterminado();
-            if (contacto == null) {
-                continue;
-            }
-
             try {
                 String mensaje = "Hace más de " + diasInactividad
                         + " días que no realizás una donación. ¡Tu ayuda puede hacer la diferencia!";
 
-                notificacionClient.enviarNotificacion(contacto, mensaje);
+                if (!donante.notificar(notificacionClient, mensaje)) {
+                    continue;
+                }
                 donante.setNotificadoPorInactividad(true);
                 donanteService.guardar(donante);
             } catch (RuntimeException e) {

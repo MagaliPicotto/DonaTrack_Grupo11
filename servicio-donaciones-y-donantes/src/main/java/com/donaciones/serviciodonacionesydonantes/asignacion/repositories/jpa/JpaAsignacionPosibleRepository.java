@@ -70,17 +70,6 @@ public class JpaAsignacionPosibleRepository implements AsignacionPosibleReposito
         return cantidad > 0;
     }
 
-    @Override
-    @Transactional
-    public void eliminarPorDonacion(UUID idDonacion) {
-        if (idDonacion == null) {
-            return;
-        }
-        em.createQuery("delete from AsignacionPosible p where p.donacion.id = :id")
-                .setParameter("id", idDonacion)
-                .executeUpdate();
-    }
-
     private void reenganchar(AsignacionPosible posible) {
         DonacionIndependiente donacion = posible.getDonacion();
         Necesidad necesidad = posible.getNecesidad();
