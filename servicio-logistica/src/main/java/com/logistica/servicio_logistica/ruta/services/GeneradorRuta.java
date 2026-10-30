@@ -83,7 +83,11 @@ public class GeneradorRuta {
             }
 
             if (!entregasCamion.isEmpty()) {
-                entregasCamion.forEach(entrega -> entrega.setEnrutada(true));
+                // Se guarda el cambio: si no, la entrega sigue sin enrutar en Mongo y nunca aparece en listas-para-entrega.
+                entregasCamion.forEach(entrega -> {
+                    entrega.setEnrutada(true);
+                    gestorEntregas.guardarEntrega(entrega);
+                });
                 
                 //convertimos la lista de entregas a una lista de ids de entregas
                 List<String> idsEntregas = entregasCamion.stream()
