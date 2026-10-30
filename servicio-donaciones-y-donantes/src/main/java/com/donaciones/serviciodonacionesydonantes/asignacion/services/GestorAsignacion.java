@@ -26,7 +26,7 @@ public class GestorAsignacion {
         this.realizadas = realizadas;
     }
 
-    public AsignacionPosible guardar(AsignacionPosible posible) {
+    public AsignacionPosible guardarPosible(AsignacionPosible posible) {
         return this.posibles.guardar(posible);
     }
 
@@ -42,7 +42,7 @@ public class GestorAsignacion {
         this.posibles.eliminarPorDonacion(idDonacion);
     }
 
-    public Asignacion guardar(Asignacion asignacion) {
+    public Asignacion guardarRealizada(Asignacion asignacion) {
         return this.realizadas.guardar(asignacion);
     }
 

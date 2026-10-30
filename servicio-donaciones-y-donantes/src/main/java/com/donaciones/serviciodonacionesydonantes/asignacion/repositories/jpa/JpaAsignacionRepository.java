@@ -22,7 +22,7 @@ import jakarta.persistence.PersistenceContext;
 @Transactional(readOnly = true)
 public class JpaAsignacionRepository implements AsignacionRepository {
 
-    private static final String CON_GRAFO =
+    private static final String CON_ASOCIACIONES =
             "select distinct a from Asignacion a"
                     + " join fetch a.donacion d"
                     + " join fetch d.donacion"
@@ -52,7 +52,7 @@ public class JpaAsignacionRepository implements AsignacionRepository {
 
     @Override
     public List<Asignacion> listar() {
-        return em.createQuery(CON_GRAFO + " order by a.id", Asignacion.class)
+        return em.createQuery(CON_ASOCIACIONES + " order by a.id", Asignacion.class)
                 .getResultList().stream().map(this::enganchar).toList();
     }
 
@@ -61,7 +61,7 @@ public class JpaAsignacionRepository implements AsignacionRepository {
         if (idDonacion == null) {
             return Optional.empty();
         }
-        return em.createQuery(CON_GRAFO + " where d.id = :id", Asignacion.class)
+        return em.createQuery(CON_ASOCIACIONES + " where d.id = :id", Asignacion.class)
                 .setParameter("id", idDonacion)
                 .getResultList().stream().findFirst()
                 .map(this::enganchar);
@@ -72,7 +72,7 @@ public class JpaAsignacionRepository implements AsignacionRepository {
         if (idNecesidad == null) {
             return List.of();
         }
-        return em.createQuery(CON_GRAFO + " where n.id = :id order by a.fecha", Asignacion.class)
+        return em.createQuery(CON_ASOCIACIONES + " where n.id = :id order by a.fecha", Asignacion.class)
                 .setParameter("id", idNecesidad)
                 .getResultList().stream().map(this::enganchar).toList();
     }

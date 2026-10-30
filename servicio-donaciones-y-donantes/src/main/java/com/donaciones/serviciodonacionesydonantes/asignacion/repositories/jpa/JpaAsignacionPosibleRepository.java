@@ -20,7 +20,7 @@ import jakarta.persistence.PersistenceContext;
 @Transactional(readOnly = true)
 public class JpaAsignacionPosibleRepository implements AsignacionPosibleRepository {
 
-    private static final String CON_GRAFO =
+    private static final String CON_ASOCIACIONES =
             "select distinct p from AsignacionPosible p"
                     + " join fetch p.donacion d"
                     + " join fetch d.donacion"
@@ -53,7 +53,7 @@ public class JpaAsignacionPosibleRepository implements AsignacionPosibleReposito
         if (idDonacion == null) {
             return List.of();
         }
-        return em.createQuery(CON_GRAFO + " where d.id = :id order by p.id", AsignacionPosible.class)
+        return em.createQuery(CON_ASOCIACIONES + " where d.id = :id order by p.id", AsignacionPosible.class)
                 .setParameter("id", idDonacion)
                 .getResultList().stream().map(this::enganchar).toList();
     }

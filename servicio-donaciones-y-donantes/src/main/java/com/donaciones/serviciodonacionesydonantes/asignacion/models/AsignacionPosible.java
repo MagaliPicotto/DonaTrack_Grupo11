@@ -55,8 +55,8 @@ public class AsignacionPosible {
     }
 
     /**
-     * Arma la asignación realizada y pasa la donación a asignada. No la persiste
-     * ni avisa: quien llama guarda y le pide al avisador que notifique.
+     * Arma la asignación realizada si la necesidad sigue pudiendo recibirla.
+     * No cambia el estado de la donación ni la persiste.
      */
     public Asignacion asignar() {
         if (!this.necesidad.esElegible(LocalDate.now())) {
@@ -65,9 +65,7 @@ public class AsignacionPosible {
                 "La necesidad " + this.necesidad.getId() + " ya no puede recibir donaciones: " + motivo + ".");
         }
 
-        Asignacion realizada = new Asignacion(this.donacion, this.necesidad);
-        realizada.marcarAsignada();
-        return realizada;
+        return new Asignacion(this.donacion, this.necesidad);
     }
 
     public Integer getId() {

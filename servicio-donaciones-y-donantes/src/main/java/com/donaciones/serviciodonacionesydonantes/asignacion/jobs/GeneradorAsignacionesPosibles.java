@@ -52,7 +52,7 @@ public class GeneradorAsignacionesPosibles {
             }
 
             List<AsignacionPosible> opciones = obtenerEntidadesPosibles(donacion);
-            opciones.forEach(gestorAsignacion::guardar);
+            opciones.forEach(gestorAsignacion::guardarPosible);
             generadas.add(new Resultado(donacion.getId(), opciones));
         }
 

@@ -38,7 +38,7 @@ class GestorAsignacionCoberturaTest {
         when(asignacion.getFecha()).thenReturn(fecha);
         when(asignacion.getDonacion()).thenReturn(donacion);
         when(donacion.cantidadTotal()).thenReturn(cantidad);
-        gestor.guardar(asignacion);
+        gestor.guardarRealizada(asignacion);
     }
 
     @Test

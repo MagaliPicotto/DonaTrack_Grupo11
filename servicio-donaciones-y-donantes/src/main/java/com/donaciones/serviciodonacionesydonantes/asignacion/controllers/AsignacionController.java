@@ -20,7 +20,10 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionPo
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.AvisadorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
 import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
+import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
 import com.donaciones.serviciodonacionesydonantes.excepciones.NoEncontradoException;
 import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 
@@ -95,10 +98,15 @@ public class AsignacionController {
                 "La necesidad " + asignarDTO.idNecesidad() + " no es una opción válida para esta donación."));
 
         Asignacion realizada = elegida.asignar();
+        DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(asignarDTO.idDonacion());
+        if (!(donacion.estadoActual() instanceof EnDeposito enDeposito)) {
+            throw new ConflictoException("La donación no está en depósito, no se puede asignar.");
+        }
+        enDeposito.asignar(donacion);
         avisador.alAsignar(realizada);
         gestorAsignacion.eliminarPosibles(asignarDTO.idDonacion());
-        gestorAsignacion.guardar(realizada);
-        gestorDonaciones.guardar(elegida.getDonacion());
+        gestorAsignacion.guardarRealizada(realizada);
+        gestorDonaciones.guardar(donacion);
         return ResponseEntity.ok().build();
     }
 }

@@ -3,10 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.asignacion.models;
 import java.time.LocalDateTime;
 
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
-import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 
 import jakarta.persistence.Column;
@@ -54,16 +51,6 @@ public class Asignacion {
     public void reengancharReferencias(DonacionIndependiente donacion, Necesidad necesidad) {
         this.donacion = donacion;
         this.necesidad = necesidad;
-    }
-
-    /** Pasa la donación de depósito a asignada. Avisar y cargar logística lo hace {@code AvisadorAsignacion}. */
-    public void marcarAsignada() {
-        boolean enDeposito = this.donacion.getTipoEstadoDonacion() == TipoEstadoDonacion.EN_DEPOSITO
-                || this.donacion.estadoActual() instanceof EnDeposito;
-        if (!enDeposito) {
-            throw new ConflictoException("La donación no está en depósito, no se puede asignar.");
-        }
-        new EnDeposito(LocalDateTime.now()).asignar(this.donacion);
     }
 
     public Integer getId() {
