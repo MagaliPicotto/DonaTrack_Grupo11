@@ -3,6 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.donaciones.service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -138,5 +139,9 @@ public class GestorDonaciones {
             .orElseThrow(() -> new IllegalArgumentException(
                 "No existe la donacion independiente con id " + id
             ));
+    }
+
+    public Optional<DonacionIndependiente> buscarDonacionIndependienteSiExiste(UUID id) {
+        return donacionIndependienteRepository.buscarPorId(id);
     }
 }

@@ -3,6 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.donaciones.jobs;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -26,8 +27,10 @@ public class ConsultorRutasListas {
     // Cuando lo ejecuta el scheduler el resultado se ignora; el endpoint manual lo devuelve.
     @Scheduled(cron = "${app.rutas-listas.cron}", zone = "America/Argentina/Buenos_Aires")
     public List<UUID> consultarRutasListas() {
+        // Un id que donaciones no conoce se saltea: no debe impedir marcar al resto.
         List<DonacionIndependiente> donaciones = brokerLogisticaClient.buscarDonacionesListasParaEntrega().stream()
-            .map(gestorDonaciones::buscarDonacionIndependiente)
+            .map(gestorDonaciones::buscarDonacionIndependienteSiExiste)
+            .flatMap(Optional::stream)
             .toList();
 
         return planificarRutas(donaciones);
