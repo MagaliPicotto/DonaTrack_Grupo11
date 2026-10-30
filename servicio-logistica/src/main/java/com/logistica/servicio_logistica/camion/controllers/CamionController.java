@@ -2,6 +2,7 @@ package com.logistica.servicio_logistica.camion.controllers;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -63,18 +64,26 @@ public class CamionController {
     }
 
     @Operation(summary = "Agregar un camión", description = "Da de alta un nuevo camión en la flota.")
-    @ApiResponse(responseCode = "200", description = "Camión agregado exitosamente.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Camión agregado exitosamente."),
+        @ApiResponse(responseCode = "409", description = "Ya existe un camión con esa patente.")
+    })
     @PostMapping("/")
     public ResponseEntity<String> agregarCamion(@RequestBody Camion camion) {
-        gestorCamiones.agregarCamion(camion);
-        return ResponseEntity.ok("Camión agregado exitosamente.");
+        try {
+            gestorCamiones.agregarCamion(camion);
+            return ResponseEntity.ok("Camión agregado exitosamente.");
+    } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
     }
+}
 
     @Operation(summary = "Cambiar disponibilidad de un camión", description = "Invierte el estado de disponibilidad actual del camión (disponible <-> no disponible).")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Disponibilidad actualizada."),
         @ApiResponse(responseCode = "404", description = "No existe un camión con esa patente.")
     })
+
     @PatchMapping("/{patente}/disponibilidad")
     public ResponseEntity<String> cambiarDisponibilidadCamion(
             @Parameter(description = "Patente del camión.") @PathVariable String patente) {

@@ -25,8 +25,14 @@ public class GestorCamiones{
     }
 
     public Camion agregarCamion(Camion camion) {
+        if (camionRepository.existsById(camion.getPatente())) {
+            throw new IllegalStateException(
+                "Ya existe un camión con la patente " + camion.getPatente()
+            );
+        }
         return camionRepository.save(camion);
-    }
+}
+
 
     public void eliminarCamion(String patente) {
         camionRepository.deleteByPatente(patente);
