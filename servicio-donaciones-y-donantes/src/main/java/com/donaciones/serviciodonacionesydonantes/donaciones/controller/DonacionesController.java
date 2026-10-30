@@ -154,13 +154,13 @@ public class DonacionesController {
 
     @PatchMapping("/donaciones-independientes/entregadas")
     public ResponseEntity<Void> confirmarEntrega(@RequestBody ConfirmarEntregaRequest request) {
-        gestorAsignacion.confirmarEntrega(request.ids(), request.patenteCamion());
+        gestorDonaciones.confirmarEntrega(request.ids(), request.patenteCamion());
         return ResponseEntity.ok().build();
     }
 
     @PatchMapping("/donaciones-independientes/entrega-fallida")
     public ResponseEntity<Void> marcarEntregaFallida(@RequestBody EntregaFallidaRequest request) {
-        gestorAsignacion.marcarEntregaFallida(request.ids(), request.justificacion());
+        gestorDonaciones.marcarEntregaFallida(request.ids(), request.justificacion());
         return ResponseEntity.ok().build();
     }
 

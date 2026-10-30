@@ -26,6 +26,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
+import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
+
 /**
  * Tabla {@code donaciones.persona}. Las subclases ({@link PersonaHumana} y
  * {@link PersonaJuridica}) comparten la PK {@code id_persona} (herencia JOINED).
@@ -111,6 +113,16 @@ public abstract class Persona {
             }
         }
         return null;
+    }
+
+    /** Envía el mensaje al contacto predeterminado. Devuelve false si la persona no tiene uno. */
+    public boolean notificar(NotificacionClient notificador, String mensaje) {
+        Contacto contacto = obtenerContactoPredeterminado();
+        if (contacto == null) {
+            return false;
+        }
+        notificador.enviarNotificacion(contacto, mensaje);
+        return true;
     }
 
     public void cambiarContactoPredeterminado(TipoContacto tipo, String detalle) {

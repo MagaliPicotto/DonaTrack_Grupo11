@@ -14,9 +14,6 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.repositories.Asigna
 import com.donaciones.serviciodonacionesydonantes.asignacion.repositories.AsignacionRepository;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnTraslado;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.EntregaFallida;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
@@ -70,36 +67,6 @@ public class GestorAsignacion {
         guardarRealizada(realizada);
         gestorDonaciones.guardar(donacion);
         return realizada;
-    }
-
-    /** Confirma la entrega de las donaciones en traslado y avisa a donante y entidad. */
-    public void confirmarEntrega(List<UUID> idsDonaciones, String patenteCamion) {
-        for (UUID id : idsDonaciones) {
-            DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
-
-            if (donacion.estadoActual() instanceof EnTraslado enTraslado) {
-                EstadoDonacion nuevoEstado = enTraslado.confirmarEntrega(donacion, patenteCamion);
-                avisador.alEntregar(id, nuevoEstado.getFechaCambio(), patenteCamion);
-                gestorDonaciones.guardar(donacion);
-            }
-        }
-    }
-
-    /** Marca como fallida la entrega de las donaciones en traslado y avisa a donante y entidad. */
-    public void marcarEntregaFallida(List<UUID> idsDonaciones, String justificacion) {
-        for (UUID id : idsDonaciones) {
-            DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
-
-            if (donacion.estadoActual() instanceof EnTraslado enTraslado) {
-                // La fila de entrega fallida se inserta antes de reemplazar el estado en memoria.
-                if (enTraslado.marcarEntregaFallida(donacion, justificacion) instanceof EntregaFallida entregaFallida) {
-                    gestorDonaciones.guardar(donacion);
-                    entregaFallida.retornarAsignado(donacion);
-                }
-                avisador.alFallarEntrega(id, justificacion);
-                gestorDonaciones.guardar(donacion);
-            }
-        }
     }
 
     public AsignacionPosible guardarPosible(AsignacionPosible posible) {
