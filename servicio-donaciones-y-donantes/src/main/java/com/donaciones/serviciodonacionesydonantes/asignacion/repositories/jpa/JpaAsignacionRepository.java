@@ -82,15 +82,15 @@ public class JpaAsignacionRepository implements AsignacionRepository {
         if (idEntidad == null) {
             return 0;
         }
-        Long cantidad = em.createQuery(
-                        "select count(a) from Asignacion a"
-                                + " where a.necesidad.entidad.id = :id"
-                                + " and (:desde is null or a.fecha > :desde)",
-                        Long.class)
-                .setParameter("id", idEntidad)
-                .setParameter("desde", desde)
-                .getSingleResult();
-        return cantidad.intValue();
+        // El filtro por fecha se agrega solo si hay fecha: con ":desde is null" y desde == null,
+        // Postgres no puede inferir el tipo del parámetro y la consulta falla.
+        String jpql = "select count(a) from Asignacion a where a.necesidad.entidad.id = :id"
+                + (desde == null ? "" : " and a.fecha > :desde");
+        var consulta = em.createQuery(jpql, Long.class).setParameter("id", idEntidad);
+        if (desde != null) {
+            consulta.setParameter("desde", desde);
+        }
+        return consulta.getSingleResult().intValue();
     }
 
     private void reenganchar(Asignacion asignacion) {
