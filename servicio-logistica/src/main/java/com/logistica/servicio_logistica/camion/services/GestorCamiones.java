@@ -33,6 +33,11 @@ public class GestorCamiones{
         return camionRepository.save(camion);
 }
 
+    // Para actualizar un camión que ya existe (agregarCamion rechaza patentes repetidas).
+    public Camion guardarCamion(Camion camion) {
+        return camionRepository.save(camion);
+    }
+
 
     public void eliminarCamion(String patente) {
         camionRepository.deleteByPatente(patente);
