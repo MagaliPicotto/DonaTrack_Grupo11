@@ -20,11 +20,11 @@ public class EnrutadorEntrega {
         this.clienteExtra = clienteExtra;
     }
 
-    public ResponseEntity<String> confirmarRecepcion(int idEntrega, String foto) {
+    public ResponseEntity<String> confirmarRecepcion(String idEntrega, String foto) {
         return conRespaldo(cliente -> cliente.confirmarRecepcion(idEntrega, foto));
     }
 
-    public ResponseEntity<String> marcarNoRecibida(int idEntrega) {
+    public ResponseEntity<String> marcarNoRecibida(String idEntrega) {
         return conRespaldo(cliente -> cliente.marcarNoRecibida(idEntrega));
     }
 

@@ -1,6 +1,7 @@
 package com.broker.broker.donacion.client;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,13 +27,13 @@ public class ClienteLogisticaExtra implements ClienteLogistica {
     }
 
     @Override
-    public ResponseEntity<String> confirmarRecepcion(int idEntrega, String foto) {
+    public ResponseEntity<String> confirmarRecepcion(String idEntrega, String foto) {
         log.info("Recepción de la entrega {} derivada al servicio de logística externo.", idEntrega);
         return ResponseEntity.ok("Derivada a logística externa");
     }
 
     @Override
-    public ResponseEntity<String> marcarNoRecibida(int idEntrega) {
+    public ResponseEntity<String> marcarNoRecibida(String idEntrega) {
         log.info("No recepción de la entrega {} derivada al servicio de logística externo.", idEntrega);
         return ResponseEntity.ok("Derivada a logística externa");
     }
@@ -56,7 +57,7 @@ public class ClienteLogisticaExtra implements ClienteLogistica {
     }
 
     @Override
-    public List<Integer> buscarDonacionesListasParaEntrega() {
+    public List<UUID> buscarDonacionesListasParaEntrega() {
         log.info("Consulta de donaciones listas para entrega derivada al servicio de logística externo.");
         return List.of();
     }

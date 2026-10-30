@@ -21,13 +21,13 @@ public class EntregaController {
 
     @PostMapping("/{idEntrega}/recibida")
     public ResponseEntity<String> confirmarRecepcion(
-            @PathVariable int idEntrega,
+            @PathVariable String idEntrega,
             @RequestBody EntregaRecibida entregaRecibida) {
         return enrutadorEntrega.confirmarRecepcion(idEntrega, entregaRecibida.getFoto());
     }
 
     @PostMapping("/{idEntrega}/no-recibida")
-    public ResponseEntity<String> marcarNoRecibida(@PathVariable int idEntrega) {
+    public ResponseEntity<String> marcarNoRecibida(@PathVariable String idEntrega) {
         return enrutadorEntrega.marcarNoRecibida(idEntrega);
     }
 }

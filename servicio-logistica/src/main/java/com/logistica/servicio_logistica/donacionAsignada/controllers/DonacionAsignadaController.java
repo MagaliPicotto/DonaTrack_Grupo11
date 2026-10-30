@@ -1,6 +1,7 @@
 package com.logistica.servicio_logistica.donacionAsignada.controllers;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -74,8 +75,8 @@ public class DonacionAsignadaController {
         @ApiResponse(responseCode = "200", description = "Consulta realizada correctamente.")
     })
     @GetMapping("/listas-para-entrega")
-    public ResponseEntity<List<Integer>> buscarDonacionesListasParaEntrega() {
-        List<Integer> ids = gestorEntregas.buscarEntregasEnrutadas().stream()
+    public ResponseEntity<List<UUID>> buscarDonacionesListasParaEntrega() {
+        List<UUID> ids = gestorEntregas.buscarEntregasEnrutadas().stream()
             .flatMap(entrega -> entrega.getCarga().stream())
             .map(DonacionAsignada::getId)
             .toList();

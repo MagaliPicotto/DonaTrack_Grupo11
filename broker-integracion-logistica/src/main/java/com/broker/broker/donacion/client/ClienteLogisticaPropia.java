@@ -1,6 +1,9 @@
 package com.broker.broker.donacion.client;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -50,12 +53,12 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
     }
 
     @Override
-    public ResponseEntity<String> confirmarRecepcion(int idEntrega, String foto) {
+    public ResponseEntity<String> confirmarRecepcion(String idEntrega, String foto) {
         return reenviar(HttpMethod.POST, url + "/entrega/" + idEntrega + "/recibida", new EntregaRecibida(foto));
     }
 
     @Override
-    public ResponseEntity<String> marcarNoRecibida(int idEntrega) {
+    public ResponseEntity<String> marcarNoRecibida(String idEntrega) {
         return reenviar(HttpMethod.POST, url + "/entrega/" + idEntrega + "/no-recibida", null);
     }
 
@@ -75,9 +78,10 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
     }
 
     @Override
-    public List<Integer> buscarDonacionesListasParaEntrega() {
-        Integer[] ids = restTemplate.getForObject(url + "/donaciones/listas-para-entrega", Integer[].class);
-        return ids == null ? List.of() : List.of(ids);
+    public List<UUID> buscarDonacionesListasParaEntrega() {
+        UUID[] ids = restTemplate.getForObject(url + "/donaciones/listas-para-entrega", UUID[].class);
+        // Se descartan ids nulos (List.of no los acepta).
+        return ids == null ? List.of() : Arrays.stream(ids).filter(Objects::nonNull).toList();
     }
 
     private String urlRuta(String path, String patente, String fecha) {

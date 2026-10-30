@@ -1,11 +1,13 @@
 package com.logistica.servicio_logistica.donacionAsignada.models;
 
+import java.util.UUID;
+
 import org.springframework.data.mongodb.core.mapping.Field;
 
 public class DonacionAsignada {
 
     @Field("id")
-    private Integer id;
+    private UUID id;
 
     @Field("volumen")
     private int volumen;
@@ -29,7 +31,7 @@ public class DonacionAsignada {
         this.direccion = direccion;
     }
 
-    public DonacionAsignada(Integer id, int volumen, int altura, int peso, Direccion direccion) {
+    public DonacionAsignada(UUID id, int volumen, int altura, int peso, Direccion direccion) {
         this.id = id;
         this.volumen = volumen;
         this.altura = altura;
@@ -37,11 +39,11 @@ public class DonacionAsignada {
         this.direccion = direccion;
     }
 
-    public Integer getId() {
+    public UUID getId() {
         return id;
     }
 
-    public void setId(Integer id) {
+    public void setId(UUID id) {
         this.id = id;
     }
 
