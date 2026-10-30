@@ -38,7 +38,8 @@ public class JpaSubcategoriaRepository implements SubcategoriaRepository {
             throw new IllegalArgumentException("La subcategoría debe indicar una categoría existente");
         }
         if (!em.contains(categoria)) {
-            subcategoria.asignarCategoria(em.getReference(Categoria.class, categoria.getId()));
+            // find y no getReference: el proxy de getReference no se puede leer al armar la respuesta (sin sesión).
+            subcategoria.asignarCategoria(em.find(Categoria.class, categoria.getId()));
         }
     }
 

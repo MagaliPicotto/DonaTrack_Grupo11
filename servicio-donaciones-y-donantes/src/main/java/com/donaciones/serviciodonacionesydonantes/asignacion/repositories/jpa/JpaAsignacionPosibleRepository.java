@@ -74,10 +74,10 @@ public class JpaAsignacionPosibleRepository implements AsignacionPosibleReposito
         DonacionIndependiente donacion = posible.getDonacion();
         Necesidad necesidad = posible.getNecesidad();
         if (donacion != null && donacion.getId() != null && !em.contains(donacion)) {
-            donacion = em.getReference(DonacionIndependiente.class, donacion.getId());
+            donacion = em.find(DonacionIndependiente.class, donacion.getId()); // find y no getReference: el proxy no se puede leer ni castear a la subclase sin sesión
         }
         if (necesidad != null && necesidad.getId() != null && !em.contains(necesidad)) {
-            necesidad = em.getReference(Necesidad.class, necesidad.getId());
+            necesidad = em.find(Necesidad.class, necesidad.getId()); // find y no getReference: el proxy no se puede leer ni castear a la subclase sin sesión
         }
         posible.reengancharReferencias(donacion, necesidad);
     }

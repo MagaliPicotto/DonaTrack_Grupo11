@@ -43,7 +43,7 @@ public abstract class Necesidad {
 
     /** Dueño de la FK. No se llama getX() para no serializar el ciclo con la entidad. */
     @JsonIgnore
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "id_entidad_beneficiaria", nullable = false)
     protected EntidadBeneficiaria entidad;
 

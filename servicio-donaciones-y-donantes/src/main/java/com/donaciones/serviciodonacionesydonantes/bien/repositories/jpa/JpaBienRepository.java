@@ -38,7 +38,8 @@ public class JpaBienRepository implements BienRepository {
         if (subcategoria == null || subcategoria.getId() == null || em.contains(subcategoria)) {
             return;
         }
-        bien.setSubCategoria(em.getReference(Subcategoria.class, subcategoria.getId()));
+        // find y no getReference: el proxy de getReference no se puede leer al armar la respuesta (sin sesión).
+        bien.setSubCategoria(em.find(Subcategoria.class, subcategoria.getId()));
     }
 
     @Override

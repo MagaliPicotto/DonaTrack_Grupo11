@@ -55,7 +55,8 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
         for (Bien bien : segmento.getBienes()) {
             Subcategoria subcategoriaBien = bien.getSubCategoria();
             if (subcategoriaBien != null && subcategoriaBien.getId() != null && !em.contains(subcategoriaBien)) {
-                bien.setSubCategoria(em.getReference(Subcategoria.class, subcategoriaBien.getId()));
+                // find y no getReference: el proxy de getReference no se puede leer al armar la respuesta (sin sesión).
+                bien.setSubCategoria(em.find(Subcategoria.class, subcategoriaBien.getId()));
             }
         }
         if (!segmento.getBienes().isEmpty()) {
