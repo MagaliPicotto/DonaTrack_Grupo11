@@ -13,12 +13,12 @@ public class CompatibilidadSemantica extends AlgoritmoAsignacion {
     public CompatibilidadSemantica() {}
 
     @Override
-    public List<OpcionEntidad> armarRanking(
+    public List<AsignacionPosible> armarRanking(
         DonacionIndependiente donacion,
         List<EntidadBeneficiaria> entidades,
         boolean incluirSatisfechas
     ) {
-        List<OpcionEntidad> opciones = filtrarEntidades(donacion, entidades, incluirSatisfechas);
+        List<AsignacionPosible> opciones = filtrarEntidades(donacion, entidades, incluirSatisfechas);
         opciones.sort(Comparator.comparingDouble(opcion -> diferencia(donacion, opcion.getNecesidad())));
 
         if (opciones.size() > this.limiteOpciones) {

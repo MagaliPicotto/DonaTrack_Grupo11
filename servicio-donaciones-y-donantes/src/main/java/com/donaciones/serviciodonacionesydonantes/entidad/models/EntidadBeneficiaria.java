@@ -1,26 +1,54 @@
 package com.donaciones.serviciodonacionesydonantes.entidad.models;
 
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+
+/** Tabla {@code donaciones.entidad_beneficiaria}: una entidad por persona jurídica (id_persona_juridica UNIQUE). */
+@Entity
+@Table(name = "entidad_beneficiaria")
 public class EntidadBeneficiaria {
-    private int id;
+    @Id
+    @Column(name = "id_entidad_beneficiaria")
+    private UUID id;
+
+    // La persona jurídica se guarda antes (en el repositorio), por eso no hay cascade.
+    @OneToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "id_persona_juridica", nullable = false, unique = true)
     private PersonaJuridica personaJuridica;
+
+    @Transient
     private List<Necesidad> necesidades;
 
+    /** Requerido por JPA. */
+    protected EntidadBeneficiaria() {
+        this.necesidades = new ArrayList<>();
+    }
+
     public EntidadBeneficiaria(PersonaJuridica personaJuridica, List<Necesidad> necesidades) {
+        this.id = UUID.randomUUID();
         this.personaJuridica = personaJuridica;
         this.necesidades = necesidades != null ? necesidades : new ArrayList<>();
     }
 
-    public int getId() {
+    public UUID getId() {
         return this.id;
     }
 
-    public void setId(int id) {
+    public void setId(UUID id) {
         this.id = id;
     }
 
@@ -41,6 +69,7 @@ public class EntidadBeneficiaria {
     }
 
     public void agregarNecesidad(Necesidad necesidad){
+        necesidad.asignarEntidad(this);
         this.necesidades.add(necesidad);
     }
 
@@ -54,5 +83,18 @@ public class EntidadBeneficiaria {
         }
         
         return necesidadesInsatisfechas;
+    }
+
+    /** Igualdad por id: la misma entidad leída dos veces de la base son instancias distintas. */
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof EntidadBeneficiaria otra)) return false;
+        return id != null && id.equals(otra.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
     }
 }

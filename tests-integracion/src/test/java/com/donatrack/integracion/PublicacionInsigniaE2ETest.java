@@ -41,7 +41,7 @@ class PublicacionInsigniaE2ETest {
         exigir(enviar("POST", DONACIONES + "/categorias/Alimentos" + sufijo + "/subcategorias", """
                 {"nombre":"%s","unidadMedida":"UNIDAD"}
                 """.formatted(subcategoria)), 201);
-        int idDonante = Integer.parseInt(exigir(enviar("POST", DONACIONES + "/donantes", """
+        String idDonante = exigir(enviar("POST", DONACIONES + "/donantes", """
                 {
                   "tipoPersona": "HUMANA",
                   "personaHumana": {
@@ -67,7 +67,7 @@ class PublicacionInsigniaE2ETest {
                     "documento": {"tipo": "DNI", "detalle": "%s"}
                   }
                 }
-                """.formatted(MAIL_NOTIFICACIONES, dni)), 201).cuerpo.trim());
+                """.formatted(MAIL_NOTIFICACIONES, dni)), 201).cuerpo.trim();
 
         String perfil = INCENTIVOS + "/perfiles-incentivos/DNI/" + dni;
         JsonNode misionInicial = exigir(enviar("GET", perfil + "/mision-actual", null), 200).arbol;

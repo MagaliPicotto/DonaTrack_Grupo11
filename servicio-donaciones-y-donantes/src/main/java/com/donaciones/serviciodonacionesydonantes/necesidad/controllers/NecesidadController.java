@@ -1,6 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.controllers;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,6 +34,8 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 @RequestMapping("/necesidades")
 class NecesidadController {
 
+    private static final String EJEMPLO_UUID = "3fa85f64-5717-4562-b3fc-2c963f66afa6";
+
     private final GestorNecesidades gestorNecesidades;
     private final FinalizadorPeriodos finalizadorPeriodos;
 
@@ -57,12 +60,14 @@ class NecesidadController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<NecesidadResponse> obtener(@Parameter(example = "1") @PathVariable int id) {
+    public ResponseEntity<NecesidadResponse> obtener(
+            @Parameter(example = EJEMPLO_UUID) @PathVariable UUID id) {
         return ResponseEntity.ok(NecesidadResponse.de(gestorNecesidades.obtenerNecesidad(id)));
     }
 
     @GetMapping("/recurrente/{id}/periodos")
-    public ResponseEntity<List<PeriodoResponse>> historialPeriodos(@Parameter(example = "1") @PathVariable int id) {
+    public ResponseEntity<List<PeriodoResponse>> historialPeriodos(
+            @Parameter(example = EJEMPLO_UUID) @PathVariable UUID id) {
         return ResponseEntity.ok(gestorNecesidades.obtenerHistorialPeriodos(id).stream()
             .map(PeriodoResponse::de)
             .toList());
@@ -74,7 +79,7 @@ class NecesidadController {
         examples = @ExampleObject(name = "Necesidad recurrente", value = SwaggerExamples.NECESIDAD_RECURRENTE)
     ))
     public ResponseEntity<NecesidadResponse> crearRecurrente(
-            @Parameter(example = "1") @PathVariable int idEntidad,
+            @Parameter(example = EJEMPLO_UUID) @PathVariable UUID idEntidad,
             @RequestBody NecesidadRecurrenteDto dto) {
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(NecesidadResponse.de(gestorNecesidades.crearNecesidad(dto, idEntidad)));
@@ -86,7 +91,7 @@ class NecesidadController {
         examples = @ExampleObject(name = "Necesidad extraordinaria", value = SwaggerExamples.NECESIDAD_EXTRAORDINARIA)
     ))
     public ResponseEntity<NecesidadResponse> crearExtraordinaria(
-            @Parameter(example = "1") @PathVariable int idEntidad,
+            @Parameter(example = EJEMPLO_UUID) @PathVariable UUID idEntidad,
             @RequestBody NecesidadExtraordinariaDto dto) {
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(NecesidadResponse.de(gestorNecesidades.crearNecesidad(dto, idEntidad)));
@@ -99,7 +104,7 @@ class NecesidadController {
             value = SwaggerExamples.NECESIDAD_RECURRENTE_MODIFICACION)
     ))
     public ResponseEntity<NecesidadResponse> modificarRecurrente(
-            @Parameter(example = "1") @PathVariable int id,
+            @Parameter(example = EJEMPLO_UUID) @PathVariable UUID id,
             @RequestBody ModificarNecesidadRecurrenteDto dto) {
         return ResponseEntity.ok(NecesidadResponse.de(gestorNecesidades.modificarNecesidad(dto.conId(id))));
     }
@@ -111,20 +116,20 @@ class NecesidadController {
             value = SwaggerExamples.NECESIDAD_EXTRAORDINARIA_MODIFICACION)
     ))
     public ResponseEntity<NecesidadResponse> modificarExtraordinaria(
-            @Parameter(example = "2") @PathVariable int id,
+            @Parameter(example = "9b2c7e1a-4d3f-4f6e-8a51-0c1d2e3f4a5b") @PathVariable UUID id,
             @RequestBody ModificarNecesidadExtraordinariaDto dto) {
         return ResponseEntity.ok(NecesidadResponse.de(gestorNecesidades.modificarNecesidad(dto.conId(id))));
     }
 
     /** Borrado lógico: la necesidad se desactiva, conserva su historial y se puede reactivar. */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@Parameter(example = "1") @PathVariable int id) {
+    public ResponseEntity<Void> eliminar(@Parameter(example = EJEMPLO_UUID) @PathVariable UUID id) {
         gestorNecesidades.eliminarNecesidad(id);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/reactivar")
-    public ResponseEntity<NecesidadResponse> reactivar(@Parameter(example = "1") @PathVariable int id) {
+    public ResponseEntity<NecesidadResponse> reactivar(@Parameter(example = EJEMPLO_UUID) @PathVariable UUID id) {
         gestorNecesidades.reactivarNecesidad(id);
         return ResponseEntity.ok(NecesidadResponse.de(gestorNecesidades.obtenerNecesidad(id)));
     }

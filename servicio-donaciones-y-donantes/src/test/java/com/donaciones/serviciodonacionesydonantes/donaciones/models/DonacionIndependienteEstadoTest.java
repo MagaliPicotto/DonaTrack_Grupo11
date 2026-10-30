@@ -3,23 +3,18 @@ package com.donaciones.serviciodonacionesydonantes.donaciones.models;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
 class DonacionIndependienteEstadoTest {
 
     private DonacionIndependiente nuevaDonacion() {
-        return new DonacionIndependiente(
-            1,
-            new ArrayList<>(),
-            null,
-            LocalDate.of(2026, 8, 15),
-            null,
-            new ArrayList<>()
-        );
+        return new DonacionIndependiente(UUID.randomUUID(), new ArrayList<>(), null);
     }
 
     @Test
@@ -27,7 +22,24 @@ class DonacionIndependienteEstadoTest {
         DonacionIndependiente donacion = nuevaDonacion();
 
         assertFalse(donacion.asignado());
-        assertEquals(1, donacion.getHistorialEstados().size());
-        assertInstanceOf(EnDeposito.class, donacion.getHistorialEstados().get(0));
+        assertInstanceOf(EnDeposito.class, donacion.estadoActual());
+        assertEquals(TipoEstadoDonacion.EN_DEPOSITO, donacion.getTipoEstadoDonacion());
+        assertEquals(LocalDate.now(), donacion.getFechaUltimaModificacion());
+    }
+
+    @Test
+    void entregaFallidaYRetorno_dejanAsignadoDespuesDelFallo() {
+        DonacionIndependiente donacion = nuevaDonacion();
+        ((EnDeposito) donacion.estadoActual()).asignar(donacion);
+        ((Asignado) donacion.estadoActual()).planificarRuta(donacion);
+        ((ListoParaEntregar) donacion.estadoActual()).iniciarTraslado(donacion);
+
+        EntregaFallida fallida = (EntregaFallida) ((EnTraslado) donacion.estadoActual())
+            .marcarEntregaFallida(donacion, "cerrado");
+        fallida.retornarAsignado(donacion);
+
+        assertInstanceOf(Asignado.class, donacion.estadoActual());
+        assertEquals(TipoEstadoDonacion.ASIGNADO, donacion.getTipoEstadoDonacion());
+        assertTrue(donacion.estadoActual().getFechaCambio().isAfter(fallida.getFechaCambio()));
     }
 }

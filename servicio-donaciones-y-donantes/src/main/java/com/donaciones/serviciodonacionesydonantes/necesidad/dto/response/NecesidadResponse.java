@@ -1,5 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.dto.response;
 
+import java.util.UUID;
+
 import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.NecesidadExtraordinaria;
@@ -14,7 +16,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record NecesidadResponse(
-    int id,
+    UUID id,
     String tipo,
     String subcategoria,
     UnidadMedida unidadMedida,

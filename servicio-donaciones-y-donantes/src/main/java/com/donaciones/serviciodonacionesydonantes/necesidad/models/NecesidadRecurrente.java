@@ -3,17 +3,55 @@ package com.donaciones.serviciodonacionesydonantes.necesidad.models;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.PrimaryKeyJoinColumn;
+import jakarta.persistence.Table;
+
+/** Tabla {@code donaciones.necesidad_recurrente} (une con {@code necesidad} por id_necesidad). */
+@Entity
+@Table(name = "necesidad_recurrente")
+@DiscriminatorValue("RECURRENTE")
+@PrimaryKeyJoinColumn(name = "id_necesidad")
 public class NecesidadRecurrente extends Necesidad {
-    private final List<PeriodoNecesidad> historialPeriodos;
+    // Todos los períodos (cerrados + actual) están en periodo_necesidad. El historial es el resto sin el actual.
+    @OneToMany(mappedBy = "necesidad", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @OrderBy("inicioPeriodo ASC")
+    private List<PeriodoNecesidad> periodos = new ArrayList<>();
+
+    // Sin cascade: el período actual siempre está también en "periodos", que es quien lo guarda.
+    @OneToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "periodo_actual")
     private PeriodoNecesidad periodoActual;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "tipo_periodo", nullable = false)
     private TipoPeriodo tipoPeriodo;
 
-    public NecesidadRecurrente(int id, Subcategoria subcategoria, String descripcion, TipoPeriodo tipoPeriodo,
+    /** Requerido por JPA. */
+    protected NecesidadRecurrente() {
+    }
+
+    public NecesidadRecurrente(UUID id, Subcategoria subcategoria, String descripcion, TipoPeriodo tipoPeriodo,
             LocalDate inicioPrimerPeriodo, float cantidadSolicitada, GestorAsignacion gestorAsignacion) {
         super(id, subcategoria, descripcion, gestorAsignacion);
         if (tipoPeriodo == null || inicioPrimerPeriodo == null) {
@@ -21,8 +59,8 @@ public class NecesidadRecurrente extends Necesidad {
         }
         validarCantidad(cantidadSolicitada);
         this.tipoPeriodo = tipoPeriodo;
-        this.historialPeriodos = new ArrayList<>();
         this.periodoActual = new PeriodoNecesidad(this, inicioPrimerPeriodo, tipoPeriodo, cantidadSolicitada);
+        this.periodos.add(this.periodoActual);
     }
 
     @Override
@@ -71,7 +109,7 @@ public class NecesidadRecurrente extends Necesidad {
         if (!this.activa || !hoy.isAfter(this.periodoActual.getFinPeriodo())) {
             return;
         }
-        guardarPeriodoEnHistorial(this.periodoActual);
+        cerrarPeriodo(this.periodoActual);
         iniciarNuevoPeriodo(hoy);
     }
 
@@ -86,6 +124,7 @@ public class NecesidadRecurrente extends Necesidad {
             nuevo = periodoSiguiente(nuevo);
         }
         this.periodoActual = nuevo;
+        this.periodos.add(nuevo);
     }
 
     private PeriodoNecesidad periodoSiguiente(PeriodoNecesidad anterior) {
@@ -97,8 +136,21 @@ public class NecesidadRecurrente extends Necesidad {
         );
     }
 
-    private void guardarPeriodoEnHistorial(PeriodoNecesidad periodo) {
-        this.historialPeriodos.add(periodo);
+    // El período no se mueve de lista: queda en "periodos" y deja de ser el actual.
+    // Antes de cerrarlo se fija en su columna lo que llegó a cubrir.
+    private void cerrarPeriodo(PeriodoNecesidad periodo) {
+        sincronizarCobertura(periodo);
+    }
+
+    @Override
+    public void sincronizarCobertura() {
+        sincronizarCobertura(this.periodoActual);
+    }
+
+    private void sincronizarCobertura(PeriodoNecesidad periodo) {
+        if (this.gestorAsignacion != null) {
+            periodo.actualizarCantidadCubierta();
+        }
     }
 
     @Override
@@ -118,8 +170,9 @@ public class NecesidadRecurrente extends Necesidad {
         verificarFinPeriodo(hoy);
     }
 
+    /** Períodos ya cerrados, del más viejo al más nuevo (el actual no está incluido). */
     public List<PeriodoNecesidad> getHistorialPeriodos() {
-        return this.historialPeriodos;
+        return this.periodos.stream().filter(p -> !esElActual(p)).toList();
     }
 
     public PeriodoNecesidad getPeriodoActual() {
@@ -128,5 +181,11 @@ public class NecesidadRecurrente extends Necesidad {
 
     public TipoPeriodo getTipoPeriodo() {
         return this.tipoPeriodo;
+    }
+
+    // Por identidad mientras no tienen id; por id cuando vienen de la base.
+    private boolean esElActual(PeriodoNecesidad periodo) {
+        return periodo == this.periodoActual
+            || (periodo.getId() != null && periodo.getId().equals(this.periodoActual.getId()));
     }
 }

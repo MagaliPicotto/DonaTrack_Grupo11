@@ -2,6 +2,7 @@ package com.donaciones.serviciodonacionesydonantes.entidad.controller;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -57,22 +58,22 @@ public class EntidadBeneficiariaController {
 
     @GetMapping("/{id}")
     public ResponseEntity<EntidadBeneficiaria> obtenerPorId(
-            @Parameter(example = "1") @PathVariable("id") int id) {
+            @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id) {
         return ResponseEntity.ok(gestorEntidadesBeneficiarias.obtenerPorId(id));
     }
 
     @GetMapping("/{id}/donaciones-asignadas")
     public ResponseEntity<List<DonacionIndependiente>> obtenerDonacionesAsignadas(
-            @Parameter(example = "1") @PathVariable("id") int id) {
+            @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id) {
         return ResponseEntity.ok(gestorEntidadesBeneficiarias.obtenerDonacionesAsignadas(
             id,
-            gestorAsignacion.getAsignacionesRealizadas()
+            gestorAsignacion.listarRealizadas()
         ));
     }
 
     @GetMapping("/{id}/necesidades")
     public ResponseEntity<List<NecesidadResponse>> obtenerNecesidades(
-            @Parameter(example = "1") @PathVariable("id") int id,
+            @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id,
             @RequestParam(required = false) Boolean activa,
             @RequestParam(required = false) Boolean satisfecha) {
         return ResponseEntity.ok(gestorNecesidades.listarNecesidadesDeEntidad(id, activa, satisfecha).stream()
@@ -108,7 +109,7 @@ public class EntidadBeneficiariaController {
         examples = @ExampleObject(name = "Entidad beneficiaria", value = SwaggerExamples.ENTIDAD_BENEFICIARIA)
     ))
     public ResponseEntity<EntidadBeneficiaria> modificar(
-            @Parameter(example = "1") @PathVariable("id") int id,
+            @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id,
             @RequestBody EntidadBeneficiariaDto dto) {
         EntidadBeneficiaria entidad = gestorEntidadesBeneficiarias.obtenerPorId(id);
         // Se valida antes de tocar la entidad: si el CUIT ya es de otra, no queda nada modificado.
@@ -121,11 +122,12 @@ public class EntidadBeneficiariaController {
         personaJuridica.getDocumento().setTipo(TipoDocumento.valueOf(dto.documento().tipo()));
         personaJuridica.getDocumento().setDetalle(dto.documento().detalle());
         copiarDireccion(personaJuridica.getDireccion(), dto.direccion());
-        return ResponseEntity.ok(entidad);
+        
+        return ResponseEntity.ok(gestorEntidadesBeneficiarias.guardar(entidad));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@Parameter(example = "1") @PathVariable("id") int id) {
+    public ResponseEntity<Void> eliminar(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id) {
         gestorEntidadesBeneficiarias.eliminar(id);
         return ResponseEntity.noContent().build();
     }

@@ -52,13 +52,13 @@ class CicloEstadosDonacionTest {
 
     private String sufijo;
     private String subcategoria;
-    private int idDonante;
+    private String idDonante;
     private String cuitEntidad;
-    private int idEntidad;
-    private int idNecesidad;
-    private int idVencida;
-    private int idEntregada;
-    private int idFallida;
+    private String idEntidad;
+    private String idNecesidad;
+    private String idVencida;
+    private String idEntregada;
+    private String idFallida;
     private int idEntregaEntregada;
     private String patenteEntregada;
     private String patenteFallida;
@@ -109,7 +109,7 @@ class CicloEstadosDonacionTest {
                   }
                 }
                 """.formatted(MAIL_NOTIFICACIONES, dni)), 201);
-        idDonante = Integer.parseInt(donante.cuerpo.trim());
+        idDonante = donante.cuerpo.trim();
 
         idEntidad = exigir(enviar("POST", DONACIONES + "/entidades", """
                 {
@@ -130,7 +130,7 @@ class CicloEstadosDonacionTest {
                   },
                   "documento": {"tipo": "CUIT", "detalle": "%s"}
                 }
-                """.formatted(sufijo, MAIL_NOTIFICACIONES, cuitEntidad)), 201).arbol().get("id").asInt();
+                """.formatted(sufijo, MAIL_NOTIFICACIONES, cuitEntidad)), 201).arbol().get("id").asText();
 
         idNecesidad = exigir(enviar("POST", DONACIONES + "/necesidades/extraordinaria/" + idEntidad, """
                 {
@@ -139,7 +139,7 @@ class CicloEstadosDonacionTest {
                   "cantidadSolicitada": 50,
                   "situacion": "Demanda del comedor"
                 }
-                """.formatted(subcategoria)), 201).arbol().get("id").asInt();
+                """.formatted(subcategoria)), 201).arbol().get("id").asText();
         traza("Datos listos. Donante " + idDonante + ", entidad " + idEntidad + ", necesidad " + idNecesidad);
     }
 
@@ -164,7 +164,7 @@ class CicloEstadosDonacionTest {
         idEntregada = registrarDonacion();
         generarAsignacionesPosiblesPara(idEntregada);
         exigir(enviar("POST", DONACIONES + "/asignaciones/asignar", """
-                {"idDonacion":%d,"idNecesidad":%d}
+                {"idDonacion":"%s","idNecesidad":"%s"}
                 """.formatted(idEntregada, idNecesidad)), 200);
 
         assertEquals("Asignado", estadoDonacion(idEntregada));
@@ -190,7 +190,7 @@ class CicloEstadosDonacionTest {
     void inicioDeRutaYEnTrasladoSeMarcanJuntos() throws Exception {
         exigir(enviar("POST", BROKER + "/rutas/iniciar?patente=" + patenteEntregada + "&fecha=" + fechaEntregada, null), 200);
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/en-traslado", """
-                {"ids":[%d]}
+                {"ids":["%s"]}
                 """.formatted(idEntregada)), 200);
         assertEquals("EnTraslado", estadoDonacion(idEntregada));
 
@@ -207,7 +207,7 @@ class CicloEstadosDonacionTest {
                 {"foto":"confirmacion-%s.jpg"}
                 """.formatted(sufijo)), 200);
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/entregadas", """
-                {"ids":[%d],"patenteCamion":"%s"}
+                {"ids":["%s"],"patenteCamion":"%s"}
                 """.formatted(idEntregada, patenteEntregada)), 200);
 
         assertEquals("Entregado", estadoDonacion(idEntregada));
@@ -219,7 +219,7 @@ class CicloEstadosDonacionTest {
         idFallida = registrarDonacion();
         generarAsignacionesPosiblesPara(idFallida);
         exigir(enviar("POST", DONACIONES + "/asignaciones/asignar", """
-                {"idDonacion":%d,"idNecesidad":%d}
+                {"idDonacion":"%s","idNecesidad":"%s"}
                 """.formatted(idFallida, idNecesidad)), 200);
         assertEquals("Asignado", estadoDonacion(idFallida));
 
@@ -233,7 +233,7 @@ class CicloEstadosDonacionTest {
 
         exigir(enviar("POST", BROKER + "/rutas/iniciar?patente=" + patenteFallida + "&fecha=" + fechaFallida, null), 200);
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/en-traslado", """
-                {"ids":[%d]}
+                {"ids":["%s"]}
                 """.formatted(idFallida)), 200);
         assertEquals("EnTraslado", estadoDonacion(idFallida));
 
@@ -243,7 +243,7 @@ class CicloEstadosDonacionTest {
 
         exigir(enviar("POST", BROKER + "/entregas/" + entrega.get("id").asInt() + "/no-recibida", null), 200);
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/entrega-fallida", """
-                {"ids":[%d],"justificacion":"Nadie respondio"}
+                {"ids":["%s"],"justificacion":"Nadie respondio"}
                 """.formatted(idFallida)), 200);
 
         assertEquals("Asignado", estadoDonacion(idFallida));
@@ -263,7 +263,7 @@ class CicloEstadosDonacionTest {
 
         exigir(enviar("POST", BROKER + "/rutas/iniciar?patente=" + patenteReintento + "&fecha=" + fechaReintento, null), 200);
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/en-traslado", """
-                {"ids":[%d]}
+                {"ids":["%s"]}
                 """.formatted(idFallida)), 200);
         assertEquals("EnTraslado", estadoDonacion(idFallida));
 
@@ -275,13 +275,13 @@ class CicloEstadosDonacionTest {
                 {"foto":"reintento-%s.jpg"}
                 """.formatted(sufijo)), 200);
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/entregadas", """
-                {"ids":[%d],"patenteCamion":"%s"}
+                {"ids":["%s"],"patenteCamion":"%s"}
                 """.formatted(idFallida, patenteReintento)), 200);
 
         assertEquals("Entregado", estadoDonacion(idFallida));
     }
 
-    private int registrarDonacion() throws Exception {
+    private String registrarDonacion() throws Exception {
         Respuesta respuesta = exigir(enviar("POST", DONACIONES + "/donantes/" + idDonante + "/donaciones", """
                 {
                   "descripcion": "Leche %s",
@@ -298,10 +298,10 @@ class CicloEstadosDonacionTest {
                   ]
                 }
                 """.formatted(sufijo, subcategoria)), 201);
-        return respuesta.arbol.get("donacionesIndependientes").get(0).get("idDonacion").asInt();
+        return respuesta.arbol.get("donacionesIndependientes").get(0).get("idDonacion").asText();
     }
 
-    private String estadoDonacion(int id) throws Exception {
+    private String estadoDonacion(String id) throws Exception {
         Respuesta respuesta = exigir(enviar("GET", DONACIONES + "/donaciones-independientes/" + id, null), 200);
         String estado = respuesta.arbol.get("estado").asText();
         traza("Donación " + id + " está en " + estado);
@@ -322,10 +322,10 @@ class CicloEstadosDonacionTest {
                 """.formatted(patente)), 200);
     }
 
-    private void generarAsignacionesPosiblesPara(int idDonacion) throws Exception {
+    private void generarAsignacionesPosiblesPara(String idDonacion) throws Exception {
         Respuesta generadas = exigir(enviar("POST", DONACIONES + "/asignaciones/generar-posibles", null), 200);
         for (JsonNode generada : generadas.arbol) {
-            if (generada.get("idDonacion").asInt() == idDonacion) {
+            if (idDonacion.equals(generada.get("idDonacion").asText())) {
                 assertTrue(generada.get("opciones").size() > 0, "La donación " + idDonacion + " no tiene opciones: " + generadas.cuerpo);
                 return;
             }
@@ -333,11 +333,11 @@ class CicloEstadosDonacionTest {
         throw new AssertionError("No se generaron asignaciones posibles para la donación " + idDonacion + ": " + generadas.cuerpo);
     }
 
-    private void generarEntregasCon(int idDonacion) throws Exception {
+    private void generarEntregasCon(String idDonacion) throws Exception {
         Respuesta entregas = exigir(enviar("POST", LOGISTICA + "/donaciones/generar-entregas", null), 200);
         for (JsonNode entrega : entregas.arbol) {
             for (JsonNode id : entrega.get("idsDonaciones")) {
-                if (id.asInt() == idDonacion) {
+                if (idDonacion.equals(id.asText())) {
                     return;
                 }
             }
@@ -356,10 +356,10 @@ class CicloEstadosDonacionTest {
         throw new AssertionError("No se generó ruta para el camión " + patente + ": " + rutas.cuerpo);
     }
 
-    private void marcarListasParaEntregar(int idDonacion) throws Exception {
+    private void marcarListasParaEntregar(String idDonacion) throws Exception {
         Respuesta marcadas = exigir(enviar("POST", DONACIONES + "/donaciones-independientes/marcar-listas-para-entregar", null), 200);
         for (JsonNode id : marcadas.arbol) {
-            if (id.asInt() == idDonacion) {
+            if (idDonacion.equals(id.asText())) {
                 return;
             }
         }
@@ -374,9 +374,9 @@ class CicloEstadosDonacionTest {
         return entrega.arbol;
     }
 
-    private boolean contieneDonacion(JsonNode entrega, int idDonacion) {
+    private boolean contieneDonacion(JsonNode entrega, String idDonacion) {
         for (JsonNode donacion : entrega.get("carga")) {
-            if (donacion.get("id").asInt() == idDonacion) {
+            if (idDonacion.equals(donacion.get("id").asText())) {
                 return true;
             }
         }

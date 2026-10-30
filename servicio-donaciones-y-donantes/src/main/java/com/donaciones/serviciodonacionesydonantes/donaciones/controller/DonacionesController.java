@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.controller;
 
+import java.util.UUID;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
+import com.donaciones.serviciodonacionesydonantes.asignacion.services.AvisadorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
@@ -57,6 +59,7 @@ public class DonacionesController {
     private final DonanteService donanteService;
     private final GestorCategoria gestorCategoria;
     private final GestorAsignacion gestorAsignacion;
+    private final AvisadorAsignacion avisador;
     private final ConsultorRutasListas consultorRutasListas;
 
     public DonacionesController(
@@ -64,17 +67,19 @@ public class DonacionesController {
         DonanteService donanteService,
         GestorCategoria gestorCategoria,
         GestorAsignacion gestorAsignacion,
+        AvisadorAsignacion avisador,
         ConsultorRutasListas consultorRutasListas
     ) {
         this.gestorDonaciones = gestorDonaciones;
         this.donanteService = donanteService;
         this.gestorCategoria = gestorCategoria;
         this.gestorAsignacion = gestorAsignacion;
+        this.avisador = avisador;
         this.consultorRutasListas = consultorRutasListas;
     }
 
     @PostMapping("/donaciones-independientes/marcar-listas-para-entregar")
-    public ResponseEntity<List<Integer>> consultarRutasListas() {
+    public ResponseEntity<List<UUID>> consultarRutasListas() {
         return ResponseEntity.ok(consultorRutasListas.consultarRutasListas());
     }
 
@@ -84,13 +89,15 @@ public class DonacionesController {
         examples = @ExampleObject(name = "Donación con bienes", value = SwaggerExamples.REGISTRAR_DONACION)
     ))
     public ResponseEntity<DonacionRegistradaResponse> registrarDonacion(
-        @Parameter(example = "1") @PathVariable Integer idDonante,
+        @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID idDonante,
         @RequestBody RegistrarDonacionRequest request
     ) {
         Donante donante = donanteService.buscarPorId(idDonante);
         Donacion donacion = construirDonacion(request);
         donacion.setDonante(donante);
         gestorDonaciones.agregarDonacion(donacion);
+        // agregarDonacion actualiza ultimaInteraccion y limpia notificadoPorInactividad: hay que persistirlo.
+        donanteService.guardar(donante);
 
         List<DonacionResponse> donacionesIndependientes = donacion.getSegmentaciones().stream()
             .map(segmento -> construirRespuestaDonacion(segmento, idDonante))
@@ -107,7 +114,7 @@ public class DonacionesController {
 
     @GetMapping("/donantes/{idDonante}/donaciones-independientes")
     public List<DonacionResponse> getDonaciones(
-        @Parameter(example = "1") @PathVariable Integer idDonante,
+        @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID idDonante,
         @Parameter(example = "2026-01-01") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
         @Parameter(example = "2026-12-31") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta
     ) {
@@ -140,9 +147,9 @@ public class DonacionesController {
     }
 
     @GetMapping("/donaciones-independientes/{id}")
-    public DonacionResponse getDonacionIndependiente(@Parameter(example = "1") @PathVariable Integer id) {
+    public DonacionResponse getDonacionIndependiente(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
         DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
-        Integer idDonante = donacion.getDonacion() == null || donacion.getDonacion().getDonante() == null
+        UUID idDonante = donacion.getDonacion() == null || donacion.getDonacion().getDonante() == null
             ? null
             : donacion.getDonacion().getDonante().getId();
 
@@ -150,7 +157,7 @@ public class DonacionesController {
     }
 
     @PatchMapping("/donaciones-independientes/{id}/vencida")
-    public ResponseEntity<Void> marcarVencida(@Parameter(example = "1") @PathVariable Integer id) {
+    public ResponseEntity<Void> marcarVencida(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
         DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
 
         if (!(donacion.estadoActual() instanceof EnDeposito enDeposito)) {
@@ -158,16 +165,18 @@ public class DonacionesController {
         }
 
         enDeposito.marcarVencido(donacion);
+        gestorDonaciones.guardar(donacion);
         return ResponseEntity.ok().build();
     }
 
     @PatchMapping("/donaciones-independientes/en-traslado")
     public ResponseEntity<Void> iniciarTraslado(@RequestBody IdsDonacionesRequest request) {
-        for (Integer id : request.ids()) {
+        for (UUID id : request.ids()) {
             DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
 
             if (donacion.estadoActual() instanceof ListoParaEntregar listoParaEntregar) {
                 listoParaEntregar.iniciarTraslado(donacion);
+                gestorDonaciones.guardar(donacion);
             }
         }
 
@@ -176,13 +185,13 @@ public class DonacionesController {
 
     @PatchMapping("/donaciones-independientes/entregadas")
     public ResponseEntity<Void> confirmarEntrega(@RequestBody ConfirmarEntregaRequest request) {
-        for (Integer id : request.ids()) {
+        for (UUID id : request.ids()) {
             DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
 
             if (donacion.estadoActual() instanceof EnTraslado enTraslado) {
                 EstadoDonacion nuevoEstado = enTraslado.confirmarEntrega(donacion, request.patenteCamion());
-                gestorAsignacion.buscarAsignacionPorDonacion(id)
-                    .ifPresent(asignacion -> asignacion.notificarEntrega(nuevoEstado.getFechaCambio(), request.patenteCamion()));
+                avisador.alEntregar(id, nuevoEstado.getFechaCambio(), request.patenteCamion());
+                gestorDonaciones.guardar(donacion);
             }
         }
 
@@ -191,16 +200,17 @@ public class DonacionesController {
 
     @PatchMapping("/donaciones-independientes/entrega-fallida")
     public ResponseEntity<Void> marcarEntregaFallida(@RequestBody EntregaFallidaRequest request) {
-        for (Integer id : request.ids()) {
+        for (UUID id : request.ids()) {
             DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
 
             if (donacion.estadoActual() instanceof EnTraslado enTraslado) {
-                // Queda registrada la entrega fallida y la donación vuelve a Asignado para replanificar la ruta.
+                // La fila de entrega fallida se inserta antes de reemplazar el estado en memoria.
                 if (enTraslado.marcarEntregaFallida(donacion, request.justificacion()) instanceof EntregaFallida entregaFallida) {
+                    gestorDonaciones.guardar(donacion);
                     entregaFallida.retornarAsignado(donacion);
                 }
-                gestorAsignacion.buscarAsignacionPorDonacion(id)
-                    .ifPresent(asignacion -> asignacion.notificarEntregaFallida(request.justificacion()));
+                avisador.alFallarEntrega(id, request.justificacion());
+                gestorDonaciones.guardar(donacion);
             }
         }
 
@@ -247,7 +257,7 @@ public class DonacionesController {
                 bienRequest.rutaFoto(),
                 bienRequest.fechaVencimiento()
             );
-            case USABLE, COMUN -> new BienUsable(
+            case USABLE -> new BienUsable(
                 subcategoria,
                 bienRequest.descripcion(),
                 bienRequest.cantidad(),
@@ -267,9 +277,9 @@ public class DonacionesController {
         }
     }
 
-    private DonacionResponse construirRespuestaDonacion(DonacionIndependiente donacion, Integer idDonante) {
+    private DonacionResponse construirRespuestaDonacion(DonacionIndependiente donacion, UUID idDonante) {
         Subcategoria subcategoria = donacion.getSubcategoria();
-        String organizacionCuit = gestorAsignacion.buscarAsignacionPorDonacion(donacion.getId())
+        String organizacionCuit = gestorAsignacion.buscarRealizada(donacion.getId())
             .map(Asignacion::getEntidad)
             .map(entidad -> entidad.getPersonaJuridica().getDocumento().getDetalle())
             .orElse(null);
@@ -280,7 +290,7 @@ public class DonacionesController {
             donacion.getDonacion() == null ? null : donacion.getDonacion().getDescripcion(),
             subcategoria == null ? null : subcategoria.getNombre(),
             donacion.cantidadTotal(),
-            donacion.getHistorialEstados().get(donacion.getHistorialEstados().size() - 1).getClass().getSimpleName(),
+            donacion.estadoActual() == null ? null : donacion.estadoActual().getClass().getSimpleName(),
             donacion.getFecha(),
             donacion.getFechaVencimiento(),
             organizacionCuit,

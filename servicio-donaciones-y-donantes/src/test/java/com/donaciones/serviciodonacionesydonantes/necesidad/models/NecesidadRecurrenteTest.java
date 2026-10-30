@@ -11,6 +11,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
@@ -20,13 +21,14 @@ import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
 import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 
 class NecesidadRecurrenteTest {
+    private static final UUID ID = new UUID(0, 1);
     private static final Subcategoria LECHE = new Subcategoria("Leche", UnidadMedida.LITRO);
     private static final LocalDate INICIO = LocalDate.of(2026, 9, 1);
 
     private final GestorAsignacion gestorAsignacion = mock(GestorAsignacion.class);
 
     private NecesidadRecurrente mensualDesdeSeptiembre() {
-        return new NecesidadRecurrente(1, LECHE, "Leche para el comedor", TipoPeriodo.MENSUAL, INICIO, 50f, gestorAsignacion);
+        return new NecesidadRecurrente(ID, LECHE, "Leche para el comedor", TipoPeriodo.MENSUAL, INICIO, 50f, gestorAsignacion);
     }
 
     private static LocalDate fecha(int mes, int dia) {
@@ -131,7 +133,7 @@ class NecesidadRecurrenteTest {
     @Test
     void esElegible_soloDentroDelPeriodoVigente() {
         NecesidadRecurrente necesidad = new NecesidadRecurrente(
-            1, LECHE, "desc", TipoPeriodo.MENSUAL, fecha(11, 1), 50f, gestorAsignacion);
+            ID, LECHE, "desc", TipoPeriodo.MENSUAL, fecha(11, 1), 50f, gestorAsignacion);
 
         assertFalse(necesidad.esElegible(fecha(10, 28)));
         assertTrue(necesidad.esElegible(fecha(11, 1)));
@@ -229,6 +231,27 @@ class NecesidadRecurrenteTest {
         assertFalse(necesidad.estaSatisfecha());
     }
 
+    @Test
+    void alCerrarUnPeriodoQuedaGuardadoLoQueLlegoACubrir() {
+        NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
+        when(gestorAsignacion.cantidadAsignada(same(necesidad), eq(INICIO), eq(fecha(9, 30)))).thenReturn(35f);
+
+        necesidad.verificarFinPeriodo(fecha(10, 1));
+
+        assertEquals(35f, necesidad.getHistorialPeriodos().get(0).cantidadCubiertaRegistrada());
+    }
+
+    @Test
+    void sincronizarCobertura_guardaLoCubiertoDelPeriodoActual() {
+        NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
+        when(gestorAsignacion.cantidadAsignada(same(necesidad), eq(INICIO), eq(fecha(9, 30)))).thenReturn(20f);
+        assertEquals(0f, necesidad.getPeriodoActual().cantidadCubiertaRegistrada());
+
+        necesidad.sincronizarCobertura();
+
+        assertEquals(20f, necesidad.getPeriodoActual().cantidadCubiertaRegistrada());
+    }
+
     // --- Validaciones
 
     @Test
@@ -236,14 +259,14 @@ class NecesidadRecurrenteTest {
         Subcategoria pan = new Subcategoria("Pan", UnidadMedida.UNIDAD);
 
         assertThrows(SolicitudInvalidaException.class, () -> new NecesidadRecurrente(
-            1, pan, "desc", TipoPeriodo.MENSUAL, INICIO, 2.5f, gestorAsignacion));
+            ID, pan, "desc", TipoPeriodo.MENSUAL, INICIO, 2.5f, gestorAsignacion));
     }
 
     @Test
     void elTipoDePeriodoYElInicioSonObligatorios() {
         assertThrows(SolicitudInvalidaException.class, () -> new NecesidadRecurrente(
-            1, LECHE, "desc", null, INICIO, 50f, gestorAsignacion));
+            ID, LECHE, "desc", null, INICIO, 50f, gestorAsignacion));
         assertThrows(SolicitudInvalidaException.class, () -> new NecesidadRecurrente(
-            1, LECHE, "desc", TipoPeriodo.MENSUAL, null, 50f, gestorAsignacion));
+            ID, LECHE, "desc", TipoPeriodo.MENSUAL, null, 50f, gestorAsignacion));
     }
 }

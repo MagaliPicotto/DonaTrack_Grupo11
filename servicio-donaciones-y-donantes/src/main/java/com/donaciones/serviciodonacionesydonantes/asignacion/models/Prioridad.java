@@ -16,12 +16,12 @@ public class Prioridad extends AlgoritmoAsignacion {
     }
 
     @Override
-    public List<OpcionEntidad> armarRanking(
+    public List<AsignacionPosible> armarRanking(
         DonacionIndependiente donacion,
         List<EntidadBeneficiaria> entidades,
         boolean incluirSatisfechas
     ) {
-        List<OpcionEntidad> ranking = filtrarEntidades(donacion, entidades, incluirSatisfechas);
+        List<AsignacionPosible> ranking = filtrarEntidades(donacion, entidades, incluirSatisfechas);
 
         ranking.sort((o1, o2) -> {
             EntidadBeneficiaria entidad1 = o1.getEntidad();

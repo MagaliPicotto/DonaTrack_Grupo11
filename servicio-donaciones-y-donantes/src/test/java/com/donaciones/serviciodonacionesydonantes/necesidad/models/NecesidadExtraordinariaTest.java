@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
@@ -19,12 +20,18 @@ import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
 import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 
 class NecesidadExtraordinariaTest {
+    private static final UUID ID = new UUID(0, 2);
     private static final Subcategoria ROPA = new Subcategoria("Ropa", UnidadMedida.UNIDAD);
 
     private final GestorAsignacion gestorAsignacion = mock(GestorAsignacion.class);
 
     private NecesidadExtraordinaria abrigos() {
-        return new NecesidadExtraordinaria(2, ROPA, "Abrigos por ola de frío", 30f, "Emergencia climática", gestorAsignacion);
+        return new NecesidadExtraordinaria(ID, ROPA, "Abrigos por ola de frío", 30f, "Emergencia climática", gestorAsignacion);
+    }
+
+    @Test
+    void guardaLaUnidadDeLaSubcategoria() {
+        assertEquals(UnidadMedida.UNIDAD, abrigos().getUnidad());
     }
 
     @Test
@@ -70,7 +77,7 @@ class NecesidadExtraordinariaTest {
     @Test
     void laCantidadInicialDebeSerValida() {
         assertThrows(SolicitudInvalidaException.class, () ->
-            new NecesidadExtraordinaria(2, ROPA, "desc", 0f, "situacion", gestorAsignacion));
+            new NecesidadExtraordinaria(ID, ROPA, "desc", 0f, "situacion", gestorAsignacion));
     }
 
     @Test
