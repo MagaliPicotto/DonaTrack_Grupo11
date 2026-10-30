@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
-import com.donaciones.serviciodonacionesydonantes.asignacion.services.AvisadorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
@@ -33,9 +32,6 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.jobs.ConsultorRutas
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnTraslado;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.EntregaFallida;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.ListoParaEntregar;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.BienResponse;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionRegistradaResponse;
@@ -57,7 +53,6 @@ public class DonacionesController {
     private final DonanteService donanteService;
     private final GestorCategoria gestorCategoria;
     private final GestorAsignacion gestorAsignacion;
-    private final AvisadorAsignacion avisador;
     private final ConsultorRutasListas consultorRutasListas;
 
     public DonacionesController(
@@ -65,14 +60,12 @@ public class DonacionesController {
         DonanteService donanteService,
         GestorCategoria gestorCategoria,
         GestorAsignacion gestorAsignacion,
-        AvisadorAsignacion avisador,
         ConsultorRutasListas consultorRutasListas
     ) {
         this.gestorDonaciones = gestorDonaciones;
         this.donanteService = donanteService;
         this.gestorCategoria = gestorCategoria;
         this.gestorAsignacion = gestorAsignacion;
-        this.avisador = avisador;
         this.consultorRutasListas = consultorRutasListas;
     }
 
@@ -161,35 +154,13 @@ public class DonacionesController {
 
     @PatchMapping("/donaciones-independientes/entregadas")
     public ResponseEntity<Void> confirmarEntrega(@RequestBody ConfirmarEntregaRequest request) {
-        for (UUID id : request.ids()) {
-            DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
-
-            if (donacion.estadoActual() instanceof EnTraslado enTraslado) {
-                EstadoDonacion nuevoEstado = enTraslado.confirmarEntrega(donacion, request.patenteCamion());
-                avisador.alEntregar(id, nuevoEstado.getFechaCambio(), request.patenteCamion());
-                gestorDonaciones.guardar(donacion);
-            }
-        }
-
+        gestorAsignacion.confirmarEntrega(request.ids(), request.patenteCamion());
         return ResponseEntity.ok().build();
     }
 
     @PatchMapping("/donaciones-independientes/entrega-fallida")
     public ResponseEntity<Void> marcarEntregaFallida(@RequestBody EntregaFallidaRequest request) {
-        for (UUID id : request.ids()) {
-            DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
-
-            if (donacion.estadoActual() instanceof EnTraslado enTraslado) {
-                // La fila de entrega fallida se inserta antes de reemplazar el estado en memoria.
-                if (enTraslado.marcarEntregaFallida(donacion, request.justificacion()) instanceof EntregaFallida entregaFallida) {
-                    gestorDonaciones.guardar(donacion);
-                    entregaFallida.retornarAsignado(donacion);
-                }
-                avisador.alFallarEntrega(id, request.justificacion());
-                gestorDonaciones.guardar(donacion);
-            }
-        }
-
+        gestorAsignacion.marcarEntregaFallida(request.ids(), request.justificacion());
         return ResponseEntity.ok().build();
     }
 

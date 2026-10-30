@@ -30,12 +30,6 @@ public class AsignacionPosibleRepositoryEnMemoria implements AsignacionPosibleRe
         return !listarPorDonacion(idDonacion).isEmpty();
     }
 
-    @Override
-    public void eliminarPorDonacion(UUID idDonacion) {
-        this.posibles.removeIf(posible -> mismoId(
-                posible.getDonacion() == null ? null : posible.getDonacion().getId(), idDonacion));
-    }
-
     private boolean mismoId(UUID actual, UUID esperado) {
         return Objects.equals(actual, esperado);
     }
