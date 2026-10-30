@@ -83,7 +83,9 @@ public class GestorDifusiones {
         // n8n responde al webhook recién al final de su flujo, después de llamar a los callbacks
         // (imagen y resultado). Se relee la publicación para no pisar con esta copia lo que ya guardaron.
         PublicacionHito actual = buscarPublicacion(publicacion.getId());
-        if (actual.getEstado() != EstadoPublicacionHito.PENDIENTE) {
+        // Si n8n falló después de subir la imagen, el callback del resultado nunca llega.
+        boolean quedaSinResultado = mensajeError != null && actual.getEstado() == EstadoPublicacionHito.IMAGEN_GENERADA;
+        if (actual.getEstado() != EstadoPublicacionHito.PENDIENTE && !quedaSinResultado) {
             return actual;
         }
         actual.setEstado(estadoTrasEnvio);

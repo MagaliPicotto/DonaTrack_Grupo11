@@ -35,9 +35,17 @@ Para la difusión de hitos en Instagram (workflow de n8n), completar también:
 ```env
 IG_USER_ID=tu-id-de-cuenta-de-instagram
 META_ACCESS_TOKEN=tu-token-de-acceso-de-meta
+OPENAI_API_KEY=tu-api-key-de-openai
+APP_BASE_URL_PUBLIC=https://tu-dominio.ngrok-free.app/api
 ```
 
-Una vez levantado n8n (ver tabla de servicios), importar el workflow `DonaTrack - Difusión de Hitos en Instagram.json` desde `http://localhost:5678`.
+Al arrancar, n8n importa solo la credencial de OpenAI y el workflow `DonaTrack - Difusión de Hitos en Instagram.json` (ver `n8n/init.sh`); no hace falta entrar a `http://localhost:5678`. El workflow se reimporta en cada arranque, así que los cambios se hacen en el JSON del repo.
+
+Instagram baja la imagen generada desde incentivos, así que incentivos tiene que estar expuesto con ngrok (el dominio va en `APP_BASE_URL_PUBLIC`, con `/api`):
+
+```bash
+ngrok http 8082 --url=tu-dominio.ngrok-free.app
+```
 
 Build y ejecución de todos los servicios:
 

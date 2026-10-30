@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.AvisadorAsignacion;
@@ -22,6 +24,8 @@ import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServ
 
 @Service
 public class GestorDonaciones {
+
+    private static final Logger log = LoggerFactory.getLogger(GestorDonaciones.class);
 
     private final ClienteServicioIncentivos clienteServicioIncentivos;
     private final DonacionRepository donacionRepository;
@@ -107,7 +111,12 @@ public class GestorDonaciones {
             return;
         }
 
-        clienteServicioIncentivos.actualizarProgresoMision(donacion.getDonante().getId());
+        // La donación ya quedó guardada: si incentivos falla no se corta (el cron diario recalcula el progreso).
+        try {
+            clienteServicioIncentivos.actualizarProgresoMision(donacion.getDonante().getId());
+        } catch (RuntimeException e) {
+            log.warn("No se pudo actualizar el progreso de misión del donante {}: {}", donacion.getDonante().getId(), e.getMessage());
+        }
     }
 
     public boolean donanteTieneDonaciones(Donante donante) {

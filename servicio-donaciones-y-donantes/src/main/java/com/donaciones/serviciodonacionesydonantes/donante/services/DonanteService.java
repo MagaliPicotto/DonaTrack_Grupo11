@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +34,8 @@ import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServ
 
 @Service
 public class DonanteService {
+    private static final Logger log = LoggerFactory.getLogger(DonanteService.class);
+
     private final DonanteRepository donanteRepository;
     private final ClienteServicioIncentivos clienteServicioIncentivos;
     private final NotificacionClient notificacionClient;
@@ -208,7 +212,12 @@ public class DonanteService {
             return;
         }
 
-        clienteServicioIncentivos.crearPerfilIncentivo(donante.getId());
+        // El donante ya quedó guardado: si incentivos falla no se corta el alta.
+        try {
+            clienteServicioIncentivos.crearPerfilIncentivo(donante.getId());
+        } catch (RuntimeException e) {
+            log.warn("No se pudo crear el perfil incentivo del donante {}: {}", donante.getId(), e.getMessage());
+        }
     }
 
     private void enviarBienvenida(Persona persona) {

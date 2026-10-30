@@ -161,6 +161,23 @@ class PublicacionInsigniaTest {
     }
 
     @Test
+    void siN8NFallaDespuesDeSubirLaImagenLaPublicacionQuedaEnError() {
+        GestorMisionesService service = crearServicio(donanteQueCompletaLaPrimeraMision);
+        // n8n sube la imagen (callback) y después falla al publicar en Instagram.
+        n8n.expect(requestTo(WEBHOOK_N8N)).andRespond(request -> {
+            gestorDifusiones.registrarImagenGenerada(idPrimeraPublicacion(), "http://incentivos/difusiones/imagenes/publicacion-1.png");
+            return withServerError().createResponse(request);
+        });
+
+        service.actualizarProgresoMisionActual(idPersona);
+
+        n8n.verify();
+        PublicacionHito publicacion = gestorDifusiones.buscarPublicacion(idPrimeraPublicacion());
+        assertEquals(EstadoPublicacionHito.ERROR, publicacion.getEstado());
+        assertEquals("http://incentivos/difusiones/imagenes/publicacion-1.png", publicacion.getImagenGeneradaUrl());
+    }
+
+    @Test
     void siNoObtieneLaInsigniaNoSePublicaNada() {
         GestorMisionesService service = crearServicio(donanteSinDonaciones);
 

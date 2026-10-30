@@ -62,7 +62,7 @@ services:
       - "8080:8080"
     environment:
       PORT: 8080
-      SERV_NOTIFIACIONES_URL: http://servicio-notificaciones:8081
+      SERV_NOTIFICACIONES_URL: http://servicio-notificaciones:8081
       SERV_BROKER_URL: http://broker:8084/api
       SERV_INCENTIVOS_URL: http://servicio-incentivos:8082/api
       RABBITMQ_HOST: rabbitmq
@@ -144,8 +144,13 @@ services:
       BACKEND_PUBLIC_URL: http://servicio-incentivos:8082/api
       IG_USER_ID: ${IG_USER_ID:-}
       META_ACCESS_TOKEN: ${META_ACCESS_TOKEN:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    # Importa la credencial de OpenAI y el workflow antes de arrancar (ver n8n/init.sh)
+    entrypoint: ["tini", "--", "/bin/sh", "/init/init.sh"]
     volumes:
       - n8n_data:/home/node/.n8n
+      - ./n8n/init.sh:/init/init.sh:ro
+      - "./DonaTrack - Difusión de Hitos en Instagram.json:/init/workflow.json:ro"
     networks:
       - donatrack
 
