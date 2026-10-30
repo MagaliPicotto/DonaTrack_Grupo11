@@ -1,6 +1,6 @@
 package com.donatrack.incentivos.misiones.service;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -91,7 +91,7 @@ public class GestorMisionesService {
             gestorPerfilesIncentivoService.guardar(perfil);
         } else {
             CategoriaDonante categoriaAnterior = perfil.getCategoria();
-            perfil.completarMisionActual(LocalDate.now());
+            perfil.completarMisionActual(LocalDateTime.now());
             avanzarMision(perfil, mision);
             // Se guarda antes de notificar: si falla una notificación, la misión igual queda completada.
             perfil = gestorPerfilesIncentivoService.guardar(perfil);

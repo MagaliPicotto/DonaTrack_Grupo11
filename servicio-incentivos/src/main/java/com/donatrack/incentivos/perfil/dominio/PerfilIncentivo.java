@@ -1,6 +1,5 @@
 package com.donatrack.incentivos.perfil.dominio;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -107,7 +106,7 @@ public class PerfilIncentivo {
             .toList();
     }
 
-    public void completarMisionActual(LocalDate fechaCompletada) {
+    public void completarMisionActual(LocalDateTime fechaCompletada) {
         getMisionActual().setFechaCompletada(fechaCompletada);
     }
 

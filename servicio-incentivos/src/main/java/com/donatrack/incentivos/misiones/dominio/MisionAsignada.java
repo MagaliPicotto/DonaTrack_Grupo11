@@ -1,6 +1,6 @@
 package com.donatrack.incentivos.misiones.dominio;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -33,7 +33,7 @@ public class MisionAsignada {
 
     // null mientras es la misión actual del perfil.
     @Column(name = "fecha_completada")
-    private LocalDate fechaCompletada;
+    private LocalDateTime fechaCompletada;
 
     @Column(name = "progreso", nullable = false)
     private int progreso;
@@ -42,7 +42,7 @@ public class MisionAsignada {
     protected MisionAsignada() {
     }
 
-    public MisionAsignada(Mision mision, int progreso, LocalDate fechaCompletada) {
+    public MisionAsignada(Mision mision, int progreso, LocalDateTime fechaCompletada) {
         this.mision = mision;
         this.progreso = progreso;
         this.fechaCompletada = fechaCompletada;
@@ -56,11 +56,11 @@ public class MisionAsignada {
         this.mision = mision;
     }
 
-    public LocalDate getFechaCompletada() {
+    public LocalDateTime getFechaCompletada() {
         return fechaCompletada;
     }
 
-    public void setFechaCompletada(LocalDate fechaCompletada) {
+    public void setFechaCompletada(LocalDateTime fechaCompletada) {
         this.fechaCompletada = fechaCompletada;
     }
 
@@ -82,7 +82,7 @@ public class MisionAsignada {
     }
 
     public void completar() {
-        this.fechaCompletada = LocalDate.now();
+        this.fechaCompletada = LocalDateTime.now();
     }
 
     public boolean verificarPerdidaProgreso() {
