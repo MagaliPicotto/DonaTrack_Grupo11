@@ -1,6 +1,7 @@
 package com.broker.broker.donacion.client;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
 
@@ -11,9 +12,9 @@ public interface ClienteLogistica {
 
     ResponseEntity<String> enviar(DonacionAsignada donacion);
 
-    ResponseEntity<String> confirmarRecepcion(int idEntrega, String foto);
+    ResponseEntity<String> confirmarRecepcion(String idEntrega, String foto);
 
-    ResponseEntity<String> marcarNoRecibida(int idEntrega);
+    ResponseEntity<String> marcarNoRecibida(String idEntrega);
 
     ResponseEntity<String> iniciarRuta(String patente, String fecha);
 
@@ -21,5 +22,5 @@ public interface ClienteLogistica {
 
     ResponseEntity<String> obtenerSiguienteEntrega(String patente, String fecha);
 
-    List<Integer> buscarDonacionesListasParaEntrega();
+    List<UUID> buscarDonacionesListasParaEntrega();
 }

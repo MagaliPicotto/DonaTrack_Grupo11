@@ -8,14 +8,14 @@ public class CargarAsignacionDTO {
     private final int volumen;
     private final int altura;
     private final int peso;
-    private final Direccion direccion;
+    private final DireccionDTO direccion;
 
     public CargarAsignacionDTO(UUID id, int volumen, int altura, int peso, Direccion direccion) {
         this.id = id;
         this.volumen = volumen;
         this.altura = altura;
         this.peso = peso;
-        this.direccion = direccion;
+        this.direccion = direccion == null ? null : DireccionDTO.de(direccion);
     }
 
     public UUID getId() {
@@ -34,7 +34,30 @@ public class CargarAsignacionDTO {
         return peso;
     }
 
-    public Direccion getDireccion() {
+    public DireccionDTO getDireccion() {
         return direccion;
+    }
+
+    /** Solo los campos que esperan el broker y logística (no la entidad JPA con su id y la ciudad del catálogo). */
+    public record DireccionDTO(
+        String calle,
+        int numero,
+        String ciudad,
+        String provincia,
+        String pais,
+        String departamento,
+        String codigoPostal
+    ) {
+        static DireccionDTO de(Direccion direccion) {
+            return new DireccionDTO(
+                direccion.getCalle(),
+                direccion.getNumero(),
+                direccion.getCiudad(),
+                direccion.getProvincia(),
+                direccion.getPais(),
+                direccion.getDepartamento(),
+                direccion.getCodigoPostal()
+            );
+        }
     }
 }

@@ -2,6 +2,7 @@ package com.broker.broker.donacion.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -40,8 +41,8 @@ public class EnrutadorDonacion {
     }
 
     // Junta las donaciones listas de ambas logísticas.
-    public List<Integer> buscarDonacionesListasParaEntrega() {
-        List<Integer> listas = new ArrayList<>(clientePropia.buscarDonacionesListasParaEntrega());
+    public List<UUID> buscarDonacionesListasParaEntrega() {
+        List<UUID> listas = new ArrayList<>(clientePropia.buscarDonacionesListasParaEntrega());
         listas.addAll(clienteExtra.buscarDonacionesListasParaEntrega());
         return listas;
     }

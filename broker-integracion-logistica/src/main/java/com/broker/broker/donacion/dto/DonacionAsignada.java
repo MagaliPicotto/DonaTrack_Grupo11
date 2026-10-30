@@ -1,7 +1,9 @@
 package com.broker.broker.donacion.dto;
 
+import java.util.UUID;
+
 public class DonacionAsignada {
-    private Integer id;
+    private UUID id;
     private int volumen;
     private int altura;
     private int peso;
@@ -10,11 +12,11 @@ public class DonacionAsignada {
     public DonacionAsignada() {
     }
 
-    public Integer getId() {
+    public UUID getId() {
         return id;
     }
 
-    public void setId(Integer id) {
+    public void setId(UUID id) {
         this.id = id;
     }
 

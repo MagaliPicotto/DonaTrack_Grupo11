@@ -59,7 +59,7 @@ class CicloEstadosDonacionTest {
     private String idVencida;
     private String idEntregada;
     private String idFallida;
-    private int idEntregaEntregada;
+    private String idEntregaEntregada;
     private String patenteEntregada;
     private String patenteFallida;
     private String patenteReintento;
@@ -109,7 +109,7 @@ class CicloEstadosDonacionTest {
                   }
                 }
                 """.formatted(MAIL_NOTIFICACIONES, dni)), 201);
-        idDonante = donante.cuerpo.trim();
+        idDonante = donante.cuerpo.trim().replace("\"", "");
 
         idEntidad = exigir(enviar("POST", DONACIONES + "/entidades", """
                 {
@@ -197,7 +197,7 @@ class CicloEstadosDonacionTest {
         JsonNode entrega = siguienteEntrega(patenteEntregada, fechaEntregada);
         assertEquals("EN_TRASLADO", ultimoEstado(entrega));
         assertTrue(contieneDonacion(entrega, idEntregada));
-        idEntregaEntregada = entrega.get("id").asInt();
+        idEntregaEntregada = entrega.get("id").asText();
     }
 
     @Test
@@ -241,7 +241,7 @@ class CicloEstadosDonacionTest {
         assertEquals("EN_TRASLADO", ultimoEstado(entrega));
         assertTrue(contieneDonacion(entrega, idFallida));
 
-        exigir(enviar("POST", BROKER + "/entregas/" + entrega.get("id").asInt() + "/no-recibida", null), 200);
+        exigir(enviar("POST", BROKER + "/entregas/" + entrega.get("id").asText() + "/no-recibida", null), 200);
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/entrega-fallida", """
                 {"ids":["%s"],"justificacion":"Nadie respondio"}
                 """.formatted(idFallida)), 200);
@@ -271,7 +271,7 @@ class CicloEstadosDonacionTest {
         assertEquals("EN_TRASLADO", ultimoEstado(entrega));
         assertTrue(contieneDonacion(entrega, idFallida));
 
-        exigir(enviar("POST", BROKER + "/entregas/" + entrega.get("id").asInt() + "/recibida", """
+        exigir(enviar("POST", BROKER + "/entregas/" + entrega.get("id").asText() + "/recibida", """
                 {"foto":"reintento-%s.jpg"}
                 """.formatted(sufijo)), 200);
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/entregadas", """
