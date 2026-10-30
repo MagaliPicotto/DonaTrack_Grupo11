@@ -44,9 +44,7 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.dto.RegistrarDonaci
 import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.donante.services.DonanteService;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
-import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -121,28 +119,6 @@ public class DonacionesController {
         Donante donante = donanteService.buscarPorId(idDonante);
         return gestorDonaciones.obtenerDonacionesIndependientes(donante, fechaDesde, fechaHasta).stream()
             .map(donacion -> construirRespuestaDonacion(donacion, idDonante))
-            .toList();
-    }
-
-    @GetMapping("/personas/{tipoDocumento}/{documento}/donaciones-independientes")
-    public List<DonacionResponse> getDonacionesPorDocumento(
-        @Parameter(example = "DNI") @PathVariable TipoDocumento tipoDocumento,
-        @Parameter(example = "40111222") @PathVariable String documento,
-        @Parameter(example = "2026-01-01") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
-        @Parameter(example = "2026-12-31") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta
-    ) {
-        Documento documentoPersona = new Documento(tipoDocumento, documento);
-        return gestorDonaciones.obtenerDonacionesIndependientesPersona(
-                documentoPersona,
-                fechaDesde,
-                fechaHasta
-            ).stream()
-            .map(donacion -> construirRespuestaDonacion(
-                donacion,
-                donacion.getDonacion() == null || donacion.getDonacion().getDonante() == null
-                    ? null
-                    : donacion.getDonacion().getDonante().getId()
-            ))
             .toList();
     }
 

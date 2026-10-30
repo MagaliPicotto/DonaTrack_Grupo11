@@ -5,7 +5,6 @@ import org.springframework.web.client.RestClient;
 
 import com.donatrack.incentivos.config.ServicioDifusionesProperties;
 import com.donatrack.incentivos.difusiones.client.dto.EnviarHitoRequest;
-import com.donatrack.incentivos.difusiones.dominio.EstadoPublicacionHito;
 import com.donatrack.incentivos.difusiones.dominio.PublicacionHito;
 
 @Component
@@ -28,16 +27,13 @@ public class HttpClienteServicioDifusiones implements ClienteServicioDifusiones 
         restClient.post()
             .uri(properties.getWebhookUrl())
             .body(new EnviarHitoRequest(
-                publicacion.getNumero(),
+                publicacion.getId(),
                 publicacion.getRedSocial().name(),
                 publicacion.getTextoPromptImagen(),
                 publicacion.getDescripcionPublicacion()
             ))
             .retrieve()
             .toBodilessEntity();
-
-        publicacion.setEstado(EstadoPublicacionHito.ENVIADA_A_N8N);
-        publicacion.setMensajeError(null);
     }
 }
 

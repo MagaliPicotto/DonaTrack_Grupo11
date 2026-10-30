@@ -2,7 +2,7 @@ package com.donatrack.incentivos.donaciones.client;
 
 import com.donatrack.incentivos.config.ServicioDonacionesProperties;
 import com.donatrack.incentivos.donaciones.client.dto.DonacionHistorialItem;
-import com.donatrack.incentivos.donaciones.client.dto.PersonaHumanaResponse;
+import com.donatrack.incentivos.donaciones.client.dto.PersonaDonanteResponse;
 import com.donatrack.incentivos.donaciones.dominio.ContactoDonante;
 import com.donatrack.incentivos.donaciones.dominio.DonacionResumen;
 import com.donatrack.incentivos.donaciones.dominio.EstadoDonacion;
@@ -13,6 +13,7 @@ import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -31,10 +32,10 @@ public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones 
     }
 
     @Override
-    public HistorialDonaciones obtenerDonacionesPersona(Documento documento, LocalDate desde, LocalDate hasta) {
+    public HistorialDonaciones obtenerDonacionesPersona(UUID idPersona, LocalDate desde, LocalDate hasta) {
         List<DonacionHistorialItem> historial = restClient.get()
             .uri(uriBuilder -> {
-                var builder = uriBuilder.path("/personas/{tipoDocumento}/{documento}/donaciones-independientes");
+                var builder = uriBuilder.path("/donantes/{idPersona}/donaciones-independientes");
 
                 if (desde != null) {
                     builder.queryParam("fechaDesde", desde);
@@ -43,7 +44,7 @@ public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones 
                     builder.queryParam("fechaHasta", hasta);
                 }
 
-                return builder.build(documento.getTipo(), documento.getDetalle());
+                return builder.build(idPersona);
             })
             .retrieve()
             .body(HISTORIAL_RESPONSE);
@@ -58,19 +59,14 @@ public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones 
     }
 
     @Override
-    public PersonaDonante obtenerPersona(Documento documento) {
-        PersonaHumanaResponse persona = restClient.get()
-            .uri(uriBuilder -> uriBuilder.path("/donantes/personas-humanas")
-                .queryParam("tipoDocumento", documento.getTipo())
-                .queryParam("documento", documento.getDetalle())
-                .build())
+    public PersonaDonante obtenerPersona(UUID idPersona) {
+        PersonaDonanteResponse persona = restClient.get()
+            .uri("/donantes/{idPersona}/persona", idPersona)
             .retrieve()
-            .body(PersonaHumanaResponse.class);
+            .body(PersonaDonanteResponse.class);
 
-        if (persona == null || persona.documento() == null || persona.documento().tipo() == null) {
-            throw new IllegalArgumentException(
-                "No se pudo obtener la persona para el documento " + documento.getTipo() + " " + documento.getDetalle()
-            );
+        if (persona == null) {
+            throw new IllegalArgumentException("No se pudo obtener la persona con id " + idPersona);
         }
 
         List<ContactoDonante> contactos = persona.contactos() == null
@@ -85,9 +81,10 @@ public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones 
                 .toList();
 
         return new PersonaDonante(
-            new Documento(TipoDocumento.valueOf(persona.documento().tipo()), persona.documento().detalle()),
+            persona.idPersona(),
             persona.nombre(),
             persona.apellido(),
+            persona.razonSocial(),
             contactos
         );
     }

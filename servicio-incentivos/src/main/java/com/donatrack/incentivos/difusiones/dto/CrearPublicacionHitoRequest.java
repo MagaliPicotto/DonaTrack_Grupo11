@@ -1,11 +1,10 @@
 package com.donatrack.incentivos.difusiones.dto;
 
 import com.donatrack.incentivos.difusiones.dominio.RedSocial;
-import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
+import java.util.UUID;
 
 public record CrearPublicacionHitoRequest(
-    TipoDocumento tipoDocumento,
-    String documento,
+    UUID idPersona,
     RedSocial redSocial
 ) {
 }

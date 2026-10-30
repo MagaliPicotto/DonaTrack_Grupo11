@@ -67,9 +67,9 @@ class PublicacionInsigniaE2ETest {
                     "documento": {"tipo": "DNI", "detalle": "%s"}
                   }
                 }
-                """.formatted(MAIL_NOTIFICACIONES, dni)), 201).cuerpo.trim();
+                """.formatted(MAIL_NOTIFICACIONES, dni)), 201).cuerpo.trim().replace("\"", "");
 
-        String perfil = INCENTIVOS + "/perfiles-incentivos/DNI/" + dni;
+        String perfil = INCENTIVOS + "/perfiles-incentivos/" + idDonante;
         JsonNode misionInicial = exigir(enviar("GET", perfil + "/mision-actual", null), 200).arbol;
         assertEquals("Primer gran aporte", misionInicial.get("descripcionMision").asText());
         assertEquals(false, misionInicial.get("completada").asBoolean());
@@ -102,8 +102,8 @@ class PublicacionInsigniaE2ETest {
         traza("Incentivos: se creó la publicación del hito y se envió a n8n");
         JsonNode publicaciones = exigir(enviar("GET", INCENTIVOS + "/difusiones", null), 200).arbol;
         assertEquals(publicacionesAntes + 1, publicaciones.size(), "Se esperaba una publicación nueva: " + publicaciones);
-        JsonNode publicacion = publicacionDe(publicaciones, dni);
-        assertNotNull(publicacion, "No hay publicación para el donante " + dni + ": " + publicaciones);
+        JsonNode publicacion = publicacionDe(publicaciones, idDonante);
+        assertNotNull(publicacion, "No hay publicación para el donante " + idDonante + ": " + publicaciones);
 
         assertEquals("Primer gran aporte", publicacion.get("mision").asText());
         assertEquals(INSIGNIA, publicacion.get("insignia").asText());
@@ -115,12 +115,12 @@ class PublicacionInsigniaE2ETest {
         // ERROR significa que n8n no aceptó el webhook (n8n caído o workflow sin importar/activar).
         assertNotEquals("ERROR", publicacion.get("estado").asText(),
             "n8n no recibió la publicación: " + publicacion.get("mensajeError").asText());
-        traza("Publicación " + publicacion.get("numero").asInt() + " en estado " + publicacion.get("estado").asText());
+        traza("Publicación " + publicacion.get("id").asText() + " en estado " + publicacion.get("estado").asText());
     }
 
-    private JsonNode publicacionDe(JsonNode publicaciones, String dni) {
+    private JsonNode publicacionDe(JsonNode publicaciones, String idDonante) {
         for (JsonNode publicacion : publicaciones) {
-            if (dni.equals(publicacion.get("documento").asText())) {
+            if (idDonante.equals(publicacion.get("idPersona").asText())) {
                 return publicacion;
             }
         }

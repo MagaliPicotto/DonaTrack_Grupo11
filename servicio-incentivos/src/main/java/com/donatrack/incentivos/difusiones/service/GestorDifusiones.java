@@ -1,8 +1,8 @@
 package com.donatrack.incentivos.difusiones.service;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
@@ -10,6 +10,7 @@ import com.donatrack.incentivos.difusiones.client.ClienteServicioDifusiones;
 import com.donatrack.incentivos.difusiones.dominio.EstadoPublicacionHito;
 import com.donatrack.incentivos.difusiones.dominio.PublicacionHito;
 import com.donatrack.incentivos.difusiones.dominio.RedSocial;
+import com.donatrack.incentivos.difusiones.repository.PublicacionHitoRepository;
 import com.donatrack.incentivos.donaciones.client.ClienteServicioDonaciones;
 import com.donatrack.incentivos.donaciones.dominio.PersonaDonante;
 import com.donatrack.incentivos.misiones.dominio.Insignia;
@@ -19,21 +20,22 @@ import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
 @Service
 public class GestorDifusiones {
 
-    private final List<PublicacionHito> hitos = new ArrayList<>();
+    private final PublicacionHitoRepository hitos;
     private final ClienteServicioDonaciones clienteServicioDonaciones;
     private final ClienteServicioDifusiones clienteServicioDifusiones;
 
     public GestorDifusiones(
+        PublicacionHitoRepository hitos,
         ClienteServicioDonaciones clienteServicioDonaciones,
         ClienteServicioDifusiones clienteServicioDifusiones
     ) {
+        this.hitos = hitos;
         this.clienteServicioDonaciones = clienteServicioDonaciones;
         this.clienteServicioDifusiones = clienteServicioDifusiones;
     }
 
     PublicacionHito crearPublicacionHito(PerfilIncentivo perfil, Mision mision, Insignia insignia, RedSocial redSocial) {
         PublicacionHito publicacion = new PublicacionHito(
-            siguienteNumero(),
             perfil,
             mision,
             insignia,
@@ -47,15 +49,13 @@ public class GestorDifusiones {
             null,
             redSocial
         );
-        PersonaDonante persona = perfil == null || perfil.getDocumento() == null
+        PersonaDonante persona = perfil == null || perfil.getIdPersona() == null
             ? null
-            : clienteServicioDonaciones.obtenerPersona(perfil.getDocumento());
-        String nombre = persona == null ? null : persona.getNombre();
-        String apellido = persona == null ? null : persona.getApellido();
-        publicacion.generarPromptImagen(nombre, apellido);
-        publicacion.generarDescripcionPublicacion(nombre, apellido);
-        hitos.add(publicacion);
-        return publicacion;
+            : clienteServicioDonaciones.obtenerPersona(perfil.getIdPersona());
+        String nombreDonante = persona == null ? null : persona.getNombreVisible();
+        publicacion.generarPromptImagen(nombreDonante);
+        publicacion.generarDescripcionPublicacion(nombreDonante);
+        return hitos.save(publicacion);
     }
 
     public PublicacionHito publicarHito(PerfilIncentivo perfil, Mision mision, RedSocial redSocial) {
@@ -71,45 +71,49 @@ public class GestorDifusiones {
         );
 
         // Si n8n falla, la insignia ya se ganó igual: la publicación queda en ERROR para reintentarla.
+        EstadoPublicacionHito estadoTrasEnvio = EstadoPublicacionHito.ENVIADA_A_N8N;
+        String mensajeError = null;
         try {
             clienteServicioDifusiones.enviarN8NHito(publicacion);
         } catch (RuntimeException e) {
-            publicacion.setEstado(EstadoPublicacionHito.ERROR);
-            publicacion.setMensajeError("No se pudo enviar a n8n: " + e.getMessage());
+            estadoTrasEnvio = EstadoPublicacionHito.ERROR;
+            mensajeError = "No se pudo enviar a n8n: " + e.getMessage();
         }
 
-        return publicacion;
+        // n8n responde al webhook recién al final de su flujo, después de llamar a los callbacks
+        // (imagen y resultado). Se relee la publicación para no pisar con esta copia lo que ya guardaron.
+        PublicacionHito actual = buscarPublicacion(publicacion.getId());
+        if (actual.getEstado() != EstadoPublicacionHito.PENDIENTE) {
+            return actual;
+        }
+        actual.setEstado(estadoTrasEnvio);
+        actual.setMensajeError(mensajeError);
+        return hitos.save(actual);
     }
 
-    public PublicacionHito registrarImagenGenerada(int numeroHito, String imagenUrl) {
-        PublicacionHito publicacion = buscarPublicacion(numeroHito);
+    public PublicacionHito registrarImagenGenerada(UUID idHito, String imagenUrl) {
+        PublicacionHito publicacion = buscarPublicacion(idHito);
         publicacion.registrarImagenGenerada(imagenUrl);
-        return publicacion;
+        return hitos.save(publicacion);
     }
 
     public PublicacionHito registrarResultadoPublicacion(
-        int numeroHito,
+        UUID idHito,
         String urlPublicacion,
         EstadoPublicacionHito estado,
         String mensajeError
     ) {
-        PublicacionHito publicacion = buscarPublicacion(numeroHito);
+        PublicacionHito publicacion = buscarPublicacion(idHito);
         publicacion.registrarResultadoPublicacion(estado, mensajeError, urlPublicacion);
-        return publicacion;
+        return hitos.save(publicacion);
     }
 
-    public PublicacionHito buscarPublicacion(int numeroHito) {
-        return hitos.stream()
-            .filter(hito -> hito.getNumero() == numeroHito)
-            .findFirst()
-            .orElseThrow(() -> new IllegalArgumentException("No existe una publicacion con numero " + numeroHito));
+    public PublicacionHito buscarPublicacion(UUID idHito) {
+        return hitos.findById(idHito)
+            .orElseThrow(() -> new IllegalArgumentException("No existe una publicacion con id " + idHito));
     }
 
     public List<PublicacionHito> getHitos() {
-        return List.copyOf(hitos);
-    }
-
-    private int siguienteNumero() {
-        return hitos.size() + 1;
+        return hitos.findAllByOrderByFechaCreacionAsc();
     }
 }

@@ -25,20 +25,18 @@ import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Genero;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
-import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
-import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
 
 class GestorDonacionesTest {
 
     private final ClienteServicioIncentivos clienteServicioIncentivos = new ClienteServicioIncentivos() {
         @Override
-        public void crearPerfilIncentivo(TipoDocumento tipoDocumento, String documento) {
+        public void crearPerfilIncentivo(UUID idPersona) {
         }
 
         @Override
-        public void actualizarProgresoMision(TipoDocumento tipoDocumento, String documento) {
+        public void actualizarProgresoMision(UUID idPersona) {
         }
     };
 
@@ -111,58 +109,6 @@ class GestorDonacionesTest {
         );
 
         assertThrows(IllegalArgumentException.class, () -> gestor.buscarDonacionIndependiente(inexistente));
-    }
-
-    @Test
-    void obtenerDonacionesIndependientesPersona_filtraPorDocumentoDePersonaHumana() {
-        Donante donante = donanteHumano(1, "12345678");
-        gestor.agregarDonacion(donacionConUnBien(donante));
-
-        Documento documento = new Documento(TipoDocumento.DNI, "12345678");
-        List<DonacionIndependiente> encontradas = gestor.obtenerDonacionesIndependientesPersona(
-            documento,
-            null,
-            null
-        );
-
-        assertEquals(1, encontradas.size());
-        assertTrue(gestor.obtenerDonacionesIndependientesPersona(
-            new Documento(TipoDocumento.DNI, "999"),
-            null,
-            null
-        ).isEmpty());
-    }
-
-    @Test
-    void obtenerDonacionesIndependientesPersona_enPersonaJuridicaUsaElRepresentante() {
-        PersonaHumana representante = personaHumana("40111222");
-        PersonaJuridica empresa = new PersonaJuridica(
-            new ArrayList<>(),
-            null,
-            new Documento(TipoDocumento.CUIT, "30712345678"),
-            "Empresa SRL",
-            List.of(representante),
-            TipoJuridico.EMPRESA,
-            "Alimentos"
-        );
-        Donante donante = new Donante(empresa, new UUID(0, 10));
-        Donacion donacion = donacionConUnBien(donante);
-        donacion.setRepresentante(representante);
-
-        gestor.agregarDonacion(donacion);
-
-        List<DonacionIndependiente> encontradas = gestor.obtenerDonacionesIndependientesPersona(
-            new Documento(TipoDocumento.DNI, "40111222"),
-            null,
-            null
-        );
-
-        assertEquals(1, encontradas.size());
-        assertTrue(gestor.obtenerDonacionesIndependientesPersona(
-            new Documento(TipoDocumento.CUIT, "30712345678"),
-            null,
-            null
-        ).isEmpty());
     }
 
     private Donante donanteHumano(int id, String numeroDocumento) {
@@ -256,14 +202,6 @@ class GestorDonacionesTest {
                     .filter(segmento -> enRango(segmento.getFecha(), fechaDesde, fechaHasta))
                     .toList();
             }
-
-            @Override
-            public List<DonacionIndependiente> listarPorDocumento(Documento documento, LocalDate fechaDesde, LocalDate fechaHasta) {
-                return segmentos.stream()
-                    .filter(segmento -> coincideDocumento(segmento, documento))
-                    .filter(segmento -> enRango(segmento.getFecha(), fechaDesde, fechaHasta))
-                    .toList();
-            }
         };
 
         DonacionRepository donaciones() {
@@ -272,22 +210,6 @@ class GestorDonacionesTest {
 
         DonacionIndependienteRepository segmentos() {
             return segmentosRepo;
-        }
-
-        private static boolean coincideDocumento(DonacionIndependiente segmento, Documento documento) {
-            if (documento == null || segmento.getDonacion() == null || segmento.getDonacion().getDonante() == null
-                || segmento.getDonacion().getDonante().getPersona() == null
-                || segmento.getDonacion().getDonante().getPersona().getDocumento() == null) {
-                return false;
-            }
-            var persona = segmento.getDonacion().getDonante().getPersona();
-            Documento comparado = persona instanceof PersonaJuridica
-                ? segmento.getDonacion().getRepresentante() == null ? null : segmento.getDonacion().getRepresentante().getDocumento()
-                : persona.getDocumento();
-            return comparado != null
-                && comparado.getTipo() == documento.getTipo()
-                && comparado.getDetalle() != null
-                && comparado.getDetalle().equalsIgnoreCase(documento.getDetalle());
         }
 
         private static boolean enRango(LocalDate fecha, LocalDate desde, LocalDate hasta) {

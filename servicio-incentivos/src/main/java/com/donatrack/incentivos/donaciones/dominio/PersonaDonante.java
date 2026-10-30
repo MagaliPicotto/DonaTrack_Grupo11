@@ -1,33 +1,40 @@
 package com.donatrack.incentivos.donaciones.dominio;
 
 import java.util.List;
-
-import com.donatrack.incentivos.perfil.dominio.Documento;
+import java.util.UUID;
 
 public class PersonaDonante {
 
-    private Documento documento;
+    private UUID idPersona;
     private String nombre;
     private String apellido;
+    private String razonSocial;
     private List<ContactoDonante> contactos;
 
-    public PersonaDonante(Documento documento, String nombre, String apellido) {
-        this(documento, nombre, apellido, List.of());
+    public PersonaDonante(UUID idPersona, String nombre, String apellido) {
+        this(idPersona, nombre, apellido, null, List.of());
     }
 
-    public PersonaDonante(Documento documento, String nombre, String apellido, List<ContactoDonante> contactos) {
-        this.documento = documento;
+    public PersonaDonante(
+        UUID idPersona,
+        String nombre,
+        String apellido,
+        String razonSocial,
+        List<ContactoDonante> contactos
+    ) {
+        this.idPersona = idPersona;
         this.nombre = nombre;
         this.apellido = apellido;
+        this.razonSocial = razonSocial;
         this.contactos = contactos == null ? List.of() : contactos;
     }
 
-    public Documento getDocumento() {
-        return documento;
+    public UUID getIdPersona() {
+        return idPersona;
     }
 
-    public void setDocumento(Documento documento) {
-        this.documento = documento;
+    public void setIdPersona(UUID idPersona) {
+        this.idPersona = idPersona;
     }
 
     public String getNombre() {
@@ -46,11 +53,27 @@ public class PersonaDonante {
         this.apellido = apellido;
     }
 
+    public String getRazonSocial() {
+        return razonSocial;
+    }
+
+    public void setRazonSocial(String razonSocial) {
+        this.razonSocial = razonSocial;
+    }
+
     public List<ContactoDonante> getContactos() {
         return contactos;
     }
 
     public void setContactos(List<ContactoDonante> contactos) {
         this.contactos = contactos == null ? List.of() : contactos;
+    }
+
+    /** Razón social si es persona jurídica; si no, nombre y apellido. */
+    public String getNombreVisible() {
+        if (razonSocial != null && !razonSocial.isBlank()) {
+            return razonSocial;
+        }
+        return ((nombre == null ? "" : nombre) + " " + (apellido == null ? "" : apellido)).trim();
     }
 }

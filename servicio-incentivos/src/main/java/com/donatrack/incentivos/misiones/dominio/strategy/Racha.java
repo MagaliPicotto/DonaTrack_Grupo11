@@ -1,13 +1,24 @@
 package com.donatrack.incentivos.misiones.dominio.strategy;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+
 import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
 import com.donatrack.incentivos.misiones.dominio.Insignia;
 import com.donatrack.incentivos.misiones.dominio.Mision;
 import com.donatrack.incentivos.misiones.dominio.MisionAsignada;
 
+@Entity
+@DiscriminatorValue("RACHA")
 public class Racha extends Mision {
 
+    @Column(name = "cantidad_objetivo")
     private int cantidadMeses;
+
+    /** Requerido por JPA. */
+    protected Racha() {
+    }
 
     public Racha(String descripcion, Insignia insignia, int cantidadMeses) {
         super(descripcion, insignia);

@@ -1,10 +1,11 @@
 package com.donatrack.incentivos.donaciones.client.dto;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 public record DonacionHistorialItem(
-    Integer idDonacion,
-    Integer idDonante,
+    UUID idDonacion,
+    UUID idDonante,
     String descripcionDonacion,
     String subcategoria,
     Float cantidadTotal,

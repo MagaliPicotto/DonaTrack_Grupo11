@@ -49,7 +49,11 @@ public class JpaDonanteRepository implements DonanteRepository {
     public Donante guardar(Donante donante) {
         // La persona va primero: resuelve la dirección contra el catálogo y le asigna el id que el donante comparte.
         personaRepository.guardar(donante.getPersona());
-        // merge y no persist: el donante nuevo no tiene id (lo toma de la persona) y los de prueba/en memoria sí.
+        // Donante nuevo: persist (con @MapsId toma el id de la persona). merge con id null falla en Hibernate.
+        if (donante.getId() == null || em.find(Donante.class, donante.getId()) == null) {
+            em.persist(donante);
+            return donante;
+        }
         return em.merge(donante);
     }
 

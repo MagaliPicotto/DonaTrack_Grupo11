@@ -1,16 +1,48 @@
 package com.donatrack.incentivos.misiones.dominio;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
 
+@Entity
+@Table(
+    name = "mision_asignada",
+    uniqueConstraints = @UniqueConstraint(columnNames = {"id_mision", "id_persona"})
+)
 public class MisionAsignada {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_mision_asignada")
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "id_mision", nullable = false)
     private Mision mision;
-    private LocalDate fechaCompletada;
+
+    // null mientras es la misión actual del perfil.
+    @Column(name = "fecha_completada")
+    private LocalDateTime fechaCompletada;
+
+    @Column(name = "progreso", nullable = false)
     private int progreso;
 
-    public MisionAsignada(Mision mision, int progreso, LocalDate fechaCompletada) {
+    /** Requerido por JPA. */
+    protected MisionAsignada() {
+    }
+
+    public MisionAsignada(Mision mision, int progreso, LocalDateTime fechaCompletada) {
         this.mision = mision;
         this.progreso = progreso;
         this.fechaCompletada = fechaCompletada;
@@ -24,11 +56,11 @@ public class MisionAsignada {
         this.mision = mision;
     }
 
-    public LocalDate getFechaCompletada() {
+    public LocalDateTime getFechaCompletada() {
         return fechaCompletada;
     }
 
-    public void setFechaCompletada(LocalDate fechaCompletada) {
+    public void setFechaCompletada(LocalDateTime fechaCompletada) {
         this.fechaCompletada = fechaCompletada;
     }
 
@@ -50,7 +82,7 @@ public class MisionAsignada {
     }
 
     public void completar() {
-        this.fechaCompletada = LocalDate.now();
+        this.fechaCompletada = LocalDateTime.now();
     }
 
     public boolean verificarPerdidaProgreso() {

@@ -11,6 +11,7 @@ import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.DireccionDto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.DocumentoDto;
+import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaDonanteResponseDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaHumanaRequestDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaHumanaResponseDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
@@ -57,7 +58,7 @@ public class DonanteService {
         Persona persona = construirPersona(request);
         // Primero se guarda (puede fallar, p. ej. ubicación fuera del catálogo) y recién después se avisa a otros servicios.
         Donante donante = donanteRepository.guardar(new Donante(persona));
-        crearPerfilIncentivo(persona);
+        crearPerfilIncentivo(donante);
         enviarBienvenida(persona);
         return donante.getId();
     }
@@ -126,6 +127,24 @@ public class DonanteService {
                         "No se encontró persona humana con documento: " + documento));
     }
 
+    /** Persona del donante (humana o jurídica). La usa servicio-incentivos. */
+    public PersonaDonanteResponseDTO buscarPersonaDonante(UUID id) {
+        Persona persona = buscarPorId(id).getPersona();
+        List<ContactoDto> contactos = persona.getContactos().stream()
+                .map(c -> new ContactoDto(c.getTipo().name(), c.getDetalle(), c.esPredeterminado()))
+                .toList();
+
+        if (persona instanceof PersonaHumana humana) {
+            return new PersonaDonanteResponseDTO(id, "HUMANA", humana.getNombre(), humana.getApellido(), null,
+                    toDocumentoDto(humana.getDocumento()), contactos);
+        }
+        if (persona instanceof PersonaJuridica juridica) {
+            return new PersonaDonanteResponseDTO(id, "JURIDICA", null, null, juridica.getRazonSocial(),
+                    toDocumentoDto(juridica.getDocumento()), contactos);
+        }
+        throw new IllegalStateException("Tipo de persona no soportado para el donante: " + id);
+    }
+
     /** Busca un donante humano o un representante de un donante jurídico. */
     public PersonaHumana buscarRepresentantePorDocumento(TipoDocumento tipoDocumento, String numeroDocumento) {
         if (tipoDocumento == null || numeroDocumento == null || numeroDocumento.isBlank()) {
@@ -184,15 +203,12 @@ public class DonanteService {
                 .orElseThrow(() -> new IllegalArgumentException("No se encontró contacto de tipo: " + tipoContacto));
     }
 
-    private void crearPerfilIncentivo(Persona persona) {
-        if (persona == null || persona.getDocumento() == null || persona.getDocumento().getTipo() == null
-                || persona.getDocumento().getDetalle() == null || persona.getDocumento().getDetalle().isBlank()) {
+    private void crearPerfilIncentivo(Donante donante) {
+        if (donante == null || donante.getId() == null) {
             return;
         }
 
-        clienteServicioIncentivos.crearPerfilIncentivo(
-                persona.getDocumento().getTipo(),
-                persona.getDocumento().getDetalle());
+        clienteServicioIncentivos.crearPerfilIncentivo(donante.getId());
     }
 
     private void enviarBienvenida(Persona persona) {

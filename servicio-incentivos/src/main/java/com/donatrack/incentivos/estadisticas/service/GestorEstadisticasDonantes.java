@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import java.util.UUID;
 import java.util.Locale;
 
 import org.springframework.stereotype.Service;
@@ -13,7 +14,6 @@ import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
 import com.donatrack.incentivos.estadisticas.dto.AnaliticaDonanteResponse;
 import com.donatrack.incentivos.estadisticas.dto.ComparacionResponse;
 import com.donatrack.incentivos.estadisticas.dto.EvolucionPeriodoResponse;
-import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.ranking.service.GestorRanking;
 
 @Service
@@ -27,25 +27,25 @@ public class GestorEstadisticasDonantes {
         this.gestorRanking = gestorRanking;
     }
 
-    public AnaliticaDonanteResponse getEstadisticasDonante(Documento documento) {
-        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(documento, null, null);
+    public AnaliticaDonanteResponse getEstadisticasDonante(UUID idPersona) {
+        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(idPersona, null, null);
 
         return new AnaliticaDonanteResponse(
             historial.obtenerTotalDonaciones(null, null),
             historial.obtenerTotalBienesDonados(null, null),
             historial.obtenerTotalOrganizacionesAyudadas(null, null),
-            gestorRanking.obtenerPosicionRankingActual(documento)
+            gestorRanking.obtenerPosicionRankingActual(idPersona)
         );
     }
 
     public List<EvolucionPeriodoResponse> getEvolucion(
-        Documento documento,
+        UUID idPersona,
         LocalDate desde,
         LocalDate hasta,
         String agrupacion
     ) {
         validarRango(desde, hasta);
-        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(documento, desde, hasta);
+        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(idPersona, desde, hasta);
         List<EvolucionPeriodoResponse> evolucion = new java.util.ArrayList<>();
         LocalDate cursor = desde;
 
@@ -67,7 +67,7 @@ public class GestorEstadisticasDonantes {
     }
 
     public ComparacionResponse getComparacion(
-        Documento documento,
+        UUID idPersona,
         String mesBase,
         int anioBase,
         String mesComparacion,
@@ -81,7 +81,7 @@ public class GestorEstadisticasDonantes {
         LocalDate hastaMesComparacion = comparacion.atEndOfMonth();
         LocalDate desdeConsulta = desdeMesBase.isBefore(desdeMesComparacion) ? desdeMesBase : desdeMesComparacion;
         LocalDate hastaConsulta = hastaMesBase.isAfter(hastaMesComparacion) ? hastaMesBase : hastaMesComparacion;
-        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(documento, desdeConsulta, hastaConsulta);
+        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(idPersona, desdeConsulta, hastaConsulta);
 
         int donacionesMesBase = historial.obtenerTotalDonaciones(desdeMesBase, hastaMesBase);
         int donacionesMesComparacion = historial.obtenerTotalDonaciones(desdeMesComparacion, hastaMesComparacion);

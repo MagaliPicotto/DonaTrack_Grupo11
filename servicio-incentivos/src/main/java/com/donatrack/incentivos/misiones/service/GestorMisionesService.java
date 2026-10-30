@@ -1,8 +1,11 @@
 package com.donatrack.incentivos.misiones.service;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -18,12 +21,13 @@ import com.donatrack.incentivos.misiones.dominio.Mision;
 import com.donatrack.incentivos.misiones.dominio.MisionAsignada;
 import com.donatrack.incentivos.misiones.dto.EstadoMisionActualResponse;
 import com.donatrack.incentivos.notificaciones.client.ClienteServicioNotificaciones;
-import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
 import com.donatrack.incentivos.perfil.service.GestorPerfilesIncentivoService;
 
 @Service
 public class GestorMisionesService {
+
+    private static final Logger log = LoggerFactory.getLogger(GestorMisionesService.class);
 
     private final CatalogoMisiones catalogoMisiones;
     private final GestorPerfilesIncentivoService gestorPerfilesIncentivoService;
@@ -48,31 +52,45 @@ public class GestorMisionesService {
     @Scheduled(cron = "${app.progreso.cron}")
     public void actualizarProgresoMisionesPeriodico() {
         for (PerfilIncentivo perfil : gestorPerfilesIncentivoService.getPerfilesIncentivos()) {
-            actualizarProgresoMisionActual(perfil.getDocumento());
+            // Un perfil que falla (p. ej. su donante ya no existe en donaciones) no corta al resto.
+            try {
+                actualizarProgresoMisionActual(perfil.getIdPersona());
+            } catch (RuntimeException e) {
+                log.warn("No se pudo actualizar el progreso del perfil {}: {}", perfil.getIdPersona(), e.getMessage());
+            }
         }
     }
 
-    public EstadoMisionActualResponse actualizarProgresoMisionActual(Documento documento) {
-        PerfilIncentivo perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(documento);
-        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(documento, null, null);
+    public EstadoMisionActualResponse actualizarProgresoMisionActual(UUID idPersona) {
+        PerfilIncentivo perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(idPersona);
+        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(idPersona, null, null);
         MisionAsignada misionAsignada = perfil.getMisionActual();
+        if (misionAsignada == null) {
+            // Ya completó todas las misiones del catálogo.
+            return null;
+        }
         Mision mision = misionAsignada.getMision();
         misionAsignada.medirProgreso(historial);
 
-        if (mision.estaCompleta(historial, misionAsignada)) {
+        if (!mision.estaCompleta(historial, misionAsignada)) {
+            gestorPerfilesIncentivoService.guardar(perfil);
+        } else {
             CategoriaDonante categoriaAnterior = perfil.getCategoria();
-            perfil.completarMisionActual(LocalDate.now());
+            perfil.completarMisionActual(LocalDateTime.now());
+            avanzarMision(perfil, mision);
+            // Se guarda antes de notificar: si falla una notificación, la misión igual queda completada.
+            perfil = gestorPerfilesIncentivoService.guardar(perfil);
+
             notificar(
-                documento,
+                idPersona,
                 "Completaste la mision " + mision.getDescripcion()
                     + " y ganaste la insignia " + mision.getInsignia().getTextoDescriptivo()
             );
             difundirHito(perfil, mision);
-            avanzarMision(perfil);
 
             if (!perfil.getCategoria().getNombre().equals(categoriaAnterior.getNombre())) {
                 notificar(
-                    documento,
+                    idPersona,
                     "Cambiaste a la categoria: " + perfil.getCategoria().getNombre().name()
                 );
             }
@@ -81,8 +99,8 @@ public class GestorMisionesService {
         return construirEstadoMisionActual(misionAsignada, historial);
     }
 
-    public List<Mision> getMisionesDisponibles(Documento documento) {
-        PerfilIncentivo perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(documento);
+    public List<Mision> getMisionesDisponibles(UUID idPersona) {
+        PerfilIncentivo perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(idPersona);
 
         return perfil.getCategoria().getMisiones().stream()
             .filter(mision -> perfil.getMisionesCompletadas().stream()
@@ -90,16 +108,16 @@ public class GestorMisionesService {
             .toList();
     }
 
-    public EstadoMisionActualResponse getEstadoMisionActual(Documento documento) {
-        PerfilIncentivo perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(documento);
-        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(documento, null, null);
+    public EstadoMisionActualResponse getEstadoMisionActual(UUID idPersona) {
+        PerfilIncentivo perfil = gestorPerfilesIncentivoService.getPerfilIncentivo(idPersona);
+        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesPersona(idPersona, null, null);
         MisionAsignada misionAsignada = perfil.getMisionActual();
 
         return construirEstadoMisionActual(misionAsignada, historial);
     }
 
-    private void notificar(Documento documento, String mensaje) {
-        PersonaDonante persona = clienteDonaciones.obtenerPersona(documento);
+    private void notificar(UUID idPersona, String mensaje) {
+        PersonaDonante persona = clienteDonaciones.obtenerPersona(idPersona);
         ContactoDonante contacto = obtenerContactoParaNotificacion(persona);
 
         if (contacto == null || contacto.getTipo() == null || contacto.getDetalle() == null || contacto.getDetalle().isBlank()) {
@@ -125,6 +143,9 @@ public class GestorMisionesService {
     }
 
     private EstadoMisionActualResponse construirEstadoMisionActual(MisionAsignada misionAsignada, HistorialDonaciones historial) {
+        if (misionAsignada == null) {
+            return null;
+        }
         Mision mision = misionAsignada.getMision();
         return new EstadoMisionActualResponse(
             mision.getDescripcion(),
@@ -135,8 +156,8 @@ public class GestorMisionesService {
         );
     }
 
-    private void avanzarMision(PerfilIncentivo perfil) {
-        Mision siguienteMision = perfil.getCategoria().siguienteMision(perfil.getMisionActual().getMision());
+    private void avanzarMision(PerfilIncentivo perfil, Mision misionCompletada) {
+        Mision siguienteMision = perfil.getCategoria().siguienteMision(misionCompletada);
         if (siguienteMision != null) {
             perfil.asignarNuevaMision(siguienteMision);
             return;

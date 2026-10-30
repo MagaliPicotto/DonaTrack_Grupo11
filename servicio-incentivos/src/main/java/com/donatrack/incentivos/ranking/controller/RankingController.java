@@ -51,8 +51,7 @@ public class RankingController {
 
     private PosicionRankingResponse construirRespuestaPosicion(PosicionRanking posicionRanking) {
         return new PosicionRankingResponse(
-            posicionRanking.getPerfilIncentivo().getDocumento().getTipo().name(),
-            posicionRanking.getPerfilIncentivo().getDocumento().getDetalle(),
+            posicionRanking.getPerfilIncentivo().getIdPersona(),
             posicionRanking.getPosicion(),
             posicionRanking.getMisionesCompletadas()
         );

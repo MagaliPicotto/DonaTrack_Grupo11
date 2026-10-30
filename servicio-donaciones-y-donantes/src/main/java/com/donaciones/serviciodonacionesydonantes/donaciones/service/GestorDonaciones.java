@@ -11,7 +11,6 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionInde
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.DonacionIndependienteRepository;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.DonacionRepository;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
-import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
 
 @Service
@@ -46,16 +45,11 @@ public class GestorDonaciones {
     }
 
     private void actualizarProgresoMisionDonante(Donacion donacion) {
-        if (donacion.getDonante() == null || donacion.getDonante().getPersona() == null) {
+        if (donacion.getDonante() == null || donacion.getDonante().getId() == null) {
             return;
         }
 
-        Documento documento = donacion.getDonante().getPersona().getDocumento();
-        if (documento == null || documento.getTipo() == null || documento.getDetalle() == null || documento.getDetalle().isBlank()) {
-            return;
-        }
-
-        clienteServicioIncentivos.actualizarProgresoMision(documento.getTipo(), documento.getDetalle());
+        clienteServicioIncentivos.actualizarProgresoMision(donacion.getDonante().getId());
     }
 
     public boolean donanteTieneDonaciones(Donante donante) {
@@ -87,13 +81,5 @@ public class GestorDonaciones {
             .orElseThrow(() -> new IllegalArgumentException(
                 "No existe la donacion independiente con id " + id
             ));
-    }
-
-    public List<DonacionIndependiente> obtenerDonacionesIndependientesPersona(
-        Documento documento,
-        LocalDate fechaDesde,
-        LocalDate fechaHasta
-    ) {
-        return donacionIndependienteRepository.listarPorDocumento(documento, fechaDesde, fechaHasta);
     }
 }
