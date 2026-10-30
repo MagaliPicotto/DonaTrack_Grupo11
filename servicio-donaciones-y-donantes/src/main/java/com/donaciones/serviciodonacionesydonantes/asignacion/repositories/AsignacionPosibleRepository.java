@@ -13,6 +13,4 @@ public interface AsignacionPosibleRepository {
     List<AsignacionPosible> listarPorDonacion(UUID idDonacion);
 
     boolean hayPorDonacion(UUID idDonacion);
-
-    void eliminarPorDonacion(UUID idDonacion);
 }
