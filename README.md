@@ -87,3 +87,35 @@ docker compose build servicio-notificaciones
 docker compose build servicio-incentivos
 docker compose build broker
 ```
+
+## Tests
+
+Hace falta un JDK 17. Cada módulo trae `./mvnw`, así que no hace falta instalar Maven. Estos tests no levantan el contexto de Spring ni Docker: notificaciones usa H2 en memoria solo para persistir el envío.
+
+Desde la raíz:
+
+```bash
+(cd servicio-donaciones-y-donantes && ./mvnw test) && \
+(cd servicio-notificaciones && ./mvnw test) && \
+(cd servicio-logistica && ./mvnw test) && \
+(cd servicio-incentivos && ./mvnw test) && \
+(cd broker-integracion-logistica && ./mvnw test)
+```
+
+Para un solo servicio, entrá a su carpeta y corré `./mvnw test`. Para una clase:
+
+```bash
+./mvnw test -Dtest=GestorDonacionesTest
+```
+
+### Tests de integración
+
+`tests-integracion` llama por HTTP a servicios que ya tienen que estar levantados. Sin `DONATRACK_E2E=true` no corre ninguno.
+
+```bash
+docker compose up --build -d
+cd tests-integracion
+DONATRACK_E2E=true ./mvnw test
+```
+
+Por defecto usa donaciones en `http://localhost:8080/api`, incentivos en `http://localhost:8082/api`, el broker en `http://localhost:8084/api` y logística en Render (`https://donatrack-grupo11.onrender.com/api`). Esas URLs se pisan con `DONACIONES_URL`, `INCENTIVOS_URL`, `BROKER_URL` y `LOGISTICA_URL`.

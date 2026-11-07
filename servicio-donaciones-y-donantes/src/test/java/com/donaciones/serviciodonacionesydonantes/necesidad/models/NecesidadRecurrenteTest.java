@@ -38,7 +38,7 @@ class NecesidadRecurrenteTest {
     // --- Períodos
 
     @Test
-    void elPrimerPeriodoTerminaElUltimoDiaDelPeriodo() {
+    void alta_primerPeriodoTerminaElUltimoDia() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
 
         assertEquals(INICIO, necesidad.getPeriodoActual().getInicioPeriodo());
@@ -46,7 +46,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void verificarFinPeriodo_elUltimoDiaDelPeriodoTodaviaEsElMismoPeriodo() {
+    void finPeriodo_ultimoDia_sigueElMismo() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
 
         necesidad.verificarFinPeriodo(fecha(9, 30));
@@ -56,7 +56,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void verificarFinPeriodo_alVencerArchivaElPeriodoYArrancaElSiguienteSinHuecos() {
+    void finPeriodo_alVencer_abreElSiguiente() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
 
         necesidad.verificarFinPeriodo(fecha(10, 1));
@@ -68,7 +68,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void verificarFinPeriodo_conVariosPeriodosVencidosSaltaAlPeriodoDelCicloQueContieneHoy() {
+    void finPeriodo_variosVencidos_saltaAHoy() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
 
         necesidad.verificarFinPeriodo(fecha(11, 15));
@@ -81,7 +81,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void elPeriodoNuevoReplicaLaCantidadDelUltimoPeriodo() {
+    void periodoNuevo_copiaLaCantidad() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
         necesidad.setCantidadSolicitada(80f);
 
@@ -91,7 +91,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void setCantidadSolicitada_modificaSoloElPeriodoActual() {
+    void cantidad_soloCambiaElPeriodoActual() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
         necesidad.verificarFinPeriodo(fecha(10, 1));
 
@@ -102,7 +102,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void cambiarTipoPeriodo_recalculaElFinDelPeriodoActualManteniendoElInicio() {
+    void tipoPeriodo_recalculaElFin() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
 
         necesidad.cambiarTipoPeriodo(TipoPeriodo.SEMANAL);
@@ -113,7 +113,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void cambiarTipoPeriodo_elPeriodoSiguienteUsaElTipoNuevo() {
+    void tipoPeriodo_elSiguienteUsaElNuevo() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
         necesidad.cambiarTipoPeriodo(TipoPeriodo.SEMANAL);
 
@@ -124,14 +124,14 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void cambiarTipoPeriodo_nuloEsInvalido() {
+    void tipoPeriodo_nulo_invalido() {
         assertThrows(SolicitudInvalidaException.class, () -> mensualDesdeSeptiembre().cambiarTipoPeriodo(null));
     }
 
     // --- Elegibilidad, desactivar y reactivar
 
     @Test
-    void esElegible_soloDentroDelPeriodoVigente() {
+    void elegible_soloEnElPeriodoVigente() {
         NecesidadRecurrente necesidad = new NecesidadRecurrente(
             ID, LECHE, "desc", TipoPeriodo.MENSUAL, fecha(11, 1), 50f, gestorAsignacion);
 
@@ -140,7 +140,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void esElegible_unaNecesidadDesactivadaNoRecibeDonaciones() {
+    void elegible_desactivada_no() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
         necesidad.desactivar();
 
@@ -148,7 +148,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void esElegible_conElPeriodoVencidoLoActualizaYEsElegible() {
+    void elegible_periodoVencido_loActualiza() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
 
         assertTrue(necesidad.esElegible(fecha(10, 5)));
@@ -156,7 +156,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void desactivar_noCierraElPeriodoActualNiCreaPeriodosNuevos() {
+    void desactivar_noCierraElPeriodo() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
         necesidad.desactivar();
 
@@ -168,7 +168,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void reactivar_conElPeriodoTodaviaVigenteLoRetoma() {
+    void reactivar_vigente_loRetoma() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
         necesidad.desactivar();
 
@@ -180,7 +180,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void reactivar_conElPeriodoVencidoLoArchivaYSaltaAlPeriodoDeHoy() {
+    void reactivar_vencido_saltaAHoy() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
         necesidad.desactivar();
 
@@ -194,7 +194,7 @@ class NecesidadRecurrenteTest {
     // --- Cobertura
 
     @Test
-    void cantidadCubierta_consultaLasAsignacionesDelPeriodoActualPorFecha() {
+    void cubierta_soloElPeriodoActual() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
         when(gestorAsignacion.cantidadAsignada(same(necesidad), eq(INICIO), eq(fecha(9, 30)))).thenReturn(20f);
 
@@ -203,7 +203,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void estaSatisfecha_cuandoLoCubiertoAlcanzaLoSolicitado() {
+    void satisfecha_alCubrirLoSolicitado() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
         when(gestorAsignacion.cantidadAsignada(same(necesidad), any(), any())).thenReturn(50f);
 
@@ -211,7 +211,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void bajarLaCantidadPorDebajoDeLoCubierto_quedaSatisfecha() {
+    void cantidad_bajoLoCubierto_satisfecha() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
         when(gestorAsignacion.cantidadAsignada(same(necesidad), any(), any())).thenReturn(30f);
         assertFalse(necesidad.estaSatisfecha());
@@ -222,7 +222,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void estaSatisfechaPeriodo_evaluaUnPeriodoDelHistorial() {
+    void satisfechaPeriodo_miraElHistorial() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
         when(gestorAsignacion.cantidadAsignada(same(necesidad), eq(INICIO), eq(fecha(9, 30)))).thenReturn(50f);
         necesidad.verificarFinPeriodo(fecha(10, 1));
@@ -232,7 +232,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void alCerrarUnPeriodoQuedaGuardadoLoQueLlegoACubrir() {
+    void cierre_guardaLoCubierto() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
         when(gestorAsignacion.cantidadAsignada(same(necesidad), eq(INICIO), eq(fecha(9, 30)))).thenReturn(35f);
 
@@ -242,7 +242,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void sincronizarCobertura_guardaLoCubiertoDelPeriodoActual() {
+    void sincronizar_guardaLoCubierto() {
         NecesidadRecurrente necesidad = mensualDesdeSeptiembre();
         when(gestorAsignacion.cantidadAsignada(same(necesidad), eq(INICIO), eq(fecha(9, 30)))).thenReturn(20f);
         assertEquals(0f, necesidad.getPeriodoActual().cantidadCubiertaRegistrada());
@@ -255,7 +255,7 @@ class NecesidadRecurrenteTest {
     // --- Validaciones
 
     @Test
-    void laCantidadDebeSerEnteraParaLaUnidadUNIDAD() {
+    void cantidad_fraccionEnUnidad_invalida() {
         Subcategoria pan = new Subcategoria("Pan", UnidadMedida.UNIDAD);
 
         assertThrows(SolicitudInvalidaException.class, () -> new NecesidadRecurrente(
@@ -263,7 +263,7 @@ class NecesidadRecurrenteTest {
     }
 
     @Test
-    void elTipoDePeriodoYElInicioSonObligatorios() {
+    void tipoEInicio_nulos_invalidos() {
         assertThrows(SolicitudInvalidaException.class, () -> new NecesidadRecurrente(
             ID, LECHE, "desc", null, INICIO, 50f, gestorAsignacion));
         assertThrows(SolicitudInvalidaException.class, () -> new NecesidadRecurrente(

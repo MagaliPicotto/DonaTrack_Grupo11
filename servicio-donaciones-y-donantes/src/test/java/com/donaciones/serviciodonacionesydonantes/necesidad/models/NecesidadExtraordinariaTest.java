@@ -30,12 +30,12 @@ class NecesidadExtraordinariaTest {
     }
 
     @Test
-    void guardaLaUnidadDeLaSubcategoria() {
+    void alta_guardaLaUnidad() {
         assertEquals(UnidadMedida.UNIDAD, abrigos().getUnidad());
     }
 
     @Test
-    void cantidadCubierta_sumaTodasLasAsignacionesSinAcotarPorFecha() {
+    void cubierta_sumaSinAcotarFecha() {
         NecesidadExtraordinaria necesidad = abrigos();
         when(gestorAsignacion.cantidadAsignada(same(necesidad), isNull(), isNull())).thenReturn(10f);
 
@@ -44,7 +44,7 @@ class NecesidadExtraordinariaTest {
     }
 
     @Test
-    void estaSatisfecha_cuandoLoCubiertoAlcanzaOSuperaLoSolicitado() {
+    void satisfecha_alCubrirOSuperar() {
         NecesidadExtraordinaria necesidad = abrigos();
         when(gestorAsignacion.cantidadAsignada(same(necesidad), isNull(), isNull())).thenReturn(35f);
 
@@ -52,7 +52,7 @@ class NecesidadExtraordinariaTest {
     }
 
     @Test
-    void esElegible_soloMientrasEstaActiva() {
+    void elegible_soloSiActiva() {
         NecesidadExtraordinaria necesidad = abrigos();
         LocalDate hoy = LocalDate.of(2026, 10, 28);
         assertTrue(necesidad.esElegible(hoy));
@@ -65,7 +65,7 @@ class NecesidadExtraordinariaTest {
     }
 
     @Test
-    void setCantidadSolicitada_validaLaUnidad() {
+    void cantidad_invalidaParaLaUnidad_rechaza() {
         NecesidadExtraordinaria necesidad = abrigos();
 
         assertThrows(SolicitudInvalidaException.class, () -> necesidad.setCantidadSolicitada(2.5f));
@@ -75,13 +75,13 @@ class NecesidadExtraordinariaTest {
     }
 
     @Test
-    void laCantidadInicialDebeSerValida() {
+    void alta_cantidadInvalida_rechaza() {
         assertThrows(SolicitudInvalidaException.class, () ->
             new NecesidadExtraordinaria(ID, ROPA, "desc", 0f, "situacion", gestorAsignacion));
     }
 
     @Test
-    void laSituacionSeConserva() {
+    void alta_conservaLaSituacion() {
         assertEquals("Emergencia climática", abrigos().getSituacion());
     }
 }

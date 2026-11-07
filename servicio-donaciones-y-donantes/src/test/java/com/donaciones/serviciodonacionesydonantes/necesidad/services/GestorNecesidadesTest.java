@@ -75,7 +75,7 @@ class GestorNecesidadesTest {
     // --- Crear
 
     @Test
-    void crearNecesidad_asignaIdsDistintosYLaAgregaALaEntidad() {
+    void crear_idsDistintosYEnLaEntidad() {
         Necesidad primera = gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
         Necesidad segunda = gestor.crearNecesidad(extraordinaria("Leche", 30f), ID_ENTIDAD);
 
@@ -87,14 +87,14 @@ class GestorNecesidadesTest {
     }
 
     @Test
-    void crearRecurrente_sinInicioArrancaHoy() {
+    void crearRecurrente_sinInicio_arrancaHoy() {
         NecesidadRecurrente necesidad = (NecesidadRecurrente) gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
 
         assertEquals(LocalDate.now(), necesidad.getPeriodoActual().getInicioPeriodo());
     }
 
     @Test
-    void crearRecurrente_conInicioFuturoLoRespeta() {
+    void crearRecurrente_inicioFuturo_loRespeta() {
         LocalDate futuro = LocalDate.now().plusDays(10);
 
         NecesidadRecurrente necesidad = (NecesidadRecurrente) gestor.crearNecesidad(recurrente(futuro), ID_ENTIDAD);
@@ -103,7 +103,7 @@ class GestorNecesidadesTest {
     }
 
     @Test
-    void crearRecurrente_conInicioPasadoEsInvalido() {
+    void crearRecurrente_inicioPasado_invalido() {
         LocalDate ayer = LocalDate.now().minusDays(1);
 
         assertThrows(SolicitudInvalidaException.class, () -> gestor.crearNecesidad(recurrente(ayer), ID_ENTIDAD));
@@ -111,12 +111,12 @@ class GestorNecesidadesTest {
     }
 
     @Test
-    void crearNecesidad_conEntidadInexistenteEsNoEncontrado() {
+    void crear_entidadInexistente_noEncontrado() {
         assertThrows(NoEncontradoException.class, () -> gestor.crearNecesidad(recurrente(null), ID_INEXISTENTE));
     }
 
     @Test
-    void crearNecesidad_conSubcategoriaInexistenteNoAgregaNada() {
+    void crear_subcategoriaInexistente_noAgrega() {
         assertThrows(SolicitudInvalidaException.class,
             () -> gestor.crearNecesidad(extraordinaria("Inexistente", 30f), ID_ENTIDAD));
         assertTrue(entidad.getNecesidades().isEmpty());
@@ -127,7 +127,7 @@ class GestorNecesidadesTest {
     }
 
     @Test
-    void crearNecesidad_conCantidadFraccionariaParaUnidadEsInvalido() {
+    void crear_fraccionEnUnidad_invalido() {
         assertThrows(SolicitudInvalidaException.class,
             () -> gestor.crearNecesidad(extraordinaria("Pan", 2.5f), ID_ENTIDAD));
         assertTrue(entidad.getNecesidades().isEmpty());
@@ -136,7 +136,7 @@ class GestorNecesidadesTest {
     // --- Eliminar, reactivar y obtener
 
     @Test
-    void eliminarNecesidad_desactivaSinBorrarYSePuedeReactivar() {
+    void eliminar_desactivaYSePuedeReactivar() {
         Necesidad creada = gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
 
         gestor.eliminarNecesidad(creada.getId());
@@ -147,7 +147,7 @@ class GestorNecesidadesTest {
     }
 
     @Test
-    void obtenerEliminarYReactivar_conIdInexistenteEsNoEncontrado() {
+    void idInexistente_noEncontrado() {
         UUID inexistente = UUID.randomUUID();
         assertThrows(NoEncontradoException.class, () -> gestor.obtenerNecesidad(inexistente));
         assertThrows(NoEncontradoException.class, () -> gestor.eliminarNecesidad(inexistente));
@@ -170,7 +170,7 @@ class GestorNecesidadesTest {
     }
 
     @Test
-    void modificarRecurrente_sinTipoMantieneElTipoActual() {
+    void modificarRecurrente_sinTipo_mantieneElActual() {
         Necesidad creada = gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
 
         gestor.modificarNecesidad(new ModificarNecesidadRecurrenteDto(
@@ -192,7 +192,7 @@ class GestorNecesidadesTest {
     }
 
     @Test
-    void modificar_conElTipoEquivocadoEsInvalido() {
+    void modificar_tipoEquivocado_invalido() {
         Necesidad recurrente = gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
         Necesidad extraordinaria = gestor.crearNecesidad(extraordinaria("Leche", 30f), ID_ENTIDAD);
 
@@ -203,7 +203,7 @@ class GestorNecesidadesTest {
     }
 
     @Test
-    void modificar_conCantidadInvalidaNoDejaNadaAMedioModificar() {
+    void modificar_cantidadInvalida_noCambiaNada() {
         Necesidad creada = gestor.crearNecesidad(extraordinaria("Pan", 10f), ID_ENTIDAD);
 
         assertThrows(SolicitudInvalidaException.class,
@@ -218,7 +218,7 @@ class GestorNecesidadesTest {
     // --- Listados e historial
 
     @Test
-    void listarNecesidades_filtraPorActivaYSatisfecha() {
+    void listar_filtraPorActivaYSatisfecha() {
         Necesidad recurrente = gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
         Necesidad extraordinaria = gestor.crearNecesidad(extraordinaria("Leche", 30f), ID_ENTIDAD);
         gestor.eliminarNecesidad(recurrente.getId());
@@ -230,7 +230,7 @@ class GestorNecesidadesTest {
     }
 
     @Test
-    void listarNecesidadesDeEntidad_traeSoloLasDeEsaEntidad() {
+    void listar_soloDeEsaEntidad() {
         Necesidad recurrente = gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
         Necesidad extraordinaria = gestor.crearNecesidad(extraordinaria("Leche", 30f), ID_ENTIDAD);
 
@@ -241,7 +241,7 @@ class GestorNecesidadesTest {
     }
 
     @Test
-    void obtenerHistorialPeriodos_soloParaRecurrentes() {
+    void historial_soloRecurrentes() {
         Necesidad recurrente = gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
         Necesidad extraordinaria = gestor.crearNecesidad(extraordinaria("Leche", 30f), ID_ENTIDAD);
 
@@ -256,7 +256,7 @@ class GestorNecesidadesTest {
     }
 
     @Test
-    void finalizarPeriodosVencidos_cierraLosVencidosYGuardaSoloLosQueCambiaron() {
+    void finalizarPeriodos_guardaSoloLosCerrados() {
         LocalDate hoy = LocalDate.now();
         NecesidadRecurrente vencida = semanal(1, hoy.minusWeeks(3));
         NecesidadRecurrente vigente = semanal(2, hoy);
@@ -277,7 +277,7 @@ class GestorNecesidadesTest {
     }
 
     @Test
-    void obtenerNecesidad_conElPeriodoVencidoLoCierraYLoGuarda() {
+    void obtener_periodoVencido_loCierra() {
         NecesidadRecurrente vencida = semanal(1, LocalDate.now().minusWeeks(3));
         necesidades.precargar(vencida);
 

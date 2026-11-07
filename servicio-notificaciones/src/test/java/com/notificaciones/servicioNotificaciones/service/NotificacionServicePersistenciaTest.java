@@ -41,7 +41,7 @@ class NotificacionServicePersistenciaTest {
     }
 
     @Test
-    void lasNotificacionesAlMismoContactoCompartenElContacto() {
+    void enviar_mismoMailEnDistintoCaso_comparteContacto() {
         service.enviarNotificacion("MAIL", "ana@mail.com", "Tu donación fue entregada con éxito. Fecha: 2026-10-30, camión: AB123CD.");
         service.enviarNotificacion("mail", "ana@mail.com", "Completaste la misión Primer gran aporte");
 
@@ -51,7 +51,7 @@ class NotificacionServicePersistenciaTest {
     }
 
     @Test
-    void siElEnvioFallaQuedaFallidaSinLanzarExcepcion() {
+    void enviar_siFalla_quedaFallida() {
         doThrow(new RuntimeException("SMTP caído")).when(notificadorMail).enviarNotificacion(any());
 
         Notificacion notificacion = service.enviarNotificacion("MAIL", "ana@mail.com", "Hola");

@@ -67,7 +67,7 @@ class GestorDonacionesTest {
     );
 
     @Test
-    void agregarDonacion_guardaLaDonacionYSusSegmentos() {
+    void agregarDonacion_guardaSegmentoYActualizaDonante() {
         Donante donante = donanteHumano(1, "12345678");
         Donacion donacion = donacionConUnBien(donante);
 
@@ -82,7 +82,96 @@ class GestorDonacionesTest {
     }
 
     @Test
-    void obtenerDonacionesIndependientes_filtraPorDonanteYRangoDeFechas() {
+    void agregarDonacion_unidadUno_guarda() {
+        Donante donante = donanteHumano(1, "12345678");
+        Donacion donacion = new Donacion(
+            donante, null, "una unidad",
+            List.of(new BienPerecedero(new Subcategoria("Alimentos", UnidadMedida.UNIDAD), "Arroz", 1f, null, LocalDate.of(2026, 12, 31))),
+            new ArrayList<>()
+        );
+
+        gestor.agregarDonacion(donacion);
+
+        assertEquals(1, donacion.getSegmentaciones().size());
+        assertEquals(1f, donacion.getSegmentaciones().get(0).cantidadTotal());
+    }
+
+    @Test
+    void agregarDonacion_litroConFraccion_guarda() {
+        Donante donante = donanteHumano(1, "12345678");
+        Donacion donacion = new Donacion(
+            donante, null, "medio litro",
+            List.of(new BienPerecedero(new Subcategoria("Bebidas", UnidadMedida.LITRO), "Leche", 0.5f, null, LocalDate.of(2026, 12, 31))),
+            new ArrayList<>()
+        );
+
+        gestor.agregarDonacion(donacion);
+
+        assertEquals(1, gestor.obtenerDonacionesIndependientes(donante, null, null).size());
+    }
+
+    @Test
+    void agregarDonacion_cantidadInvalida_noGuarda() {
+        Donante donante = donanteHumano(1, "12345678");
+        Subcategoria unidad = new Subcategoria("Alimentos", UnidadMedida.UNIDAD);
+
+        assertThrows(IllegalArgumentException.class, () -> bien(unidad, 0f));
+        assertThrows(IllegalArgumentException.class, () -> bien(unidad, -1f));
+        assertThrows(IllegalArgumentException.class, () -> bien(unidad, 0.5f));
+        assertTrue(gestor.obtenerDonacionesIndependientes(donante, null, null).isEmpty());
+    }
+
+    @Test
+    void agregarDonacion_sinBienes_quedaSinSegmentos() {
+        Donante donante = donanteHumano(1, "12345678");
+        Donacion donacion = new Donacion(donante, null, "vacia", new ArrayList<>(), new ArrayList<>());
+
+        gestor.agregarDonacion(donacion);
+
+        assertTrue(donacion.getSegmentaciones().isEmpty());
+        assertTrue(gestor.obtenerDonacionesIndependientes(donante, null, null).isEmpty());
+    }
+
+    @Test
+    void agregarDonacion_mismaSubcategoriaYVencimiento_unSegmento() {
+        Donante donante = donanteHumano(1, "12345678");
+        Subcategoria alimentos = new Subcategoria("Alimentos", UnidadMedida.UNIDAD);
+        LocalDate vencimiento = LocalDate.of(2026, 12, 31);
+        Donacion donacion = new Donacion(
+            donante, null, "dos iguales",
+            List.of(
+                new BienPerecedero(alimentos, "Arroz", 1f, null, vencimiento),
+                new BienPerecedero(alimentos, "Fideos", 2f, null, vencimiento)
+            ),
+            new ArrayList<>()
+        );
+
+        gestor.agregarDonacion(donacion);
+
+        assertEquals(1, donacion.getSegmentaciones().size());
+        assertEquals(2, donacion.getSegmentaciones().get(0).getBienes().size());
+    }
+
+    @Test
+    void agregarDonacion_mismoNombreYOtroVencimiento_dosSegmentos() {
+        Donante donante = donanteHumano(1, "12345678");
+        Subcategoria alimentos = new Subcategoria("Alimentos", UnidadMedida.UNIDAD);
+        Donacion donacion = new Donacion(
+            donante, null, "dos fechas",
+            List.of(
+                new BienPerecedero(alimentos, "Arroz", 1f, null, LocalDate.of(2026, 12, 31)),
+                new BienPerecedero(alimentos, "Fideos", 2f, null, LocalDate.of(2026, 6, 1))
+            ),
+            new ArrayList<>()
+        );
+
+        gestor.agregarDonacion(donacion);
+
+        assertEquals(2, donacion.getSegmentaciones().size());
+    }
+
+    @Test
+    void listar_filtraPorDonanteYFechas() {
         Donante donante = donanteHumano(1, "111");
         Donante otroDonante = donanteHumano(2, "222");
 
@@ -108,7 +197,7 @@ class GestorDonacionesTest {
     }
 
     @Test
-    void buscarDonacionIndependiente_devuelveElSegmentoConElMismoId() {
+    void buscar_mismoId_devuelveElSegmento() {
         Donante donante = donanteHumano(1, "12345678");
         gestor.agregarDonacion(donacionConUnBien(donante));
 
@@ -120,7 +209,7 @@ class GestorDonacionesTest {
     }
 
     @Test
-    void buscarDonacionIndependiente_siNoExisteLanzaExcepcion() {
+    void buscar_inexistente_lanza() {
         DonacionIndependiente inexistente = new DonacionIndependiente(
             UUID.randomUUID(),
             new ArrayList<>(),
@@ -131,7 +220,7 @@ class GestorDonacionesTest {
     }
 
     @Test
-    void confirmarEntrega_enTraslado_quedaEntregadaAvisaAlDonanteYALaEntidad() {
+    void confirmarEntrega_enTraslado_quedaEntregadaYAvisa() {
         Contacto contacto = new Contacto(TipoContacto.MAIL, "ana@mail.com", true);
         DonacionIndependiente donacion = donacionEnTraslado(contacto);
 
@@ -143,7 +232,7 @@ class GestorDonacionesTest {
     }
 
     @Test
-    void marcarEntregaFallida_enTraslado_vuelveAAsignadoAvisaAlDonanteYALaEntidad() {
+    void entregaFallida_enTraslado_vuelveAAsignadoYAvisa() {
         Contacto contacto = new Contacto(TipoContacto.MAIL, "ana@mail.com", true);
         DonacionIndependiente donacion = donacionEnTraslado(contacto);
 
@@ -155,12 +244,25 @@ class GestorDonacionesTest {
     }
 
     @Test
-    void confirmarEntrega_siNoEstaEnTraslado_noCambiaNadaNiAvisa() {
+    void confirmarEntrega_fueraDeTraslado_noCambiaNiAvisa() {
         Donante donante = donanteHumano(1, "12345678");
         gestor.agregarDonacion(donacionConUnBien(donante));
         DonacionIndependiente donacion = gestor.obtenerDonacionesIndependientes(donante, null, null).get(0);
 
         gestor.confirmarEntrega(List.of(donacion.getId()), "AB123CD");
+
+        assertInstanceOf(EnDeposito.class, donacion.estadoActual());
+        verifyNoInteractions(notificaciones);
+        verifyNoInteractions(avisadorAsignacion);
+    }
+
+    @Test
+    void entregaFallida_fueraDeTraslado_noCambiaNiAvisa() {
+        Donante donante = donanteHumano(1, "12345678");
+        gestor.agregarDonacion(donacionConUnBien(donante));
+        DonacionIndependiente donacion = gestor.obtenerDonacionesIndependientes(donante, null, null).get(0);
+
+        gestor.marcarEntregaFallida(List.of(donacion.getId()), "cerrado");
 
         assertInstanceOf(EnDeposito.class, donacion.estadoActual());
         verifyNoInteractions(notificaciones);
@@ -194,6 +296,10 @@ class GestorDonacionesTest {
             LocalDate.of(1990, 1, 1),
             Genero.FEMENINO
         );
+    }
+
+    private BienPerecedero bien(Subcategoria subcategoria, float cantidad) {
+        return new BienPerecedero(subcategoria, "Arroz", cantidad, null, LocalDate.of(2026, 12, 31));
     }
 
     private Donacion donacionConUnBien(Donante donante) {

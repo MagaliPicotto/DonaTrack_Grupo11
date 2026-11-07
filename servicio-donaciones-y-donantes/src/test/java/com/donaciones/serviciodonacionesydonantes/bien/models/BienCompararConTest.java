@@ -13,7 +13,7 @@ import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
 class BienCompararConTest {
 
     @Test
-    void compararCon_subcategoriasDistintas_retornaFalse() {
+    void compararCon_otraSubcategoria_noCoincide() {
         BienPerecedero arroz = perecedero("Alimentos", LocalDate.of(2026, 12, 31));
         BienPerecedero leche = perecedero("Lacteos", LocalDate.of(2026, 12, 31));
 
@@ -21,7 +21,7 @@ class BienCompararConTest {
     }
 
     @Test
-    void compararCon_mismaSubcategoriaYMismaFecha_retornaTrue() {
+    void compararCon_mismaFecha_coincide() {
         LocalDate vencimiento = LocalDate.of(2026, 12, 31);
         BienPerecedero arroz = perecedero("Alimentos", vencimiento);
         BienPerecedero fideos = perecedero("Alimentos", vencimiento);
@@ -30,7 +30,7 @@ class BienCompararConTest {
     }
 
     @Test
-    void compararCon_mismaSubcategoriaYDistintaFecha_retornaFalse() {
+    void compararCon_otraFecha_noCoincide() {
         BienPerecedero arroz = perecedero("Alimentos", LocalDate.of(2026, 12, 31));
         BienPerecedero yogurt = perecedero("Alimentos", LocalDate.of(2026, 9, 1));
 
@@ -38,7 +38,7 @@ class BienCompararConTest {
     }
 
     @Test
-    void compararCon_mismaSubcategoriaYMismoUsado_retornaTrue() {
+    void compararCon_mismoUsado_coincide() {
         BienUsable silla = usable("Muebles", true);
         BienUsable mesa = usable("Muebles", true);
 
@@ -46,7 +46,7 @@ class BienCompararConTest {
     }
 
     @Test
-    void compararCon_mismaSubcategoriaYDistintoUsado_retornaFalse() {
+    void compararCon_otroUsado_noCoincide() {
         BienUsable sillaUsada = usable("Muebles", true);
         BienUsable sillaNueva = usable("Muebles", false);
 
@@ -54,7 +54,7 @@ class BienCompararConTest {
     }
 
     @Test
-    void compararCon_mismaSubcategoriaPeroDistintoTipo_retornaFalse() {
+    void compararCon_otroTipo_noCoincide() {
         BienPerecedero alimento = perecedero("Alimentos", LocalDate.of(2026, 12, 31));
         BienUsable alimentoUsable = usable("Alimentos", false);
 
