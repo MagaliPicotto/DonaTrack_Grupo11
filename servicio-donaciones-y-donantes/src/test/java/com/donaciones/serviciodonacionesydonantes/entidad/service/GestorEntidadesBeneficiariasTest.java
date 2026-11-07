@@ -45,7 +45,20 @@ class GestorEntidadesBeneficiariasTest {
     }
 
     @Test
-    void crear_asignaIdsDistintos() {
+    void crear_conservaCuitYRazonSocial() {
+        PersonaJuridica persona = mock(PersonaJuridica.class);
+        when(persona.getDocumento()).thenReturn(new Documento(TipoDocumento.CUIT, "30111111111"));
+        when(persona.getRazonSocial()).thenReturn("Comedor Norte");
+
+        EntidadBeneficiaria creada = gestor.crear(new EntidadBeneficiaria(persona, null));
+
+        assertSame(persona, creada.getPersonaJuridica());
+        assertEquals("30111111111", creada.getPersonaJuridica().getDocumento().getDetalle());
+        assertEquals("Comedor Norte", creada.getPersonaJuridica().getRazonSocial());
+    }
+
+    @Test
+    void crear_idsDistintos() {
         EntidadBeneficiaria primera = gestor.crear(entidad("30111111111"));
         EntidadBeneficiaria segunda = gestor.crear(entidad("30222222222"));
 
@@ -56,7 +69,7 @@ class GestorEntidadesBeneficiariasTest {
     }
 
     @Test
-    void crear_conUnCuitRepetidoEsConflicto() {
+    void crear_cuitRepetido_conflicto() {
         gestor.crear(entidad("30111111111"));
 
         assertThrows(ConflictoException.class, () -> gestor.crear(entidad("30111111111")));
@@ -64,12 +77,12 @@ class GestorEntidadesBeneficiariasTest {
     }
 
     @Test
-    void obtenerPorId_inexistenteEsNoEncontrado() {
+    void obtener_inexistente_noEncontrado() {
         assertThrows(NoEncontradoException.class, () -> gestor.obtenerPorId(UUID.randomUUID()));
     }
 
     @Test
-    void validarDocumentoDisponible_permiteElPropioCuitYRechazaElDeOtraEntidad() {
+    void documento_propioPasa_ajenoConflicto() {
         EntidadBeneficiaria primera = gestor.crear(entidad("30111111111"));
         gestor.crear(entidad("30222222222"));
 
@@ -79,7 +92,7 @@ class GestorEntidadesBeneficiariasTest {
     }
 
     @Test
-    void eliminar_sinNecesidadesSacaLaEntidad() {
+    void eliminar_sinNecesidades_laSaca() {
         EntidadBeneficiaria entidad = gestor.crear(entidad("30111111111"));
 
         gestor.eliminar(entidad.getId());
@@ -88,7 +101,7 @@ class GestorEntidadesBeneficiariasTest {
     }
 
     @Test
-    void eliminar_conNecesidadesEsConflictoYNoSacaLaEntidad() {
+    void eliminar_conNecesidades_conflicto() {
         EntidadBeneficiaria entidad = gestor.crear(entidad("30111111111"));
         when(necesidadRepository.buscarPorEntidad(entidad.getId())).thenReturn(List.<Necesidad>of(unaNecesidad()));
 
@@ -97,7 +110,7 @@ class GestorEntidadesBeneficiariasTest {
     }
 
     @Test
-    void obtenerPorId_cargaLasNecesidadesDesdeElRepositorio() {
+    void obtener_cargaNecesidades() {
         EntidadBeneficiaria entidad = gestor.crear(entidad("30111111111"));
         Necesidad necesidad = unaNecesidad();
         when(necesidadRepository.buscarPorEntidad(entidad.getId())).thenReturn(List.of(necesidad));
@@ -106,12 +119,12 @@ class GestorEntidadesBeneficiariasTest {
     }
 
     @Test
-    void eliminar_inexistenteEsNoEncontrado() {
+    void eliminar_inexistente_noEncontrado() {
         assertThrows(NoEncontradoException.class, () -> gestor.eliminar(UUID.randomUUID()));
     }
 
     @Test
-    void obtenerDonacionesAsignadas_traeSoloLasDeEsaEntidad() {
+    void donacionesAsignadas_soloDeEsaEntidad() {
         EntidadBeneficiaria unaEntidad = gestor.crear(entidad("30111111111"));
         EntidadBeneficiaria otraEntidad = gestor.crear(entidad("30222222222"));
         DonacionIndependiente donacionDeUna = mock(DonacionIndependiente.class);

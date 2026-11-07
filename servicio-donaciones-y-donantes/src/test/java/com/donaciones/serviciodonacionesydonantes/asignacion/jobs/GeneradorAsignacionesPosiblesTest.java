@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -91,7 +92,7 @@ class GeneradorAsignacionesPosiblesTest {
     }
 
     @Test
-    void ofreceSoloLasNecesidadesPendientesSiHayAlguna() {
+    void generar_conPendientes_soloEsas() {
         NecesidadExtraordinaria pendiente = necesidad(1, LECHE, 50f, 0f);
         NecesidadExtraordinaria satisfecha = necesidad(2, LECHE, 20f, 20f);
         hayEntidades(entidadCon(pendiente), entidadCon(satisfecha));
@@ -100,7 +101,7 @@ class GeneradorAsignacionesPosiblesTest {
     }
 
     @Test
-    void sinNecesidadesPendientesOfreceLasSatisfechas() {
+    void generar_sinPendientes_ofreceSatisfechas() {
         NecesidadExtraordinaria satisfecha = necesidad(1, LECHE, 20f, 25f);
         hayEntidades(entidadCon(satisfecha));
 
@@ -108,7 +109,7 @@ class GeneradorAsignacionesPosiblesTest {
     }
 
     @Test
-    void nuncaOfreceNecesidadesDesactivadas() {
+    void generar_desactivada_noLaOfrece() {
         NecesidadExtraordinaria desactivada = necesidad(1, LECHE, 50f, 0f);
         desactivada.desactivar();
         hayEntidades(entidadCon(desactivada));
@@ -117,21 +118,21 @@ class GeneradorAsignacionesPosiblesTest {
     }
 
     @Test
-    void soloOfreceNecesidadesDeLaMismaSubcategoria() {
+    void generar_otraSubcategoria_noLaOfrece() {
         hayEntidades(entidadCon(necesidad(1, PAN, 50f, 0f)));
 
         assertTrue(generadas().isEmpty());
     }
 
     @Test
-    void unaEntidadConDosNecesidadesCompatiblesApareceUnaVezPorNecesidad() {
+    void generar_dosNecesidades_unaOpcionPorCadaUna() {
         hayEntidades(entidadCon(necesidad(1, LECHE, 50f, 0f), necesidad(2, LECHE, 30f, 0f)));
 
         assertEquals(List.of(id(1), id(2)), ids(generadas()));
     }
 
     @Test
-    void unaRecurrenteConInicioFuturoNoSeOfreceYUnaVigenteSi() {
+    void generar_recurrenteFutura_noLaOfrece() {
         NecesidadRecurrente futura = new NecesidadRecurrente(
             id(1), LECHE, "desc", TipoPeriodo.MENSUAL, LocalDate.now().plusDays(10), 50f, cobertura);
         NecesidadRecurrente vigente = new NecesidadRecurrente(
@@ -142,7 +143,7 @@ class GeneradorAsignacionesPosiblesTest {
     }
 
     @Test
-    void compatibilidad_ordenaPorLoQueFaltaYNoPorLoSolicitado() {
+    void compatibilidad_ordenaPorFaltante() {
         NecesidadExtraordinaria casiCubierta = necesidad(1, LECHE, 100f, 95f);
         NecesidadExtraordinaria sinCubrir = necesidad(2, LECHE, 20f, 0f);
 
@@ -153,7 +154,7 @@ class GeneradorAsignacionesPosiblesTest {
     }
 
     @Test
-    void siYaHayFilasNoVuelveAGenerar() {
+    void generar_conFilasPrevias_noRepite() {
         hayEntidades(entidadCon(necesidad(1, LECHE, 50f, 0f)));
 
         assertEquals(1, generadas().size());
@@ -162,7 +163,7 @@ class GeneradorAsignacionesPosiblesTest {
     }
 
     @Test
-    void asignar_conUnaNecesidadQueNoEsOpcionEsInvalido() {
+    void asignar_fueraDeOpciones_invalido() {
         hayEntidades(entidadCon(necesidad(1, LECHE, 50f, 0f)));
         generadas();
 
@@ -171,7 +172,7 @@ class GeneradorAsignacionesPosiblesTest {
     }
 
     @Test
-    void asignar_siLaNecesidadSeDesactivoDespuesDeGenerarLasOpcionesEsConflicto() {
+    void asignar_desactivadaDespues_conflicto() {
         NecesidadExtraordinaria necesidad = necesidad(1, LECHE, 50f, 0f);
         hayEntidades(entidadCon(necesidad));
         AsignacionPosible posible = generadas().get(0);
@@ -179,5 +180,45 @@ class GeneradorAsignacionesPosiblesTest {
         necesidad.desactivar();
 
         assertThrows(ConflictoException.class, posible::asignar);
+    }
+
+    @Test
+    void generar_hasta10_ofreceLasDeAmbosRankings() {
+        hayEntidades(
+            entidadCon(necesidad(1, LECHE, 100f, 0f)),
+            entidadCon(necesidad(2, LECHE, 5f, 0f))
+        );
+
+        assertEquals(List.of(id(1), id(2)), ids(generadas()));
+    }
+
+    @Test
+    void generar_masDe10_ofreceSoloLaInterseccion() {
+        List<EntidadBeneficiaria> entidades = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            float solicitada = i <= 1 ? 1f : i >= 10 ? 80f + i : 50f;
+            entidades.add(entidadCon(necesidad(i, LECHE, solicitada, 0f)));
+        }
+        when(gestorEntidades.getEntidadesBeneficiarias()).thenReturn(entidades);
+
+        assertEquals(
+            List.of(id(2), id(3), id(4), id(5), id(6), id(7), id(8), id(9)),
+            ids(generadas())
+        );
+    }
+
+    @Test
+    void generar_interseccionVacia_ofreceLaUnion() {
+        List<EntidadBeneficiaria> entidades = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            float solicitada = i < 10 ? 1f : 100f + i;
+            entidades.add(entidadCon(necesidad(i, LECHE, solicitada, 0f)));
+        }
+        when(gestorEntidades.getEntidadesBeneficiarias()).thenReturn(entidades);
+
+        List<UUID> ofrecidas = ids(generadas());
+
+        assertEquals(20, ofrecidas.size());
+        assertTrue(ofrecidas.containsAll(List.of(id(0), id(9), id(10), id(19))));
     }
 }

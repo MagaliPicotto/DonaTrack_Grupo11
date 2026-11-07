@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 class SubcategoriaCompararConTest {
 
     @Test
-    void compararCon_mismoNombreYMismaUnidad_retornaTrue() {
+    void compararCon_mismoNombreYUnidad_coincide() {
         Subcategoria alimentos1 = new Subcategoria("Alimentos", UnidadMedida.UNIDAD);
         Subcategoria alimentos2 = new Subcategoria("Alimentos", UnidadMedida.UNIDAD);
 
@@ -16,7 +16,7 @@ class SubcategoriaCompararConTest {
     }
 
     @Test
-    void compararCon_distintoNombre_retornaFalse() {
+    void compararCon_otroNombre_noCoincide() {
         Subcategoria alimentos = new Subcategoria("Alimentos", UnidadMedida.UNIDAD);
         Subcategoria lacteos = new Subcategoria("Lacteos", UnidadMedida.UNIDAD);
 
@@ -24,7 +24,7 @@ class SubcategoriaCompararConTest {
     }
 
     @Test
-    void compararCon_distintaUnidad_retornaFalse() {
+    void compararCon_otraUnidad_noCoincide() {
         Subcategoria enUnidades = new Subcategoria("Alimentos", UnidadMedida.UNIDAD);
         Subcategoria enGramos = new Subcategoria("Alimentos", UnidadMedida.GRAMO);
 

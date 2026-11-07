@@ -12,7 +12,7 @@ class FinalizadorPeriodosTest {
 
     // El cierre de períodos (y qué se guarda) se prueba en GestorNecesidadesTest.
     @Test
-    void delegaEnElGestorElCierreDeLosPeriodosVencidos() {
+    void finalizar_delegaElCierre() {
         new FinalizadorPeriodos(gestorNecesidades).finalizarPeriodosCumplidos();
 
         verify(gestorNecesidades).finalizarPeriodosVencidos();

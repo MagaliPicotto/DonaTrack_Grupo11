@@ -44,12 +44,12 @@ class GestorAsignacionCoberturaTest {
     }
 
     @Test
-    void sinAsignacionesLoCubiertoEsCero() {
+    void cobertura_sinAsignaciones_esCero() {
         assertEquals(0f, gestor.cantidadAsignada(necesidad, null, null));
     }
 
     @Test
-    void sumaLasDonacionesAsignadasASaNecesidadSinAcotar() {
+    void cobertura_sumaLoAsignadoALaNecesidad() {
         asignar(necesidad, LocalDateTime.of(2026, 9, 10, 9, 0), 10f);
         asignar(necesidad, LocalDateTime.of(2026, 10, 20, 9, 0), 5f);
 
@@ -57,7 +57,7 @@ class GestorAsignacionCoberturaTest {
     }
 
     @Test
-    void ignoraLasAsignacionesDeOtrasNecesidades() {
+    void cobertura_ignoraOtrasNecesidades() {
         asignar(necesidad, LocalDateTime.of(2026, 9, 10, 9, 0), 10f);
         asignar(otraNecesidad, LocalDateTime.of(2026, 9, 10, 9, 0), 99f);
 
@@ -65,7 +65,7 @@ class GestorAsignacionCoberturaTest {
     }
 
     @Test
-    void elRangoDeFechasEsInclusivoYCompararPorDia() {
+    void cobertura_rangoInclusivoPorDia() {
         LocalDate desde = LocalDate.of(2026, 9, 1);
         LocalDate hasta = LocalDate.of(2026, 9, 30);
         asignar(necesidad, LocalDateTime.of(2026, 8, 31, 23, 59), 1f);
@@ -77,7 +77,7 @@ class GestorAsignacionCoberturaTest {
     }
 
     @Test
-    void losExtremosNulosNoAcotan() {
+    void cobertura_sinFechas_noAcota() {
         asignar(necesidad, LocalDateTime.of(2026, 9, 10, 9, 0), 10f);
         asignar(necesidad, LocalDateTime.of(2026, 11, 10, 9, 0), 20f);
 
