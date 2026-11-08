@@ -133,6 +133,18 @@ services:
     networks:
       - donatrack
 
+  cliente-web:
+    build:
+      context: ./cliente-web
+    container_name: cliente-web
+    ports:
+      - "8085:8085"
+    environment:
+      PORT: 8085
+      DONACIONES_URL: ${DONACIONES_URL:-http://servicio-donaciones:8080/api}
+    networks:
+      - donatrack
+
   n8n:
     image: n8nio/n8n:latest
     container_name: n8n

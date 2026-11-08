@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:fragment="pagina(titulo, contenido)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:replace="${titulo}">DonaTrack</title>
+    <link rel="stylesheet" th:href="@{/css/estilos.css}">
+</head>
+<body>
+    <header>
+        <p class="marca">DonaTrack</p>
+        <nav>
+            <a th:href="@{/}">Inicio</a>
+            <a th:href="@{/ejemplo}">Ejemplo</a>
+        </nav>
+    </header>
+    <main th:replace="${contenido}"></main>
+</body>
+</html>

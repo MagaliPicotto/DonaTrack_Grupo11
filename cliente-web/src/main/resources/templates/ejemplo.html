@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::main})}">
+<head>
+    <title>Ejemplo (datos fijos)</title>
+</head>
+<body>
+<main>
+    <h1>Ejemplo (datos fijos)</h1>
+    <p>Estas filas no vienen de la API. Están armadas en el controlador para mostrar cómo se recorre una lista.</p>
+    <table>
+        <thead>
+        <tr>
+            <th>Nombre</th>
+            <th>Tipo</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="fila : ${filas}">
+            <td th:text="${fila.nombre}">Nombre</td>
+            <td th:text="${fila.tipo}">Tipo</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>
