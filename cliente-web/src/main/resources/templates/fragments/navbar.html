@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!--
+  Barra de navegación principal.
+  Uso:
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, notificaciones=3, usuario='Ana Pérez')}"/>
+    <th:block th:replace="~{fragments/navbar :: navbar(invitado=true, loginHref=@{/login}, registroHref=@{/registro})}"/>
+  Props:
+    enlaces           Lista de com.donatrack.cliente.ui.Ui.EnlaceNav (etiqueta, href, activo).
+    invitado          true = muestra "Iniciar Sesión" y "Registrarse" en vez de campana y usuario.
+    loginHref, registroHref   Destinos de los botones de invitado.
+    notificaciones    Cantidad para la campana.  notificacionesHref: destino de la campana.
+    usuario           Texto del botón de usuario.  iconoUsuario (default 'user').  usuarioHref: destino.
+    inicioHref        Destino del logo (default '/').
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<header th:fragment="navbar" class="dt-nav">
+    <div class="dt-nav__inner">
+        <a th:href="${inicioHref ?: '/'}" aria-label="DonaTrack, ir al inicio" class="dt-nav__brand">
+            <th:block th:replace="~{fragments/logo :: logo(tamano='md', mostrarNombre=true)}"/>
+        </a>
+        <nav class="dt-nav__links" aria-label="Principal">
+            <a th:each="l : ${enlaces}" class="dt-nav__link"
+               th:classappend="${l.activo} ? 'is-active'"
+               th:href="${l.href}"
+               th:attr="aria-current=${l.activo ? 'page' : null}"
+               th:text="${l.etiqueta}">Enlace</a>
+        </nav>
+        <div class="dt-nav__actions">
+            <th:block th:if="${invitado == true}">
+                <th:block th:replace="~{fragments/button :: boton(texto='Iniciar Sesión', variante='ghost', tamano='md', tipo=${null}, href=${loginHref ?: '#'}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Registrarse', variante='primary', tamano='md', tipo=${null}, href=${registroHref ?: '#'}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+            </th:block>
+            <th:block th:if="${invitado != true}">
+                <th:block th:replace="~{fragments/notification-bell :: campana(cantidad=${notificaciones}, href=${notificacionesHref})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto=${usuario ?: 'Usuario'}, variante='secondary', tamano='md', tipo=${null}, href=${usuarioHref ?: '#'}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${iconoUsuario ?: 'user'}, iconoDer=${null})}"/>
+            </th:block>
+        </div>
+    </div>
+</header>
+
+</body>
+</html>

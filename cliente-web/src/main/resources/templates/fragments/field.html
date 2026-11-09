@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!--
+  Campo de formulario: etiqueta + control + ayuda o error. El control es un slot.
+  Uso:
+    <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo electrónico', paraId='email', requerido=true, ayuda='Usaremos este mail para avisarte.', control=~{fragments/input :: entrada(id='email', nombre='email', tipo='email', icono='mail', placeholder='nombre@correo.com')})}"/>
+  Props:
+    control    Slot con el input / select / textarea (fragmentos input, textarea, select).
+    etiqueta   Texto de la etiqueta.   paraId   id del control (para el atributo for).
+    requerido  true = muestra el asterisco (el atributo required va en el control: obligatorio=true).
+    ayuda      Texto de ayuda.   error   Mensaje de error (reemplaza a la ayuda).
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="campo" class="dt-field">
+    <label class="dt-field__label" th:if="${etiqueta != null}" th:for="${paraId}">
+        <th:block th:text="${etiqueta}"/>
+        <span class="dt-field__req" aria-hidden="true" th:if="${requerido == true}"> *</span>
+    </label>
+    <th:block th:if="${control != null}">
+        <th:block th:insert="${control}"/>
+    </th:block>
+    <p class="dt-field__msg dt-field__msg--error" th:if="${error != null}" th:text="${error}">Error</p>
+    <p class="dt-field__msg" th:if="${error == null and ayuda != null}" th:text="${ayuda}">Ayuda</p>
+</div>
+
+</body>
+</html>

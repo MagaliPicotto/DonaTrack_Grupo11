@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<!--
+  Filtros tipo chip (un enlace por opción; el activo va en verde).
+  Uso: <th:block th:replace="~{fragments/filter-chips :: filtros(items=${chips}, activo='todas')}"/>
+  Props: items (lista de Ui.ItemTab: valor, etiqueta, href; el icono se ignora), activo (valor activo).
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="filtros" class="dt-chips" role="group">
+    <a th:each="item : ${items}"
+       th:href="${item.href ?: '#'}"
+       th:class="${'dt-chip' + (item.valor == activo ? ' is-active' : '')}"
+       th:attr="aria-current=${item.valor == activo ? 'true' : null}"
+       th:text="${item.etiqueta}">Filtro</a>
+</div>
+
+</body>
+</html>

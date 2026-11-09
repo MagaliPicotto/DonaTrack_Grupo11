@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!--
+  Zona de carga de archivos (input file real, accesible por teclado).
+  Uso:
+    <th:block th:replace="~{fragments/dropzone :: zonaCarga(nombre='archivo', aceptar='.csv,.xlsx')}"/>
+    <th:block th:replace="~{fragments/dropzone :: zonaCarga(variante='thumb', nombre='foto', aceptar='image/*', textoBoton='Subir Foto')}"/>
+  Props:
+    variante     area (default) | thumb (miniatura + botón, para fotos)
+    titulo       (area) default 'Arrastrá tu archivo aquí'.   ayuda   (area) default 'o hacé clic para seleccionar'.
+    textoBoton   default 'Seleccionar Archivo' (area) / 'Subir Foto' (thumb).
+    activa       true = estilo de arrastre activo.
+    nombre, id (default 'archivo'), aceptar (atributo accept).
+  El formulario que lo contiene debe tener enctype="multipart/form-data".
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<th:block th:fragment="zonaCarga"
+          th:with="fid=${id ?: 'archivo'}, thumb=${variante == 'thumb'}">
+
+    <div th:if="${!thumb}" th:class="${'dt-drop' + (activa == true ? ' is-active' : '')}">
+        <th:block th:replace="~{fragments/icon :: icono(nombre='upload', tamano=40, grosor=1.75, titulo=${null}, clase='dt-drop__icon')}"/>
+        <div class="dt-drop__title" th:text="${titulo ?: 'Arrastrá tu archivo aquí'}">Arrastrá tu archivo aquí</div>
+        <div class="dt-drop__hint" th:text="${ayuda ?: 'o hacé clic para seleccionar'}">o hacé clic para seleccionar</div>
+        <label class="dt-btn dt-btn--primary dt-btn--md">
+            <th:block th:replace="~{fragments/icon :: icono(nombre='upload', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+            <th:block th:text="${textoBoton ?: 'Seleccionar Archivo'}"/>
+            <input type="file" class="sr-only" th:id="${fid}" th:name="${nombre}" th:accept="${aceptar}"/>
+        </label>
+    </div>
+
+    <div th:if="${thumb}" class="dt-thumb">
+        <input type="file" class="sr-only" th:id="${fid}" th:name="${nombre}" th:accept="${aceptar}"/>
+        <label class="dt-thumb__box" th:for="${fid}" th:attr="aria-label=${textoBoton ?: 'Subir Foto'}">
+            <th:block th:replace="~{fragments/icon :: icono(nombre='upload', tamano=24, grosor=${null}, titulo=${null}, clase=${null})}"/>
+        </label>
+        <label class="dt-btn dt-btn--secondary dt-btn--sm" th:for="${fid}" th:text="${textoBoton ?: 'Subir Foto'}">Subir Foto</label>
+    </div>
+</th:block>
+
+</body>
+</html>

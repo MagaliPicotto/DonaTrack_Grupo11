@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!--
+  Tarjeta contenedora. El cuerpo y el banner son "slots": se pasan como expresiones de fragmento.
+
+  Uso con contenido propio (el contenido vive en un div con id, dentro del mismo host):
+    <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{pagina/mi-vista :: div#cuerpo-resumen})}">
+        <div id="cuerpo-resumen"> ... </div>
+    </th:block>
+  Reemplazá pagina/mi-vista por el nombre de la plantilla donde estás escribiendo.
+  El id del slot tiene que ser único dentro de esa plantilla.
+
+  Props:
+    cuerpo   Slot con el contenido (opcional).
+    banner   Slot opcional para la banda superior verde clara (tarjetas de entidad).
+    relleno  md (default) | sm | none
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="tarjeta"
+     th:with="pad=${relleno != null and #lists.contains({'sm','md','none'}, relleno) ? relleno : 'md'}"
+     th:class="${'dt-card dt-card--pad-' + pad + (banner != null ? ' dt-card--banner' : '')}">
+    <div class="dt-card__banner" th:if="${banner != null}">
+        <th:block th:insert="${banner}"/>
+    </div>
+    <div class="dt-card__body" th:if="${cuerpo != null}">
+        <th:block th:insert="${cuerpo}"/>
+    </div>
+</div>
+
+</body>
+</html>

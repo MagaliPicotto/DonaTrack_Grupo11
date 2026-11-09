@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!--
+  Barra de progreso con etiqueta y valor (misiones, metas).
+  Uso: <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta='Hábil Donador', valor=3, maximo=5, textoCompleto='Misión completada')}"/>
+  Props: valor (obligatorio), maximo (default 100), etiqueta, textoValor (default 'valor/maximo'), textoCompleto (aparece al llegar al máximo).
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="progreso" class="dt-progress"
+     th:with="mx=${maximo ?: 100}, val=${valor ?: 0}, pct=${(valor ?: 0) >= (maximo ?: 100) ? 100 : (valor ?: 0) * 100 / (maximo ?: 100)}">
+    <div class="dt-progress__row">
+        <span class="dt-progress__label" th:text="${etiqueta}">Etiqueta</span>
+        <span class="dt-progress__value" th:text="${textoValor ?: (val + '/' + mx)}">0/100</span>
+    </div>
+    <div class="dt-progress__track" role="progressbar" aria-valuemin="0"
+         th:attr="aria-valuemax=${mx},aria-valuenow=${val}">
+        <div class="dt-progress__fill" th:style="${'width:' + pct + '%'}"></div>
+    </div>
+    <div class="dt-progress__done" th:if="${val >= mx and textoCompleto != null}">
+        <th:block th:replace="~{fragments/icon :: icono(nombre='check-circle', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+        <th:block th:text="${textoCompleto}"/>
+    </div>
+</div>
+
+</body>
+</html>

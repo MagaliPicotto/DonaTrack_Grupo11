@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!--
+  Encabezado de tarjeta: ícono + título + conteo opcional + subtítulo.
+  Uso:
+    <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='clock', tono='warning', titulo='Pendientes de Asignación', subtitulo='Donaciones en depósito', contador=5)}"/>
+  Props:
+    titulo (obligatorio), subtitulo, icono, tono (warning default | danger | success | info),
+    contador (número o texto), tonoContador (neutral default | success | danger | warning | info | orange).
+    Con tonoContador='danger' el conteo se dibuja sólido.
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="encabezadoTarjeta"
+     th:with="tn=${tono != null and #lists.contains({'warning','danger','success','info'}, tono) ? tono : 'warning'}"
+     class="dt-cardhead">
+    <div class="dt-cardhead__row">
+        <th:block th:if="${icono != null}">
+            <th:block th:replace="~{fragments/icon :: icono(nombre=${icono}, tamano=22, grosor=${null}, titulo=${null}, clase=${'dt-cardhead__icon dt-cardhead__icon--' + tn})}"/>
+        </th:block>
+        <h3 class="dt-cardhead__title" th:text="${titulo}">Título</h3>
+        <th:block th:if="${contador != null}">
+            <th:block th:replace="~{fragments/badge :: insignia(texto=${contador}, tono=${tonoContador ?: 'neutral'}, estilo=${tonoContador == 'danger' ? 'solid' : 'soft'}, icono=${null}, punto=${null}, clase='dt-cardhead__count')}"/>
+        </th:block>
+    </div>
+    <p class="dt-cardhead__sub" th:if="${subtitulo != null}" th:text="${subtitulo}">Subtítulo</p>
+</div>
+
+</body>
+</html>

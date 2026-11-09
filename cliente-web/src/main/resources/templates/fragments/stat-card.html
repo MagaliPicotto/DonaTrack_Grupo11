@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!--
+  Tarjeta de estadística (número + etiqueta + ícono).
+  Uso: <th:block th:replace="~{fragments/stat-card :: estadistica(icono='package', tono='success', valor='2.847', etiqueta='Donaciones')}"/>
+  Props:
+    icono, valor, etiqueta (obligatorios)
+    tono         neutral (default) | success | info | orange | danger | warning
+    disposicion  inline (default) | centrada
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="estadistica"
+     th:with="tn=${tono != null and #lists.contains({'neutral','success','info','orange','danger','warning'}, tono) ? tono : 'neutral'},
+              ly=${disposicion == 'centrada' ? 'centered' : 'inline'},
+              isz=${disposicion == 'centrada' ? 28 : 20}"
+     th:class="${'dt-card dt-stat dt-stat--' + ly}">
+    <span th:class="${'dt-stat__icon dt-stat__icon--' + tn}">
+        <th:block th:replace="~{fragments/icon :: icono(nombre=${icono}, tamano=${isz}, grosor=${null}, titulo=${null}, clase=${null})}"/>
+    </span>
+    <div class="dt-stat__text">
+        <div class="dt-stat__value" th:text="${valor}">0</div>
+        <div class="dt-stat__label" th:text="${etiqueta}">Etiqueta</div>
+    </div>
+</div>
+
+</body>
+</html>

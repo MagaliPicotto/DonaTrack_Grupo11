@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!--
+  Fila de lista dentro de una tarjeta (donación pendiente, entrega, necesidad).
+  Uso:
+    <th:block th:replace="~{fragments/list-item :: itemLista(titulo='50 paquetes de arroz', meta='Juan Pérez • 19/05/2026', accion=~{fragments/button :: boton(texto='Asignar', tamano='sm')})}"/>
+  Props:
+    titulo   (obligatorio)
+    meta     Línea secundaria.
+    accion   Slot opcional (normalmente un botón).
+    peligro  true = estilo de vencido / error.
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="itemLista" th:class="${'dt-item' + (peligro == true ? ' dt-item--danger' : '')}">
+    <div class="dt-item__text">
+        <div class="dt-item__title" th:text="${titulo}">Título</div>
+        <div class="dt-item__meta" th:if="${meta != null}" th:text="${meta}">Meta</div>
+    </div>
+    <div class="dt-item__action" th:if="${accion != null}">
+        <th:block th:insert="${accion}"/>
+    </div>
+</div>
+
+</body>
+</html>

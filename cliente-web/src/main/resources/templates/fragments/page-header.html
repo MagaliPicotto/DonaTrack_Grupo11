@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!--
+  Encabezado de página: título + subtítulo + acción principal, con botón volver opcional.
+  Uso:
+    <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Mis Donaciones', subtitulo='Consultá el estado de todas tus donaciones', accion=~{fragments/button :: boton(texto='Registrar Donación', icono='plus')})}"/>
+  Props: titulo (obligatorio), subtitulo, accion (slot), volverHref (muestra la flecha de volver).
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="encabezadoPagina" class="dt-pagehead">
+    <div class="dt-pagehead__back" th:if="${volverHref != null}">
+        <th:block th:replace="~{fragments/icon-button :: botonIcono(icono='arrow-left', etiqueta='Volver', tono=${null}, href=${volverHref}, tipo=${null}, id=${null})}"/>
+    </div>
+    <div class="dt-pagehead__text">
+        <h1 class="dt-pagehead__title" th:text="${titulo}">Título</h1>
+        <p class="dt-pagehead__sub" th:if="${subtitulo != null}" th:text="${subtitulo}">Subtítulo</p>
+    </div>
+    <div class="dt-pagehead__action" th:if="${accion != null}">
+        <th:block th:insert="${accion}"/>
+    </div>
+</div>
+
+</body>
+</html>

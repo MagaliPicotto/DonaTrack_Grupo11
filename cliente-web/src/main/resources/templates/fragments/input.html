@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!--
+  Inputs de texto. Se usan dentro del slot "control" del fragmento field.
+  Uso:
+    <th:block th:replace="~{fragments/input :: entrada(id='buscar', nombre='q', icono='search', placeholder='Buscar donaciones')}"/>
+    <th:block th:replace="~{fragments/input :: entradaPassword(id='clave', nombre='clave', obligatorio=true)}"/>
+  Props:
+    id, nombre, tipo (default text), valor, placeholder, autocomplete,
+    icono         Ícono a la izquierda.
+    invalido      true = borde de error.
+    obligatorio   true = atributo required.
+    deshabilitado true = deshabilitado.
+  entradaPassword agrega el botón de mostrar / ocultar contraseña (necesita /js/donatrack.js, ya cargado en el layout).
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="entrada" th:class="${'dt-inputwrap' + (icono != null ? ' has-icon' : '')}">
+    <th:block th:if="${icono != null}">
+        <th:block th:replace="~{fragments/icon :: icono(nombre=${icono}, tamano=16, grosor=${null}, titulo=${null}, clase='dt-inputwrap__icon')}"/>
+    </th:block>
+    <input th:type="${tipo ?: 'text'}" th:id="${id}" th:name="${nombre}" th:value="${valor}" th:placeholder="${placeholder}"
+           th:required="${obligatorio == true}" th:disabled="${deshabilitado == true}"
+           th:class="${'dt-input' + (invalido == true ? ' is-invalid' : '')}"
+           th:attr="autocomplete=${autocomplete},aria-invalid=${invalido == true ? 'true' : null}"/>
+</div>
+
+<div th:fragment="entradaPassword" th:class="${'dt-inputwrap has-suffix' + (icono != null ? ' has-icon' : '')}">
+    <th:block th:if="${icono != null}">
+        <th:block th:replace="~{fragments/icon :: icono(nombre=${icono}, tamano=16, grosor=${null}, titulo=${null}, clase='dt-inputwrap__icon')}"/>
+    </th:block>
+    <input type="password" th:id="${id}" th:name="${nombre}" th:value="${valor}" th:placeholder="${placeholder}"
+           th:required="${obligatorio == true}" th:disabled="${deshabilitado == true}"
+           th:class="${'dt-input' + (invalido == true ? ' is-invalid' : '')}"
+           th:attr="autocomplete=${autocomplete ?: 'current-password'},aria-invalid=${invalido == true ? 'true' : null}"/>
+    <span class="dt-inputwrap__suffix">
+        <button type="button" class="dt-inputwrap__toggle" data-dt-toggle-password="true" aria-label="Mostrar contraseña">
+            <span data-dt-eye="true">
+                <th:block th:replace="~{fragments/icon :: icono(nombre='eye', tamano=18, grosor=${null}, titulo=${null}, clase=${null})}"/>
+            </span>
+            <span data-dt-eye-off="true" hidden="hidden">
+                <th:block th:replace="~{fragments/icon :: icono(nombre='eye-off', tamano=18, grosor=${null}, titulo=${null}, clase=${null})}"/>
+            </span>
+        </button>
+    </span>
+</div>
+
+</body>
+</html>

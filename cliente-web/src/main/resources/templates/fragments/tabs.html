@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!--
+  Pestañas (control segmentado). Cada pestaña es un enlace; la activa se marca comparando valores.
+  Uso: <th:block th:replace="~{fragments/tabs :: pestanas(items=${tabs}, activo='lista')}"/>
+  Props:
+    items   Lista de com.donatrack.cliente.ui.Ui.ItemTab (valor, etiqueta, icono, href).
+    activo  Valor de la pestaña activa.
+    bloque  true = las pestañas se reparten todo el ancho.
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="pestanas" th:class="${'dt-tabs' + (bloque == true ? ' dt-tabs--fill' : '')}" role="tablist">
+    <a th:each="item : ${items}" role="tab"
+       th:href="${item.href ?: '#'}"
+       th:class="${'dt-tab' + (item.valor == activo ? ' is-active' : '')}"
+       th:attr="aria-selected=${item.valor == activo ? 'true' : 'false'}">
+        <th:block th:if="${item.icono != null}">
+            <th:block th:replace="~{fragments/icon :: icono(nombre=${item.icono}, tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+        </th:block>
+        <th:block th:text="${item.etiqueta}"/>
+    </a>
+</div>
+
+</body>
+</html>
