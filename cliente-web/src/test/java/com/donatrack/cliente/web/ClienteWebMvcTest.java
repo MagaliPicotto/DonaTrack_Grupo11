@@ -12,7 +12,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest(controllers = {HomeController.class, EjemploController.class})
+@WebMvcTest(controllers = InicioController.class)
 @Import(ThymeleafAutoConfiguration.class)
 class ClienteWebMvcTest {
 
@@ -23,17 +23,8 @@ class ClienteWebMvcTest {
     void inicioResponde200() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("DonaTrack")))
-                .andExpect(content().string(containsString("APIs REST")));
-    }
-
-    @Test
-    void ejemploMuestraFilaFija() throws Exception {
-        mockMvc.perform(get("/ejemplo"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("datos fijos")))
-                .andExpect(content().string(containsString("Ana Pérez")))
-                .andExpect(content().string(containsString("Comedor Norte")));
+                .andExpect(content().string(containsString("Conectamos donaciones con quienes más las necesitan")))
+                .andExpect(content().string(containsString("2,847")));
     }
 
 }

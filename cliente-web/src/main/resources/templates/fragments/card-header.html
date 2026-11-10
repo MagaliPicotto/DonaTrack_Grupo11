@@ -16,7 +16,7 @@
      class="dt-cardhead">
     <div class="dt-cardhead__row">
         <th:block th:if="${icono != null}">
-            <th:block th:replace="~{fragments/icon :: icono(nombre=${icono}, tamano=22, grosor=${null}, titulo=${null}, clase=${'dt-cardhead__icon dt-cardhead__icon--' + tn})}"/>
+            <th:block th:replace="~{fragments/icon :: icono(nombre=${icono}, tamano=22, grosor=${null}, titulo=${null}, clase=${'dt-cardhead_' + '_icon dt-cardhead_' + '_icon--' + tn})}"/>
         </th:block>
         <h3 class="dt-cardhead__title" th:text="${titulo}">Título</h3>
         <th:block th:if="${contador != null}">

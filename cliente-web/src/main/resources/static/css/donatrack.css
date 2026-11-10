@@ -138,6 +138,22 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 @media (max-width: 1024px) { .grid-4, .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px)  { .grid-2, .grid-3, .grid-4, .grid-5 { grid-template-columns: 1fr; } .container { padding: 0 var(--space-4); } }
 
+.dt-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: var(--space-12);
+  align-items: center;
+}
+.dt-hero__copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); max-width: 36rem; }
+.dt-hero__panel {
+  background: linear-gradient(160deg, var(--surface-tint) 0%, #f4f7f1 70%, #f6f3ea 100%);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+}
+@media (max-width: 900px) {
+  .dt-hero { grid-template-columns: 1fr; }
+}
+
 /* 5. COMPONENTES =========================================================== */
 
 /* Icon / Logo */

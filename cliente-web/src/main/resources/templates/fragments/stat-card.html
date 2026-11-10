@@ -15,7 +15,7 @@
               ly=${disposicion == 'centrada' ? 'centered' : 'inline'},
               isz=${disposicion == 'centrada' ? 28 : 20}"
      th:class="${'dt-card dt-stat dt-stat--' + ly}">
-    <span th:class="${'dt-stat__icon dt-stat__icon--' + tn}">
+    <span th:class="${'dt-stat_' + '_icon dt-stat_' + '_icon--' + tn}">
         <th:block th:replace="~{fragments/icon :: icono(nombre=${icono}, tamano=${isz}, grosor=${null}, titulo=${null}, clase=${null})}"/>
     </span>
     <div class="dt-stat__text">
