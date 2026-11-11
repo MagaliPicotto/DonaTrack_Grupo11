@@ -16,6 +16,7 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionInde
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnTraslado;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EntregaFallida;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.DonacionIndependienteRepository;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.DonacionRepository;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
@@ -133,10 +134,23 @@ public class GestorDonaciones {
         LocalDate fechaDesde,
         LocalDate fechaHasta
     ) {
+        return obtenerDonacionesIndependientes(donante, fechaDesde, fechaHasta, null, null, null);
+    }
+
+    /** Donaciones del donante filtradas. Cada filtro en null no acota. */
+    public List<DonacionIndependiente> obtenerDonacionesIndependientes(
+        Donante donante,
+        LocalDate fechaDesde,
+        LocalDate fechaHasta,
+        TipoEstadoDonacion estado,
+        String categoria,
+        String subcategoria
+    ) {
         if (donante == null) {
             return List.of();
         }
-        return donacionIndependienteRepository.listarPorDonante(donante.getId(), fechaDesde, fechaHasta);
+        return donacionIndependienteRepository.listarPorDonante(
+            donante.getId(), fechaDesde, fechaHasta, estado, categoria, subcategoria);
     }
 
     public DonacionIndependiente buscarDonacionIndependiente(DonacionIndependiente donacion) {

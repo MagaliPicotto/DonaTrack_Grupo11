@@ -152,10 +152,10 @@ class CicloEstadosDonacionTest {
     @Order(1)
     void altaQuedaEnDepositoYSePuedeVencerAMano() throws Exception {
         idVencida = registrarDonacion();
-        assertEquals("EnDeposito", estadoDonacion(idVencida));
+        assertEquals("EN_DEPOSITO", estadoDonacion(idVencida));
 
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/" + idVencida + "/vencida", null), 200);
-        assertEquals("Vencido", estadoDonacion(idVencida));
+        assertEquals("VENCIDO", estadoDonacion(idVencida));
     }
 
     @Test
@@ -167,7 +167,7 @@ class CicloEstadosDonacionTest {
                 {"idDonacion":"%s","idNecesidad":"%s"}
                 """.formatted(idEntregada, idNecesidad)), 200);
 
-        assertEquals("Asignado", estadoDonacion(idEntregada));
+        assertEquals("ASIGNADO", estadoDonacion(idEntregada));
         Respuesta necesidad = exigir(enviar("GET", DONACIONES + "/necesidades/" + idNecesidad, null), 200);
         assertTrue(necesidad.arbol().get("cantidadCubierta").asDouble() > 0,
                 "La necesidad deberia reflejar la donacion asignada como cubierta");
@@ -182,7 +182,7 @@ class CicloEstadosDonacionTest {
         fechaEntregada = generarRutaPara(patenteEntregada);
 
         marcarListasParaEntregar(idEntregada);
-        assertEquals("ListoParaEntregar", estadoDonacion(idEntregada));
+        assertEquals("LISTO_PARA_ENTREGAR", estadoDonacion(idEntregada));
     }
 
     @Test
@@ -192,7 +192,7 @@ class CicloEstadosDonacionTest {
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/en-traslado", """
                 {"ids":["%s"]}
                 """.formatted(idEntregada)), 200);
-        assertEquals("EnTraslado", estadoDonacion(idEntregada));
+        assertEquals("EN_TRASLADO", estadoDonacion(idEntregada));
 
         JsonNode entrega = siguienteEntrega(patenteEntregada, fechaEntregada);
         assertEquals("EN_TRASLADO", ultimoEstado(entrega));
@@ -210,7 +210,7 @@ class CicloEstadosDonacionTest {
                 {"ids":["%s"],"patenteCamion":"%s"}
                 """.formatted(idEntregada, patenteEntregada)), 200);
 
-        assertEquals("Entregado", estadoDonacion(idEntregada));
+        assertEquals("ENTREGADO", estadoDonacion(idEntregada));
     }
 
     @Test
@@ -221,7 +221,7 @@ class CicloEstadosDonacionTest {
         exigir(enviar("POST", DONACIONES + "/asignaciones/asignar", """
                 {"idDonacion":"%s","idNecesidad":"%s"}
                 """.formatted(idFallida, idNecesidad)), 200);
-        assertEquals("Asignado", estadoDonacion(idFallida));
+        assertEquals("ASIGNADO", estadoDonacion(idFallida));
 
         generarEntregasCon(idFallida);
         patenteFallida = "B" + sufijo.substring(0, Math.min(6, sufijo.length()));
@@ -229,13 +229,13 @@ class CicloEstadosDonacionTest {
         fechaFallida = generarRutaPara(patenteFallida);
 
         marcarListasParaEntregar(idFallida);
-        assertEquals("ListoParaEntregar", estadoDonacion(idFallida));
+        assertEquals("LISTO_PARA_ENTREGAR", estadoDonacion(idFallida));
 
         exigir(enviar("POST", BROKER + "/rutas/iniciar?patente=" + patenteFallida + "&fecha=" + fechaFallida, null), 200);
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/en-traslado", """
                 {"ids":["%s"]}
                 """.formatted(idFallida)), 200);
-        assertEquals("EnTraslado", estadoDonacion(idFallida));
+        assertEquals("EN_TRASLADO", estadoDonacion(idFallida));
 
         JsonNode entrega = siguienteEntrega(patenteFallida, fechaFallida);
         assertEquals("EN_TRASLADO", ultimoEstado(entrega));
@@ -246,7 +246,7 @@ class CicloEstadosDonacionTest {
                 {"ids":["%s"],"justificacion":"Nadie respondio"}
                 """.formatted(idFallida)), 200);
 
-        assertEquals("Asignado", estadoDonacion(idFallida));
+        assertEquals("ASIGNADO", estadoDonacion(idFallida));
     }
 
     @Test
@@ -259,13 +259,13 @@ class CicloEstadosDonacionTest {
         fechaReintento = generarRutaPara(patenteReintento);
 
         marcarListasParaEntregar(idFallida);
-        assertEquals("ListoParaEntregar", estadoDonacion(idFallida));
+        assertEquals("LISTO_PARA_ENTREGAR", estadoDonacion(idFallida));
 
         exigir(enviar("POST", BROKER + "/rutas/iniciar?patente=" + patenteReintento + "&fecha=" + fechaReintento, null), 200);
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/en-traslado", """
                 {"ids":["%s"]}
                 """.formatted(idFallida)), 200);
-        assertEquals("EnTraslado", estadoDonacion(idFallida));
+        assertEquals("EN_TRASLADO", estadoDonacion(idFallida));
 
         JsonNode entrega = siguienteEntrega(patenteReintento, fechaReintento);
         assertEquals("EN_TRASLADO", ultimoEstado(entrega));
@@ -278,7 +278,7 @@ class CicloEstadosDonacionTest {
                 {"ids":["%s"],"patenteCamion":"%s"}
                 """.formatted(idFallida, patenteReintento)), 200);
 
-        assertEquals("Entregado", estadoDonacion(idFallida));
+        assertEquals("ENTREGADO", estadoDonacion(idFallida));
     }
 
     private String registrarDonacion() throws Exception {

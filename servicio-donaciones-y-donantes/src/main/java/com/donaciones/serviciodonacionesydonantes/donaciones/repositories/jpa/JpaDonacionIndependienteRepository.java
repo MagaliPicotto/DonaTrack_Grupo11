@@ -13,6 +13,7 @@ import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.DonacionIndependienteRepository;
 
 import jakarta.persistence.EntityManager;
@@ -100,15 +101,25 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
     }
 
     @Override
-    public List<DonacionIndependiente> listarPorDonante(UUID idDonante, LocalDate fechaDesde, LocalDate fechaHasta) {
+    public List<DonacionIndependiente> listarPorDonante(
+        UUID idDonante,
+        LocalDate fechaDesde,
+        LocalDate fechaHasta,
+        TipoEstadoDonacion estado,
+        String categoria,
+        String subcategoria
+    ) {
         if (idDonante == null) {
             return List.of();
         }
-        // Los filtros por fecha se agregan solo si hay fecha: con ":desde is null" y desde == null,
+        // Cada filtro se agrega solo si viene: con ":desde is null" y desde == null,
         // Postgres no puede inferir el tipo del parámetro y la consulta falla.
         String jpql = "select s from DonacionIndependiente s where s.donacion.donante.id = :id"
                 + (fechaDesde == null ? "" : " and s.donacion.fecha >= :desde")
                 + (fechaHasta == null ? "" : " and s.donacion.fecha <= :hasta")
+                + (estado == null ? "" : " and s.tipoEstadoDonacion = :estado")
+                + (categoria == null ? "" : " and s.subcategoria.categoria.nombre = :categoria")
+                + (subcategoria == null ? "" : " and s.subcategoria.nombre = :subcategoria")
                 + " order by s.donacion.fecha";
         var consulta = em.createQuery(jpql, DonacionIndependiente.class).setParameter("id", idDonante);
         if (fechaDesde != null) {
@@ -116,6 +127,15 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
         }
         if (fechaHasta != null) {
             consulta.setParameter("hasta", fechaHasta);
+        }
+        if (estado != null) {
+            consulta.setParameter("estado", estado);
+        }
+        if (categoria != null) {
+            consulta.setParameter("categoria", categoria);
+        }
+        if (subcategoria != null) {
+            consulta.setParameter("subcategoria", subcategoria);
         }
         List<DonacionIndependiente> segmentos = consulta.getResultList();
         segmentos.forEach(this::adoptarEstado);

@@ -369,12 +369,24 @@ class GestorDonacionesTest {
             }
 
             @Override
-            public List<DonacionIndependiente> listarPorDonante(UUID idDonante, LocalDate fechaDesde, LocalDate fechaHasta) {
+            public List<DonacionIndependiente> listarPorDonante(
+                UUID idDonante,
+                LocalDate fechaDesde,
+                LocalDate fechaHasta,
+                com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDonacion estado,
+                String categoria,
+                String subcategoria
+            ) {
                 return segmentos.stream()
                     .filter(segmento -> segmento.getDonacion() != null
                         && segmento.getDonacion().getDonante() != null
                         && idDonante.equals(segmento.getDonacion().getDonante().getId()))
                     .filter(segmento -> enRango(segmento.getFecha(), fechaDesde, fechaHasta))
+                    .filter(segmento -> estado == null || estado == segmento.getTipoEstadoDonacion())
+                    .filter(segmento -> categoria == null
+                        || categoria.equals(segmento.getSubcategoria().getCategoria()))
+                    .filter(segmento -> subcategoria == null
+                        || subcategoria.equals(segmento.getSubcategoria().getNombre()))
                     .toList();
             }
         };

@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDonacion;
 
 /** Acceso a {@code donaciones.donacion_independiente}. */
 public interface DonacionIndependienteRepository {
@@ -17,5 +18,13 @@ public interface DonacionIndependienteRepository {
 
     List<DonacionIndependiente> buscarTodas();
 
-    List<DonacionIndependiente> listarPorDonante(UUID idDonante, LocalDate fechaDesde, LocalDate fechaHasta);
+    /** Donaciones del donante. Los filtros en null no acotan; categoria y subcategoria van por nombre. */
+    List<DonacionIndependiente> listarPorDonante(
+        UUID idDonante,
+        LocalDate fechaDesde,
+        LocalDate fechaHasta,
+        TipoEstadoDonacion estado,
+        String categoria,
+        String subcategoria
+    );
 }

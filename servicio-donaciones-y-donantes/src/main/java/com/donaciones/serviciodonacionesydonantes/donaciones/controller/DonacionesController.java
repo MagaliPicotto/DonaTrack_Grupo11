@@ -33,6 +33,8 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.ListoParaEntregar;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDonacion;
+import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.BienResponse;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionRegistradaResponse;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionResponse;
@@ -107,10 +109,14 @@ public class DonacionesController {
     public List<DonacionResponse> getDonaciones(
         @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID idDonante,
         @Parameter(example = "2026-01-01") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
-        @Parameter(example = "2026-12-31") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta
+        @Parameter(example = "2026-12-31") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta,
+        @Parameter(example = "EN_DEPOSITO") @RequestParam(required = false) TipoEstadoDonacion estado,
+        @Parameter(example = "Alimentos") @RequestParam(required = false) String categoria,
+        @Parameter(example = "Leche") @RequestParam(required = false) String subcategoria
     ) {
         Donante donante = donanteService.buscarPorId(idDonante);
-        return gestorDonaciones.obtenerDonacionesIndependientes(donante, fechaDesde, fechaHasta).stream()
+        return gestorDonaciones.obtenerDonacionesIndependientes(
+                donante, fechaDesde, fechaHasta, estado, categoria, subcategoria).stream()
             .map(donacion -> construirRespuestaDonacion(donacion, idDonante))
             .toList();
     }
@@ -226,21 +232,23 @@ public class DonacionesController {
 
     private DonacionResponse construirRespuestaDonacion(DonacionIndependiente donacion, UUID idDonante) {
         Subcategoria subcategoria = donacion.getSubcategoria();
-        String organizacionCuit = gestorAsignacion.buscarRealizada(donacion.getId())
-            .map(Asignacion::getEntidad)
-            .map(entidad -> entidad.getPersonaJuridica().getDocumento().getDetalle())
-            .orElse(null);
+        Asignacion asignacion = gestorAsignacion.buscarRealizada(donacion.getId()).orElse(null);
+        EntidadBeneficiaria entidad = asignacion == null ? null : asignacion.getEntidad();
 
         return new DonacionResponse(
             donacion.getId(),
             idDonante,
             donacion.getDonacion() == null ? null : donacion.getDonacion().getDescripcion(),
+            subcategoria == null ? null : subcategoria.getCategoria(),
             subcategoria == null ? null : subcategoria.getNombre(),
             donacion.cantidadTotal(),
-            donacion.estadoActual() == null ? null : donacion.estadoActual().getClass().getSimpleName(),
+            donacion.getTipoEstadoDonacion() == null ? null : donacion.getTipoEstadoDonacion().name(),
             donacion.getFecha(),
+            asignacion == null || asignacion.getFecha() == null ? null : asignacion.getFecha().toLocalDate(),
             donacion.getFechaVencimiento(),
-            organizacionCuit,
+            entidad == null ? null : entidad.getId(),
+            entidad == null ? null : entidad.getPersonaJuridica().getRazonSocial(),
+            entidad == null ? null : entidad.getPersonaJuridica().getDocumento().getDetalle(),
             construirRespuestaBienes(donacion.getBienes())
         );
     }

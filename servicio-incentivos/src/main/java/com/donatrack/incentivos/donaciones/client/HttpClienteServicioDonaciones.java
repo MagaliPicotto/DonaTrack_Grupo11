@@ -97,7 +97,7 @@ public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones 
         return new DonacionResumen(
             item.subcategoria(),
             item.cantidadTotal() == null ? 0 : Math.round(item.cantidadTotal()),
-            item.fechaAsignacion(),
+            item.fecha(),
             mapearEstado(item.estado()),
             documentoEntidad
         );
@@ -109,12 +109,12 @@ public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones 
         }
 
         return switch (estado) {
-            case "Asignado" -> EstadoDonacion.ASIGNACION_REALIZADA;
-            case "ListoParaEntregar" -> EstadoDonacion.LISTA_PARA_ENTREGAR;
-            case "EnTraslado" -> EstadoDonacion.EN_TRASLADO;
-            case "Entregado" -> EstadoDonacion.ENTREGADA;
-            case "EntregaFallida" -> EstadoDonacion.ENTREGA_FALLIDA;
-            case "Vencido" -> EstadoDonacion.VENCIDA;
+            case "ASIGNADO" -> EstadoDonacion.ASIGNACION_REALIZADA;
+            case "LISTO_PARA_ENTREGAR" -> EstadoDonacion.LISTA_PARA_ENTREGAR;
+            case "EN_TRASLADO" -> EstadoDonacion.EN_TRASLADO;
+            case "ENTREGADO" -> EstadoDonacion.ENTREGADA;
+            case "ENTREGA_FALLIDA" -> EstadoDonacion.ENTREGA_FALLIDA;
+            case "VENCIDO" -> EstadoDonacion.VENCIDA;
             default -> EstadoDonacion.EN_DEPOSITO;
         };
     }
