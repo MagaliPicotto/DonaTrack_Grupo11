@@ -1,6 +1,7 @@
 package com.logistica.servicio_logistica.entrega.controllers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -134,5 +135,71 @@ class EntregasControllerTest {
         var respuesta = controller.cargarFotos("e1", new FotosEntregaDto(List.of("a.jpg")));
 
         assertEquals(HttpStatus.NOT_FOUND, respuesta.getStatusCode());
+    }
+
+    @Test
+    void noRecibida_dejaEstadoNoRecibida_yNoVuelveAPendiente() {
+        Entrega entrega = entregaEnTraslado();
+        entrega.setEnrutada(true);
+        when(gestor.buscarEntregaPorId("e1")).thenReturn(entrega);
+
+        var respuesta = controller.noConfirmarEntrega("e1");
+
+        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        assertEquals(Estado.NO_RECIBIDA, entrega.getEstadoActual());
+        assertTrue(entrega.isEnrutada());
+        verify(gestor).guardarEntrega(entrega);
+    }
+
+    @Test
+    void noRecibida_entregaNoEstaParaEntregar() {
+        Entrega entrega = entregaEnTraslado();
+        when(gestor.buscarEntregaPorId("e1")).thenReturn(entrega);
+
+        controller.noConfirmarEntrega("e1");
+
+        assertFalse(entrega.estaParaEntregar());
+    }
+
+    @Test
+    void noRecibida_entregaNoEnTraslado_responde409_yNoGuarda() {
+        Entrega entrega = new Entrega(List.of(), null, 1); // PENDIENTE
+        when(gestor.buscarEntregaPorId("e1")).thenReturn(entrega);
+
+        var respuesta = controller.noConfirmarEntrega("e1");
+
+        assertEquals(HttpStatus.CONFLICT, respuesta.getStatusCode());
+        assertEquals(Estado.PENDIENTE, entrega.getEstadoActual());
+        verify(gestor, never()).guardarEntrega(any());
+    }
+
+    @Test
+    void listar_filtraPorEstado() {
+        Entrega noRecibida = entregaEnTraslado();
+        noRecibida.marcarComoNoRecibida();
+        when(gestor.buscarPorEstadoActual(Estado.NO_RECIBIDA)).thenReturn(List.of(noRecibida));
+
+        var respuesta = controller.listarEntregas("NO_RECIBIDA");
+
+        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        assertEquals(1, respuesta.getBody().size());
+        assertEquals(Estado.NO_RECIBIDA, respuesta.getBody().get(0).estadoActual());
+    }
+
+    @Test
+    void listar_estadoInvalido_responde400() {
+        var respuesta = controller.listarEntregas("INVENTADO");
+
+        assertEquals(HttpStatus.BAD_REQUEST, respuesta.getStatusCode());
+    }
+
+    @Test
+    void listar_sinEstado_devuelveTodas() {
+        when(gestor.getEntregas()).thenReturn(List.of(entregaEnTraslado(), new Entrega(List.of(), null, 1)));
+
+        var respuesta = controller.listarEntregas(null);
+
+        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        assertEquals(2, respuesta.getBody().size());
     }
 }

@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
+import com.logistica.servicio_logistica.entrega.models.Estado;
 import com.logistica.servicio_logistica.entrega.repository.EntregaRepository;
 
 @Service
@@ -47,6 +48,12 @@ public class GestorEntregas {
         // para evaluar la lógica de negocio "estaParaEntregar()" de la clase Entrega.
         return entregaRepository.findAll().stream()
                 .filter(Entrega::estaParaEntregar)
+                .toList();
+    }
+
+    public List<Entrega> buscarPorEstadoActual(Estado estado) {
+        return entregaRepository.findAll().stream()
+                .filter(entrega -> entrega.getEstadoActual() == estado)
                 .toList();
     }
 

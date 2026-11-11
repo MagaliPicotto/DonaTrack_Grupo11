@@ -4,13 +4,16 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.logistica.servicio_logistica.entrega.dto.EntregaRecibidaDto;
+import com.logistica.servicio_logistica.entrega.dto.EntregaResumenDto;
 import com.logistica.servicio_logistica.entrega.dto.FotosEntregaDto;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.models.Estado;
@@ -30,6 +33,30 @@ public class EntregasController {
 
     public EntregasController(GestorEntregas gestorEntregas) {
         this.gestorEntregas = gestorEntregas;
+    }
+
+    @Operation(summary = "Listar entregas",
+            description = "Devuelve las entregas cuyo estado actual coincide con el filtro (PENDIENTE, EN_TRASLADO, ENTREGADA o NO_RECIBIDA). Sin filtro devuelve todas. Permite a los administradores revisar las no recibidas.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Listado obtenido correctamente."),
+        @ApiResponse(responseCode = "400", description = "El estado indicado no existe.")
+    })
+    @GetMapping
+    public ResponseEntity<List<EntregaResumenDto>> listarEntregas(
+            @Parameter(description = "Estado actual de la entrega.") @RequestParam(required = false) String estado) {
+        List<Entrega> entregas;
+
+        if (estado == null) {
+            entregas = this.gestorEntregas.getEntregas();
+        } else {
+            try {
+                entregas = this.gestorEntregas.buscarPorEstadoActual(Estado.valueOf(estado.toUpperCase()));
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().build();
+            }
+        }
+
+        return ResponseEntity.ok(entregas.stream().map(EntregaResumenDto::new).toList());
     }
 
     @Operation(summary = "Confirmar recepción de una entrega",
@@ -98,10 +125,11 @@ public class EntregasController {
     }
 
     @Operation(summary = "Marcar una entrega como no recibida",
-            description = "Registra que la entrega no fue recibida y la vuelve a PENDIENTE para incluirla en la próxima generación de rutas.")
+            description = "Registra que la entrega no fue recibida. Queda en NO_RECIBIDA hasta que un administrador la revise y la devuelva a PENDIENTE con /pendiente.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Entrega marcada como no recibida y vuelta a pendiente."),
-        @ApiResponse(responseCode = "404", description = "Entrega no encontrada.")
+        @ApiResponse(responseCode = "200", description = "Entrega marcada como no recibida."),
+        @ApiResponse(responseCode = "404", description = "Entrega no encontrada."),
+        @ApiResponse(responseCode = "409", description = "La entrega no está EN_TRASLADO.")
     })
     @PostMapping("{idEntrega}/no-recibida")
     public ResponseEntity<String> noConfirmarEntrega(
@@ -112,10 +140,13 @@ public class EntregasController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Entrega no encontrada.");
         }
 
+        if (entrega.getEstadoActual() != Estado.EN_TRASLADO) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("La entrega no está en traslado.");
+        }
+
         entrega.marcarComoNoRecibida();
-        entrega.marcarComoPendiente();
         this.gestorEntregas.guardarEntrega(entrega);
-        return ResponseEntity.ok("Entrega marcada como no recibida y vuelta a pendiente.");
+        return ResponseEntity.ok("Entrega marcada como no recibida.");
     }
 
     @Operation(summary = "Volver a marcar una entrega como pendiente")
