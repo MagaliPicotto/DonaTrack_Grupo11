@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::main})}">
+<head>
+    <title>Componentes · Botones</title>
+</head>
+<body>
+<main>
+    <h1>Botones</h1>
+    <p class="text-muted">Fragmento <code>fragments/button :: boton</code>. Una acción principal por zona.</p>
+
+    <h2 class="mt-8 mb-4">Variantes</h2>
+    <div class="row wrap">
+        <th:block th:replace="~{fragments/button :: boton(texto='Asignar', variante='primary')}"/>
+        <th:block th:replace="~{fragments/button :: boton(texto='Cancelar', variante='secondary')}"/>
+        <th:block th:replace="~{fragments/button :: boton(texto='Ver detalle', variante='outline')}"/>
+        <th:block th:replace="~{fragments/button :: boton(texto='Marcar Vencida', variante='danger')}"/>
+        <th:block th:replace="~{fragments/button :: boton(texto='Volver', variante='ghost')}"/>
+        <th:block th:replace="~{fragments/button :: boton(texto='Conocé más', variante='link')}"/>
+    </div>
+
+    <h2 class="mt-8 mb-4">Tamaños</h2>
+    <div class="row wrap">
+        <th:block th:replace="~{fragments/button :: boton(texto='Chico', tamano='sm')}"/>
+        <th:block th:replace="~{fragments/button :: boton(texto='Mediano', tamano='md')}"/>
+        <th:block th:replace="~{fragments/button :: boton(texto='Grande', tamano='lg')}"/>
+    </div>
+
+    <h2 class="mt-8 mb-4">Con ícono</h2>
+    <div class="row wrap">
+        <th:block th:replace="~{fragments/button :: boton(texto='Registrar Donación', icono='plus')}"/>
+        <th:block th:replace="~{fragments/button :: boton(texto='Continuar', variante='outline', iconoDer='arrow-right')}"/>
+    </div>
+
+    <h2 class="mt-8 mb-4">Como enlace, deshabilitado y a todo el ancho</h2>
+    <div class="stack">
+        <div class="row wrap">
+            <th:block th:replace="~{fragments/button :: boton(texto='Ir al inicio', variante='outline', href=@{/})}"/>
+            <th:block th:replace="~{fragments/button :: boton(texto='Registrar Donación', deshabilitado=true)}"/>
+        </div>
+        <th:block th:replace="~{fragments/button :: boton(texto='Iniciar sesión', tipo='submit', tamano='lg', bloque=true)}"/>
+    </div>
+</main>
+</body>
+</html>

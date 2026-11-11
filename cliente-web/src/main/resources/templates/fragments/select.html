@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!--
+  Lista desplegable.
+  Uso: <th:block th:replace="~{fragments/select :: seleccion(id='categoria', nombre='categoria', opciones=${categorias}, placeholder='Seleccioná una categoría')}"/>
+  Props:
+    opciones      Lista de com.donatrack.cliente.ui.Ui.Opcion (valor, etiqueta).
+    valor         Valor seleccionado.   placeholder   Opción inicial deshabilitada.
+    id, nombre, invalido, obligatorio, deshabilitado.
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="seleccion" class="dt-selectwrap">
+    <select th:id="${id}" th:name="${nombre}"
+            th:required="${obligatorio == true}" th:disabled="${deshabilitado == true}"
+            th:class="${'dt-input dt-select' + (invalido == true ? ' is-invalid' : '')}"
+            th:attr="aria-invalid=${invalido == true ? 'true' : null}">
+        <option value="" disabled="disabled" th:if="${placeholder != null}" th:selected="${valor == null}" th:text="${placeholder}">Seleccioná</option>
+        <option th:each="op : ${opciones}" th:value="${op.valor}" th:selected="${op.valor == valor}" th:text="${op.etiqueta}">Opción</option>
+    </select>
+    <th:block th:replace="~{fragments/icon :: icono(nombre='chevron-down', tamano=16, grosor=${null}, titulo=${null}, clase='dt-selectwrap__chev')}"/>
+</div>
+
+</body>
+</html>

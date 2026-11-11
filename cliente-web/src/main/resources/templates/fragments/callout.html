@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!--
+  Aviso en línea (éxito, advertencia, error, información).
+  Uso: <th:block th:replace="~{fragments/callout :: aviso(tono='success', titulo='Necesidad satisfecha.', texto='Ya no necesita más donaciones.')}"/>
+  Props: texto (obligatorio), titulo (en negrita, opcional), tono (success default | warning | danger | info).
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="aviso" role="note"
+     th:with="tn=${tono != null and #lists.contains({'success','warning','danger','info'}, tono) ? tono : 'success'}"
+     th:class="${'dt-callout dt-callout--' + tn}">
+    <p>
+        <strong th:if="${titulo != null}" th:text="${titulo + ' '}">Título</strong>
+        <th:block th:text="${texto}"/>
+    </p>
+</div>
+
+</body>
+</html>

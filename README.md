@@ -74,6 +74,7 @@ docker compose down
 | `servicio-incentivos` | 8082 | Misiones, ranking y estadísticas |
 | `servicio-logistica` | — | Gestión de entregas (desplegado en Render: https://donatrack-grupo11.onrender.com/api, no se levanta con Docker) |
 | `broker` | 8084 | Integración con el servicio de logística |
+| `cliente-web` | 8085 | Interfaz web (Thymeleaf). Consume las APIs; no tiene base propia |
 | `rabbitmq` | 5672 / 15672 | Cola de mensajes (panel web en el puerto 15672) |
 | `n8n` | 5678 | Orquesta la difusión de hitos en Instagram |
 
@@ -86,11 +87,12 @@ docker compose build servicio-donaciones
 docker compose build servicio-notificaciones
 docker compose build servicio-incentivos
 docker compose build broker
+docker compose build cliente-web
 ```
 
 ## Tests
 
-Hace falta un JDK 17. Cada módulo trae `./mvnw`, así que no hace falta instalar Maven. Estos tests no levantan el contexto de Spring ni Docker: notificaciones usa H2 en memoria solo para persistir el envío.
+Hace falta un JDK 17. Cada módulo trae `./mvnw`, así que no hace falta instalar Maven. Estos tests no levantan Docker ni los otros servicios. Notificaciones usa H2 en memoria solo para persistir el envío. El cliente web carga únicamente el slice de MVC.
 
 Desde la raíz:
 
@@ -99,7 +101,8 @@ Desde la raíz:
 (cd servicio-notificaciones && ./mvnw test) && \
 (cd servicio-logistica && ./mvnw test) && \
 (cd servicio-incentivos && ./mvnw test) && \
-(cd broker-integracion-logistica && ./mvnw test)
+(cd broker-integracion-logistica && ./mvnw test) && \
+(cd cliente-web && ./mvnw test)
 ```
 
 Para un solo servicio, entrá a su carpeta y corré `./mvnw test`. Para una clase:

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<!--
+  Componente Botón de DonaTrack (fragmento Thymeleaf con props).
+
+  Uso (siempre con parámetros con nombre; los que no se pasan toman su valor por defecto):
+
+    <th:block th:replace="~{fragments/button :: boton(texto='Asignar', variante='primary')}"/>
+    <th:block th:replace="~{fragments/button :: boton(texto='Ver detalle', variante='outline', href=@{/donaciones})}"/>
+    <th:block th:replace="~{fragments/button :: boton(texto='Guardar', tipo='submit', tamano='lg', bloque=true)}"/>
+
+  Props:
+    texto         Texto del botón (obligatorio).
+    variante      primary (default) | secondary | outline | danger | ghost | link
+    tamano        sm | md (default) | lg
+    tipo          button (default) | submit | reset      (se ignora si hay href)
+    href          Si viene, se renderiza un <a> en vez de un <button>. Usar @{...} para rutas internas.
+    bloque        true = ocupa todo el ancho.
+    deshabilitado true = botón deshabilitado.
+    id            Atributo id.
+    clase         Clases CSS extra (ej: 'mt-4').
+    ariaLabel     Etiqueta accesible, útil si el texto no alcanza.
+    icono         Nombre de ícono a la izquierda del texto.
+    iconoDer      Nombre de ícono a la derecha del texto.
+
+  Valores inválidos de variante / tamano / tipo caen al valor por defecto.
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<th:block th:fragment="boton"
+          th:with="v=${variante != null and #lists.contains({'primary','secondary','outline','danger','ghost','link'}, variante) ? variante : 'primary'},
+                   t=${tamano != null and #lists.contains({'sm','md','lg'}, tamano) ? tamano : 'md'},
+                   tp=${tipo != null and #lists.contains({'button','submit','reset'}, tipo) ? tipo : 'button'},
+                   full=${bloque == true},
+                   off=${deshabilitado == true},
+                   isz=${t == 'lg' ? 18 : 16}">
+
+    <a th:if="${href != null}"
+       th:href="${off ? null : href}"
+       th:id="${id}"
+       th:class="${'dt-btn dt-btn--' + v + ' dt-btn--' + t + (full ? ' dt-btn--full' : '') + (clase != null ? ' ' + clase : '')}"
+       th:attr="aria-label=${ariaLabel},aria-disabled=${off ? 'true' : null}"
+>
+        <th:block th:if="${icono != null}">
+            <th:block th:replace="~{fragments/icon :: icono(nombre=${icono}, tamano=${isz}, grosor=${null}, titulo=${null}, clase=${null})}"/>
+        </th:block>
+        <th:block th:text="${texto}"/>
+        <th:block th:if="${iconoDer != null}">
+            <th:block th:replace="~{fragments/icon :: icono(nombre=${iconoDer}, tamano=${isz}, grosor=${null}, titulo=${null}, clase=${null})}"/>
+        </th:block>
+    </a>
+
+    <button th:if="${href == null}"
+            th:type="${tp}"
+            th:id="${id}"
+            th:disabled="${off}"
+            th:class="${'dt-btn dt-btn--' + v + ' dt-btn--' + t + (full ? ' dt-btn--full' : '') + (clase != null ? ' ' + clase : '')}"
+            th:attr="aria-label=${ariaLabel}"
+>
+        <th:block th:if="${icono != null}">
+            <th:block th:replace="~{fragments/icon :: icono(nombre=${icono}, tamano=${isz}, grosor=${null}, titulo=${null}, clase=${null})}"/>
+        </th:block>
+        <th:block th:text="${texto}"/>
+        <th:block th:if="${iconoDer != null}">
+            <th:block th:replace="~{fragments/icon :: icono(nombre=${iconoDer}, tamano=${isz}, grosor=${null}, titulo=${null}, clase=${null})}"/>
+        </th:block>
+    </button>
+</th:block>
+
+</body>
+</html>

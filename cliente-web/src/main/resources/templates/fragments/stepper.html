@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!--
+  Indicador de pasos para formularios de varios pasos.
+  Uso: <th:block th:replace="~{fragments/stepper :: pasos(pasos=${listaPasos}, actual=2)}"/>
+  Props: pasos (lista de textos), actual (paso actual, desde 1).
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="pasos" class="dt-stepper"
+     th:with="total=${#lists.size(pasos)}, cur=${actual ?: 1}">
+    <ol class="dt-stepper__labels">
+        <li th:each="p, st : ${pasos}"
+            th:class="${'dt-stepper__label' + (st.count == cur ? ' is-current' : '')}"
+            th:attr="aria-current=${st.count == cur ? 'step' : null}"
+            th:text="${st.count + '. ' + p}">1. Paso</li>
+    </ol>
+    <div class="dt-stepper__track" role="progressbar" aria-valuemin="0"
+         th:attr="aria-valuemax=${total},aria-valuenow=${cur}">
+        <div class="dt-stepper__fill" th:style="${'width:' + (total > 0 ? cur * 100.0 / total : 0) + '%'}"></div>
+    </div>
+</div>
+
+</body>
+</html>

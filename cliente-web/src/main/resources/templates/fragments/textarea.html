@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!--
+  Área de texto de varias líneas.
+  Uso: <th:block th:replace="~{fragments/textarea :: areaTexto(id='descripcion', nombre='descripcion', filas=4, placeholder='Contanos qué donás')}"/>
+  Props: id, nombre, valor, placeholder, filas, invalido, obligatorio, deshabilitado.
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<textarea th:fragment="areaTexto" th:id="${id}" th:name="${nombre}" th:placeholder="${placeholder}" th:rows="${filas}"
+          th:required="${obligatorio == true}" th:disabled="${deshabilitado == true}"
+          th:class="${'dt-input dt-textarea' + (invalido == true ? ' is-invalid' : '')}"
+          th:attr="aria-invalid=${invalido == true ? 'true' : null}" th:text="${valor}"></textarea>
+
+</body>
+</html>

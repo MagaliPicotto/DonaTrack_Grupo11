@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!--
+  Tarjeta seleccionable (tipo de cuenta, tipo de necesidad).
+  Como opción de formulario (radio real):
+    <th:block th:replace="~{fragments/selectable-card :: tarjetaSeleccionable(icono='user', titulo='Donante', descripcion='Quiero donar bienes', nombre='tipoCuenta', valor='DONANTE', seleccionada=true)}"/>
+  Como enlace (sin formulario): pasá href en vez de nombre/valor.
+  Props: icono, titulo (obligatorios), descripcion, seleccionada, nombre + valor (radio) o href (enlace), obligatorio.
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<th:block th:fragment="tarjetaSeleccionable">
+
+    <a th:if="${href != null}" th:href="${href}"
+       th:class="${'dt-select-card' + (seleccionada == true ? ' is-selected' : '')}"
+       th:attr="aria-current=${seleccionada == true ? 'true' : null}">
+        <th:block th:replace="~{fragments/icon :: icono(nombre=${icono}, tamano=32, grosor=1.75, titulo=${null}, clase='dt-select-card__icon')}"/>
+        <span class="dt-select-card__title" th:text="${titulo}">Título</span>
+        <span class="dt-select-card__desc" th:if="${descripcion != null}" th:text="${descripcion}">Descripción</span>
+    </a>
+
+    <label th:if="${href == null}"
+           th:class="${'dt-select-card' + (seleccionada == true ? ' is-selected' : '')}">
+        <input type="radio" class="sr-only" th:name="${nombre}" th:value="${valor}"
+               th:checked="${seleccionada == true}" th:required="${obligatorio == true}"/>
+        <th:block th:replace="~{fragments/icon :: icono(nombre=${icono}, tamano=32, grosor=1.75, titulo=${null}, clase='dt-select-card__icon')}"/>
+        <span class="dt-select-card__title" th:text="${titulo}">Título</span>
+        <span class="dt-select-card__desc" th:if="${descripcion != null}" th:text="${descripcion}">Descripción</span>
+    </label>
+
+</th:block>
+
+</body>
+</html>

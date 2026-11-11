@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<!--
+  Catálogo de componentes comunes. Los fragmentos viven en templates/fragments.
+  Los slots (cuerpo de tarjeta) se pasan con ~{componentes/index :: div#id}.
+-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::main})}">
+<head>
+    <title>Componentes</title>
+</head>
+<body>
+<main>
+
+    <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Componentes', subtitulo='Catálogo de componentes comunes de DonaTrack', accion=~{fragments/button :: boton(texto='Ver botones', variante='outline', href=@{/componentes/botones}, iconoDer='arrow-right')})}"/>
+
+    <div class="stack-lg">
+
+        <section class="stack">
+            <h2>Navegación</h2>
+            <div class="dt-card">
+                <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, notificaciones=3, usuario='Ana Pérez')}"/>
+            </div>
+            <div class="dt-card">
+                <th:block th:replace="~{fragments/navbar :: navbar(invitado=true, loginHref='#', registroHref='#')}"/>
+            </div>
+            <div class="row wrap">
+                <th:block th:replace="~{fragments/tabs :: pestanas(items=${tabs}, activo='lista')}"/>
+                <th:block th:replace="~{fragments/filter-chips :: filtros(items=${chips}, activo='pendientes')}"/>
+            </div>
+            <th:block th:replace="~{fragments/stepper :: pasos(pasos=${listaPasos}, actual=2)}"/>
+        </section>
+
+        <section class="stack">
+            <h2>Identidad e íconos</h2>
+            <div class="row wrap">
+                <th:block th:replace="~{fragments/logo :: logo(tamano='sm')}"/>
+                <th:block th:replace="~{fragments/logo :: logo(tamano='md')}"/>
+                <th:block th:replace="~{fragments/logo :: logo(tamano='lg', mostrarNombre=false)}"/>
+                <th:block th:replace="~{fragments/notification-bell :: campana(cantidad=3)}"/>
+                <th:block th:replace="~{fragments/icon-button :: botonIcono(icono='edit', etiqueta='Editar')}"/>
+                <th:block th:replace="~{fragments/icon-button :: botonIcono(icono='trash', etiqueta='Eliminar', tono='danger')}"/>
+            </div>
+            <div class="row wrap">
+                <th:block th:replace="~{fragments/badge :: insignia(texto='Alimentos')}"/>
+                <th:block th:replace="~{fragments/badge :: insignia(texto='Pendiente', tono='warning', estilo='status', punto=true)}"/>
+                <th:block th:replace="~{fragments/badge :: insignia(texto='Asignada', tono='info', estilo='status', punto=true)}"/>
+                <th:block th:replace="~{fragments/badge :: insignia(texto='En Tránsito', tono='orange', estilo='status', punto=true)}"/>
+                <th:block th:replace="~{fragments/badge :: insignia(texto='Entregada', tono='success', estilo='status', punto=true)}"/>
+                <th:block th:replace="~{fragments/badge :: insignia(texto='Vencida', tono='danger', estilo='status', punto=true)}"/>
+                <th:block th:replace="~{fragments/badge :: insignia(texto='Recurrente', tono='info', icono='clock')}"/>
+                <th:block th:replace="~{fragments/badge :: insignia(texto='3', tono='danger', estilo='solid')}"/>
+            </div>
+        </section>
+
+        <section class="stack">
+            <h2>Tarjetas y listas</h2>
+            <div class="grid grid-3">
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='package', tono='success', valor='2.847', etiqueta='Donaciones')}"/>
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='users', tono='info', valor='128', etiqueta='Donantes')}"/>
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='building', tono='success', valor='42', etiqueta='Entidades', disposicion='centrada')}"/>
+            </div>
+            <div class="grid grid-3">
+                <th:block th:replace="~{fragments/action-tile :: atajo(icono='plus', texto='Registrar Donación', href='#')}"/>
+                <th:block th:replace="~{fragments/action-tile :: atajo(icono='upload', texto='Importar Donantes', href='#')}"/>
+                <th:block th:replace="~{fragments/action-tile :: atajo(icono='map-pin', texto='Mapa de Donaciones', href='#')}"/>
+            </div>
+            <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{componentes/index :: div#demo-card-cuerpo})}">
+                <div id="demo-card-cuerpo" class="stack">
+                    <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='clock', tono='warning', titulo='Pendientes de Asignación', subtitulo='Donaciones en depósito esperando entidad', contador=2)}"/>
+                    <th:block th:replace="~{fragments/list-item :: itemLista(titulo='50 paquetes de arroz', meta='Juan Pérez • 19/05/2026', accion=~{fragments/button :: boton(texto='Asignar', tamano='sm')})}"/>
+                    <th:block th:replace="~{fragments/list-item :: itemLista(titulo='20 frazadas', meta='Vencida • 02/05/2026', peligro=true, accion=~{fragments/button :: boton(texto='Marcar Vencida', variante='danger', tamano='sm')})}"/>
+                </div>
+            </th:block>
+        </section>
+
+        <section class="stack">
+            <h2>Indicadores y avisos</h2>
+            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta='Hábil Donador', valor=3, maximo=5)}"/>
+            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta='Racha', valor=6, maximo=6, textoCompleto='Misión completada')}"/>
+            <th:block th:replace="~{fragments/callout :: aviso(tono='success', titulo='Necesidad satisfecha.', texto='Ya no necesita más donaciones.')}"/>
+            <th:block th:replace="~{fragments/callout :: aviso(tono='warning', texto='La donación vence en 3 días.')}"/>
+            <th:block th:replace="~{fragments/callout :: aviso(tono='danger', texto='No se pudo registrar la donación.')}"/>
+            <th:block th:replace="~{fragments/callout :: aviso(tono='info', texto='Las asignaciones se generan todos los días a las 11:50.')}"/>
+        </section>
+
+        <section class="stack">
+            <h2>Formularios</h2>
+            <div class="grid grid-2">
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo electrónico', paraId='demo-email', requerido=true, ayuda='Usaremos este mail para avisarte.', control=~{fragments/input :: entrada(id='demo-email', nombre='email', tipo='email', icono='mail', placeholder='nombre@correo.com')})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Contraseña', paraId='demo-clave', error='La contraseña es obligatoria.', control=~{fragments/input :: entradaPassword(id='demo-clave', nombre='clave', invalido=true)})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Categoría', paraId='demo-categoria', control=~{fragments/select :: seleccion(id='demo-categoria', nombre='categoria', opciones=${categorias}, placeholder='Seleccioná una categoría')})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Descripción', paraId='demo-descripcion', control=~{fragments/textarea :: areaTexto(id='demo-descripcion', nombre='descripcion', filas=3, placeholder='Contanos qué donás')})}"/>
+            </div>
+            <div class="grid grid-2">
+                <th:block th:replace="~{fragments/selectable-card :: tarjetaSeleccionable(icono='user', titulo='Donante', descripcion='Quiero donar bienes', nombre='tipoCuenta', valor='DONANTE', seleccionada=true)}"/>
+                <th:block th:replace="~{fragments/selectable-card :: tarjetaSeleccionable(icono='building', titulo='Entidad beneficiaria', descripcion='Necesitamos recibir donaciones', nombre='tipoCuenta', valor='ENTIDAD')}"/>
+            </div>
+            <th:block th:replace="~{fragments/dropzone :: zonaCarga(nombre='archivo', id='demo-archivo', aceptar='.csv,.xlsx')}"/>
+            <th:block th:replace="~{fragments/dropzone :: zonaCarga(variante='thumb', nombre='foto', id='demo-foto', aceptar='image/*', textoBoton='Subir Foto')}"/>
+        </section>
+
+        <section class="stack">
+            <h2>Tabla</h2>
+            <th:block th:replace="~{fragments/data-table :: tabla(columnas=${columnas}, filas=${filas})}"/>
+        </section>
+
+    </div>
+</main>
+</body>
+</html>

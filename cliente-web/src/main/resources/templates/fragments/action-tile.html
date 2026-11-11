@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!--
+  Atajo del panel (ícono arriba, texto abajo). Siempre es un enlace.
+  Uso: <th:block th:replace="~{fragments/action-tile :: atajo(icono='plus', texto='Registrar Donación', href=@{/donaciones/nueva})}"/>
+  Props: icono, texto (obligatorios), href (default '#').
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<a th:fragment="atajo" class="dt-tile" th:href="${href ?: '#'}">
+    <th:block th:replace="~{fragments/icon :: icono(nombre=${icono}, tamano=18, grosor=${null}, titulo=${null}, clase=${null})}"/>
+    <span th:text="${texto}">Atajo</span>
+</a>
+
+</body>
+</html>

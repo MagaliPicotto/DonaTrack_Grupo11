@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=true, loginHref='#', registroHref='#', inicioHref=@{/})}"/>
+
+    <main>
+    <div class="container">
+        <section class="dt-hero">
+            <div class="dt-hero__copy">
+                <th:block th:replace="~{fragments/badge :: insignia(texto='UTN Solidaria', tono='success', estilo='soft', icono='heart', punto=${null}, clase=${null})}"/>
+                <h1 class="text-display">Conectamos donaciones con quienes más las necesitan</h1>
+                <p class="text-muted">DonaTrack es la plataforma digital que organiza, registra y monitorea donaciones desde su recepción hasta su entrega a entidades beneficiarias, garantizando transparencia y trazabilidad.</p>
+                <div class="row wrap">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Quiero Donar', variante='primary', href='#', iconoDer='arrow-right')}"/>
+                    <th:block th:replace="~{fragments/button :: boton(texto='Soy Entidad Beneficiaria', variante='outline', href='#')}"/>
+                </div>
+            </div>
+            <div class="dt-hero__panel">
+                <div class="grid grid-2">
+                    <th:block th:each="item : ${estadisticas}">
+                        <th:block th:replace="~{fragments/stat-card :: estadistica(icono=${item.icono}, tono='success', valor=${item.valor}, etiqueta=${item.etiqueta}, disposicion='centrada')}"/>
+                    </th:block>
+                </div>
+            </div>
+        </section>
+    </div>
+    </main>
+</div>
+</body>
+</html>
