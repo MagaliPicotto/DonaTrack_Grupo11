@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.logistica.servicio_logistica.entrega.dto.EntregaRecibidaDto;
+import com.logistica.servicio_logistica.entrega.dto.FotosEntregaDto;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.models.Estado;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
@@ -62,6 +63,38 @@ public class EntregasController {
         this.gestorEntregas.guardarEntrega(entrega);
 
         return ResponseEntity.ok("Recepción confirmada.");
+    }
+
+    @Operation(summary = "Cargar fotos de una entrega",
+            description = "Agrega fotos (rutas ya subidas) a una entrega ENTREGADA. Se puede llamar varias veces: las fotos se acumulan.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Fotos cargadas."),
+        @ApiResponse(responseCode = "400", description = "La lista de fotos es obligatoria y no puede estar vacía."),
+        @ApiResponse(responseCode = "404", description = "Entrega no encontrada."),
+        @ApiResponse(responseCode = "409", description = "La entrega todavía no fue confirmada como ENTREGADA.")
+    })
+    @PostMapping("{idEntrega}/fotos")
+    public ResponseEntity<String> cargarFotos(
+            @Parameter(description = "Id de la entrega.") @PathVariable String idEntrega,
+            @RequestBody(required = false) FotosEntregaDto fotosEntregaDto) {
+        Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
+
+        if (entrega == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Entrega no encontrada.");
+        }
+
+        if (fotosEntregaDto == null || fotosEntregaDto.fotos() == null || fotosEntregaDto.fotos().isEmpty()) {
+            return ResponseEntity.badRequest().body("Se requiere al menos una foto.");
+        }
+
+        if (entrega.getEstadoActual() != Estado.ENTREGADA) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("La entrega todavía no fue confirmada como entregada.");
+        }
+
+        entrega.agregarFotos(fotosEntregaDto.fotos());
+        this.gestorEntregas.guardarEntrega(entrega);
+
+        return ResponseEntity.ok("Fotos cargadas.");
     }
 
     @Operation(summary = "Marcar una entrega como no recibida",
