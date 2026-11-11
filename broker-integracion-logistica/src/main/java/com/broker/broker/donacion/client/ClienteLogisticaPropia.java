@@ -90,6 +90,10 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
         return reenviar(HttpMethod.GET, destino, null);
     }
 
+    public ResponseEntity<String> obtenerUbicacionCamion(String patente) {
+        return reenviar(HttpMethod.GET, url + "/camiones/" + patente + "/ubicacion", null);
+    }
+
     public ResponseEntity<String> obtenerSeguimientoDonacion(String idDonacion) {
         return reenviar(HttpMethod.GET, url + "/donaciones/" + idDonacion + "/seguimiento", null);
     }

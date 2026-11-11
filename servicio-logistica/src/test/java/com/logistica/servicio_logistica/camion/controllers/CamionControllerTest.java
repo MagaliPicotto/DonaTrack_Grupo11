@@ -15,7 +15,9 @@ import com.logistica.servicio_logistica.camion.services.GestorCamiones;
 class CamionControllerTest {
 
     private final GestorCamiones gestor = mock(GestorCamiones.class);
-    private final CamionController controller = new CamionController(gestor);
+    private final com.logistica.servicio_logistica.camion.services.GestorUbicacionCamion ubicacion =
+        mock(com.logistica.servicio_logistica.camion.services.GestorUbicacionCamion.class);
+    private final CamionController controller = new CamionController(gestor, ubicacion);
 
     @Test
     void modificar_volumenCero_acepta() {
@@ -47,5 +49,27 @@ class CamionControllerTest {
         var respuesta = controller.modificarCamion("ZZ999ZZ", new Camion("ZZ999ZZ", 1f, 1f, 1f, true));
 
         assertEquals(HttpStatus.NOT_FOUND, respuesta.getStatusCode());
+    }
+
+    @Test
+    void ubicacion_camionInexistente_responde404() {
+        when(gestor.buscarCamion("AA000AA")).thenReturn(null);
+
+        var respuesta = controller.obtenerUbicacion("AA000AA");
+
+        assertEquals(HttpStatus.NOT_FOUND, respuesta.getStatusCode());
+    }
+
+    @Test
+    void ubicacion_camionExistente_devuelveLaUbicacionCalculada() {
+        var esperada = new com.logistica.servicio_logistica.camion.dto.UbicacionCamionDto(-34.6, -58.4);
+        when(gestor.buscarCamion("AA000AA")).thenReturn(new Camion("AA000AA", 10f, 2f, 1000f, true));
+        when(ubicacion.ubicar(org.mockito.ArgumentMatchers.eq("AA000AA"),
+            org.mockito.ArgumentMatchers.any(java.time.LocalDate.class))).thenReturn(esperada);
+
+        var respuesta = controller.obtenerUbicacion("AA000AA");
+
+        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        assertEquals(esperada, respuesta.getBody());
     }
 }
