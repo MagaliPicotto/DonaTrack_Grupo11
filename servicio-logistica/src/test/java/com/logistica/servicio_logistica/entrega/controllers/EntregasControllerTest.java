@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -201,5 +202,47 @@ class EntregasControllerTest {
 
         assertEquals(HttpStatus.OK, respuesta.getStatusCode());
         assertEquals(2, respuesta.getBody().size());
+    }
+
+    @Test
+    void lote_devuelveUnoPorDonacionConEntrega_yOmiteLasQueNoTienen() {
+        UUID conEntrega1 = UUID.randomUUID();
+        UUID conEntrega2 = UUID.randomUUID();
+        UUID sinEntrega = UUID.randomUUID();
+        when(gestor.buscarEntregaDeDonacion(conEntrega1)).thenReturn(entregaEnTraslado());
+        when(gestor.buscarEntregaDeDonacion(conEntrega2)).thenReturn(new Entrega(List.of(), null, 1));
+        when(gestor.buscarEntregaDeDonacion(sinEntrega)).thenReturn(null);
+
+        var respuesta = controller.obtenerSeguimientos(List.of(
+            conEntrega1.toString(), sinEntrega.toString(), conEntrega2.toString()));
+
+        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        assertEquals(2, respuesta.getBody().size());
+        assertEquals(conEntrega1, respuesta.getBody().get(0).idDonacion());
+        assertEquals(Estado.EN_TRASLADO, respuesta.getBody().get(0).estado());
+        assertEquals(conEntrega2, respuesta.getBody().get(1).idDonacion());
+    }
+
+    @Test
+    void lote_idsRepetidos_sinDuplicados() {
+        UUID id = UUID.randomUUID();
+        when(gestor.buscarEntregaDeDonacion(id)).thenReturn(entregaEnTraslado());
+
+        var respuesta = controller.obtenerSeguimientos(List.of(id.toString(), id.toString()));
+
+        assertEquals(1, respuesta.getBody().size());
+    }
+
+    @Test
+    void lote_uuidInvalido_responde400() {
+        var respuesta = controller.obtenerSeguimientos(List.of(UUID.randomUUID().toString(), "no-es-uuid"));
+
+        assertEquals(HttpStatus.BAD_REQUEST, respuesta.getStatusCode());
+    }
+
+    @Test
+    void lote_vacio_responde400() {
+        assertEquals(HttpStatus.BAD_REQUEST, controller.obtenerSeguimientos(List.of()).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, controller.obtenerSeguimientos(null).getStatusCode());
     }
 }

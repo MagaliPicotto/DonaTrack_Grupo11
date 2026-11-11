@@ -1,6 +1,10 @@
 package com.logistica.servicio_logistica.entrega.controllers;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.logistica.servicio_logistica.entrega.dto.EntregaRecibidaDto;
 import com.logistica.servicio_logistica.entrega.dto.EntregaResumenDto;
 import com.logistica.servicio_logistica.entrega.dto.FotosEntregaDto;
+import com.logistica.servicio_logistica.entrega.dto.SeguimientoDto;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.models.Estado;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
@@ -57,6 +62,39 @@ public class EntregasController {
         }
 
         return ResponseEntity.ok(entregas.stream().map(EntregaResumenDto::new).toList());
+    }
+
+    @Operation(summary = "Seguimiento de las entregas de varias donaciones",
+            description = "Recibe ids de donaciones separados por coma y devuelve el seguimiento de las que ya tienen entrega. Los ids sin entrega se omiten y los repetidos se informan una sola vez.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Seguimientos encontrados (puede ser una lista vacía)."),
+        @ApiResponse(responseCode = "400", description = "No se enviaron ids o alguno no es un UUID válido.")
+    })
+    @GetMapping("/seguimiento")
+    public ResponseEntity<List<SeguimientoDto>> obtenerSeguimientos(
+            @Parameter(description = "Ids de donaciones separados por coma.") @RequestParam List<String> idsDonacion) {
+        if (idsDonacion == null || idsDonacion.isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        Set<UUID> ids = new LinkedHashSet<>();
+        try {
+            for (String id : idsDonacion) {
+                ids.add(UUID.fromString(id.trim()));
+            }
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        List<SeguimientoDto> seguimientos = new ArrayList<>();
+        for (UUID id : ids) {
+            Entrega entrega = this.gestorEntregas.buscarEntregaDeDonacion(id);
+            if (entrega != null) {
+                seguimientos.add(new SeguimientoDto(id, entrega));
+            }
+        }
+
+        return ResponseEntity.ok(seguimientos);
     }
 
     @Operation(summary = "Confirmar recepción de una entrega",
