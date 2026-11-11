@@ -85,6 +85,14 @@ public class Entrega {
         return this.fotos;
     }
 
+    public LocalDate getFechaUltimoEstado() {
+        if (this.estadosEntrega.isEmpty()) {
+            return null;
+        }
+
+        return this.estadosEntrega.get(this.estadosEntrega.size() - 1).getFecha();
+    }
+
     public String getPatenteCamion() {
         return this.patenteCamion;
     }
