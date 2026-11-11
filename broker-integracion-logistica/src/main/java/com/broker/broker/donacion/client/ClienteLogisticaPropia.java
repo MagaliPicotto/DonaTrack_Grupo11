@@ -21,6 +21,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import com.broker.broker.donacion.dto.DonacionAsignada;
 import com.broker.broker.entrega.dto.EntregaRecibida;
+import com.broker.broker.entrega.dto.FotosEntrega;
 
 @Service
 public class ClienteLogisticaPropia implements ClienteLogistica {
@@ -64,6 +65,33 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
     @Override
     public ResponseEntity<String> marcarNoRecibida(String idEntrega) {
         return reenviar(HttpMethod.POST, url + "/entrega/" + idEntrega + "/no-recibida", null);
+    }
+
+    @Override
+    public ResponseEntity<String> cargarFotos(String idEntrega, List<String> fotos) {
+        return reenviar(HttpMethod.POST, url + "/entrega/" + idEntrega + "/fotos", new FotosEntrega(fotos));
+    }
+
+    // Los métodos de consulta de abajo existen solo en la logística propia: la extra es un stub sin datos.
+    public ResponseEntity<String> listarEntregas(String estado) {
+        UriComponentsBuilder destino = UriComponentsBuilder.fromUriString(url + "/entrega");
+
+        if (estado != null) {
+            destino.queryParam("estado", estado);
+        }
+
+        return reenviar(HttpMethod.GET, destino.toUriString(), null);
+    }
+
+    public ResponseEntity<String> obtenerSeguimientos(String idsDonacion) {
+        String destino = UriComponentsBuilder.fromUriString(url + "/entrega/seguimiento")
+                .queryParam("idsDonacion", idsDonacion)
+                .toUriString();
+        return reenviar(HttpMethod.GET, destino, null);
+    }
+
+    public ResponseEntity<String> obtenerSeguimientoDonacion(String idDonacion) {
+        return reenviar(HttpMethod.GET, url + "/donaciones/" + idDonacion + "/seguimiento", null);
     }
 
     @Override

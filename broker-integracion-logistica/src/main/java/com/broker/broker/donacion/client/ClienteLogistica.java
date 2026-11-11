@@ -16,6 +16,8 @@ public interface ClienteLogistica {
 
     ResponseEntity<String> marcarNoRecibida(String idEntrega);
 
+    ResponseEntity<String> cargarFotos(String idEntrega, List<String> fotos);
+
     ResponseEntity<String> iniciarRuta(String patente, String fecha);
 
     ResponseEntity<String> obtenerRuta(String patente, String fecha);
