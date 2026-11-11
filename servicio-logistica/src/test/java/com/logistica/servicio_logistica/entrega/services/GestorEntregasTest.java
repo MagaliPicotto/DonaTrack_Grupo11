@@ -24,13 +24,13 @@ class GestorEntregasTest {
     @Test
     void buscarPorEstadoActual_devuelveSoloLasQueTienenEseUltimoEstado() {
         Entrega noRecibida = entrega();
-        noRecibida.iniciarTraslado();
+        noRecibida.iniciarTraslado("AA000AA");
         noRecibida.marcarComoNoRecibida();
 
         Entrega pendiente = entrega();
 
         Entrega pasoPorNoRecibidaYVolvioAPendiente = entrega();
-        pasoPorNoRecibidaYVolvioAPendiente.iniciarTraslado();
+        pasoPorNoRecibidaYVolvioAPendiente.iniciarTraslado("AA000AA");
         pasoPorNoRecibidaYVolvioAPendiente.marcarComoNoRecibida();
         pasoPorNoRecibidaYVolvioAPendiente.marcarComoPendiente();
 

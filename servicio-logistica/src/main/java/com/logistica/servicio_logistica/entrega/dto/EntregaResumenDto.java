@@ -15,7 +15,8 @@ public record EntregaResumenDto(
     LocalDate fechaEntrega,
     Direccion direccionEntrega,
     List<UUID> idsDonaciones,
-    List<String> fotos
+    List<String> fotos,
+    String patenteCamion
 ) {
     public EntregaResumenDto(Entrega entrega) {
         this(
@@ -24,7 +25,8 @@ public record EntregaResumenDto(
             entrega.getFechaEntrega(),
             entrega.getDireccionEntrega(),
             entrega.getCarga().stream().map(DonacionAsignada::getId).toList(),
-            entrega.getFotos()
+            entrega.getFotos(),
+            entrega.getPatenteCamion()
         );
     }
 }

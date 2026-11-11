@@ -32,6 +32,9 @@ public class Entrega {
     @Field("fotos")
     private List<String> fotos = new ArrayList<>();
 
+    @Field("patente_camion")
+    private String patenteCamion;
+
     @Field("cuadrante")
     private Integer cuadrante;
 
@@ -82,6 +85,10 @@ public class Entrega {
         return this.fotos;
     }
 
+    public String getPatenteCamion() {
+        return this.patenteCamion;
+    }
+
     public Estado getEstadoActual() {
         if (this.estadosEntrega.isEmpty()) {
             return null;
@@ -99,7 +106,8 @@ public class Entrega {
         this.estadosEntrega.add(estado);
     }
 
-    public void iniciarTraslado() {
+    public void iniciarTraslado(String patenteCamion) {
+        this.patenteCamion = patenteCamion;
         this.setEstado(Estado.EN_TRASLADO);
     }
 
@@ -112,6 +120,7 @@ public class Entrega {
     public void marcarComoPendiente() {
         this.setEstado(Estado.PENDIENTE);
         this.enrutada = false;
+        this.patenteCamion = null;
     }
 
     public void agregarFotos(List<String> pathsFotos) {

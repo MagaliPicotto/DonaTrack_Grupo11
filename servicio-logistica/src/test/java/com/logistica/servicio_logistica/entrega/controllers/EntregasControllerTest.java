@@ -27,7 +27,7 @@ class EntregasControllerTest {
 
     private Entrega entregaEnTraslado() {
         Entrega entrega = new Entrega(List.of(), null, 1);
-        entrega.iniciarTraslado();
+        entrega.iniciarTraslado("AA000AA");
         return entrega;
     }
 
