@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donatrack.incentivos.config.DelPerfil;
+import com.donatrack.incentivos.config.SoloAdminOServicio;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisiones;
 import com.donatrack.incentivos.misiones.dominio.MisionAsignada;
 import com.donatrack.incentivos.perfil.dto.ConfigurarVisibilidadInsigniasRequest;
@@ -35,6 +37,7 @@ public class PerfilIncentivoController {
         this.catalogoMisiones = catalogoMisiones;
     }
 
+    @SoloAdminOServicio
     @PostMapping("/{idPersona}")
     public PerfilIncentivoResponse crearPerfilIncentivo(
         @PathVariable UUID idPersona
@@ -49,6 +52,7 @@ public class PerfilIncentivoController {
         );
     }
 
+    @SoloAdminOServicio
     @DeleteMapping("/{idPersona}")
     public void eliminarPerfilIncentivo(
         @PathVariable UUID idPersona
@@ -56,6 +60,7 @@ public class PerfilIncentivoController {
         gestorPerfilesIncentivoService.eliminarPerfilIncentivo(idPersona);
     }
 
+    @DelPerfil
     @GetMapping("/{idPersona}")
     public PerfilIncentivoResponse getPerfilIncentivo(
         @PathVariable UUID idPersona
@@ -63,6 +68,7 @@ public class PerfilIncentivoController {
         return construirRespuestaPerfil(gestorPerfilesIncentivoService.getPerfilIncentivo(idPersona));
     }
 
+    @SoloAdminOServicio
     @GetMapping
     public List<PerfilIncentivoResponse> getPerfilesIncentivos() {
         return gestorPerfilesIncentivoService.getPerfilesIncentivos().stream()
@@ -70,6 +76,7 @@ public class PerfilIncentivoController {
             .toList();
     }
 
+    @DelPerfil
     @PatchMapping("/{idPersona}/visibilidad-insignias")
     public PerfilIncentivoResponse configurarVisibilidadInsignias(
         @PathVariable UUID idPersona,
@@ -80,6 +87,7 @@ public class PerfilIncentivoController {
         );
     }
 
+    @DelPerfil
     @GetMapping("/{idPersona}/insignias")
     public List<String> getInsignias(
         @PathVariable UUID idPersona

@@ -75,8 +75,41 @@ docker compose down
 | `servicio-logistica` | — | Gestión de entregas (desplegado en Render: https://donatrack-grupo11.onrender.com/api, no se levanta con Docker) |
 | `broker` | 8084 | Integración con el servicio de logística |
 | `cliente-web` | 8085 | Interfaz web (Thymeleaf). Consume las APIs; no tiene base propia |
+| `keycloak` | 8180 | Servicio de autenticación (consola en http://localhost:8180/admin) |
 | `rabbitmq` | 5672 / 15672 | Cola de mensajes (panel web en el puerto 15672) |
 | `n8n` | 5678 | Orquesta la difusión de hitos en Instagram |
+
+## Autenticación (Keycloak)
+
+Keycloak emite los tokens con los que el frontend llama a los servicios de aplicación:
+
+- `cliente-web` hace el login (OIDC, authorization code). El token queda en la sesión del servidor, no en el navegador, y se agrega como `Authorization: Bearer` a cada llamada a donaciones.
+- `servicio-donaciones` y `servicio-incentivos` rechazan con 401 los pedidos sin un token válido del realm `donatrack` con audiencia `donatrack-api`. Los endpoints que disparan jobs (`validar-inactividad`, `finalizar-periodos`, `generar-posibles`, `marcar-listas-para-entregar`, `importar`, `generar-periodico`, `actualizar-progreso-periodico`) además exigen rol `ADMIN` o `SERVICIO` (403 si no).
+- Cuando un servicio llama a otro (donaciones → incentivos, incentivos → donaciones, el seed de donaciones a su propia API) usa su propio token (client credentials, rol `SERVICIO`).
+- Quedan abiertas solo las rutas de Swagger y las que usan terceros sin token en incentivos: `POST /difusiones/{id}/imagen` y `POST /difusiones/callback-publicacion` (n8n) y `GET /difusiones/imagenes/**` (Instagram).
+
+Al arrancar, Keycloak importa `keycloak/donatrack-realm.json`, que trae los roles (`ADMIN`, `DONANTE`, `ENTIDAD_BENEFICIARIA`, `SERVICIO`), los clients y estos usuarios de prueba:
+
+| Usuario | Contraseña | Rol |
+|---|---|---|
+| `admin@donatrack.com` | `admin123` | ADMIN |
+| `donante@donatrack.com` | `donante123` | DONANTE |
+
+Quien se registra desde "Registrarse" recibe el rol `DONANTE`. El realm se importa **solo si no existe**: si se cambia el JSON, hay que borrar el volumen (`docker compose down` + `docker volume rm donatrack_grupo11_keycloak_data`) para que se vuelva a importar.
+
+Cada usuario se vincula con su persona del dominio por el claim `sub` del token (columna `persona.id_usuario`). `GET /personas/actual` dice quién es el usuario logueado: su persona, si es donante o entidad, y si le falta completar el registro. Cuando un usuario (que no es admin ni un servicio) hace `POST /donantes` o `POST /entidades`, esa persona queda vinculada a él. Un donante solo ve y modifica sus propios datos, y una entidad los suyos; admin y servicios pueden operar sobre cualquiera.
+
+En Swagger (`http://localhost:8080/api/swagger-ui/index.html` y el de incentivos en el 8082) se usa el botón **Authorize**: abre el login de Keycloak (client `swagger-ui`, sin secret) y desde ahí cada "Try it out" sale con el token.
+
+Para pedir un token a mano (por ejemplo para Postman), con el client de los tests:
+
+```bash
+curl -s -d grant_type=client_credentials -d client_id=tests-integracion \
+  -d client_secret=tests-integracion-secret-dev \
+  http://localhost:8180/realms/donatrack/protocol/openid-connect/token
+```
+
+Si se corre un servicio fuera de Docker no hace falta configurar nada: por defecto usa Keycloak en `http://localhost:8180`.
 
 ## Build individual
 
@@ -89,6 +122,8 @@ docker compose build servicio-incentivos
 docker compose build broker
 docker compose build cliente-web
 ```
+
+Keycloak no se construye: usa la imagen oficial `quay.io/keycloak/keycloak`.
 
 ## Tests
 
@@ -122,3 +157,5 @@ DONATRACK_E2E=true ./mvnw test
 ```
 
 Por defecto usa donaciones en `http://localhost:8080/api`, incentivos en `http://localhost:8082/api`, el broker en `http://localhost:8084/api` y logística en Render (`https://donatrack-grupo11.onrender.com/api`). Esas URLs se pisan con `DONACIONES_URL`, `INCENTIVOS_URL`, `BROKER_URL` y `LOGISTICA_URL`.
+
+Para llamar a donaciones e incentivos pide un token a Keycloak (`http://localhost:8180`, se pisa con `KEYCLOAK_URL`) con el client `tests-integracion`. Si se cambió su secret en `.env`, exportar también `KC_SECRET_TESTS_INTEGRACION`.

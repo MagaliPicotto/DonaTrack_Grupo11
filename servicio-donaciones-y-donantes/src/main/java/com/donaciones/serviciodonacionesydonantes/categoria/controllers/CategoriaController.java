@@ -15,6 +15,7 @@ import com.donaciones.serviciodonacionesydonantes.categoria.dto.SubcategoriaDto;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Categoria;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.categoria.services.GestorCategoria;
+import com.donaciones.serviciodonacionesydonantes.config.SoloAdminOServicio;
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 
 import io.swagger.v3.oas.annotations.Parameter;
@@ -35,6 +36,7 @@ public class CategoriaController {
         return ResponseEntity.ok(gestorCategoria.getCategorias());
     }
 
+    @SoloAdminOServicio
     @PostMapping
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -57,6 +59,7 @@ public class CategoriaController {
         return ResponseEntity.ok(subcategorias);
     }
 
+    @SoloAdminOServicio
     @PostMapping("/{nombre}/subcategorias")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",

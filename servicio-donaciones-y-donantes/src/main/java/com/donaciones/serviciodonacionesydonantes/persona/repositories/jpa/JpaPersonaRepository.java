@@ -26,4 +26,14 @@ public class JpaPersonaRepository extends JpaBasePersonaRepository<Persona> impl
                 .setParameter("email", email)
                 .getResultList().stream().findFirst();
     }
+
+    @Override
+    public Optional<Persona> buscarPorUsuario(String idUsuario) {
+        if (idUsuario == null) {
+            return Optional.empty();
+        }
+        return em.createQuery("select p from Persona p where p.idUsuario = :idUsuario", Persona.class)
+                .setParameter("idUsuario", idUsuario)
+                .getResultList().stream().findFirst();
+    }
 }

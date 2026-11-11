@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donatrack.incentivos.config.SoloAdminOServicio;
 import com.donatrack.incentivos.misiones.service.GestorMisionesService;
 
 @RestController
@@ -17,6 +18,7 @@ public class MisionesAdminController {
         this.gestorMisionesService = gestorMisionesService;
     }
 
+    @SoloAdminOServicio
     @PostMapping("/actualizar-progreso-periodico")
     public ResponseEntity<Void> actualizarProgresoMisionesPeriodico() {
         gestorMisionesService.actualizarProgresoMisionesPeriodico();

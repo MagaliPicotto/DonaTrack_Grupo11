@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donatrack.incentivos.config.DelPerfil;
 import com.donatrack.incentivos.estadisticas.dto.AnaliticaDonanteResponse;
 import com.donatrack.incentivos.estadisticas.dto.ComparacionResponse;
 import com.donatrack.incentivos.estadisticas.dto.EvolucionPeriodoResponse;
@@ -26,6 +27,7 @@ public class EstadisticasController {
         this.gestorEstadisticasDonantes = gestorEstadisticasDonantes;
     }
 
+    @DelPerfil
     @GetMapping
     public AnaliticaDonanteResponse getEstadisticasDonante(
         @PathVariable UUID idPersona
@@ -33,6 +35,7 @@ public class EstadisticasController {
         return gestorEstadisticasDonantes.getEstadisticasDonante(idPersona);
     }
 
+    @DelPerfil
     @GetMapping("/evolucion")
     public List<EvolucionPeriodoResponse> getEvolucion(
         @PathVariable UUID idPersona,
@@ -43,6 +46,7 @@ public class EstadisticasController {
         return gestorEstadisticasDonantes.getEvolucion(idPersona, desde, hasta, agrupacion);
     }
 
+    @DelPerfil
     @GetMapping("/comparacion")
     public ComparacionResponse getComparacion(
         @PathVariable UUID idPersona,

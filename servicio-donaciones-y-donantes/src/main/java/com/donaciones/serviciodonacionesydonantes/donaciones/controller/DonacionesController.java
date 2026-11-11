@@ -8,6 +8,7 @@ import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
+import com.donaciones.serviciodonacionesydonantes.config.SoloAdminOServicio;
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienPerecedero;
@@ -69,11 +71,13 @@ public class DonacionesController {
         this.consultorRutasListas = consultorRutasListas;
     }
 
+    @SoloAdminOServicio
     @PostMapping("/donaciones-independientes/marcar-listas-para-entregar")
     public ResponseEntity<List<UUID>> consultarRutasListas() {
         return ResponseEntity.ok(consultorRutasListas.consultarRutasListas());
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICIO') or @personaActualService.esElDonante(authentication, #idDonante)")
     @PostMapping("/donantes/{idDonante}/donaciones")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -103,6 +107,7 @@ public class DonacionesController {
         return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICIO') or @personaActualService.esElDonante(authentication, #idDonante)")
     @GetMapping("/donantes/{idDonante}/donaciones-independientes")
     public List<DonacionResponse> getDonaciones(
         @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID idDonante,
@@ -115,6 +120,7 @@ public class DonacionesController {
             .toList();
     }
 
+    @SoloAdminOServicio
     @GetMapping("/donaciones-independientes/{id}")
     public DonacionResponse getDonacionIndependiente(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
         DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
@@ -125,6 +131,7 @@ public class DonacionesController {
         return construirRespuestaDonacion(donacion, idDonante);
     }
 
+    @SoloAdminOServicio
     @PatchMapping("/donaciones-independientes/{id}/vencida")
     public ResponseEntity<Void> marcarVencida(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
         DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
@@ -138,6 +145,7 @@ public class DonacionesController {
         return ResponseEntity.ok().build();
     }
 
+    @SoloAdminOServicio
     @PatchMapping("/donaciones-independientes/en-traslado")
     public ResponseEntity<Void> iniciarTraslado(@RequestBody IdsDonacionesRequest request) {
         for (UUID id : request.ids()) {
@@ -152,12 +160,14 @@ public class DonacionesController {
         return ResponseEntity.ok().build();
     }
 
+    @SoloAdminOServicio
     @PatchMapping("/donaciones-independientes/entregadas")
     public ResponseEntity<Void> confirmarEntrega(@RequestBody ConfirmarEntregaRequest request) {
         gestorDonaciones.confirmarEntrega(request.ids(), request.patenteCamion());
         return ResponseEntity.ok().build();
     }
 
+    @SoloAdminOServicio
     @PatchMapping("/donaciones-independientes/entrega-fallida")
     public ResponseEntity<Void> marcarEntregaFallida(@RequestBody EntregaFallidaRequest request) {
         gestorDonaciones.marcarEntregaFallida(request.ids(), request.justificacion());

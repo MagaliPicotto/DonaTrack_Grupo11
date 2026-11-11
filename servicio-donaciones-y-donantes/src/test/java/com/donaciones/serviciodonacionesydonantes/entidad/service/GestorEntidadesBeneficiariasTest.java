@@ -185,6 +185,13 @@ class GestorEntidadesBeneficiariasTest {
         }
 
         @Override
+        public Optional<EntidadBeneficiaria> buscarPorUsuario(String idUsuario) {
+            return entidades.stream()
+                .filter(e -> idUsuario.equals(e.getPersonaJuridica().getIdUsuario()))
+                .findFirst();
+        }
+
+        @Override
         public boolean existePorCuit(String cuit, UUID idExcluido) {
             return entidades.stream()
                 .anyMatch(e -> cuit(e).equalsIgnoreCase(cuit) && (idExcluido == null || !e.getId().equals(idExcluido)));

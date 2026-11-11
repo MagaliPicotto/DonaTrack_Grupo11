@@ -30,6 +30,7 @@ import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaHumanaReque
 import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaJuridicaRequestDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.donante.repositories.DonanteRepository;
+import com.donaciones.serviciodonacionesydonantes.excepciones.NoEncontradoException;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Genero;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
@@ -136,6 +137,29 @@ class DonanteServiceTest {
         verify(incentivos).crearPerfilIncentivo(id);
     }
 
+    @Test
+    void crearConUsuario_quedaVinculadoYSeEncuentraPorUsuario() {
+        UUID id = servicio.crear(humana("12345678", "Ana", "Perez", 10), "sub-ana");
+
+        assertEquals("sub-ana", repositorio.unico().getPersona().getIdUsuario());
+        assertEquals(id, servicio.buscarPorUsuario("sub-ana").getId());
+    }
+
+    @Test
+    void crearConUsuario_siEseUsuarioYaTieneDonante_devuelveNull() {
+        servicio.crear(humana("12345678", "Ana", "Perez", 10), "sub-ana");
+
+        UUID segundo = servicio.crear(humana("87654321", "Ana", "Perez", 10), "sub-ana");
+
+        assertNull(segundo);
+        assertEquals(1, repositorio.cantidad());
+    }
+
+    @Test
+    void buscarPorUsuario_sinDonante_lanzaNoEncontrado() {
+        assertThrows(NoEncontradoException.class, () -> servicio.buscarPorUsuario("sub-desconocido"));
+    }
+
     private CrearDonanteDTO humana(String documento, String nombre, String apellido, Integer numero) {
         return new CrearDonanteDTO(
             "HUMANA",
@@ -209,6 +233,11 @@ class DonanteServiceTest {
         @Override
         public Optional<Donante> buscarPorEmail(String email) {
             return Optional.empty();
+        }
+
+        @Override
+        public Optional<Donante> buscarPorUsuario(String idUsuario) {
+            return donantes.stream().filter(donante -> idUsuario.equals(donante.getPersona().getIdUsuario())).findFirst();
         }
 
         @Override

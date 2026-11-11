@@ -10,6 +10,7 @@
     loginHref, registroHref   Destinos de los botones de invitado.
     notificaciones    Cantidad para la campana.  notificacionesHref: destino de la campana.
     usuario           Texto del botón de usuario.  iconoUsuario (default 'user').  usuarioHref: destino.
+    cerrarSesion      true = agrega el botón "Cerrar sesión" (POST /logout) junto al usuario.
     inicioHref        Destino del logo (default '/').
 -->
 <html xmlns:th="http://www.thymeleaf.org">
@@ -35,6 +36,9 @@
             <th:block th:if="${invitado != true}">
                 <th:block th:replace="~{fragments/notification-bell :: campana(cantidad=${notificaciones}, href=${notificacionesHref})}"/>
                 <th:block th:replace="~{fragments/button :: boton(texto=${usuario ?: 'Usuario'}, variante='secondary', tamano='md', tipo=${null}, href=${usuarioHref ?: '#'}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${iconoUsuario ?: 'user'}, iconoDer=${null})}"/>
+                <form th:if="${cerrarSesion == true}" th:action="@{/logout}" method="post">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Cerrar sesión', variante='ghost', tamano='md', tipo='submit', href=${null}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+                </form>
             </th:block>
         </div>
     </div>

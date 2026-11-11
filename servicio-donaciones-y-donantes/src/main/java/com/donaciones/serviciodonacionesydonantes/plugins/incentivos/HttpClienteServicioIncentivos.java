@@ -2,6 +2,7 @@ package com.donaciones.serviciodonacionesydonantes.plugins.incentivos;
 
 import java.util.UUID;
 
+import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -14,8 +15,12 @@ public class HttpClienteServicioIncentivos implements ClienteServicioIncentivos 
 
     public HttpClienteServicioIncentivos(
             RestClient.Builder restClientBuilder,
-            ServicioIncentivosProperties properties) {
-        this.restClient = restClientBuilder.baseUrl(properties.getUrl()).build();
+            ServicioIncentivosProperties properties,
+            OAuth2ClientHttpRequestInterceptor tokenDeServicio) {
+        this.restClient = restClientBuilder.clone()
+            .baseUrl(properties.getUrl())
+            .requestInterceptor(tokenDeServicio)
+            .build();
     }
 
     @Override

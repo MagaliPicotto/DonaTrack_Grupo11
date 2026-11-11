@@ -57,6 +57,11 @@ public abstract class Persona {
     @Column(name = "tipo_persona", nullable = false, updatable = false)
     private TipoPersona tipoPersona;
 
+    // Claim "sub" del usuario de Keycloak dueño de esta persona. Null si se cargó sin usuario
+    // (importación, seed, representantes de una jurídica).
+    @Column(name = "id_usuario", unique = true)
+    private String idUsuario;
+
     protected Persona() {}
 
     protected Persona(TipoPersona tipoPersona, List<Contacto> contactos, Direccion direccion, Documento documento) {
@@ -68,6 +73,11 @@ public abstract class Persona {
 
     public UUID getId() { return this.id; }
     public TipoPersona getTipoPersona() { return this.tipoPersona; }
+    public String getIdUsuario() { return this.idUsuario; }
+
+    public void vincularUsuario(String idUsuario) {
+        this.idUsuario = idUsuario;
+    }
     public List<Contacto> getContactos() { return this.contactos; }
 
     public void setContactos(List<Contacto> contactos) {

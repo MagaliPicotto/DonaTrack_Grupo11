@@ -6,10 +6,13 @@
 </head>
 <body>
 <div id="cuerpo">
-    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=true, loginHref='#', registroHref='#', inicioHref=@{/})}"/>
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=${usuarioActual == null}, usuario=${usuarioActual}, cerrarSesion=true, loginHref=@{/oauth2/authorization/keycloak}, registroHref=@{/oauth2/authorization/keycloak(registro='')}, inicioHref=@{/})}"/>
 
     <main>
     <div class="container">
+        <div th:if="${personaActual != null and !personaActual.registroCompleto}" class="mt-4">
+            <th:block th:replace="~{fragments/callout :: aviso(tono='warning', titulo='Falta completar tu registro.', texto='Tu usuario todavía no tiene una persona asociada en DonaTrack.')}"/>
+        </div>
         <section class="dt-hero">
             <div class="dt-hero__copy">
                 <th:block th:replace="~{fragments/badge :: insignia(texto='UTN Solidaria', tono='success', estilo='soft', icono='heart', punto=${null}, clase=${null})}"/>

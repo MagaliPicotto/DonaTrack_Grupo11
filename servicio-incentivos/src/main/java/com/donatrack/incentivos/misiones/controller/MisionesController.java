@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donatrack.incentivos.config.DelPerfil;
+import com.donatrack.incentivos.config.SoloAdminOServicio;
 import com.donatrack.incentivos.misiones.dominio.Mision;
 import com.donatrack.incentivos.misiones.dto.EstadoMisionActualResponse;
 import com.donatrack.incentivos.misiones.dto.MisionDisponibleResponse;
@@ -24,6 +26,7 @@ public class MisionesController {
         this.gestorMisionesService = gestorMisionesService;
     }
 
+    @SoloAdminOServicio
     @PatchMapping("/mision-actual")
     public EstadoMisionActualResponse actualizarProgresoMisionActual(
         @PathVariable UUID idPersona
@@ -31,6 +34,7 @@ public class MisionesController {
         return gestorMisionesService.actualizarProgresoMisionActual(idPersona);
     }
 
+    @DelPerfil
     @GetMapping("/misiones-disponibles")
     public List<MisionDisponibleResponse> getMisionesDisponibles(
         @PathVariable UUID idPersona
@@ -40,6 +44,7 @@ public class MisionesController {
             .toList();
     }
 
+    @DelPerfil
     @GetMapping("/mision-actual")
     public EstadoMisionActualResponse getEstadoMisionActual(
         @PathVariable UUID idPersona

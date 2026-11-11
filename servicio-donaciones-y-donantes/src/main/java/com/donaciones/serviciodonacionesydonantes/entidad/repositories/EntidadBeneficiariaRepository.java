@@ -26,6 +26,9 @@ public interface EntidadBeneficiariaRepository {
 
     Optional<EntidadBeneficiaria> buscarPorCuit(String cuit);
 
+    /** Entidad cuya persona jurídica está vinculada a ese usuario de Keycloak. */
+    Optional<EntidadBeneficiaria> buscarPorUsuario(String idUsuario);
+
     /** {@code true} si hay una entidad con ese CUIT distinta de {@code idExcluido} (si se informa). */
     boolean existePorCuit(String cuit, UUID idExcluido);
 

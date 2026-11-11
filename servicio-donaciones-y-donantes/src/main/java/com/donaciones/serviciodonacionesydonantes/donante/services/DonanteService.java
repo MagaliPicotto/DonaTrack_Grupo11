@@ -55,12 +55,26 @@ public class DonanteService {
      * @return el id del donante creado, o {@code null} cuando el documento ya está registrado.
      */
     public UUID crear(CrearDonanteDTO request) {
+        return crear(request, null);
+    }
+
+    /**
+     * Igual que {@link #crear(CrearDonanteDTO)}, pero deja la persona vinculada al usuario de Keycloak
+     * {@code idUsuario} (claim {@code sub} del token).
+     *
+     * @return el id del donante creado, o {@code null} si el documento ya está registrado o ese usuario ya tiene donante.
+     */
+    public UUID crear(CrearDonanteDTO request, String idUsuario) {
+        if (idUsuario != null && donanteRepository.buscarPorUsuario(idUsuario).isPresent()) {
+            return null;
+        }
         Documento documento = construirDocumento(request.personaGenerica().documento());
         if (donanteRepository.existePorDocumento(documento.getTipo(), documento.getDetalle())) {
             return null;
         }
 
         Persona persona = construirPersona(request);
+        persona.vincularUsuario(idUsuario);
         // Primero se guarda (puede fallar, p. ej. ubicación fuera del catálogo) y recién después se avisa a otros servicios.
         Donante donante = donanteRepository.guardar(new Donante(persona));
         crearPerfilIncentivo(donante);
@@ -114,6 +128,12 @@ public class DonanteService {
     public Donante buscarPorId(UUID id) {
         return donanteRepository.buscarPorId(id)
                 .orElseThrow(() -> new NoEncontradoException("No se encontró el donante con id: " + id));
+    }
+
+    /** Donante del usuario de Keycloak {@code idUsuario}. */
+    public Donante buscarPorUsuario(String idUsuario) {
+        return donanteRepository.buscarPorUsuario(idUsuario)
+                .orElseThrow(() -> new NoEncontradoException("El usuario no tiene un donante registrado"));
     }
 
     public Donante buscarPorEmail(String email) {

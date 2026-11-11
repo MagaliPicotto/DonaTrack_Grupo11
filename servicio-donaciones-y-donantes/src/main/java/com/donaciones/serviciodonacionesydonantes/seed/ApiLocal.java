@@ -6,6 +6,7 @@ import java.util.function.Predicate;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -15,6 +16,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 /**
  * Llama a la API de este mismo servicio. El seed carga los datos de ejemplo por acá para pasar por
  * la misma lógica que usan Swagger y el front, y Swagger busca por acá los ids de esos datos.
+ * Usa el token propio del servicio (rol SERVICIO), igual que cualquier otro cliente de la API.
  */
 @Component
 public class ApiLocal {
@@ -24,9 +26,13 @@ public class ApiLocal {
     public ApiLocal(
         RestClient.Builder restClientBuilder,
         @Value("${server.port}") int puerto,
-        @Value("${spring.mvc.servlet.path:}") String servletPath
+        @Value("${spring.mvc.servlet.path:}") String servletPath,
+        OAuth2ClientHttpRequestInterceptor tokenDeServicio
     ) {
-        this.restClient = restClientBuilder.clone().baseUrl("http://localhost:" + puerto + servletPath).build();
+        this.restClient = restClientBuilder.clone()
+            .baseUrl("http://localhost:" + puerto + servletPath)
+            .requestInterceptor(tokenDeServicio)
+            .build();
     }
 
     public JsonNode post(String uri, String cuerpo, Object... variables) {

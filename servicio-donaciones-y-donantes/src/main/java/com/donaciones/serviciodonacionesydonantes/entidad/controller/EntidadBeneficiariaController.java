@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
+import com.donaciones.serviciodonacionesydonantes.config.DeLaEntidad;
+import com.donaciones.serviciodonacionesydonantes.config.SoloAdminOServicio;
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.DireccionDto;
@@ -28,6 +30,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
+import com.donaciones.serviciodonacionesydonantes.persona.services.PersonaActualService;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
@@ -41,27 +44,33 @@ public class EntidadBeneficiariaController {
     private final GestorEntidadesBeneficiarias gestorEntidadesBeneficiarias;
     private final GestorAsignacion gestorAsignacion;
     private final GestorNecesidades gestorNecesidades;
+    private final PersonaActualService personaActualService;
 
     public EntidadBeneficiariaController(
             GestorEntidadesBeneficiarias gestorEntidadesBeneficiarias,
             GestorAsignacion gestorAsignacion,
-            GestorNecesidades gestorNecesidades) {
+            GestorNecesidades gestorNecesidades,
+            PersonaActualService personaActualService) {
         this.gestorEntidadesBeneficiarias = gestorEntidadesBeneficiarias;
         this.gestorAsignacion = gestorAsignacion;
         this.gestorNecesidades = gestorNecesidades;
+        this.personaActualService = personaActualService;
     }
 
+    @SoloAdminOServicio
     @GetMapping
     public ResponseEntity<List<EntidadBeneficiaria>> obtenerTodas() {
         return ResponseEntity.ok(gestorEntidadesBeneficiarias.getEntidadesBeneficiarias());
     }
 
+    @SoloAdminOServicio
     @GetMapping("/{id}")
     public ResponseEntity<EntidadBeneficiaria> obtenerPorId(
             @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id) {
         return ResponseEntity.ok(gestorEntidadesBeneficiarias.obtenerPorId(id));
     }
 
+    @DeLaEntidad
     @GetMapping("/{id}/donaciones-asignadas")
     public ResponseEntity<List<DonacionIndependiente>> obtenerDonacionesAsignadas(
             @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id) {
@@ -71,6 +80,7 @@ public class EntidadBeneficiariaController {
         ));
     }
 
+    @SoloAdminOServicio
     @GetMapping("/{id}/necesidades")
     public ResponseEntity<List<NecesidadResponse>> obtenerNecesidades(
             @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id,
@@ -97,12 +107,18 @@ public class EntidadBeneficiariaController {
 
         PersonaJuridica personaJuridica = new PersonaJuridica(contactos, direccion, documento,
             dto.razonSocial(), new ArrayList<>(), dto.tipoJuridico(), dto.rubro());
+        // Un usuario se vincula a sí mismo. Un admin o un servicio dan de alta entidades de otra persona.
+        personaActualService.idUsuarioAVincular().ifPresent(idUsuario -> {
+            personaActualService.exigirSinPersona(idUsuario);
+            personaJuridica.vincularUsuario(idUsuario);
+        });
 
         EntidadBeneficiaria entidad = new EntidadBeneficiaria(personaJuridica, null);
 
         return ResponseEntity.status(201).body(gestorEntidadesBeneficiarias.crear(entidad));
     }
 
+    @DeLaEntidad
     @PutMapping("/{id}")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -126,6 +142,7 @@ public class EntidadBeneficiariaController {
         return ResponseEntity.ok(gestorEntidadesBeneficiarias.guardar(entidad));
     }
 
+    @DeLaEntidad
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id) {
         gestorEntidadesBeneficiarias.eliminar(id);

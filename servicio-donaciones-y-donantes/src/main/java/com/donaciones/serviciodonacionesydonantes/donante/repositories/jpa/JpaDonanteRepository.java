@@ -106,6 +106,16 @@ public class JpaDonanteRepository implements DonanteRepository {
     }
 
     @Override
+    public Optional<Donante> buscarPorUsuario(String idUsuario) {
+        if (idUsuario == null) {
+            return Optional.empty();
+        }
+        return em.createQuery("select d from Donante d where d.persona.idUsuario = :idUsuario", Donante.class)
+                .setParameter("idUsuario", idUsuario)
+                .getResultList().stream().findFirst();
+    }
+
+    @Override
     public List<Donante> buscarInactivosSinNotificar(int dias) {
         LocalDate limite = LocalDate.now().minusDays(dias);
         return em.createQuery("select d from Donante d"

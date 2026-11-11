@@ -1,0 +1,212 @@
+{
+  "realm": "donatrack",
+  "displayName": "DonaTrack",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "verifyEmail": false,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["es", "en"],
+  "defaultLocale": "es",
+  "roles": {
+    "realm": [
+      { "name": "ADMIN", "description": "Administrador de DonaTrack" },
+      { "name": "DONANTE", "description": "Persona humana o jurídica que dona" },
+      { "name": "ENTIDAD_BENEFICIARIA", "description": "Organización que recibe donaciones" },
+      { "name": "SERVICIO", "description": "Servicio interno que llama a otro servicio (client credentials)" },
+      { "name": "offline_access", "description": "Acceso offline (refresh tokens de larga duración)" },
+      { "name": "uma_authorization", "description": "Autorización UMA" },
+      {
+        "name": "default-roles-donatrack",
+        "description": "Roles que recibe todo usuario nuevo",
+        "composite": true,
+        "composites": { "realm": ["offline_access", "uma_authorization", "DONANTE"] }
+      }
+    ]
+  },
+  "defaultRole": { "name": "default-roles-donatrack" },
+  "clients": [
+    {
+      "clientId": "cliente-web",
+      "name": "Cliente web DonaTrack",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_SECRET_CLIENTE_WEB:cliente-web-secret-dev}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:8085/login/oauth2/code/keycloak"],
+      "webOrigins": ["http://localhost:8085"],
+      "attributes": { "post.logout.redirect.uris": "http://localhost:8085/*" },
+      "protocolMappers": [
+        {
+          "name": "audiencia-donatrack-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "donatrack-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "servicio-donaciones",
+      "name": "Servicio de donaciones (llamadas a otros servicios)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_SECRET_SERVICIO_DONACIONES:servicio-donaciones-secret-dev}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audiencia-donatrack-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "donatrack-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "servicio-incentivos",
+      "name": "Servicio de incentivos (llamadas a otros servicios)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_SECRET_SERVICIO_INCENTIVOS:servicio-incentivos-secret-dev}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audiencia-donatrack-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "donatrack-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "tests-integracion",
+      "name": "Tests de integración",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_SECRET_TESTS_INTEGRACION:tests-integracion-secret-dev}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audiencia-donatrack-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "donatrack-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "swagger-ui",
+      "name": "Swagger UI de los servicios",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8080/api/swagger-ui/oauth2-redirect.html",
+        "http://localhost:8082/api/swagger-ui/oauth2-redirect.html"
+      ],
+      "webOrigins": ["http://localhost:8080", "http://localhost:8082"],
+      "attributes": { "pkce.code.challenge.method": "S256" },
+      "protocolMappers": [
+        {
+          "name": "audiencia-donatrack-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "donatrack-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "admin@donatrack.com",
+      "email": "admin@donatrack.com",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "DonaTrack",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "admin123", "temporary": false }],
+      "realmRoles": ["default-roles-donatrack", "ADMIN"]
+    },
+    {
+      "username": "donante@donatrack.com",
+      "email": "donante@donatrack.com",
+      "emailVerified": true,
+      "firstName": "Ana",
+      "lastName": "Pérez",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "donante123", "temporary": false }],
+      "realmRoles": ["default-roles-donatrack"]
+    },
+    {
+      "username": "service-account-servicio-donaciones",
+      "enabled": true,
+      "serviceAccountClientId": "servicio-donaciones",
+      "realmRoles": ["SERVICIO"]
+    },
+    {
+      "username": "service-account-servicio-incentivos",
+      "enabled": true,
+      "serviceAccountClientId": "servicio-incentivos",
+      "realmRoles": ["SERVICIO"]
+    },
+    {
+      "username": "service-account-tests-integracion",
+      "enabled": true,
+      "serviceAccountClientId": "tests-integracion",
+      "realmRoles": ["ADMIN"]
+    }
+  ]
+}

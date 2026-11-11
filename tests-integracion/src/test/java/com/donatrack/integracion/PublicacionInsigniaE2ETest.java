@@ -134,6 +134,9 @@ class PublicacionInsigniaE2ETest {
 
     private Respuesta enviar(String metodo, String url, String cuerpo) throws Exception {
         HttpRequest.Builder pedido = HttpRequest.newBuilder(URI.create(url));
+        if (url.startsWith(DONACIONES) || url.startsWith(INCENTIVOS)) {
+            pedido.header("Authorization", "Bearer " + TokenKeycloak.obtener());
+        }
         if (cuerpo != null) {
             pedido.header("Content-Type", "application/json");
             pedido.method(metodo, HttpRequest.BodyPublishers.ofString(cuerpo));

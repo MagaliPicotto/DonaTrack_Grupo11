@@ -12,8 +12,10 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.donatrack.cliente.config.SeguridadConfig;
+
 @WebMvcTest(controllers = InicioController.class)
-@Import(ThymeleafAutoConfiguration.class)
+@Import({ThymeleafAutoConfiguration.class, SeguridadConfig.class})
 class ClienteWebMvcTest {
 
     @Autowired

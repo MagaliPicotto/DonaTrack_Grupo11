@@ -36,6 +36,9 @@ public interface DonanteRepository {
     /** Donante con un contacto de tipo MAIL con ese detalle. */
     Optional<Donante> buscarPorEmail(String email);
 
+    /** Donante cuya persona está vinculada a ese usuario de Keycloak (claim {@code sub} del token). */
+    Optional<Donante> buscarPorUsuario(String idUsuario);
+
     /**
      * Donantes sin notificar cuya última interacción fue hace {@code dias} o más. No filtra por "tiene
      * donaciones": eso se consulta en el repositorio de donaciones.

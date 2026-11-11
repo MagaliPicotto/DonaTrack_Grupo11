@@ -18,6 +18,7 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.jobs.GeneradorAsign
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.AsignacionPosible;
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
+import com.donaciones.serviciodonacionesydonantes.config.SoloAdminOServicio;
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.excepciones.NoEncontradoException;
 
@@ -38,6 +39,7 @@ public class AsignacionController {
         this.generadorAsignacionesPosibles = generadorAsignacionesPosibles;
     }
 
+    @SoloAdminOServicio
     @PostMapping("/generar-posibles")
     public ResponseEntity<List<AsignacionesPosiblesGeneradasDto>> generarPosibles() {
         List<AsignacionesPosiblesGeneradasDto> generadas = generadorAsignacionesPosibles.generarAsignacionesPosibles().stream()
@@ -47,6 +49,7 @@ public class AsignacionController {
         return ResponseEntity.ok(generadas);
     }
 
+    @SoloAdminOServicio
     @GetMapping("/posibles/{idDonacion}")
     public ResponseEntity<List<OpcionAsignacionResponse>> getAsignacionesPosibles(
             @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID idDonacion) {
@@ -59,11 +62,13 @@ public class AsignacionController {
         return ResponseEntity.ok(posibles.stream().map(OpcionAsignacionResponse::de).toList());
     }
 
+    @SoloAdminOServicio
     @GetMapping("/realizadas")
     public ResponseEntity<List<Asignacion>> getAsignacionesRealizadas() {
         return ResponseEntity.ok(gestorAsignacion.listarRealizadas());
     }
 
+    @SoloAdminOServicio
     @PostMapping("/asignar")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",

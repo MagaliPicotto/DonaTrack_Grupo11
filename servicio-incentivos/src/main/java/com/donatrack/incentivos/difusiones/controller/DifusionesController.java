@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.donatrack.incentivos.config.AppProperties;
+import com.donatrack.incentivos.config.SoloAdminOServicio;
 import com.donatrack.incentivos.config.ServicioDifusionesProperties;
 import com.donatrack.incentivos.difusiones.dominio.PublicacionHito;
 import com.donatrack.incentivos.difusiones.dto.CallbackPublicacionRequest;
@@ -49,6 +50,7 @@ public class DifusionesController {
         this.appProperties = appProperties;
     }
 
+    @SoloAdminOServicio
     @GetMapping
     public List<PublicacionHitoResponse> listarPublicaciones() {
         return gestorDifusiones.getHitos().stream()

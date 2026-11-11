@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -16,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donaciones.serviciodonacionesydonantes.config.DeLaNecesidad;
+import com.donaciones.serviciodonacionesydonantes.config.SoloAdminOServicio;
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.ModificarNecesidadExtraordinariaDto;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.ModificarNecesidadRecurrenteDto;
@@ -44,6 +47,7 @@ class NecesidadController {
         this.finalizadorPeriodos = finalizadorPeriodos;
     }
 
+    @SoloAdminOServicio
     @PostMapping("/finalizar-periodos")
     public ResponseEntity<Void> finalizarPeriodosCumplidos() {
         finalizadorPeriodos.finalizarPeriodosCumplidos();
@@ -73,6 +77,7 @@ class NecesidadController {
             .toList());
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICIO') or @personaActualService.esLaEntidad(authentication, #idEntidad)")
     @PostMapping("/recurrente/{idEntidad}")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -85,6 +90,7 @@ class NecesidadController {
             .body(NecesidadResponse.de(gestorNecesidades.crearNecesidad(dto, idEntidad)));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICIO') or @personaActualService.esLaEntidad(authentication, #idEntidad)")
     @PostMapping("/extraordinaria/{idEntidad}")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -97,6 +103,7 @@ class NecesidadController {
             .body(NecesidadResponse.de(gestorNecesidades.crearNecesidad(dto, idEntidad)));
     }
 
+    @DeLaNecesidad
     @PutMapping("/recurrente/{id}")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -109,6 +116,7 @@ class NecesidadController {
         return ResponseEntity.ok(NecesidadResponse.de(gestorNecesidades.modificarNecesidad(dto.conId(id))));
     }
 
+    @DeLaNecesidad
     @PutMapping("/extraordinaria/{id}")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -122,12 +130,14 @@ class NecesidadController {
     }
 
     /** Borrado lógico: la necesidad se desactiva, conserva su historial y se puede reactivar. */
+    @DeLaNecesidad
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@Parameter(example = EJEMPLO_UUID) @PathVariable UUID id) {
         gestorNecesidades.eliminarNecesidad(id);
         return ResponseEntity.noContent().build();
     }
 
+    @DeLaNecesidad
     @PatchMapping("/{id}/reactivar")
     public ResponseEntity<NecesidadResponse> reactivar(@Parameter(example = EJEMPLO_UUID) @PathVariable UUID id) {
         gestorNecesidades.reactivarNecesidad(id);

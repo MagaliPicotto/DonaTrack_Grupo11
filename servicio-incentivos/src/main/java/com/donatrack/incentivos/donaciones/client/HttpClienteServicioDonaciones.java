@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -27,8 +28,12 @@ public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones 
 
     private final RestClient restClient;
 
-    public HttpClienteServicioDonaciones(RestClient.Builder restClientBuilder, ServicioDonacionesProperties properties) {
-        this.restClient = restClientBuilder.baseUrl(properties.getUrl()).build();
+    public HttpClienteServicioDonaciones(RestClient.Builder restClientBuilder, ServicioDonacionesProperties properties,
+            OAuth2ClientHttpRequestInterceptor tokenDeServicio) {
+        this.restClient = restClientBuilder.clone()
+            .baseUrl(properties.getUrl())
+            .requestInterceptor(tokenDeServicio)
+            .build();
     }
 
     @Override
