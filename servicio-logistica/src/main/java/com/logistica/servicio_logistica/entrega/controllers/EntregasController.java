@@ -1,5 +1,7 @@
 package com.logistica.servicio_logistica.entrega.controllers;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -10,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.logistica.servicio_logistica.entrega.dto.EntregaRecibidaDto;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
+import com.logistica.servicio_logistica.entrega.models.Estado;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,34 +31,37 @@ public class EntregasController {
         this.gestorEntregas = gestorEntregas;
     }
 
-    @Operation(summary = "Confirmar recepción de una entrega", description = "Marca la entrega como ENTREGADA y guarda la foto de confirmación.")
+    @Operation(summary = "Confirmar recepción de una entrega",
+            description = "Marca la entrega como ENTREGADA. La foto es opcional: si viene, se agrega a las fotos de la entrega. Las fotos también se pueden cargar después con /fotos.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Foto de entrega subida exitosamente."),
-        @ApiResponse(responseCode = "400", description = "La foto de confirmación es obligatoria."),
-        @ApiResponse(responseCode = "404", description = "Entrega no encontrada.")
+        @ApiResponse(responseCode = "200", description = "Recepción confirmada."),
+        @ApiResponse(responseCode = "404", description = "Entrega no encontrada."),
+        @ApiResponse(responseCode = "409", description = "La entrega no está EN_TRASLADO.")
     })
     @PostMapping("{idEntrega}/recibida")
     public ResponseEntity<String> confirmarEntrega(
             @Parameter(description = "Id de la entrega.") @PathVariable String idEntrega,
-            @RequestBody EntregaRecibidaDto entregaRecibidaDto) {
+            @RequestBody(required = false) EntregaRecibidaDto entregaRecibidaDto) {
         Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
 
         if (entrega == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Entrega no encontrada.");
         }
 
-        String foto = entregaRecibidaDto.getFoto();
-
-        if (foto == null || foto.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("La foto de confirmación es obligatoria.");
+        if (entrega.getEstadoActual() != Estado.EN_TRASLADO) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("La entrega no está en traslado.");
         }
 
         entrega.confirmarRecepcion();
-        entrega.cargarFoto(foto);
 
-       this.gestorEntregas.guardarEntrega(entrega);
+        String foto = entregaRecibidaDto == null ? null : entregaRecibidaDto.getFoto();
+        if (foto != null && !foto.isBlank()) {
+            entrega.agregarFotos(List.of(foto));
+        }
 
-        return ResponseEntity.ok("Foto de entrega subida exitosamente.");
+        this.gestorEntregas.guardarEntrega(entrega);
+
+        return ResponseEntity.ok("Recepción confirmada.");
     }
 
     @Operation(summary = "Marcar una entrega como no recibida",
