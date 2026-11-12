@@ -179,34 +179,9 @@ public class DonacionIndependiente {
             nuevoEstado.asegurarPosteriorA(this.estado.getFechaCambio());
         }
         this.estado = nuevoEstado;
-        this.tipoEstadoDonacion = tipoDe(nuevoEstado);
+        this.tipoEstadoDonacion = TipoEstadoDonacion.de(nuevoEstado);
         registrarModificacion();
         return nuevoEstado;
-    }
-
-    private TipoEstadoDonacion tipoDe(EstadoDonacion estado) {
-        if (estado instanceof EnDeposito) {
-            return TipoEstadoDonacion.EN_DEPOSITO;
-        }
-        if (estado instanceof Asignado) {
-            return TipoEstadoDonacion.ASIGNADO;
-        }
-        if (estado instanceof ListoParaEntregar) {
-            return TipoEstadoDonacion.LISTO_PARA_ENTREGAR;
-        }
-        if (estado instanceof EnTraslado) {
-            return TipoEstadoDonacion.EN_TRASLADO;
-        }
-        if (estado instanceof Entregado) {
-            return TipoEstadoDonacion.ENTREGADO;
-        }
-        if (estado instanceof EntregaFallida) {
-            return TipoEstadoDonacion.ENTREGA_FALLIDA;
-        }
-        if (estado instanceof Vencido) {
-            return TipoEstadoDonacion.VENCIDO;
-        }
-        throw new IllegalArgumentException("Estado de donación no reconocido");
     }
 
     private void registrarModificacion() {

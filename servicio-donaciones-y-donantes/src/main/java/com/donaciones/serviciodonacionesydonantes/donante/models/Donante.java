@@ -35,6 +35,10 @@ public class Donante {
     @Column(name = "notificado_inactividad", nullable = false)
     private boolean notificadoPorInactividad;
 
+    // Baja lógica: el donante deja de listarse y no recibe donaciones nuevas, pero conserva su historial.
+    @Column(name = "fecha_baja")
+    private LocalDate fechaBaja;
+
     /** Requerido por JPA. */
     protected Donante() {}
 
@@ -56,6 +60,18 @@ public class Donante {
 
     public Persona getPersona() {
         return this.persona;
+    }
+
+    public LocalDate getFechaBaja() {
+        return this.fechaBaja;
+    }
+
+    public boolean estaDadoDeBaja() {
+        return this.fechaBaja != null;
+    }
+
+    public void darDeBaja() {
+        this.fechaBaja = LocalDate.now();
     }
 
     public boolean notificar(NotificacionClient notificador, String mensaje) {

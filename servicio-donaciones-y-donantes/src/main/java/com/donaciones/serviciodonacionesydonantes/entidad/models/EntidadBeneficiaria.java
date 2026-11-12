@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.entidad.models;
 
+import java.time.LocalDate;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +35,10 @@ public class EntidadBeneficiaria {
     @Transient
     private List<Necesidad> necesidades;
 
+    // Baja lógica: deja de listarse y sus necesidades no participan de la asignación. Lo ya asignado sigue su curso.
+    @Column(name = "fecha_baja")
+    private LocalDate fechaBaja;
+
     /** Requerido por JPA. */
     protected EntidadBeneficiaria() {
         this.necesidades = new ArrayList<>();
@@ -43,6 +48,18 @@ public class EntidadBeneficiaria {
         this.id = UUID.randomUUID();
         this.personaJuridica = personaJuridica;
         this.necesidades = necesidades != null ? necesidades : new ArrayList<>();
+    }
+
+    public LocalDate getFechaBaja() {
+        return this.fechaBaja;
+    }
+
+    public boolean estaDadaDeBaja() {
+        return this.fechaBaja != null;
+    }
+
+    public void darDeBaja() {
+        this.fechaBaja = LocalDate.now();
     }
 
     public UUID getId() {

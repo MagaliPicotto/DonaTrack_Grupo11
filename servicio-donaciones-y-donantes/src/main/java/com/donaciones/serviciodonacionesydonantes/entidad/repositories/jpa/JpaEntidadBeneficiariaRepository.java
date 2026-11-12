@@ -51,6 +51,36 @@ public class JpaEntidadBeneficiariaRepository implements EntidadBeneficiariaRepo
     }
 
     @Override
+    public List<EntidadBeneficiaria> buscarPagina(String texto, int pagina, int tamanio) {
+        var consulta = em.createQuery(
+                "select e" + DESDE_BUSQUEDA + filtroTexto(texto) + " order by p.razonSocial, e.id",
+                EntidadBeneficiaria.class);
+        if (texto != null) {
+            consulta.setParameter("texto", "%" + texto.toLowerCase() + "%");
+        }
+        return consulta.setFirstResult(pagina * tamanio).setMaxResults(tamanio).getResultList();
+    }
+
+    @Override
+    public long contar(String texto) {
+        var consulta = em.createQuery("select count(e)" + DESDE_BUSQUEDA + filtroTexto(texto), Long.class);
+        if (texto != null) {
+            consulta.setParameter("texto", "%" + texto.toLowerCase() + "%");
+        }
+        return consulta.getSingleResult();
+    }
+
+    // left join: una dirección sin ciudad no debe sacar a la entidad del listado.
+    private static final String DESDE_BUSQUEDA = " from EntidadBeneficiaria e join e.personaJuridica p"
+            + " left join p.direccion d left join d.ciudad c";
+
+    // Las dadas de baja (baja lógica) no se listan.
+    private static String filtroTexto(String texto) {
+        return " where e.fechaBaja is null" + (texto == null ? "" : " and (lower(p.razonSocial) like :texto"
+                + " or lower(p.rubro) like :texto or lower(c.nombre) like :texto)");
+    }
+
+    @Override
     public Optional<EntidadBeneficiaria> buscarPorCuit(String cuit) {
         if (cuit == null) {
             return Optional.empty();

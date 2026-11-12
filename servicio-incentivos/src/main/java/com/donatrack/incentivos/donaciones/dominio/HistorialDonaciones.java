@@ -94,6 +94,15 @@ public class HistorialDonaciones {
             .count();
     }
 
+    /** Donantes distintos que donaron en el rango (desde/hasta pueden ser null). */
+    public int obtenerTotalDonantesActivos(LocalDate desde, LocalDate hasta) {
+        return (int) obtenerDonacionesParaCalculo(desde, hasta).stream()
+            .map(DonacionResumen::getIdDonante)
+            .filter(Objects::nonNull)
+            .distinct()
+            .count();
+    }
+
     private List<DonacionResumen> filtrarPorRango(LocalDate desde, LocalDate hasta) {
         return donaciones.stream()
             .filter(donacion -> !donacion.getFechaDonacion().isBefore(desde) && !donacion.getFechaDonacion().isAfter(hasta))

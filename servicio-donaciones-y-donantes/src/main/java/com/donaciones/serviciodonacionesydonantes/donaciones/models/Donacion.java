@@ -49,6 +49,11 @@ public class Donacion {
     @Column(name = "descripcion", length = 50)
     private String descripcion;
 
+    // Baja lógica: sus donaciones independientes dejan de listarse y de asignarse. Solo se permite si todas
+    // siguen en depósito (ver GestorDonaciones.darDeBajaDonacion).
+    @Column(name = "fecha_baja")
+    private LocalDate fechaBaja;
+
     /** Se parten en segmentos antes de persistir. El DER no los cuelga de esta tabla. */
     @Transient
     private List<Bien> bienes = new ArrayList<>();
@@ -110,6 +115,18 @@ public class Donacion {
 
     public String getDescripcion() {
         return this.descripcion;
+    }
+
+    public LocalDate getFechaBaja() {
+        return this.fechaBaja;
+    }
+
+    public boolean estaDadaDeBaja() {
+        return this.fechaBaja != null;
+    }
+
+    public void darDeBaja(LocalDate fecha) {
+        this.fechaBaja = fecha;
     }
 
     public void setDescripcion(String descripcion) {

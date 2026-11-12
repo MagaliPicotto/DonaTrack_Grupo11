@@ -14,9 +14,12 @@ import com.donaciones.serviciodonacionesydonantes.asignacion.services.AvisadorAs
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnTraslado;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.Entregado;
+import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EntregaFallida;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDonacion;
+import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.FiltroDonaciones;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.DonacionIndependienteRepository;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.DonacionRepository;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
@@ -82,17 +85,36 @@ public class GestorDonaciones {
         }
     }
 
-    /** Marca como fallida la entrega de las donaciones en traslado y avisa al donante y a la entidad. */
+    /**
+     * La persona administradora revisó la entrega fallida y la devuelve al depósito: las donaciones vuelven a
+     * ASIGNADO (siguen destinadas a la misma entidad) para entrar en una nueva ruta. Las que no estén en
+     * ENTREGA_FALLIDA no cambian. Devuelve los ids que cambiaron.
+     */
+    public List<UUID> devolverAlDeposito(List<UUID> idsDonaciones) {
+        List<UUID> devueltas = new java.util.ArrayList<>();
+        for (UUID id : idsDonaciones) {
+            DonacionIndependiente donacion = buscarDonacionIndependiente(id);
+
+            if (donacion.estadoActual() instanceof EntregaFallida entregaFallida) {
+                entregaFallida.retornarAsignado(donacion);
+                guardar(donacion);
+                devueltas.add(id);
+            }
+        }
+        return devueltas;
+    }
+
+    /**
+     * Marca como fallida la entrega de las donaciones en traslado y avisa al donante y a la entidad.
+     * Quedan en ENTREGA_FALLIDA hasta que una persona administradora revise el caso y las devuelva al
+     * depósito (devolverAlDeposito).
+     */
     public void marcarEntregaFallida(List<UUID> idsDonaciones, String justificacion) {
         for (UUID id : idsDonaciones) {
             DonacionIndependiente donacion = buscarDonacionIndependiente(id);
 
             if (donacion.estadoActual() instanceof EnTraslado enTraslado) {
-                // La fila de entrega fallida se inserta antes de reemplazar el estado en memoria.
-                if (enTraslado.marcarEntregaFallida(donacion, justificacion) instanceof EntregaFallida entregaFallida) {
-                    guardar(donacion);
-                    entregaFallida.retornarAsignado(donacion);
-                }
+                enTraslado.marcarEntregaFallida(donacion, justificacion);
                 guardar(donacion);
 
                 donacion.getDonacion().getDonante().notificar(
@@ -135,6 +157,70 @@ public class GestorDonaciones {
         LocalDate fechaHasta
     ) {
         return obtenerDonacionesIndependientes(donante, fechaDesde, fechaHasta, null, null, null);
+    }
+
+    /** Donación original (la que registró el admin). 404 si no existe. */
+    public Donacion buscarDonacion(UUID idDonacion) {
+        return donacionRepository.buscarPorId(idDonacion)
+            .orElseThrow(() -> new NoEncontradoException("No existe la donación con id " + idDonacion));
+    }
+
+    /**
+     * Baja lógica de una donación: sus donaciones independientes dejan de listarse y de asignarse.
+     * Solo si todas siguen en depósito. 404 si no existe; 409 si ya estaba dada de baja o alguna salió del depósito.
+     */
+    public void darDeBajaDonacion(UUID idDonacion) {
+        Donacion donacion = buscarDonacion(idDonacion);
+        if (donacion.estaDadaDeBaja()) {
+            throw new ConflictoException("La donación " + idDonacion + " ya está dada de baja.");
+        }
+        boolean todasEnDeposito = donacion.getSegmentaciones().stream()
+            .allMatch(segmento -> segmento.getTipoEstadoDonacion() == TipoEstadoDonacion.EN_DEPOSITO);
+        if (!todasEnDeposito) {
+            throw new ConflictoException(
+                "La donación " + idDonacion + " no se puede dar de baja: alguna de sus partes ya salió del depósito.");
+        }
+        donacionRepository.darDeBaja(idDonacion, LocalDate.now());
+    }
+
+    /** Cambia la descripción general. 404 si no existe; 409 si está dada de baja. */
+    public void modificarDescripcion(UUID idDonacion, String descripcion) {
+        Donacion donacion = buscarDonacion(idDonacion);
+        if (donacion.estaDadaDeBaja()) {
+            throw new ConflictoException("La donación " + idDonacion + " está dada de baja.");
+        }
+        donacionRepository.actualizarDescripcion(idDonacion, descripcion);
+    }
+
+    public List<DonacionIndependiente> listarDonacionesIndependientes(FiltroDonaciones filtro) {
+        return donacionIndependienteRepository.listar(filtro);
+    }
+
+    public List<DonacionIndependiente> buscarDonacionesIndependientes(FiltroDonaciones filtro, int pagina, int tamanio) {
+        return donacionIndependienteRepository.buscar(filtro, pagina, tamanio);
+    }
+
+    public long contarDonacionesIndependientes(FiltroDonaciones filtro) {
+        return donacionIndependienteRepository.contar(filtro);
+    }
+
+    /**
+     * Guarda el nombre de la foto de recepción de una donación ya entregada.
+     * 404 si la donación no existe; 409 si todavía no está entregada.
+     */
+    public void registrarFotoRecepcion(UUID idDonacion, String nombreFoto) {
+        DonacionIndependiente donacion = buscarDonacionIndependiente(idDonacion);
+        if (!(donacion.estadoActual() instanceof Entregado entregado)) {
+            throw new ConflictoException("La donación " + idDonacion + " todavía no fue entregada.");
+        }
+        entregado.setRutaFotoEntrega(nombreFoto);
+        donacionIndependienteRepository.actualizarEstado(entregado);
+    }
+
+    /** Historial de estados de la donación. 404 si la donación no existe. */
+    public List<EstadoDonacion> historialDeEstados(UUID idDonacion) {
+        buscarDonacionIndependiente(idDonacion);
+        return donacionIndependienteRepository.historial(idDonacion);
     }
 
     /** Donaciones del donante filtradas. Cada filtro en null no acota. */

@@ -26,7 +26,10 @@ import com.donaciones.serviciodonacionesydonantes.bien.models.BienPerecedero;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
+import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Asignado;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnTraslado;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.EntregaFallida;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Entregado;
@@ -52,6 +55,10 @@ class GestorDonacionesTest {
 
         @Override
         public void actualizarProgresoMision(UUID idPersona) {
+        }
+
+        @Override
+        public void darDeBajaPerfil(UUID idPersona) {
         }
     };
 
@@ -232,15 +239,36 @@ class GestorDonacionesTest {
     }
 
     @Test
-    void entregaFallida_enTraslado_vuelveAAsignadoYAvisa() {
+    void entregaFallida_enTraslado_quedaFallidaHastaLaRevisionYAvisa() {
         Contacto contacto = new Contacto(TipoContacto.MAIL, "ana@mail.com", true);
         DonacionIndependiente donacion = donacionEnTraslado(contacto);
 
         gestor.marcarEntregaFallida(List.of(donacion.getId()), "cerrado");
 
-        assertInstanceOf(Asignado.class, donacion.estadoActual());
+        assertInstanceOf(EntregaFallida.class, donacion.estadoActual());
         verify(notificaciones).enviarNotificacion(eq(contacto), argThat(mensaje -> mensaje.contains("cerrado")));
         verify(avisadorAsignacion).alFallarEntrega(donacion.getId(), "cerrado");
+    }
+
+    @Test
+    void devolverAlDeposito_entregaFallida_vuelveAAsignado() {
+        DonacionIndependiente donacion = donacionEnTraslado(new Contacto(TipoContacto.MAIL, "ana@mail.com", true));
+        gestor.marcarEntregaFallida(List.of(donacion.getId()), "cerrado");
+
+        List<UUID> devueltas = gestor.devolverAlDeposito(List.of(donacion.getId()));
+
+        assertEquals(List.of(donacion.getId()), devueltas);
+        assertInstanceOf(Asignado.class, donacion.estadoActual());
+    }
+
+    @Test
+    void devolverAlDeposito_sinEntregaFallida_noCambia() {
+        DonacionIndependiente donacion = donacionEnTraslado(new Contacto(TipoContacto.MAIL, "ana@mail.com", true));
+
+        List<UUID> devueltas = gestor.devolverAlDeposito(List.of(donacion.getId()));
+
+        assertTrue(devueltas.isEmpty());
+        assertInstanceOf(EnTraslado.class, donacion.estadoActual());
     }
 
     @Test
@@ -267,6 +295,38 @@ class GestorDonacionesTest {
         assertInstanceOf(EnDeposito.class, donacion.estadoActual());
         verifyNoInteractions(notificaciones);
         verifyNoInteractions(avisadorAsignacion);
+    }
+
+    @Test
+    void darDeBajaDonacion_todaEnDeposito_quedaConFechaDeBaja() {
+        Donacion donacion = donacionConUnBien(donanteHumano(1, "12345678"));
+        gestor.agregarDonacion(donacion);
+
+        gestor.darDeBajaDonacion(donacion.getId());
+
+        assertTrue(donacion.estaDadaDeBaja());
+        assertThrows(ConflictoException.class, () -> gestor.darDeBajaDonacion(donacion.getId()));
+    }
+
+    @Test
+    void darDeBajaDonacion_conUnaParteFueraDelDeposito_conflicto() {
+        DonacionIndependiente enTraslado = donacionEnTraslado(new Contacto(TipoContacto.MAIL, "ana@mail.com", true));
+        UUID idDonacion = enTraslado.getDonacion().getId();
+
+        assertThrows(ConflictoException.class, () -> gestor.darDeBajaDonacion(idDonacion));
+        assertFalse(enTraslado.getDonacion().estaDadaDeBaja());
+    }
+
+    @Test
+    void modificarDescripcion_cambiaLaDescripcionSalvoQueEsteDadaDeBaja() {
+        Donacion donacion = donacionConUnBien(donanteHumano(1, "12345678"));
+        gestor.agregarDonacion(donacion);
+
+        gestor.modificarDescripcion(donacion.getId(), "Nueva descripción");
+        assertEquals("Nueva descripción", donacion.getDescripcion());
+
+        gestor.darDeBajaDonacion(donacion.getId());
+        assertThrows(ConflictoException.class, () -> gestor.modificarDescripcion(donacion.getId(), "Otra"));
     }
 
     private DonacionIndependiente donacionEnTraslado(Contacto contacto) {
@@ -347,6 +407,16 @@ class GestorDonacionesTest {
                 return donaciones.stream().anyMatch(donacion -> donacion.getDonante() != null
                     && idDonante.equals(donacion.getDonante().getId()));
             }
+
+            @Override
+            public void darDeBaja(UUID idDonacion, LocalDate fecha) {
+                buscarPorId(idDonacion).ifPresent(donacion -> donacion.darDeBaja(fecha));
+            }
+
+            @Override
+            public void actualizarDescripcion(UUID idDonacion, String descripcion) {
+                buscarPorId(idDonacion).ifPresent(donacion -> donacion.setDescripcion(descripcion));
+            }
         };
         private final DonacionIndependienteRepository segmentosRepo = new DonacionIndependienteRepository() {
             @Override
@@ -388,6 +458,37 @@ class GestorDonacionesTest {
                     .filter(segmento -> subcategoria == null
                         || subcategoria.equals(segmento.getSubcategoria().getNombre()))
                     .toList();
+            }
+
+            @Override
+            public List<DonacionIndependiente> listar(
+                com.donaciones.serviciodonacionesydonantes.donaciones.repositories.FiltroDonaciones filtro
+            ) {
+                throw new UnsupportedOperationException("No se usa en estos tests");
+            }
+
+            @Override
+            public List<DonacionIndependiente> buscar(
+                com.donaciones.serviciodonacionesydonantes.donaciones.repositories.FiltroDonaciones filtro,
+                int pagina,
+                int tamanio
+            ) {
+                throw new UnsupportedOperationException("No se usa en estos tests");
+            }
+
+            @Override
+            public long contar(com.donaciones.serviciodonacionesydonantes.donaciones.repositories.FiltroDonaciones filtro) {
+                throw new UnsupportedOperationException("No se usa en estos tests");
+            }
+
+            @Override
+            public void actualizarEstado(com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion estado) {
+                throw new UnsupportedOperationException("No se usa en estos tests");
+            }
+
+            @Override
+            public List<com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion> historial(UUID idDonacion) {
+                throw new UnsupportedOperationException("No se usa en estos tests");
             }
         };
 

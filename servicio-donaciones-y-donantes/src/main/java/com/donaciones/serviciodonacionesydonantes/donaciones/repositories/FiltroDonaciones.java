@@ -1,0 +1,38 @@
+package com.donaciones.serviciodonacionesydonantes.donaciones.repositories;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDonacion;
+
+/**
+ * Filtros para consultar donaciones independientes. Cada campo en null no acota.
+ * fechaDesde/fechaHasta: fecha de registro de la donación.
+ * entregadaDesde/entregadaHasta: fecha en que pasó a ENTREGADO (solo trae entregadas).
+ * idEntidad: entidad a la que se asignó. ids: solo esas donaciones (por ejemplo, las de una entrega del mapa).
+ */
+public record FiltroDonaciones(
+    UUID idDonante,
+    UUID idEntidad,
+    TipoEstadoDonacion estado,
+    String categoria,
+    String subcategoria,
+    LocalDate fechaDesde,
+    LocalDate fechaHasta,
+    LocalDate entregadaDesde,
+    LocalDate entregadaHasta,
+    List<UUID> ids
+) {
+
+    public static FiltroDonaciones delDonante(
+        UUID idDonante,
+        LocalDate fechaDesde,
+        LocalDate fechaHasta,
+        TipoEstadoDonacion estado,
+        String categoria,
+        String subcategoria
+    ) {
+        return new FiltroDonaciones(idDonante, null, estado, categoria, subcategoria, fechaDesde, fechaHasta, null, null, null);
+    }
+}

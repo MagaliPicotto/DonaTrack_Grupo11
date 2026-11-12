@@ -2,6 +2,7 @@ package com.donatrack.incentivos.donaciones.client;
 
 import com.donatrack.incentivos.config.ServicioDonacionesProperties;
 import com.donatrack.incentivos.donaciones.client.dto.DonacionHistorialItem;
+import com.donatrack.incentivos.donaciones.client.dto.PaginaDonacionesResponse;
 import com.donatrack.incentivos.donaciones.client.dto.PersonaDonanteResponse;
 import com.donatrack.incentivos.donaciones.dominio.ContactoDonante;
 import com.donatrack.incentivos.donaciones.dominio.DonacionResumen;
@@ -12,6 +13,7 @@ import com.donatrack.incentivos.donaciones.dominio.TipoContacto;
 import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.core.ParameterizedTypeReference;
@@ -20,6 +22,9 @@ import org.springframework.web.client.RestClient;
 
 @Component
 public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones {
+
+    // Máximo que acepta donaciones por página.
+    private static final int TAMANIO_PAGINA_SISTEMA = 100;
 
     private static final ParameterizedTypeReference<List<DonacionHistorialItem>> HISTORIAL_RESPONSE =
         new ParameterizedTypeReference<>() {
@@ -89,6 +94,39 @@ public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones 
         );
     }
 
+    /** Recorre todas las páginas del listado general de donaciones (registradas entre desde y hasta). */
+    @Override
+    public HistorialDonaciones obtenerDonacionesSistema(LocalDate desde, LocalDate hasta) {
+        List<DonacionResumen> donaciones = new ArrayList<>();
+        int pagina = 0;
+        PaginaDonacionesResponse respuesta;
+        do {
+            int paginaActual = pagina;
+            respuesta = restClient.get()
+                .uri(uriBuilder -> {
+                    var builder = uriBuilder.path("/donaciones-independientes")
+                        .queryParam("pagina", paginaActual)
+                        .queryParam("tamanio", TAMANIO_PAGINA_SISTEMA);
+                    if (desde != null) {
+                        builder.queryParam("fechaDesde", desde);
+                    }
+                    if (hasta != null) {
+                        builder.queryParam("fechaHasta", hasta);
+                    }
+                    return builder.build();
+                })
+                .retrieve()
+                .body(PaginaDonacionesResponse.class);
+            if (respuesta == null || respuesta.contenido() == null) {
+                break;
+            }
+            respuesta.contenido().stream().map(this::mapearDonacion).forEach(donaciones::add);
+            pagina++;
+        } while (pagina < respuesta.totalPaginas());
+
+        return new HistorialDonaciones(donaciones);
+    }
+
     private DonacionResumen mapearDonacion(DonacionHistorialItem item) {
         Documento documentoEntidad = item.organizacionCuit() == null
             ? null
@@ -99,7 +137,8 @@ public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones 
             item.cantidadTotal() == null ? 0 : Math.round(item.cantidadTotal()),
             item.fecha(),
             mapearEstado(item.estado()),
-            documentoEntidad
+            documentoEntidad,
+            item.idDonante()
         );
     }
 

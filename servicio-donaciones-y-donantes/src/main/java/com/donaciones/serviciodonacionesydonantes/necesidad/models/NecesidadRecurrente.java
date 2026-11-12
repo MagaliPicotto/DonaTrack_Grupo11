@@ -103,7 +103,7 @@ public class NecesidadRecurrente extends Necesidad {
      * Una necesidad desactivada no se toca: queda como está por si se reactiva.
      */
     public void verificarFinPeriodo(LocalDate hoy) {
-        if (!this.activa || !hoy.isAfter(this.periodoActual.getFinPeriodo())) {
+        if (!isActiva() || !hoy.isAfter(this.periodoActual.getFinPeriodo())) {
             return;
         }
         cerrarPeriodo(this.periodoActual);
@@ -153,7 +153,7 @@ public class NecesidadRecurrente extends Necesidad {
     @Override
     public boolean esElegible(LocalDate hoy) {
         verificarFinPeriodo(hoy);
-        return this.activa && this.periodoActual.contiene(hoy);
+        return isActiva() && this.periodoActual.contiene(hoy);
     }
 
     @Override
@@ -163,7 +163,7 @@ public class NecesidadRecurrente extends Necesidad {
 
     /** Retoma el período si sigue vigente; si ya venció lo archiva y salta al período de hoy. */
     public void reactivar(LocalDate hoy) {
-        this.activa = true;
+        activar();
         verificarFinPeriodo(hoy);
     }
 

@@ -14,6 +14,8 @@ FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 
 RUN addgroup -S spring && adduser -S spring -G spring
+# Carpeta de fotos (volumen fotos_data): tiene que existir y ser de spring para que el volumen herede el dueño.
+RUN mkdir -p /app/uploads/donaciones && chown -R spring:spring /app/uploads
 USER spring:spring
 
 COPY --from=build /app/target/servicio-donaciones-y-donantes-*-exec.jar app.jar

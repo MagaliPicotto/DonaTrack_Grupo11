@@ -34,8 +34,6 @@ public record RegistrarDonacionRequest(
         String descripcion,
         @Schema(example = "20")
         Float cantidad,
-        @Schema(example = "https://ejemplo.com/leche.jpg")
-        String rutaFoto,
         @Schema(example = "2026-12-31")
         LocalDate fechaVencimiento,
         @Schema(example = "false")

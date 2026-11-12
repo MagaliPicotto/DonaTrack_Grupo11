@@ -62,11 +62,16 @@ Con cualquiera de las dos opciones hace falta:
 - **Bug de `listas-para-entrega`**: devuelve también entregas ya entregadas (pendiente conocido).
 
 ### 2.5 Confirmación de recepción (R12)
+- ~~**Pendiente (E3)**~~: hecho. "No recibida" queda NO_RECIBIDA / ENTREGA_FALLIDA; el admin la lista con `GET /donaciones-independientes?estado=ENTREGA_FALLIDA` y la devuelve con `POST /donaciones-independientes/{id}/devolver-al-deposito`.
 - **Situación actual**: el front hace dos llamadas, una al broker (`/entregas/{id}/recibida`) y otra a donaciones (`/donaciones-independientes/entregadas`).
 - **Cambio**: que la orqueste el backend. Por ejemplo, un endpoint en donaciones que reciba la foto y llame al broker. Así el front hace una sola acción y no queda inconsistente si falla la mitad.
 
+### 2.5.1 Importación CSV (R20)
+- Se dejó como está (sincrónica). A tener en cuenta al probar con el archivo de 20.000 filas: puede cortar por timeout, una fila inválida corta el resto y no informa creados, actualizados ni errores. Dar usuario y credenciales depende de autenticación.
+
 ### 2.6 Incentivos
 - **Ranking (R19)**: `PosicionRankingResponse` solo trae `idPersona`. Hay que agregar el nombre, o que el front lo cruce con donaciones. Para el historial, el front pide `GET /ranking?mes&anio` por cada mes; si se quiere evitar eso, agregar `GET /ranking/historial`.
+- ~~**Volumen para las imágenes de difusión**~~: hecho (volumen `difusiones_data` en el compose).
 - **Error 500 con perfil inexistente** (pendiente conocido): hace falta un `@RestControllerAdvice` que devuelva 404.
 - **Sin cambios necesarios** para lo demás:
   - misiones disponibles
@@ -76,6 +81,7 @@ Con cualquiera de las dos opciones hace falta:
   - estadísticas, evolución y comparación
 
 ### 2.7 Notificaciones
+- **Pendiente (después de autenticación)**: avisar a los administradores cuando una entrega falla (hoy no existen admins en el sistema), y avisar del inicio de ruta a donantes y entidades con link al mapa de seguimiento (`FRONT_URL/seguimiento/{idDonacion}`), moviendo la lógica de `PATCH /en-traslado` al gestor.
 - **Situación actual**: R8 y R13 piden que se *reciban* notificaciones, y eso ya se cumple por mail, SMS o WhatsApp.
 - **Verificar** que estén todos los eventos:
   - donación asignada (al donante y a la entidad)

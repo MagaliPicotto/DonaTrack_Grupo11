@@ -1,5 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.necesidad.dto.response;
 
+import java.time.LocalDate;
+
 import java.util.UUID;
 
 import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
@@ -13,6 +15,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * Vista de una necesidad para la API. Los campos propios de cada tipo (situacion; tipoPeriodo y
  * periodoActual) vienen null, y no se serializan, en el otro tipo.
  * Para una recurrente, cantidadSolicitada y cantidadCubierta son las del período actual.
+ * activa es false cuando la necesidad está dada de baja (fechaBaja tiene la fecha).
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record NecesidadResponse(
@@ -22,6 +25,7 @@ public record NecesidadResponse(
     UnidadMedida unidadMedida,
     String descripcion,
     boolean activa,
+    LocalDate fechaBaja,
     float cantidadSolicitada,
     float cantidadCubierta,
     boolean satisfecha,
@@ -51,6 +55,7 @@ public record NecesidadResponse(
             necesidad.getSubcategoria().getUnidadMedida(),
             necesidad.getDescripcion(),
             necesidad.isActiva(),
+            necesidad.getFechaBaja(),
             necesidad.getCantidadSolicitada(),
             necesidad.cantidadCubierta(),
             necesidad.estaSatisfecha(),

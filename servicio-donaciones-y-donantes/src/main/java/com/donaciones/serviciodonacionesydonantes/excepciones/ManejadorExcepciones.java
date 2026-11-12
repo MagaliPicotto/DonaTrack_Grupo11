@@ -25,6 +25,11 @@ public class ManejadorExcepciones {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
+    @ExceptionHandler(ServicioExternoException.class)
+    public ProblemDetail servicioExterno(ServicioExternoException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, e.getMessage());
+    }
+
     /** Un dato único repetido que no atajó el dominio (p. ej. el documento de una persona dada de baja). */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail datoRepetido(DataIntegrityViolationException e) {

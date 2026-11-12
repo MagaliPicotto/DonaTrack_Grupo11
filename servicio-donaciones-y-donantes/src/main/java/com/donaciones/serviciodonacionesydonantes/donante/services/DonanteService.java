@@ -18,6 +18,7 @@ import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaHumanaReque
 import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaHumanaResponseDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.donante.repositories.DonanteRepository;
+import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
 import com.donaciones.serviciodonacionesydonantes.excepciones.NoEncontradoException;
 import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
@@ -30,6 +31,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
+import com.donaciones.serviciodonacionesydonantes.persona.models.TipoPersona;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
 
@@ -109,6 +111,52 @@ public class DonanteService {
 
     public List<Donante> listar() {
         return donanteRepository.buscarTodos();
+    }
+
+    /**
+     * Página de donantes. texto busca en nombre, apellido, razón social y documento; tipo es "HUMANA" o
+     * "JURIDICA" (como en la API). Ambos opcionales.
+     */
+    public List<Donante> listarPagina(String texto, String tipo, int pagina, int tamanio) {
+        return donanteRepository.buscarPagina(normalizarTexto(texto), tipoPersona(tipo), pagina, tamanio);
+    }
+
+    public long contar(String texto, String tipo) {
+        return donanteRepository.contar(normalizarTexto(texto), tipoPersona(tipo));
+    }
+
+    private static String normalizarTexto(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.trim();
+    }
+
+    private static TipoPersona tipoPersona(String tipo) {
+        if (tipo == null || tipo.isBlank()) {
+            return null;
+        }
+        return switch (tipo.trim().toUpperCase()) {
+            case "HUMANA" -> TipoPersona.FISICA;
+            case "JURIDICA" -> TipoPersona.JURIDICA;
+            default -> throw new SolicitudInvalidaException("Tipo de persona no válido: " + tipo + " (HUMANA o JURIDICA)");
+        };
+    }
+
+    /**
+     * Baja lógica: el donante deja de listarse y no puede recibir donaciones nuevas; su historial se conserva.
+     * También se da de baja su perfil de incentivos (si incentivos falla, la baja igual queda hecha).
+     * 404 si no existe; 409 si ya estaba dado de baja.
+     */
+    public void darDeBaja(UUID id) {
+        Donante donante = buscarPorId(id);
+        if (donante.estaDadoDeBaja()) {
+            throw new ConflictoException("El donante " + id + " ya está dado de baja.");
+        }
+        donante.darDeBaja();
+        donanteRepository.guardar(donante);
+        try {
+            clienteServicioIncentivos.darDeBajaPerfil(id);
+        } catch (RuntimeException e) {
+            log.warn("No se pudo dar de baja el perfil incentivo del donante {}: {}", id, e.getMessage());
+        }
     }
 
     public Donante buscarPorId(UUID id) {

@@ -77,6 +77,9 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/donatrack
       DB_USER: ${DB_USER:-postgres}
       DB_PASS: ${DB_PASS:-postgres}
+      FOTOS_DIR: /app/uploads/donaciones
+    volumes:
+      - fotos_data:/app/uploads/donaciones
     depends_on:
       postgres:
         condition: service_healthy
@@ -121,6 +124,9 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/donatrack
       DB_USER: ${DB_USER:-postgres}
       DB_PASS: ${DB_PASS:-postgres}
+    volumes:
+      # Imágenes de las difusiones: sobreviven aunque se recree el contenedor.
+      - difusiones_data:/app/uploads/difusiones
     depends_on:
       postgres:
         condition: service_healthy
@@ -179,3 +185,5 @@ volumes:
   postgres_data:
   rabbitmq_data:
   n8n_data:
+  fotos_data:
+  difusiones_data:

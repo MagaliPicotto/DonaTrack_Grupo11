@@ -6,8 +6,6 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
-import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.repositories.EntidadBeneficiariaRepository;
 import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
@@ -28,8 +26,22 @@ public class GestorEntidadesBeneficiarias {
         this.necesidadRepository = necesidadRepository;
     }
 
+    /** Entidades activas (sin las dadas de baja), con sus necesidades. Es lo que usan los algoritmos de asignación. */
     public List<EntidadBeneficiaria> getEntidadesBeneficiarias() {
-        return entidadRepository.buscarTodas().stream().map(this::conNecesidades).toList();
+        return entidadRepository.buscarTodas().stream().filter(entidad -> !entidad.estaDadaDeBaja()).map(this::conNecesidades).toList();
+    }
+
+    /** Página de entidades sin cargar sus necesidades. texto busca en razón social, rubro y ciudad (opcional). */
+    public List<EntidadBeneficiaria> buscarPagina(String texto, int pagina, int tamanio) {
+        return entidadRepository.buscarPagina(normalizar(texto), pagina, tamanio);
+    }
+
+    public long contar(String texto) {
+        return entidadRepository.contar(normalizar(texto));
+    }
+
+    private static String normalizar(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.trim();
     }
 
     /** Da de alta la entidad y le asigna su id. El CUIT no puede repetirse. */
@@ -59,16 +71,16 @@ public class GestorEntidadesBeneficiarias {
     }
 
     /**
-     * Elimina la entidad. Si ya tiene necesidades (activas o no) da 409: la fila no se puede borrar sin perder
-     * su historial, porque las necesidades la referencian.
+     * Baja lógica: deja de listarse y sus necesidades no participan de la asignación (lo ya asignado sigue su
+     * curso). Se conserva todo su historial. 404 si no existe; 409 si ya estaba dada de baja.
      */
-    public void eliminar(UUID id) {
+    public void darDeBaja(UUID id) {
         EntidadBeneficiaria entidad = obtenerPorId(id);
-        if (!entidad.getNecesidades().isEmpty()) {
-            throw new ConflictoException(
-                "No se puede eliminar la entidad beneficiaria con id " + id + ": tiene necesidades registradas");
+        if (entidad.estaDadaDeBaja()) {
+            throw new ConflictoException("La entidad beneficiaria " + id + " ya está dada de baja.");
         }
-        entidadRepository.eliminar(entidad);
+        entidad.darDeBaja();
+        entidadRepository.guardar(entidad);
     }
 
     public List<EntidadBeneficiaria> obtenerConNecesidadesInsatisfechas() {
@@ -83,14 +95,6 @@ public class GestorEntidadesBeneficiarias {
         return entidadesConNecesidadesInsatisfechas;
     }
 
-    public List<DonacionIndependiente> obtenerDonacionesAsignadas(UUID id, List<Asignacion> asignaciones) {
-        EntidadBeneficiaria entidad = obtenerPorId(id);
-
-        return asignaciones.stream()
-            .filter(asignacion -> asignacion.getEntidad().equals(entidad))
-            .map(Asignacion::getDonacion)
-            .toList();
-    }
 
     private EntidadBeneficiaria conNecesidades(EntidadBeneficiaria entidad) {
         // Lista propia y modificable: entidad.agregarNecesidad(...) la sigue usando.

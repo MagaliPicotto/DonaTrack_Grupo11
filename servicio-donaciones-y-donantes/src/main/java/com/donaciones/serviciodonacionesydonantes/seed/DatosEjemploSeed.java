@@ -96,26 +96,26 @@ public class DatosEjemploSeed {
         }
 
         // Swagger asigna y vence estas donaciones: si ya no quedan en depósito se cargan otras.
-        if (api.idDonacion(ana, "Arroz", "EnDeposito").isEmpty()) {
-            api.post("/donantes/{id}/donaciones", """
+        if (api.idDonacion(ana, "Arroz", "EN_DEPOSITO").isEmpty()) {
+            api.postDonacion("""
                 {"descripcion":"Arroz para el comedor",
                  "bienes":[
                    {"tipoBien":"PERECEDERO","subcategoria":"Arroz","unidad":"KILOGRAMO","descripcion":"Arroz largo fino",
-                    "cantidad":5,"rutaFoto":"https://ejemplo.com/arroz.jpg","fechaVencimiento":"%s","usado":null}]}
+                    "cantidad":5,"fechaVencimiento":"%s","usado":null}]}
                 """.formatted(hoy.plusMonths(6)), ana);
         }
-        if (api.idDonacion(alimentosDelSur, "Leche", "EnDeposito").isPresent()) {
+        if (api.idDonacion(alimentosDelSur, "Leche", "EN_DEPOSITO").isPresent()) {
             return;
         }
         // La empresa dona leche y ropa, y la entrega Ana como representante.
-        api.post("/donantes/{id}/donaciones", """
+        api.postDonacion("""
             {"descripcion":"Donación de alimentos y ropa",
              "representante":{"tipoDocumento":"DNI","numeroDocumento":"%s"},
              "bienes":[
                {"tipoBien":"PERECEDERO","subcategoria":"Leche","unidad":"LITRO","descripcion":"Leche entera en tetra pack",
-                "cantidad":20,"rutaFoto":"https://ejemplo.com/leche.jpg","fechaVencimiento":"%s","usado":null},
+                "cantidad":20,"fechaVencimiento":"%s","usado":null},
                {"tipoBien":"USABLE","subcategoria":"Ropa","unidad":"UNIDAD","descripcion":"Abrigos de invierno",
-                "cantidad":10,"rutaFoto":"https://ejemplo.com/abrigos.jpg","fechaVencimiento":null,"usado":false}]}
+                "cantidad":10,"fechaVencimiento":null,"usado":false}]}
             """.formatted(DNI_ANA, hoy.plusMonths(3)), alimentosDelSur);
     }
 

@@ -67,12 +67,12 @@ public class NecesidadExtraordinaria extends Necesidad {
 
     @Override
     public boolean esElegible(LocalDate hoy) {
-        return this.activa;
+        return isActiva();
     }
 
     @Override
     public void reactivar() {
-        this.activa = true;
+        activar();
     }
 
     public String getSituacion() {

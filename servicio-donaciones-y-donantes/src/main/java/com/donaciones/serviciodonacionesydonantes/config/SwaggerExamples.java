@@ -137,7 +137,6 @@ public final class SwaggerExamples {
               "unidad": "LITRO",
               "descripcion": "Leche entera en tetra pack",
               "cantidad": 20,
-              "rutaFoto": "https://ejemplo.com/leche.jpg",
               "fechaVencimiento": "2027-03-31",
               "usado": null
             },
@@ -147,7 +146,6 @@ public final class SwaggerExamples {
               "unidad": "UNIDAD",
               "descripcion": "Abrigos de invierno",
               "cantidad": 10,
-              "rutaFoto": "https://ejemplo.com/abrigos.jpg",
               "fechaVencimiento": null,
               "usado": false
             }

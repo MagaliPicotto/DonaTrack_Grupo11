@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.repositories;
 
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -14,4 +15,9 @@ public interface DonacionRepository {
     Optional<Donacion> buscarPorId(UUID id);
 
     boolean existePorDonante(UUID idDonante);
+
+    /** Baja lógica: guarda la fecha de baja de la donación (no toca sus segmentos). */
+    void darDeBaja(UUID idDonacion, LocalDate fecha);
+
+    void actualizarDescripcion(UUID idDonacion, String descripcion);
 }

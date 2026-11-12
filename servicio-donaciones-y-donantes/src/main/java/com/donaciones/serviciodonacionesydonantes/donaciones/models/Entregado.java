@@ -13,7 +13,7 @@ public class Entregado extends EstadoDonacion {
     @Column(name = "patente", length = 10)
     private String camion;
 
-    @Column(name = "ruta_foto_entrega", length = 50)
+    @Column(name = "ruta_foto_entrega", length = 255)
     private String rutaFotoEntrega;
 
     /** Requerido por JPA. */

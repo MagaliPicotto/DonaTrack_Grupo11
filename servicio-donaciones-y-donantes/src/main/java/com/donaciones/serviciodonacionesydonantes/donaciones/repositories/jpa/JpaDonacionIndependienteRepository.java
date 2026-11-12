@@ -1,7 +1,10 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.repositories.jpa;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,6 +18,7 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionInde
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.DonacionIndependienteRepository;
+import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.FiltroDonaciones;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -94,7 +98,7 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
     @Override
     public List<DonacionIndependiente> buscarTodas() {
         List<DonacionIndependiente> segmentos = em.createQuery(
-                        "select s from DonacionIndependiente s order by s.id", DonacionIndependiente.class)
+                        "select s from DonacionIndependiente s where s.donacion.fechaBaja is null order by s.id", DonacionIndependiente.class)
                 .getResultList();
         segmentos.forEach(this::adoptarEstado);
         return segmentos;
@@ -112,33 +116,114 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
         if (idDonante == null) {
             return List.of();
         }
-        // Cada filtro se agrega solo si viene: con ":desde is null" y desde == null,
-        // Postgres no puede inferir el tipo del parámetro y la consulta falla.
-        String jpql = "select s from DonacionIndependiente s where s.donacion.donante.id = :id"
-                + (fechaDesde == null ? "" : " and s.donacion.fecha >= :desde")
-                + (fechaHasta == null ? "" : " and s.donacion.fecha <= :hasta")
-                + (estado == null ? "" : " and s.tipoEstadoDonacion = :estado")
-                + (categoria == null ? "" : " and s.subcategoria.categoria.nombre = :categoria")
-                + (subcategoria == null ? "" : " and s.subcategoria.nombre = :subcategoria")
-                + " order by s.donacion.fecha";
-        var consulta = em.createQuery(jpql, DonacionIndependiente.class).setParameter("id", idDonante);
-        if (fechaDesde != null) {
-            consulta.setParameter("desde", fechaDesde);
-        }
-        if (fechaHasta != null) {
-            consulta.setParameter("hasta", fechaHasta);
-        }
-        if (estado != null) {
-            consulta.setParameter("estado", estado);
-        }
-        if (categoria != null) {
-            consulta.setParameter("categoria", categoria);
-        }
-        if (subcategoria != null) {
-            consulta.setParameter("subcategoria", subcategoria);
-        }
+        return listar(FiltroDonaciones.delDonante(idDonante, fechaDesde, fechaHasta, estado, categoria, subcategoria));
+    }
+
+    @Override
+    public List<DonacionIndependiente> listar(FiltroDonaciones filtro) {
+        Condiciones condiciones = Condiciones.de(filtro);
+        var consulta = em.createQuery(
+            "select s from DonacionIndependiente s" + condiciones.where() + " order by s.donacion.fecha",
+            DonacionIndependiente.class);
+        condiciones.parametros().forEach(consulta::setParameter);
         List<DonacionIndependiente> segmentos = consulta.getResultList();
         segmentos.forEach(this::adoptarEstado);
         return segmentos;
+    }
+
+    @Override
+    public List<DonacionIndependiente> buscar(FiltroDonaciones filtro, int pagina, int tamanio) {
+        Condiciones condiciones = Condiciones.de(filtro);
+        var consulta = em.createQuery(
+            "select s from DonacionIndependiente s" + condiciones.where() + " order by s.donacion.fecha desc, s.id",
+            DonacionIndependiente.class);
+        condiciones.parametros().forEach(consulta::setParameter);
+        List<DonacionIndependiente> segmentos = consulta
+            .setFirstResult(pagina * tamanio)
+            .setMaxResults(tamanio)
+            .getResultList();
+        segmentos.forEach(this::adoptarEstado);
+        return segmentos;
+    }
+
+    @Override
+    public long contar(FiltroDonaciones filtro) {
+        Condiciones condiciones = Condiciones.de(filtro);
+        var consulta = em.createQuery(
+            "select count(s) from DonacionIndependiente s" + condiciones.where(), Long.class);
+        condiciones.parametros().forEach(consulta::setParameter);
+        return consulta.getSingleResult();
+    }
+
+    @Override
+    @Transactional
+    public void actualizarEstado(EstadoDonacion estado) {
+        em.merge(estado);
+    }
+
+    @Override
+    public List<EstadoDonacion> historial(UUID idDonacion) {
+        return em.createQuery(
+                "select e from EstadoDonacion e where e.donacion.id = :id order by e.fechaCambio",
+                EstadoDonacion.class)
+            .setParameter("id", idDonacion)
+            .getResultList();
+    }
+
+    /**
+     * Arma el where de un filtro. Cada condición se agrega solo si el filtro viene: con
+     * ":desde is null" y desde == null, Postgres no puede inferir el tipo del parámetro y la consulta falla.
+     */
+    private record Condiciones(String where, Map<String, Object> parametros) {
+
+        static Condiciones de(FiltroDonaciones filtro) {
+            List<String> condiciones = new ArrayList<>();
+            Map<String, Object> parametros = new HashMap<>();
+            // Las donaciones dadas de baja (baja lógica de la donación original) no se tienen en cuenta.
+            condiciones.add("s.donacion.fechaBaja is null");
+            if (filtro == null) {
+                return new Condiciones(" where " + condiciones.get(0), parametros);
+            }
+            agregar(condiciones, parametros, filtro.idDonante(), "s.donacion.donante.id = :idDonante", "idDonante");
+            agregar(condiciones, parametros, filtro.idEntidad(),
+                "exists (select a from Asignacion a where a.donacion = s and a.necesidad.entidad.id = :idEntidad)",
+                "idEntidad");
+            agregar(condiciones, parametros, filtro.estado(), "s.tipoEstadoDonacion = :estado", "estado");
+            agregar(condiciones, parametros, filtro.categoria(), "s.subcategoria.categoria.nombre = :categoria", "categoria");
+            agregar(condiciones, parametros, filtro.subcategoria(), "s.subcategoria.nombre = :subcategoria", "subcategoria");
+            agregar(condiciones, parametros, filtro.fechaDesde(), "s.donacion.fecha >= :fechaDesde", "fechaDesde");
+            agregar(condiciones, parametros, filtro.fechaHasta(), "s.donacion.fecha <= :fechaHasta", "fechaHasta");
+            if (filtro.ids() != null && !filtro.ids().isEmpty()) {
+                condiciones.add("s.id in :ids");
+                parametros.put("ids", filtro.ids());
+            }
+
+            if (filtro.entregadaDesde() != null || filtro.entregadaHasta() != null) {
+                // La fecha de entrega es la del cambio a ENTREGADO en el historial de estados.
+                StringBuilder entregada = new StringBuilder(
+                    "exists (select e from EstadoDonacion e where e.donacion = s and type(e) = Entregado");
+                if (filtro.entregadaDesde() != null) {
+                    entregada.append(" and e.fechaCambio >= :entregadaDesde");
+                    parametros.put("entregadaDesde", filtro.entregadaDesde().atStartOfDay());
+                }
+                if (filtro.entregadaHasta() != null) {
+                    entregada.append(" and e.fechaCambio < :entregadaHasta");
+                    parametros.put("entregadaHasta", filtro.entregadaHasta().plusDays(1).atStartOfDay());
+                }
+                condiciones.add(entregada.append(")").toString());
+            }
+
+            String where = condiciones.isEmpty() ? "" : " where " + String.join(" and ", condiciones);
+            return new Condiciones(where, parametros);
+        }
+
+        private static void agregar(
+            List<String> condiciones, Map<String, Object> parametros, Object valor, String condicion, String nombre
+        ) {
+            if (valor != null) {
+                condiciones.add(condicion);
+                parametros.put(nombre, valor);
+            }
+        }
     }
 }

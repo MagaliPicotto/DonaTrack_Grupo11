@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDonacion;
 
 /** Acceso a {@code donaciones.donacion_independiente}. */
@@ -27,4 +28,18 @@ public interface DonacionIndependienteRepository {
         String categoria,
         String subcategoria
     );
+
+    /** Todas las donaciones que cumplen el filtro, de la más vieja a la más nueva. */
+    List<DonacionIndependiente> listar(FiltroDonaciones filtro);
+
+    /** Página de donaciones que cumplen el filtro, de la más nueva a la más vieja. pagina empieza en 0. */
+    List<DonacionIndependiente> buscar(FiltroDonaciones filtro, int pagina, int tamanio);
+
+    long contar(FiltroDonaciones filtro);
+
+    /** Actualiza un estado ya guardado (por ejemplo, la foto de recepción de ENTREGADO). */
+    void actualizarEstado(EstadoDonacion estado);
+
+    /** Todos los cambios de estado de la donación, del más viejo al más nuevo. */
+    List<EstadoDonacion> historial(UUID idDonacion);
 }

@@ -37,6 +37,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
+import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
 import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
 
 class DonanteServiceTest {
@@ -82,6 +83,27 @@ class DonanteServiceTest {
         assertEquals(1, persona.getRepresentantes().size());
         assertEquals("Luis", persona.getRepresentantes().get(0).getNombre());
         assertEquals("Suipacha", persona.getRepresentantes().get(0).getDireccion().getCalle());
+    }
+
+    @Test
+    void darDeBaja_marcaLaFechaYDaDeBajaElPerfilDeIncentivos() {
+        UUID id = servicio.crear(humana("12345678", "Ana", "Perez", 1234));
+
+        servicio.darDeBaja(id);
+
+        assertNotNull(servicio.buscarPorId(id).getFechaBaja());
+        verify(incentivos).darDeBajaPerfil(id);
+        assertThrows(ConflictoException.class, () -> servicio.darDeBaja(id));
+    }
+
+    @Test
+    void darDeBaja_siIncentivosFalla_igualQuedaDadoDeBaja() {
+        UUID id = servicio.crear(humana("12345678", "Ana", "Perez", 1234));
+        doThrow(new RuntimeException("caído")).when(incentivos).darDeBajaPerfil(id);
+
+        servicio.darDeBaja(id);
+
+        assertNotNull(servicio.buscarPorId(id).getFechaBaja());
     }
 
     @Test
@@ -194,6 +216,20 @@ class DonanteServiceTest {
         @Override
         public List<Donante> buscarTodos() {
             return List.copyOf(donantes);
+        }
+
+        @Override
+        public List<Donante> buscarPagina(
+                String texto,
+                com.donaciones.serviciodonacionesydonantes.persona.models.TipoPersona tipo,
+                int pagina,
+                int tamanio) {
+            throw new UnsupportedOperationException("No se usa en estos tests");
+        }
+
+        @Override
+        public long contar(String texto, com.donaciones.serviciodonacionesydonantes.persona.models.TipoPersona tipo) {
+            throw new UnsupportedOperationException("No se usa en estos tests");
         }
 
         @Override

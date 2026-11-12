@@ -7,6 +7,7 @@ import java.util.UUID;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
+import com.donaciones.serviciodonacionesydonantes.persona.models.TipoPersona;
 
 /**
  * Acceso a {@code donaciones.donante}. El id del donante es el id de su persona (PK compartida).
@@ -23,6 +24,15 @@ public interface DonanteRepository {
     Optional<Donante> buscarPorId(UUID id);
 
     List<Donante> buscarTodos();
+
+    /**
+     * Página de donantes (pagina empieza en 0). texto: coincidencia parcial, sin distinguir mayúsculas, en
+     * nombre, apellido, nombre completo, razón social o número de documento. tipo: FISICA (humana) o
+     * JURIDICA. Los filtros en null no acotan.
+     */
+    List<Donante> buscarPagina(String texto, TipoPersona tipo, int pagina, int tamanio);
+
+    long contar(String texto, TipoPersona tipo);
 
     /**
      * Donante cuya persona tiene ese documento <b>o</b>, si es jurídica, alguno de sus representantes

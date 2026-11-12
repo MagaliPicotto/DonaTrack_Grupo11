@@ -2,14 +2,19 @@ package com.donaciones.serviciodonacionesydonantes.plugins;
 
 import java.util.UUID;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
+import com.donaciones.serviciodonacionesydonantes.excepciones.ServicioExternoException;
 import com.donaciones.serviciodonacionesydonantes.plugins.dto.CargarAsignacionDTO;
+import com.donaciones.serviciodonacionesydonantes.plugins.dto.EntregaDeDonacionDTO;
 
 @Service
 public class BrokerLogisticaClient {
@@ -31,6 +36,45 @@ public class BrokerLogisticaClient {
         } catch (RestClientException e) {
             System.err.println("Error al enviar asignación al servicio de logística: " + e.getMessage());
             throw new RuntimeException("No se pudo enviar la asignación a logística", e);
+        }
+    }
+
+    /** Entrega que lleva la donación, o vacío si logística todavía no la generó. */
+    public Optional<EntregaDeDonacionDTO> buscarEntregaPorDonacion(UUID idDonacion) {
+        try {
+            return Optional.ofNullable(restTemplate.getForObject(
+                url + "/entregas/por-donacion/" + idDonacion, EntregaDeDonacionDTO.class));
+        } catch (HttpClientErrorException.NotFound e) {
+            return Optional.empty();
+        } catch (RestClientException e) {
+            throw new ServicioExternoException("No se pudo consultar la entrega en logística", e);
+        }
+    }
+
+    /** Marca la entrega como recibida en logística, con el nombre de la foto de recepción. */
+    public void confirmarRecepcion(String idEntrega, String foto) {
+        try {
+            restTemplate.postForEntity(url + "/entregas/" + idEntrega + "/recibida", Map.of("foto", foto), String.class);
+        } catch (RestClientException e) {
+            throw new ServicioExternoException("No se pudo confirmar la recepción en logística", e);
+        }
+    }
+
+    /** Vuelve a pendiente una entrega no recibida, para que entre en una nueva ruta. */
+    public void marcarPendiente(String idEntrega) {
+        try {
+            restTemplate.postForEntity(url + "/entregas/" + idEntrega + "/pendiente", null, String.class);
+        } catch (RestClientException e) {
+            throw new ServicioExternoException("No se pudo devolver la entrega a pendiente en logística", e);
+        }
+    }
+
+    /** Marca la entrega como no recibida en logística (queda así hasta que la revise un administrador). */
+    public void marcarNoRecibida(String idEntrega) {
+        try {
+            restTemplate.postForEntity(url + "/entregas/" + idEntrega + "/no-recibida", null, String.class);
+        } catch (RestClientException e) {
+            throw new ServicioExternoException("No se pudo marcar la entrega como no recibida en logística", e);
         }
     }
 
