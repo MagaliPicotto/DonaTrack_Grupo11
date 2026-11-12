@@ -1,5 +1,7 @@
 package com.donatrack.incentivos.difusiones.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.donatrack.incentivos.seguridad.Permisos;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,6 +51,7 @@ public class DifusionesController {
         this.appProperties = appProperties;
     }
 
+    @PreAuthorize(Permisos.ADMIN)
     @GetMapping
     public List<PublicacionHitoResponse> listarPublicaciones() {
         return gestorDifusiones.getHitos().stream()

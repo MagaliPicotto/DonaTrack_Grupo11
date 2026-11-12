@@ -1,0 +1,169 @@
+package com.donatrack.cliente.web.autenticacion;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Instant;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.thymeleaf.ThymeleafAutoConfiguration;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.donatrack.cliente.seguridad.ClienteAutenticacion;
+import com.donatrack.cliente.seguridad.ErrorServicioException;
+import com.donatrack.cliente.seguridad.ProveedorAutenticacionDonaTrack;
+import com.donatrack.cliente.seguridad.RenovadorTokens;
+import com.donatrack.cliente.seguridad.SeguridadWebConfig;
+import com.donatrack.cliente.seguridad.TokensSesion;
+import com.donatrack.cliente.seguridad.UsuarioWeb;
+import com.donatrack.cliente.web.InicioController;
+
+@WebMvcTest(controllers = {AutenticacionController.class, InicioController.class})
+@Import({ThymeleafAutoConfiguration.class, SeguridadWebConfig.class})
+class AutenticacionWebTest {
+
+    @Autowired
+    private MockMvc mvc;
+
+    @MockitoBean
+    private ClienteAutenticacion clienteAutenticacion;
+
+    @MockitoBean
+    private ProveedorAutenticacionDonaTrack proveedor;
+
+    @MockitoBean
+    private RenovadorTokens renovadorTokens;
+
+    @Test
+    void paginaDeLogin_esPublicaYTraeElTokenCsrf() throws Exception {
+        mvc.perform(get("/login"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Iniciar sesión")))
+            .andExpect(content().string(containsString("name=\"_csrf\"")));
+    }
+
+    @Test
+    void paginasDeAccesoPublicas_renderizan() throws Exception {
+        for (String ruta : List.of("/registro", "/registro/donante", "/registro/entidad", "/recuperar-contrasena")) {
+            mvc.perform(get(ruta)).andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void cambioObligatorio_renderizaElAvisoDeContrasenaTemporal() throws Exception {
+        mvc.perform(get("/cuenta/cambiar-contrasena").with(authentication(autenticado(usuario("DONANTE", true)))))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Ingresaste con una contraseña temporal")));
+    }
+
+    @Test
+    void loginConContrasenaTemporal_llevaACambiarLaContrasena() throws Exception {
+        UsuarioWeb usuario = usuario("DONANTE", true);
+        when(proveedor.supports(any())).thenReturn(true);
+        when(proveedor.authenticate(any())).thenReturn(autenticado(usuario));
+
+        mvc.perform(post("/login").with(csrf()).param("email", "ana@mail.com").param("contrasena", "Temporal123"))
+            .andExpect(redirectedUrl("/cuenta/cambiar-contrasena"));
+    }
+
+    @Test
+    void conContrasenaTemporal_cualquierPaginaRedirigeAlCambio() throws Exception {
+        mvc.perform(get("/").with(authentication(autenticado(usuario("DONANTE", true)))))
+            .andExpect(redirectedUrl("/cuenta/cambiar-contrasena"));
+    }
+
+    @Test
+    void paginaPrivada_sinLogin_vaAlLogin() throws Exception {
+        mvc.perform(get("/donante/donaciones"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("http://localhost/login"));
+    }
+
+    @Test
+    void seccionDeOtroRol_403() throws Exception {
+        mvc.perform(get("/admin/donantes").with(authentication(autenticado(usuario("DONANTE", false)))))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void registroDonante_armaLosDatosYLlamaAAutenticacion() throws Exception {
+        mvc.perform(post("/registro/donante").with(csrf())
+                .param("nombre", "Ana").param("apellido", "Pérez").param("genero", "FEMENINO")
+                .param("tipoDocumento", "DNI").param("documento", "40111222").param("email", "ana@mail.com")
+                .param("calle", "Av. Callao").param("numero", "500").param("ciudad", "CABA").param("provincia", "Buenos Aires")
+                .param("contrasena", "UnaClave123").param("confirmacion", "UnaClave123"))
+            .andExpect(redirectedUrl("/login"));
+
+        verify(clienteAutenticacion).registrar(eq("DONANTE"), eq("UnaClave123"),
+            argThat(datos -> "HUMANA".equals(datos.get("tipoPersona")) && datos.containsKey("personaGenerica")));
+    }
+
+    @Test
+    void registro_contrasenasDistintas_muestraElErrorSinLlamarAAutenticacion() throws Exception {
+        mvc.perform(post("/registro/entidad").with(csrf()).param("razonSocial", "Comedor")
+                .param("contrasena", "UnaClave123").param("confirmacion", "OtraClave123"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Las contraseñas no coinciden.")));
+
+        verify(clienteAutenticacion, never()).registrar(anyString(), anyString(), anyMap());
+    }
+
+    @Test
+    void registro_errorDelServicio_seMuestraAlUsuario() throws Exception {
+        when(clienteAutenticacion.registrar(anyString(), anyString(), anyMap()))
+            .thenThrow(new ErrorServicioException(409, "Ya existe un usuario con el email ana@mail.com"));
+
+        mvc.perform(post("/registro/entidad").with(csrf()).param("razonSocial", "Comedor").param("email", "ana@mail.com")
+                .param("contrasena", "UnaClave123").param("confirmacion", "UnaClave123"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Ya existe un usuario con el email ana@mail.com")));
+    }
+
+    @Test
+    void logout_revocaLaSesionEnAutenticacion() throws Exception {
+        UsuarioWeb usuario = usuario("ADMIN", false);
+
+        mvc.perform(post("/logout").with(csrf()).with(authentication(autenticado(usuario))))
+            .andExpect(redirectedUrl("/?salio"));
+
+        verify(clienteAutenticacion).logout(usuario.getTokens());
+    }
+
+    @Test
+    void formularioSinCsrf_403() throws Exception {
+        mvc.perform(post("/recuperar-contrasena").param("email", "ana@mail.com"))
+            .andExpect(status().isForbidden());
+    }
+
+    private static UsuarioWeb usuario(String rol, boolean debeCambiar) {
+        TokensSesion tokens = new TokensSesion("access", "refresh", Instant.now().plusSeconds(300),
+            Instant.now().plusSeconds(1800));
+        return new UsuarioWeb("u-1", "ana@mail.com", rol, null, null, debeCambiar, tokens);
+    }
+
+    private static UsernamePasswordAuthenticationToken autenticado(UsuarioWeb usuario) {
+        return UsernamePasswordAuthenticationToken.authenticated(usuario, null,
+            List.of(new SimpleGrantedAuthority("ROLE_" + usuario.getRol())));
+    }
+}

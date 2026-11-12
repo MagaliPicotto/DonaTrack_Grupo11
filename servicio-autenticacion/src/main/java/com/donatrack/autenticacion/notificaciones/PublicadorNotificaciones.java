@@ -1,0 +1,61 @@
+package com.donatrack.autenticacion.notificaciones;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.amqp.AmqpException;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+/**
+ * Envía los mails de credenciales (bienvenida y recuperación) por la cola del servicio de notificaciones. Las
+ * contraseñas temporales solo salen de este servicio por acá, nunca hacia otros servicios de DonaTrack.
+ */
+@Component
+public class PublicadorNotificaciones {
+
+    private static final Logger log = LoggerFactory.getLogger(PublicadorNotificaciones.class);
+
+    private final RabbitTemplate rabbitTemplate;
+    private final String cola;
+
+    public PublicadorNotificaciones(RabbitTemplate rabbitTemplate, @Value("${spring.rabbitmq.name}") String cola) {
+        this.rabbitTemplate = rabbitTemplate;
+        this.cola = cola;
+    }
+
+    public void enviarBienvenida(String email, String contrasenaTemporal) {
+        enviar(email, """
+            ¡Bienvenido/a a DonaTrack!
+
+            Ya tenés un usuario para ingresar a la plataforma:
+              Usuario: %s
+              Contraseña temporal: %s
+
+            Por seguridad, al ingresar por primera vez vas a tener que elegir una contraseña nueva.
+            """.formatted(email, contrasenaTemporal));
+    }
+
+    public void enviarRecuperacion(String email, String contrasenaTemporal) {
+        enviar(email, """
+            Recibimos un pedido para recuperar el acceso a tu cuenta de DonaTrack.
+
+            Tu nueva contraseña temporal es: %s
+
+            Al ingresar vas a tener que elegir una contraseña nueva. Si no fuiste vos, ingresá con esta contraseña
+            temporal y cambiala.
+            """.formatted(contrasenaTemporal));
+    }
+
+    /**
+     * Si la cola no está disponible se registra el error y no se corta la operación: el usuario ya quedó creado
+     * y puede pedir una contraseña nueva con "olvidé mi contraseña".
+     */
+    private void enviar(String email, String mensaje) {
+        try {
+            rabbitTemplate.convertAndSend(cola, NotificacionMail.a(email, mensaje));
+        } catch (AmqpException e) {
+            log.error("No se pudo encolar el mail para {}: {}", email, e.getMessage());
+        }
+    }
+}

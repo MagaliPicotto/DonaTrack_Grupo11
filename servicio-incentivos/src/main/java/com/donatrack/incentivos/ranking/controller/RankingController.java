@@ -1,5 +1,7 @@
 package com.donatrack.incentivos.ranking.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.donatrack.incentivos.seguridad.Permisos;
 import java.util.List;
 import java.util.UUID;
 
@@ -57,6 +59,7 @@ public class RankingController {
             .toList();
     }
 
+    @PreAuthorize(Permisos.ADMIN)
     @PostMapping("/generar-periodico")
     public ResponseEntity<Void> generarRankingPeriodico() {
         generadorRanking.generarRankingPeriodico();

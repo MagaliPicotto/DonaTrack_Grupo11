@@ -14,7 +14,7 @@ public class HttpClienteServicioDifusiones implements ClienteServicioDifusiones 
     private final ServicioDifusionesProperties properties;
 
     public HttpClienteServicioDifusiones(RestClient.Builder restClientBuilder, ServicioDifusionesProperties properties) {
-        this.restClient = restClientBuilder.build();
+        this.restClient = restClientBuilder.clone().build();
         this.properties = properties;
     }
 

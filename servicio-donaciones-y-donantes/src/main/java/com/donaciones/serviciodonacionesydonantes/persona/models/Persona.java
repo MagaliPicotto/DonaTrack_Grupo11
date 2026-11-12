@@ -57,6 +57,11 @@ public abstract class Persona {
     @Column(name = "tipo_persona", nullable = false, updatable = false)
     private TipoPersona tipoPersona;
 
+    // Usuario de Keycloak (claim sub) con el que la persona ingresa. Null si todavía no tiene usuario
+    // (cargada antes del login o representante de una jurídica). Una persona jurídica tiene un único usuario.
+    @Column(name = "id_usuario", unique = true)
+    private String idUsuario;
+
     protected Persona() {}
 
     protected Persona(TipoPersona tipoPersona, List<Contacto> contactos, Direccion direccion, Documento documento) {
@@ -68,6 +73,18 @@ public abstract class Persona {
 
     public UUID getId() { return this.id; }
     public TipoPersona getTipoPersona() { return this.tipoPersona; }
+    public String getIdUsuario() { return this.idUsuario; }
+    public void setIdUsuario(String idUsuario) { this.idUsuario = idUsuario; }
+    public boolean tieneUsuario() { return this.idUsuario != null && !this.idUsuario.isBlank(); }
+
+    /** Email del contacto MAIL (el primero, si hubiera más de uno), o null si no tiene. Es su email de ingreso. */
+    public String emailDeContacto() {
+        return this.contactos.stream()
+            .filter(c -> c.getTipo() == TipoContacto.MAIL)
+            .map(Contacto::getDetalle)
+            .findFirst()
+            .orElse(null);
+    }
     public List<Contacto> getContactos() { return this.contactos; }
 
     public void setContactos(List<Contacto> contactos) {

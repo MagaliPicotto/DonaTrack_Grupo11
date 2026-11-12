@@ -1,5 +1,7 @@
 package com.broker.broker.donacion.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.broker.broker.seguridad.Permisos;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,11 +24,13 @@ public class DonacionController {
         this.enrutadorDonacion = enrutadorDonacion;
     }
 
+    @PreAuthorize(Permisos.SERVICIO)
     @PostMapping
     public ResponseEntity<String> agregarDonacion(@RequestBody DonacionAsignada donacion) {
         return enrutadorDonacion.enviarDonacion(donacion);
     }
 
+    @PreAuthorize(Permisos.SERVICIO)
     @GetMapping("/listas-para-entrega")
     public ResponseEntity<List<UUID>> listasParaEntrega() {
         return ResponseEntity.ok(enrutadorDonacion.buscarDonacionesListasParaEntrega());

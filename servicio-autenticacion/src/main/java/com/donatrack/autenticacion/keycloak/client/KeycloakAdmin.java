@@ -33,4 +33,16 @@ public interface KeycloakAdmin {
 
     /** Baja lógica: deshabilita el usuario (enabled = false), que ya no puede iniciar sesión. */
     void darDeBaja(String idUsuario);
+
+    /** Usuario con ese email (sin importar mayúsculas), o vacío si no existe. */
+    Optional<Usuario> buscarPorEmail(String email);
+
+    /** Cambia el email (y username). ConflictoException si el email ya lo usa otro usuario. */
+    void actualizarEmail(String idUsuario, String email);
+
+    /** Reemplaza la contraseña. IllegalArgumentException si Keycloak la rechaza por su política. */
+    void cambiarContrasena(String idUsuario, String contrasena);
+
+    /** Marca (o desmarca) que el usuario tiene una contraseña temporal que debe cambiar al ingresar. */
+    void marcarCambioDeContrasena(String idUsuario, boolean debeCambiar);
 }

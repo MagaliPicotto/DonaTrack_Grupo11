@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Registro de persona donante · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${null}, invitado=${usuarioActual == null}, usuario=${usuarioActual?.email}, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/})}"/>
+    <main class="container">
+        <section class="dt-auth dt-auth--ancho stack">
+            <div>
+                <h1 class="text-page-title dt-auth__titulo">Registro de persona donante</h1>
+                <p class="text-muted">Completá tus datos. Tu email va a ser tu usuario para ingresar.</p>
+            </div>
+            <div role="alert" th:if="${error != null}">
+                <th:block th:replace="~{fragments/callout :: aviso(tono='danger', titulo=${null}, texto=${error})}"/>
+            </div>
+            <form th:action="@{/registro/donante}" method="post" class="stack" novalidate>
+                <h2 class="text-card-title">Tus datos</h2>
+                <div class="grid grid-2">
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Nombre', paraId='nombre', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='nombre', nombre='nombre', tipo='text', valor=${form?.nombre()}, icono=${null}, placeholder=${null}, autocomplete='given-name', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Apellido', paraId='apellido', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='apellido', nombre='apellido', tipo='text', valor=${form?.apellido()}, icono=${null}, placeholder=${null}, autocomplete='family-name', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Fecha de nacimiento', paraId='fechaNacimiento', requerido=false, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='fechaNacimiento', nombre='fechaNacimiento', tipo='date', valor=${form?.fechaNacimiento()}, icono=${null}, placeholder=${null}, autocomplete='bday', obligatorio=false, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Género', paraId='genero', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/select :: seleccion(id='genero', nombre='genero', opciones=${generos}, valor=${form?.genero()}, placeholder='Seleccioná una opción', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de documento', paraId='tipoDocumento', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/select :: seleccion(id='tipoDocumento', nombre='tipoDocumento', opciones=${tiposDocumento}, valor=${form?.tipoDocumento()}, placeholder='Seleccioná un tipo', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Número de documento', paraId='documento', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='documento', nombre='documento', tipo='text', valor=${form?.documento()}, icono=${null}, placeholder=${null}, autocomplete=${null}, obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                </div>
+                <h2 class="text-card-title mt-4">Contacto</h2>
+                <div class="grid grid-2">
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo electrónico', paraId='email', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='email', nombre='email', tipo='email', valor=${form?.email()}, icono='mail', placeholder=${null}, autocomplete='email', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='WhatsApp (opcional)', paraId='telefono', requerido=false, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='telefono', nombre='telefono', tipo='tel', valor=${form?.telefono()}, icono='phone', placeholder=${null}, autocomplete='tel', obligatorio=false, invalido=${null}, deshabilitado=${null})})}"/>
+                </div>
+                <h2 class="text-card-title mt-4">Dirección</h2>
+                <div class="grid grid-2">
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Calle', paraId='calle', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='calle', nombre='calle', tipo='text', valor=${form?.calle()}, icono=${null}, placeholder=${null}, autocomplete=${null}, obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Número', paraId='numero', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='numero', nombre='numero', tipo='number', valor=${form?.numero()}, icono=${null}, placeholder=${null}, autocomplete=${null}, obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Ciudad', paraId='ciudad', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='ciudad', nombre='ciudad', tipo='text', valor=${form?.ciudad()}, icono=${null}, placeholder=${null}, autocomplete='address-level2', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Provincia', paraId='provincia', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='provincia', nombre='provincia', tipo='text', valor=${form?.provincia()}, icono=${null}, placeholder=${null}, autocomplete='address-level1', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Código postal', paraId='codigoPostal', requerido=false, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='codigoPostal', nombre='codigoPostal', tipo='text', valor=${form?.codigoPostal()}, icono=${null}, placeholder=${null}, autocomplete='postal-code', obligatorio=false, invalido=${null}, deshabilitado=${null})})}"/>
+                </div>
+                <h2 class="text-card-title mt-4">Contraseña</h2>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Contraseña', paraId='contrasena', requerido=true, ayuda='Al menos 8 caracteres.', error=${null}, control=~{fragments/input :: entradaPassword(id='contrasena', nombre='contrasena', valor=${null}, icono='lock', placeholder=${null}, autocomplete='new-password', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Repetí la contraseña', paraId='confirmacion', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entradaPassword(id='confirmacion', nombre='confirmacion', valor=${null}, icono='lock', placeholder=${null}, autocomplete='new-password', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Crear cuenta', variante='primary', tamano='lg', tipo='submit', href=${null}, bloque=true, deshabilitado=${null}, id=${null}, clase='mt-4', ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+            </form>
+            <p class="dt-auth__pie text-body-sm">¿Ya tenés cuenta? <a th:href="@{/login}">Iniciá sesión</a></p>
+        </section>
+    </main>
+</div>
+</body>
+</html>

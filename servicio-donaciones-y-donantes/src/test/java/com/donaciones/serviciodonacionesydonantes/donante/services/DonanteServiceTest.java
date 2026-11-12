@@ -39,13 +39,15 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
 import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
+import com.donaciones.serviciodonacionesydonantes.usuario.service.SincronizadorUsuarios;
 
 class DonanteServiceTest {
 
     private final RepositorioEnMemoria repositorio = new RepositorioEnMemoria();
     private final ClienteServicioIncentivos incentivos = mock(ClienteServicioIncentivos.class);
     private final NotificacionClient notificaciones = mock(NotificacionClient.class);
-    private final DonanteService servicio = new DonanteService(repositorio, incentivos, notificaciones);
+    private final SincronizadorUsuarios sincronizador = mock(SincronizadorUsuarios.class);
+    private final DonanteService servicio = new DonanteService(repositorio, incentivos, notificaciones, sincronizador);
 
     @Test
     void crearHumana_guardaAtributosPidePerfilYBienvenida() {

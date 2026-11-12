@@ -29,11 +29,12 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.repositories.Necesid
 import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
+import com.donaciones.serviciodonacionesydonantes.usuario.service.SincronizadorUsuarios;
 
 class GestorEntidadesBeneficiariasTest {
     private final NecesidadRepository necesidadRepository = mock(NecesidadRepository.class);
     private final GestorEntidadesBeneficiarias gestor =
-        new GestorEntidadesBeneficiarias(new RepositorioEnMemoria(), necesidadRepository);
+        new GestorEntidadesBeneficiarias(new RepositorioEnMemoria(), necesidadRepository, mock(SincronizadorUsuarios.class));
 
     private EntidadBeneficiaria entidad(String cuit) {
         PersonaJuridica personaJuridica = mock(PersonaJuridica.class);
@@ -133,6 +134,11 @@ class GestorEntidadesBeneficiariasTest {
 
     /** Repositorio de prueba: guarda las entidades en una lista, igual que el gestor en memoria de antes. */
     private static class RepositorioEnMemoria implements EntidadBeneficiariaRepository {
+        @Override
+        public Optional<EntidadBeneficiaria> buscarPorIdPersona(UUID idPersona) {
+            return Optional.empty();
+        }
+
         private final List<EntidadBeneficiaria> entidades = new ArrayList<>();
 
         private static String cuit(EntidadBeneficiaria e) {

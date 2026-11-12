@@ -149,7 +149,8 @@ class PublicacionInsigniaE2ETest {
     }
 
     private Respuesta enviar(String metodo, String url, String cuerpo, String tipoContenido) throws Exception {
-        HttpRequest.Builder pedido = HttpRequest.newBuilder(URI.create(url));
+        HttpRequest.Builder pedido = HttpRequest.newBuilder(URI.create(url))
+            .header("Authorization", "Bearer " + Credenciales.para(metodo, url));
         if (cuerpo != null) {
             pedido.header("Content-Type", tipoContenido);
             pedido.method(metodo, HttpRequest.BodyPublishers.ofString(cuerpo));

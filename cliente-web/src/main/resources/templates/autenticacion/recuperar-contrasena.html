@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Recuperar contraseña · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${null}, invitado=${usuarioActual == null}, usuario=${usuarioActual?.email}, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/})}"/>
+    <main class="container">
+        <section class="dt-auth stack">
+            <div>
+                <h1 class="text-page-title dt-auth__titulo">Recuperar contraseña</h1>
+                <p class="text-muted">Te enviamos por mail una contraseña temporal. Al ingresar vas a tener que elegir una nueva.</p>
+            </div>
+            <div th:if="${exito != null}">
+                <th:block th:replace="~{fragments/callout :: aviso(tono='success', titulo=${null}, texto=${exito})}"/>
+            </div>
+            <div role="alert" th:if="${error != null}">
+                <th:block th:replace="~{fragments/callout :: aviso(tono='danger', titulo=${null}, texto=${error})}"/>
+            </div>
+            <form th:action="@{/recuperar-contrasena}" method="post" class="stack" novalidate>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo electrónico', paraId='email', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='email', nombre='email', tipo='email', valor=${null}, icono='mail', placeholder='nombre@correo.com', autocomplete='email', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Enviar contraseña temporal', variante='primary', tamano='lg', tipo='submit', href=${null}, bloque=true, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+            </form>
+            <p class="dt-auth__pie text-body-sm"><a th:href="@{/login}">Volver a iniciar sesión</a></p>
+        </section>
+    </main>
+</div>
+</body>
+</html>

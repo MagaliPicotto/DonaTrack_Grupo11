@@ -4,6 +4,7 @@ import java.net.URI;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -38,6 +39,8 @@ public class HttpKeycloakAdmin implements KeycloakAdmin {
     private static final long MARGEN_RENOVACION_SEGUNDOS = 30;
     // Tope de usuarios por rol que se piden de una vez (los admins son pocos).
     private static final int MAXIMO_POR_ROL = 1000;
+    /** Atributo propio del usuario: tiene una contraseña temporal que debe cambiar en el primer ingreso. */
+    static final String ATRIBUTO_CAMBIO_CONTRASENA = "debeCambiarContrasena";
 
     private final RestClient restClient;
     private final KeycloakProperties propiedades;
@@ -51,13 +54,18 @@ public class HttpKeycloakAdmin implements KeycloakAdmin {
 
     @Override
     public String crearUsuario(NuevoUsuario usuario) {
-        Map<String, Object> cuerpo = Map.of(
-            "username", usuario.email(),
-            "email", usuario.email(),
-            "firstName", textoOVacio(usuario.nombre()),
-            "lastName", textoOVacio(usuario.apellido()),
-            "enabled", true,
-            "credentials", List.of(Map.of("type", "password", "value", usuario.contrasena(), "temporary", false)));
+        Map<String, Object> cuerpo = new HashMap<>();
+        cuerpo.put("username", usuario.email());
+        cuerpo.put("email", usuario.email());
+        cuerpo.put("firstName", textoOVacio(usuario.nombre()));
+        cuerpo.put("lastName", textoOVacio(usuario.apellido()));
+        cuerpo.put("enabled", true);
+        // No se usa el "temporary" de Keycloak: con él el login por usuario y contraseña falla
+        // ("Account is not fully set up"). El cambio obligatorio lo controla nuestro atributo.
+        cuerpo.put("credentials", List.of(Map.of("type", "password", "value", usuario.contrasena(), "temporary", false)));
+        if (usuario.debeCambiarContrasena()) {
+            cuerpo.put("attributes", Map.of(ATRIBUTO_CAMBIO_CONTRASENA, List.of("true")));
+        }
         try {
             URI ubicacion = restClient.post()
                 .uri("/admin/realms/{realm}/users", propiedades.realm())
@@ -187,6 +195,80 @@ public class HttpKeycloakAdmin implements KeycloakAdmin {
         actualizar(idUsuario, Map.of("enabled", false), "No se pudo dar de baja el usuario " + idUsuario);
     }
 
+    @Override
+    public Optional<Usuario> buscarPorEmail(String email) {
+        try {
+            RepresentacionUsuario[] usuarios = restClient.get()
+                .uri("/admin/realms/{realm}/users?email={email}&exact=true&briefRepresentation=false",
+                    propiedades.realm(), email)
+                .headers(headers -> headers.setBearerAuth(token()))
+                .retrieve()
+                .body(RepresentacionUsuario[].class);
+            if (usuarios == null) {
+                return Optional.empty();
+            }
+            return List.of(usuarios).stream()
+                .filter(u -> u.email() != null && u.email().equalsIgnoreCase(email))
+                .findFirst()
+                .map(u -> u.aUsuario(rolDe(u.id())));
+        } catch (RestClientException e) {
+            throw new ServicioExternoException("No se pudo buscar el usuario " + email + " en Keycloak", e);
+        }
+    }
+
+    @Override
+    public void actualizarEmail(String idUsuario, String email) {
+        actualizar(idUsuario, Map.of("username", email, "email", email), "Ya existe un usuario con el email " + email);
+    }
+
+    @Override
+    public void cambiarContrasena(String idUsuario, String contrasena) {
+        try {
+            restClient.put()
+                .uri("/admin/realms/{realm}/users/{id}/reset-password", propiedades.realm(), idUsuario)
+                .headers(headers -> headers.setBearerAuth(token()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("type", "password", "value", contrasena, "temporary", false))
+                .retrieve()
+                .toBodilessEntity();
+        } catch (HttpClientErrorException.BadRequest e) {
+            throw new IllegalArgumentException("Keycloak rechazó la contraseña: " + e.getResponseBodyAsString());
+        } catch (RestClientException e) {
+            throw new ServicioExternoException("No se pudo cambiar la contraseña del usuario " + idUsuario, e);
+        }
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public void marcarCambioDeContrasena(String idUsuario, boolean debeCambiar) {
+        // Keycloak reemplaza todos los atributos en cada PUT: se parte de la representación completa.
+        Map<String, Object> representacion;
+        try {
+            representacion = restClient.get()
+                .uri("/admin/realms/{realm}/users/{id}", propiedades.realm(), idUsuario)
+                .headers(headers -> headers.setBearerAuth(token()))
+                .retrieve()
+                .body(Map.class);
+        } catch (RestClientException e) {
+            throw new ServicioExternoException("No se pudo consultar el usuario " + idUsuario + " en Keycloak", e);
+        }
+        if (representacion == null) {
+            throw new ServicioExternoException("Keycloak no devolvió el usuario " + idUsuario, null);
+        }
+        Map<String, Object> atributos = new HashMap<>();
+        Object actuales = representacion.get("attributes");
+        if (actuales instanceof Map<?, ?> mapa) {
+            atributos.putAll((Map<String, Object>) mapa);
+        }
+        if (debeCambiar) {
+            atributos.put(ATRIBUTO_CAMBIO_CONTRASENA, List.of("true"));
+        } else {
+            atributos.remove(ATRIBUTO_CAMBIO_CONTRASENA);
+        }
+        representacion.put("attributes", atributos);
+        actualizar(idUsuario, representacion, "No se pudo actualizar el usuario " + idUsuario);
+    }
+
     private void actualizar(String idUsuario, Map<String, Object> cambios, String mensajeConflicto) {
         try {
             restClient.put()
@@ -256,13 +338,17 @@ public class HttpKeycloakAdmin implements KeycloakAdmin {
         String firstName,
         String lastName,
         Boolean enabled,
-        Long createdTimestamp
+        Long createdTimestamp,
+        Map<String, List<String>> attributes
     ) {
         Usuario aUsuario(Rol rol) {
             LocalDate fechaAlta = createdTimestamp == null
                 ? null
                 : Instant.ofEpochMilli(createdTimestamp).atZone(ZoneId.systemDefault()).toLocalDate();
-            return new Usuario(id, email, firstName, lastName, rol, !Boolean.FALSE.equals(enabled), fechaAlta);
+            boolean debeCambiar = attributes != null
+                && attributes.getOrDefault(ATRIBUTO_CAMBIO_CONTRASENA, List.of()).contains("true");
+            return new Usuario(id, email, firstName, lastName, rol, !Boolean.FALSE.equals(enabled), fechaAlta,
+                debeCambiar);
         }
     }
 }

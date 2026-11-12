@@ -15,9 +15,16 @@ public class Usuario {
     private final Rol rol;
     private final boolean habilitado;
     private final LocalDate fechaAlta;
+    private final boolean debeCambiarContrasena;
 
     public Usuario(String id, String email, String nombre, String apellido, Rol rol, boolean habilitado,
             LocalDate fechaAlta) {
+        this(id, email, nombre, apellido, rol, habilitado, fechaAlta, false);
+    }
+
+    public Usuario(String id, String email, String nombre, String apellido, Rol rol, boolean habilitado,
+            LocalDate fechaAlta, boolean debeCambiarContrasena) {
+        this.debeCambiarContrasena = debeCambiarContrasena;
         this.id = id;
         this.email = email;
         this.nombre = nombre;
@@ -34,6 +41,15 @@ public class Usuario {
 
     public boolean esAdmin() {
         return this.rol == Rol.ADMIN;
+    }
+
+    public boolean tieneRol(Rol rol) {
+        return this.rol == rol;
+    }
+
+    /** Se le dio una contraseña temporal (alta por admin, CSV o recuperación) y todavía no la cambió. */
+    public boolean debeCambiarContrasena() {
+        return this.debeCambiarContrasena;
     }
 
     public String getId() {

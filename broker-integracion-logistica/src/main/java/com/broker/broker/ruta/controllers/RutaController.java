@@ -1,5 +1,7 @@
 package com.broker.broker.ruta.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.broker.broker.seguridad.Permisos;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -10,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.broker.broker.ruta.service.EnrutadorRuta;
 
 @RestController
+@PreAuthorize(Permisos.ADMIN_O_CHOFER)
 @RequestMapping("/rutas")
 public class RutaController {
     private final EnrutadorRuta enrutadorRuta;

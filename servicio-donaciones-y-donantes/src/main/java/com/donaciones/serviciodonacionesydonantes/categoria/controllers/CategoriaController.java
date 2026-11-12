@@ -1,5 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.categoria.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.donaciones.serviciodonacionesydonantes.seguridad.Permisos;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -35,6 +37,7 @@ public class CategoriaController {
         return ResponseEntity.ok(gestorCategoria.getCategorias());
     }
 
+    @PreAuthorize(Permisos.ADMIN)
     @PostMapping
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -57,6 +60,7 @@ public class CategoriaController {
         return ResponseEntity.ok(subcategorias);
     }
 
+    @PreAuthorize(Permisos.ADMIN)
     @PostMapping("/{nombre}/subcategorias")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",

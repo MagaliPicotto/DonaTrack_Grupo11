@@ -1,5 +1,7 @@
 package com.donatrack.incentivos.misiones.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.donatrack.incentivos.seguridad.Permisos;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,6 +26,7 @@ public class MisionesController {
         this.gestorMisionesService = gestorMisionesService;
     }
 
+    @PreAuthorize(Permisos.SERVICIO)
     @PatchMapping("/mision-actual")
     public EstadoMisionActualResponse actualizarProgresoMisionActual(
         @PathVariable UUID idPersona
@@ -31,6 +34,7 @@ public class MisionesController {
         return gestorMisionesService.actualizarProgresoMisionActual(idPersona);
     }
 
+    @PreAuthorize(Permisos.ADMIN_O_DONANTE_PROPIO)
     @GetMapping("/misiones-disponibles")
     public List<MisionDisponibleResponse> getMisionesDisponibles(
         @PathVariable UUID idPersona
@@ -40,6 +44,7 @@ public class MisionesController {
             .toList();
     }
 
+    @PreAuthorize(Permisos.ADMIN_O_DONANTE_PROPIO)
     @GetMapping("/mision-actual")
     public EstadoMisionActualResponse getEstadoMisionActual(
         @PathVariable UUID idPersona

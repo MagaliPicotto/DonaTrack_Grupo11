@@ -403,3 +403,10 @@ label.dt-btn { cursor: pointer; }
 .dt-select-card { position: relative; color: var(--ink); cursor: pointer; }
 .dt-select-card:has(input:checked) { border-color: var(--primary); }
 .dt-select-card:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---- Pantallas de acceso (login, registro, contraseñas) ---- */
+.dt-auth { max-width: 480px; margin: var(--space-8) auto; }
+.dt-auth--ancho { max-width: 760px; }
+.dt-auth__titulo { margin-bottom: var(--space-2); }
+.dt-auth__pie { margin-top: var(--space-4); text-align: center; }
+.dt-nav__logout { display: inline-flex; margin: 0; }

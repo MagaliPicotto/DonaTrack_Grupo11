@@ -11,6 +11,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
+import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.InterceptorTokenInterno;
+
 import com.fasterxml.jackson.databind.JsonNode;
 
 /**
@@ -25,9 +27,14 @@ public class ApiLocal {
     public ApiLocal(
         RestClient.Builder restClientBuilder,
         @Value("${server.port}") int puerto,
-        @Value("${spring.mvc.servlet.path:}") String servletPath
+        @Value("${spring.mvc.servlet.path:}") String servletPath,
+        InterceptorTokenInterno tokenInterno
     ) {
-        this.restClient = restClientBuilder.clone().baseUrl("http://localhost:" + puerto + servletPath).build();
+        // Entra con el token interno: el seed usa endpoints que solo puede llamar un servicio (alta de donantes, etc.).
+        this.restClient = restClientBuilder.clone()
+            .baseUrl("http://localhost:" + puerto + servletPath)
+            .requestInterceptor(tokenInterno)
+            .build();
     }
 
     public JsonNode post(String uri, String cuerpo, Object... variables) {

@@ -1,5 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.entidad.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.donaciones.serviciodonacionesydonantes.seguridad.Permisos;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -86,6 +88,7 @@ public class EntidadBeneficiariaController {
         return EntidadResponse.de(entidad, necesidadesVigentes, donacionesRecibidas);
     }
 
+    @PreAuthorize(Permisos.ADMIN + " or (hasRole('ENTIDAD_BENEFICIARIA') and @autorizacion.esEntidad(#id))")
     @GetMapping("/{id}/donaciones-asignadas")
     public ResponseEntity<List<DonacionResponse>> obtenerDonacionesAsignadas(
             @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id,
@@ -105,12 +108,15 @@ public class EntidadBeneficiariaController {
             .toList());
     }
 
+    @PreAuthorize(Permisos.SERVICIO)
     @PostMapping
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
         examples = @ExampleObject(name = "Entidad beneficiaria", value = SwaggerExamples.ENTIDAD_BENEFICIARIA)
     ))
-    public ResponseEntity<EntidadResponse> crear(@RequestBody EntidadBeneficiariaDto dto) {
+    public ResponseEntity<EntidadResponse> crear(@RequestBody EntidadBeneficiariaDto dto,
+            @Parameter(description = "Usuario de Keycloak al que queda vinculada la entidad (lo envía el servicio de autenticación).")
+            @RequestParam(required = false) String idUsuario) {
         List<Contacto> contactos = dto.contactos().stream()
             .map(c -> new Contacto(TipoContacto.valueOf(c.tipo()), c.detalle(), c.esPredeterminado()))
             .toList();
@@ -121,12 +127,14 @@ public class EntidadBeneficiariaController {
 
         PersonaJuridica personaJuridica = new PersonaJuridica(contactos, direccion, documento,
             dto.razonSocial(), new ArrayList<>(), dto.tipoJuridico(), dto.rubro());
+        personaJuridica.setIdUsuario(idUsuario);
 
         EntidadBeneficiaria entidad = new EntidadBeneficiaria(personaJuridica, null);
 
         return ResponseEntity.status(201).body(respuesta(gestorEntidadesBeneficiarias.crear(entidad)));
     }
 
+    @PreAuthorize(Permisos.ADMIN + " or (hasRole('ENTIDAD_BENEFICIARIA') and @autorizacion.esEntidad(#id))")
     @PutMapping("/{id}")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -151,6 +159,7 @@ public class EntidadBeneficiariaController {
     }
 
     /** Baja lógica: deja de listarse y sus necesidades no participan de la asignación. 409 si ya estaba dada de baja. */
+    @PreAuthorize(Permisos.ADMIN + " or (hasRole('ENTIDAD_BENEFICIARIA') and @autorizacion.esEntidad(#id))")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id) {
         gestorEntidadesBeneficiarias.darDeBaja(id);

@@ -1,5 +1,7 @@
 package com.donatrack.incentivos.estadisticas.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.donatrack.incentivos.seguridad.Permisos;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -26,6 +28,7 @@ public class EstadisticasController {
         this.gestorEstadisticasDonantes = gestorEstadisticasDonantes;
     }
 
+    @PreAuthorize(Permisos.ADMIN_O_DONANTE_PROPIO)
     @GetMapping
     public AnaliticaDonanteResponse getEstadisticasDonante(
         @PathVariable UUID idPersona
@@ -33,6 +36,7 @@ public class EstadisticasController {
         return gestorEstadisticasDonantes.getEstadisticasDonante(idPersona);
     }
 
+    @PreAuthorize(Permisos.ADMIN_O_DONANTE_PROPIO)
     @GetMapping("/evolucion")
     public List<EvolucionPeriodoResponse> getEvolucion(
         @PathVariable UUID idPersona,
@@ -43,6 +47,7 @@ public class EstadisticasController {
         return gestorEstadisticasDonantes.getEvolucion(idPersona, desde, hasta, agrupacion);
     }
 
+    @PreAuthorize(Permisos.ADMIN_O_DONANTE_PROPIO)
     @GetMapping("/comparacion")
     public ComparacionResponse getComparacion(
         @PathVariable UUID idPersona,

@@ -3,6 +3,7 @@ package com.donatrack.autenticacion.admin.controller;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,9 +22,10 @@ import com.donatrack.autenticacion.admin.service.GestorAdmins;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 
-/** ABML de personas administradoras. Todavía sin control de rol: se agrega con la seguridad de los servicios. */
+/** ABML de personas administradoras (solo admins). */
 @RestController
 @RequestMapping("/admins")
+@PreAuthorize("hasRole('ADMIN')")
 public class AdminController {
 
     private final GestorAdmins gestorAdmins;

@@ -1,5 +1,10 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.donaciones.serviciodonacionesydonantes.seguridad.Permisos;
+import com.donaciones.serviciodonacionesydonantes.seguridad.Roles;
+import com.donaciones.serviciodonacionesydonantes.seguridad.UsuarioActual;
+import com.donaciones.serviciodonacionesydonantes.seguridad.UsuarioAutenticado;
 import java.util.UUID;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -92,6 +97,7 @@ public class DonacionesController {
         this.gestorRecepcion = gestorRecepcion;
     }
 
+    @PreAuthorize(Permisos.ADMIN)
     @PostMapping("/donaciones-independientes/marcar-listas-para-entregar")
     public ResponseEntity<List<UUID>> consultarRutasListas() {
         return ResponseEntity.ok(consultorRutasListas.consultarRutasListas());
@@ -102,6 +108,7 @@ public class DonacionesController {
      * foto0, foto1, ... son las fotos opcionales de cada bien, según su posición en datos.bienes.
      * Las fotos se validan y la donación se arma antes de escribir archivos: si algo falla no queda nada guardado.
      */
+    @PreAuthorize(Permisos.ADMIN)
     @PostMapping(value = "/donantes/{idDonante}/donaciones", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
@@ -141,6 +148,7 @@ public class DonacionesController {
         return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);
     }
 
+    @PreAuthorize(Permisos.ADMIN_O_SERVICIO + " or (hasRole('DONANTE') and @autorizacion.esDonante(#idDonante))")
     @GetMapping("/donantes/{idDonante}/donaciones-independientes")
     public List<DonacionResponse> getDonaciones(
         @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID idDonante,
@@ -173,6 +181,10 @@ public class DonacionesController {
         @Parameter(description = "Elementos por página (1 a 100).") @RequestParam(defaultValue = "20") int tamanio
     ) {
         PaginaResponse.validar(pagina, tamanio);
+        // Es público por la landing y el mapa: sin ser admin (u otro servicio) solo se ven las donaciones entregadas.
+        if (!puedeVerTodasLasDonaciones()) {
+            estado = TipoEstadoDonacion.ENTREGADO;
+        }
         FiltroDonaciones filtro = new FiltroDonaciones(
             idDonante, idEntidad, estado, categoria, subcategoria, fechaDesde, fechaHasta, entregadaDesde, entregadaHasta, ids);
         List<DonacionResponse> contenido = gestorDonaciones.buscarDonacionesIndependientes(filtro, pagina, tamanio).stream()
@@ -181,6 +193,7 @@ public class DonacionesController {
         return PaginaResponse.de(contenido, pagina, tamanio, gestorDonaciones.contarDonacionesIndependientes(filtro));
     }
 
+    @PreAuthorize(Permisos.ADMIN_O_SERVICIO + " or @autorizacion.participaDeDonacionIndependiente(#id)")
     @GetMapping("/donaciones-independientes/{id}")
     public DonacionResponse getDonacionIndependiente(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
         DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
@@ -192,6 +205,7 @@ public class DonacionesController {
      * parte "archivo". Se confirma la entrega completa en logística: si llevaba varias donaciones, todas pasan
      * a ENTREGADO. Devuelve sus ids. 409 si la donación no está en traslado; 502 si logística falla.
      */
+    @PreAuthorize(Permisos.ADMIN + " or (hasRole('ENTIDAD_BENEFICIARIA') and @autorizacion.esEntidadDeDonacionIndependiente(#id))")
     @PostMapping(value = "/donaciones-independientes/{id}/recepcion", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public List<UUID> confirmarRecepcion(
         @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
@@ -205,6 +219,7 @@ public class DonacionesController {
      * pasan a ENTREGA_FALLIDA con la justificación, hasta que un administrador la devuelva al depósito
      * (POST /donaciones-independientes/{id}/devolver-al-deposito). Devuelve sus ids. 409 si no está en traslado.
      */
+    @PreAuthorize(Permisos.ADMIN + " or (hasRole('ENTIDAD_BENEFICIARIA') and @autorizacion.esEntidadDeDonacionIndependiente(#id))")
     @PostMapping("/donaciones-independientes/{id}/no-recibida")
     public List<UUID> informarNoRecibida(
         @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
@@ -218,11 +233,17 @@ public class DonacionesController {
      * a pendiente (entra en la próxima ruta) y sus donaciones vuelven a ASIGNADO. Las entregas a revisar se listan
      * con GET /donaciones-independientes?estado=ENTREGA_FALLIDA. 409 si no está en entrega fallida.
      */
+    @PreAuthorize(Permisos.ADMIN)
     @PostMapping("/donaciones-independientes/{id}/devolver-al-deposito")
     public List<UUID> devolverAlDeposito(
         @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id
     ) {
         return gestorRecepcion.devolverAlDeposito(id);
+    }
+
+    private static boolean puedeVerTodasLasDonaciones() {
+        UsuarioAutenticado usuario = UsuarioActual.obtener();
+        return usuario != null && (Roles.ADMIN.equals(usuario.rol()) || usuario.esServicio());
     }
 
     public record NoRecibidaRequest(@Schema(example = "Tocamos timbre pero nadie respondió") String justificacion) {
@@ -247,6 +268,7 @@ public class DonacionesController {
     }
 
     /** Cambia la descripción general de la donación (los bienes no se modifican). 409 si está dada de baja. */
+    @PreAuthorize(Permisos.ADMIN + " or (hasRole('DONANTE') and @autorizacion.esDonanteDeDonacion(#id))")
     @PutMapping("/donaciones/{id}")
     public ResponseEntity<Void> modificarDonacion(
         @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
@@ -267,6 +289,7 @@ public class DonacionesController {
      * Baja lógica de una donación (la original, con id de GET /donantes/{id}/donaciones). Sus donaciones independientes
      * dejan de listarse y de asignarse. Solo si todas siguen en depósito; si no, 409.
      */
+    @PreAuthorize(Permisos.ADMIN + " or (hasRole('DONANTE') and @autorizacion.esDonanteDeDonacion(#id))")
     @DeleteMapping("/donaciones/{id}")
     public ResponseEntity<Void> darDeBajaDonacion(
         @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id
@@ -275,6 +298,7 @@ public class DonacionesController {
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize(Permisos.ADMIN + " or @autorizacion.participaDeDonacionIndependiente(#id)")
     @GetMapping("/donaciones-independientes/{id}/historial")
     public List<EstadoHistorialResponse> getHistorial(
         @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id
@@ -285,6 +309,7 @@ public class DonacionesController {
     }
 
 
+    @PreAuthorize(Permisos.ADMIN)
     @PatchMapping("/donaciones-independientes/{id}/vencida")
     public ResponseEntity<Void> marcarVencida(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
         DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
@@ -298,6 +323,7 @@ public class DonacionesController {
         return ResponseEntity.ok().build();
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','CHOFER')")
     @PatchMapping("/donaciones-independientes/en-traslado")
     public ResponseEntity<Void> iniciarTraslado(@RequestBody IdsDonacionesRequest request) {
         for (UUID id : request.ids()) {
@@ -312,12 +338,14 @@ public class DonacionesController {
         return ResponseEntity.ok().build();
     }
 
+    @PreAuthorize(Permisos.ADMIN)
     @PatchMapping("/donaciones-independientes/entregadas")
     public ResponseEntity<Void> confirmarEntrega(@RequestBody ConfirmarEntregaRequest request) {
         gestorDonaciones.confirmarEntrega(request.ids(), request.patenteCamion());
         return ResponseEntity.ok().build();
     }
 
+    @PreAuthorize(Permisos.ADMIN)
     @PatchMapping("/donaciones-independientes/entrega-fallida")
     public ResponseEntity<Void> marcarEntregaFallida(@RequestBody EntregaFallidaRequest request) {
         gestorDonaciones.marcarEntregaFallida(request.ids(), request.justificacion());

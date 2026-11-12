@@ -2,6 +2,9 @@ package com.donaciones.serviciodonacionesydonantes.donante.services;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import java.io.InputStreamReader;
 
 import org.springframework.stereotype.Component;
@@ -21,7 +24,8 @@ public class ImportadorCSV extends Importador {
     }
 
     @Override
-    public void importarArchivo(MultipartFile archivo) throws IOException {
+    public List<UUID> importarArchivo(MultipartFile archivo) throws IOException {
+        List<UUID> procesados = new ArrayList<>();
        // List<CrearDonanteDTO> donantesImportados = new ArrayList<>();
 
         try (BufferedReader reader = new BufferedReader(
@@ -46,20 +50,25 @@ public class ImportadorCSV extends Importador {
                 }
 
                 CrearDonanteDTO dto = construirDonante(columnas);
-                procesarDonante(dto);            
+                UUID id = procesarDonante(dto);
+                if (id != null) {
+                    procesados.add(id);
+                }
+            }
         }
+        return procesados;
     }
-}
 
-private void procesarDonante(CrearDonanteDTO dto) {
+    /** Devuelve el id del donante, o null si no se pudo crear (documento ya registrado con otro email). */
+    private UUID procesarDonante(CrearDonanteDTO dto) {
         String email = obtenerEmail(dto);
         Donante existente = donanteService.buscarPorEmail(email);
 
         if (existente != null) {
             donanteService.modificar(existente.getId(), dto);
-        } else {
-            donanteService.crear(dto);
+            return existente.getId();
         }
+        return donanteService.crear(dto);
     }
 
     private String obtenerEmail(CrearDonanteDTO dto) {

@@ -13,6 +13,7 @@ import org.springframework.web.client.RestTemplate;
 
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
 import com.donaciones.serviciodonacionesydonantes.excepciones.ServicioExternoException;
+import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.InterceptorTokenInterno;
 import com.donaciones.serviciodonacionesydonantes.plugins.dto.CargarAsignacionDTO;
 import com.donaciones.serviciodonacionesydonantes.plugins.dto.EntregaDeDonacionDTO;
 
@@ -23,8 +24,9 @@ public class BrokerLogisticaClient {
     @Value("${app.broker.url}")
     private String url;
 
-    public BrokerLogisticaClient() {
+    public BrokerLogisticaClient(InterceptorTokenInterno tokenInterno) {
         this.restTemplate = new RestTemplate();
+        this.restTemplate.getInterceptors().add(tokenInterno);
     }
 
     public void cargarAsignacion(UUID id, float volumen, float altura, float peso, Direccion direccion) {

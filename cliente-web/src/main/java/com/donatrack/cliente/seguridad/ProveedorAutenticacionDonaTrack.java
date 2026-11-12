@@ -1,0 +1,83 @@
+package com.donatrack.cliente.seguridad;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+import com.fasterxml.jackson.databind.JsonNode;
+
+/**
+ * Login del formulario: valida email y contraseña contra servicio-autenticacion, guarda los tokens en el usuario de
+ * la sesión y busca en donaciones los ids de su persona (donante o entidad).
+ */
+@Component
+public class ProveedorAutenticacionDonaTrack implements AuthenticationProvider {
+
+    private final ClienteAutenticacion autenticacion;
+    private final RestClient donaciones;
+
+    public ProveedorAutenticacionDonaTrack(ClienteAutenticacion autenticacion, RestClient.Builder builder,
+            @Value("${app.donaciones.url}") String urlDonaciones) {
+        this.autenticacion = autenticacion;
+        this.donaciones = builder.clone().baseUrl(urlDonaciones).build();
+    }
+
+    @Override
+    public Authentication authenticate(Authentication pedido) throws AuthenticationException {
+        String email = pedido.getName();
+        String contrasena = pedido.getCredentials() == null ? "" : pedido.getCredentials().toString();
+        SesionAutenticacion sesion;
+        try {
+            sesion = autenticacion.login(email, contrasena);
+        } catch (ErrorServicioException e) {
+            if (e.esNoAutorizado() || e.getEstado() == 400) {
+                throw new BadCredentialsException("Email o contraseña incorrectos.");
+            }
+            throw new AuthenticationServiceException(e.getMessage(), e);
+        }
+        if (sesion.rol() == null) {
+            throw new BadCredentialsException("El usuario no tiene un rol de DonaTrack.");
+        }
+
+        JsonNode persona = personaDe(sesion);
+        UsuarioWeb usuario = new UsuarioWeb(sesion.idUsuario(), sesion.email(), sesion.rol(),
+            uuid(persona, "idDonante"), uuid(persona, "idEntidad"), sesion.debeCambiarContrasena(),
+            TokensSesion.de(sesion));
+        return UsernamePasswordAuthenticationToken.authenticated(usuario, null,
+            List.of(new SimpleGrantedAuthority("ROLE_" + sesion.rol())));
+    }
+
+    /** Persona del usuario en donaciones; null para admins y choferes (no tienen persona). */
+    private JsonNode personaDe(SesionAutenticacion sesion) {
+        try {
+            return donaciones.get().uri("/personas/yo")
+                .headers(h -> h.setBearerAuth(sesion.accessToken()))
+                .retrieve().body(JsonNode.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            return null;
+        } catch (RestClientException e) {
+            throw new AuthenticationServiceException("No se pudo consultar el servicio de donaciones.", e);
+        }
+    }
+
+    private static UUID uuid(JsonNode persona, String campo) {
+        return persona == null || !persona.hasNonNull(campo) ? null : UUID.fromString(persona.get(campo).asText());
+    }
+
+    @Override
+    public boolean supports(Class<?> tipo) {
+        return UsernamePasswordAuthenticationToken.class.isAssignableFrom(tipo);
+    }
+}

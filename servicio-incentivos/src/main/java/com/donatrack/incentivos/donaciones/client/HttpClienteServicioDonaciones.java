@@ -12,6 +12,7 @@ import com.donatrack.incentivos.donaciones.dominio.PersonaDonante;
 import com.donatrack.incentivos.donaciones.dominio.TipoContacto;
 import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
+import com.donatrack.incentivos.seguridad.InterceptorTokenInterno;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,8 +33,13 @@ public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones 
 
     private final RestClient restClient;
 
-    public HttpClienteServicioDonaciones(RestClient.Builder restClientBuilder, ServicioDonacionesProperties properties) {
-        this.restClient = restClientBuilder.baseUrl(properties.getUrl()).build();
+    public HttpClienteServicioDonaciones(RestClient.Builder restClientBuilder, ServicioDonacionesProperties properties,
+            InterceptorTokenInterno tokenInterno) {
+        // clone(): el builder es compartido; el token interno solo va a donaciones (no, por ejemplo, a n8n).
+        this.restClient = restClientBuilder.clone()
+            .baseUrl(properties.getUrl())
+            .requestInterceptor(tokenInterno)
+            .build();
     }
 
     @Override

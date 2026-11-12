@@ -12,6 +12,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpStatusCodeException;
@@ -131,6 +132,41 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
         }
     }
 
+    // ABM de camiones (lo usa la persona administradora, R18): se reenvía tal cual a logística.
+    public ResponseEntity<String> listarCamiones() {
+        return reenviar(HttpMethod.GET, url + "/camiones/", null);
+    }
+
+    public ResponseEntity<String> listarCamionesDisponibles() {
+        return reenviar(HttpMethod.GET, url + "/camiones/disponible", null);
+    }
+
+    public ResponseEntity<String> obtenerCamion(String patente) {
+        return reenviar(HttpMethod.GET, url + "/camiones/" + patente, null);
+    }
+
+    public ResponseEntity<String> agregarCamion(String camionJson) {
+        return reenviar(HttpMethod.POST, url + "/camiones/", json(camionJson));
+    }
+
+    public ResponseEntity<String> modificarCamion(String patente, String camionJson) {
+        return reenviar(HttpMethod.PATCH, url + "/camiones/" + patente, json(camionJson));
+    }
+
+    public ResponseEntity<String> cambiarDisponibilidadCamion(String patente) {
+        return reenviar(HttpMethod.PATCH, url + "/camiones/" + patente + "/disponibilidad", null);
+    }
+
+    public ResponseEntity<String> eliminarCamion(String patente) {
+        return reenviar(HttpMethod.DELETE, url + "/camiones/" + patente, null);
+    }
+
+    private static HttpEntity<String> json(String cuerpo) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        return new HttpEntity<>(cuerpo, headers);
+    }
+
     private String urlRuta(String path, String patente, String fecha) {
         return UriComponentsBuilder.fromUriString(url + path)
                 .queryParam("patente", patente)
@@ -141,8 +177,9 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
     // Reenvía el pedido a logística y devuelve su respuesta tal cual (status, Content-Type y body).
     private ResponseEntity<String> reenviar(HttpMethod metodo, String destino, Object cuerpo) {
         try {
-            ResponseEntity<String> respuesta = restTemplate.exchange(
-                    destino, metodo, cuerpo == null ? null : new HttpEntity<>(cuerpo), String.class);
+            HttpEntity<?> entidad = cuerpo == null ? null
+                    : cuerpo instanceof HttpEntity<?> conHeaders ? conHeaders : new HttpEntity<>(cuerpo);
+            ResponseEntity<String> respuesta = restTemplate.exchange(destino, metodo, entidad, String.class);
             return construirRespuesta(respuesta.getStatusCode(), respuesta.getHeaders(), respuesta.getBody());
         } catch (HttpStatusCodeException e) {
             return construirRespuesta(e.getStatusCode(), e.getResponseHeaders(), e.getResponseBodyAsString());

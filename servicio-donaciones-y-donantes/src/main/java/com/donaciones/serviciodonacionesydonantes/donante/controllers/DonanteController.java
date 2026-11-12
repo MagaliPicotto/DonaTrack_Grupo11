@@ -1,5 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.donante.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.donaciones.serviciodonacionesydonantes.seguridad.Permisos;
 import java.util.UUID;
 import java.io.IOException;
 import java.util.List;
@@ -59,6 +61,7 @@ public class DonanteController {
         this.gestorDonaciones = gestorDonaciones;
     }
 
+    @PreAuthorize(Permisos.ADMIN)
     @PostMapping("/validar-inactividad")
     public ResponseEntity<Void> validarInactividad() {
         validadorInactividad.validarDonantes();
@@ -67,6 +70,7 @@ public class DonanteController {
 
     // — ABM básico —
 
+    @PreAuthorize(Permisos.SERVICIO)
     @PostMapping
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -75,14 +79,17 @@ public class DonanteController {
             @ExampleObject(name = "Persona jurídica", value = SwaggerExamples.DONANTE_JURIDICA)
         }
     ))
-    public ResponseEntity<UUID> crear(@RequestBody CrearDonanteDTO request) {
-        UUID id = donanteService.crear(request);
+    public ResponseEntity<UUID> crear(@RequestBody CrearDonanteDTO request,
+            @Parameter(description = "Usuario de Keycloak al que queda vinculada la persona (lo envía el servicio de autenticación).")
+            @RequestParam(required = false) String idUsuario) {
+        UUID id = donanteService.crear(request, idUsuario);
         if (id == null) {
             return ResponseEntity.status(409).build();
         }
         return ResponseEntity.status(201).body(id);
     }
 
+    @PreAuthorize(Permisos.ADMIN + " or (hasRole('DONANTE') and @autorizacion.esDonante(#id))")
     @PutMapping("/{id}")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -94,6 +101,7 @@ public class DonanteController {
         return ResponseEntity.ok().build();
     }
 
+    @PreAuthorize(Permisos.ADMIN)
     @GetMapping
     public PaginaResponse<DonanteResponseDTO> listar(
             @Parameter(description = "Busca en nombre, apellido, razón social y número de documento (coincidencia parcial).",
@@ -111,12 +119,14 @@ public class DonanteController {
 
     // — Búsquedas —
 
+    @PreAuthorize(Permisos.ADMIN)
     @GetMapping("/personas-humanas")
     public ResponseEntity<PersonaHumanaResponseDTO> buscarPersonaHumanaPorDocumento(
             @Parameter(example = "40111222") @RequestParam String documento) {
         return ResponseEntity.ok(donanteService.buscarPersonaHumanaPorDocumento(documento));
     }
 
+    @PreAuthorize(Permisos.ADMIN_O_SERVICIO + " or (hasRole('DONANTE') and @autorizacion.esDonante(#id))")
     @GetMapping("/{id}/persona")
     public ResponseEntity<PersonaDonanteResponseDTO> buscarPersonaDonante(
             @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
@@ -124,12 +134,14 @@ public class DonanteController {
     }
 
     /** Baja lógica: deja de listarse y no recibe donaciones nuevas; conserva su historial. 409 si ya estaba dado de baja. */
+    @PreAuthorize(Permisos.ADMIN + " or (hasRole('DONANTE') and @autorizacion.esDonante(#id))")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> darDeBaja(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
         donanteService.darDeBaja(id);
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize(Permisos.ADMIN + " or (hasRole('DONANTE') and @autorizacion.esDonante(#id))")
     @GetMapping("/{id}")
     public ResponseEntity<DonanteDetalleResponse> buscarPorId(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
         return ResponseEntity.ok(DonanteDetalleResponse.de(donanteService.buscarPorId(id)));
@@ -137,6 +149,7 @@ public class DonanteController {
 
     // — Contactos —
 
+    @PreAuthorize(Permisos.ADMIN + " or (hasRole('DONANTE') and @autorizacion.esDonante(#id))")
     @PostMapping("/{id}/contactos")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -150,6 +163,7 @@ public class DonanteController {
         return ResponseEntity.ok().build();
     }
 
+    @PreAuthorize(Permisos.ADMIN + " or (hasRole('DONANTE') and @autorizacion.esDonante(#id))")
     @DeleteMapping("/{id}/contactos/{tipoContacto}")
     public ResponseEntity<Void> eliminarContacto(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
             @Parameter(example = "WHATSAPP") @PathVariable TipoContacto tipoContacto) {
@@ -157,6 +171,7 @@ public class DonanteController {
         return ResponseEntity.ok().build();
     }
 
+    @PreAuthorize(Permisos.ADMIN + " or (hasRole('DONANTE') and @autorizacion.esDonante(#id))")
     @PatchMapping("/{id}/contacto-predeterminado")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -175,6 +190,7 @@ public class DonanteController {
 
     // — Dirección —
 
+    @PreAuthorize(Permisos.ADMIN + " or (hasRole('DONANTE') and @autorizacion.esDonante(#id))")
     @PatchMapping("/{id}/direccion")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -188,6 +204,7 @@ public class DonanteController {
 
     // — Importación —
 
+    @PreAuthorize(Permisos.ADMIN)
     @PostMapping( value = "/importar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 public ResponseEntity<String> importar(
        // @Parameter(example = "donantes.csv")

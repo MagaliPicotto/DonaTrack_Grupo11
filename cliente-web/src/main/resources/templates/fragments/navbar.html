@@ -6,7 +6,8 @@
     <th:block th:replace="~{fragments/navbar :: navbar(invitado=true, loginHref=@{/login}, registroHref=@{/registro})}"/>
   Props:
     enlaces           Lista de com.donatrack.cliente.ui.Ui.EnlaceNav (etiqueta, href, activo).
-    invitado          true = muestra "Iniciar Sesión" y "Registrarse" en vez de campana y usuario.
+    invitado          true = muestra "Iniciar Sesión" y "Registrarse" en vez de campana, usuario y "Cerrar sesión".
+                      En las vistas: invitado=${usuarioActual == null} (usuarioActual lo agrega DatosComunesVista).
     loginHref, registroHref   Destinos de los botones de invitado.
     notificaciones    Cantidad para la campana.  notificacionesHref: destino de la campana.
     usuario           Texto del botón de usuario.  iconoUsuario (default 'user').  usuarioHref: destino.
@@ -35,6 +36,9 @@
             <th:block th:if="${invitado != true}">
                 <th:block th:replace="~{fragments/notification-bell :: campana(cantidad=${notificaciones}, href=${notificacionesHref})}"/>
                 <th:block th:replace="~{fragments/button :: boton(texto=${usuario ?: 'Usuario'}, variante='secondary', tamano='md', tipo=${null}, href=${usuarioHref ?: '#'}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${iconoUsuario ?: 'user'}, iconoDer=${null})}"/>
+                <form th:action="@{/logout}" method="post" class="dt-nav__logout">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Cerrar sesión', variante='ghost', tamano='md', tipo='submit', href=${null}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono='log-out', iconoDer=${null})}"/>
+                </form>
             </th:block>
         </div>
     </div>

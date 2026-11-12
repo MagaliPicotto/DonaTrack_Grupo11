@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Registrarse · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${null}, invitado=${usuarioActual == null}, usuario=${usuarioActual?.email}, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/})}"/>
+    <main class="container">
+        <section class="dt-auth dt-auth--ancho stack">
+            <div>
+                <h1 class="text-page-title dt-auth__titulo">Crear una cuenta</h1>
+                <p class="text-muted">Elegí cómo querés participar en DonaTrack.</p>
+            </div>
+            <div class="grid grid-2">
+                <th:block th:replace="~{fragments/action-tile :: atajo(icono='heart', texto='Quiero donar', href=@{/registro/donante})}"/>
+                <th:block th:replace="~{fragments/action-tile :: atajo(icono='building', texto='Soy una entidad beneficiaria', href=@{/registro/entidad})}"/>
+            </div>
+            <p class="dt-auth__pie text-body-sm">¿Ya tenés cuenta? <a th:href="@{/login}">Iniciá sesión</a></p>
+        </section>
+    </main>
+</div>
+</body>
+</html>

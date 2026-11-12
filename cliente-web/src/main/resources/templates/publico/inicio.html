@@ -6,18 +6,24 @@
 </head>
 <body>
 <div id="cuerpo">
-    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=true, loginHref='#', registroHref='#', inicioHref=@{/})}"/>
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=${usuarioActual == null}, usuario=${usuarioActual?.email}, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/})}"/>
 
     <main>
     <div class="container">
+        <div class="mt-4" th:if="${exito != null}">
+            <th:block th:replace="~{fragments/callout :: aviso(tono='success', titulo=${null}, texto=${exito})}"/>
+        </div>
+        <div class="mt-4" th:if="${param.salio != null}">
+            <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo=${null}, texto='Cerraste sesión.')}"/>
+        </div>
         <section class="dt-hero">
             <div class="dt-hero__copy">
                 <th:block th:replace="~{fragments/badge :: insignia(texto='UTN Solidaria', tono='success', estilo='soft', icono='heart', punto=${null}, clase=${null})}"/>
                 <h1 class="text-display">Conectamos donaciones con quienes más las necesitan</h1>
                 <p class="text-muted">DonaTrack es la plataforma digital que organiza, registra y monitorea donaciones desde su recepción hasta su entrega a entidades beneficiarias, garantizando transparencia y trazabilidad.</p>
                 <div class="row wrap">
-                    <th:block th:replace="~{fragments/button :: boton(texto='Quiero Donar', variante='primary', href='#', iconoDer='arrow-right')}"/>
-                    <th:block th:replace="~{fragments/button :: boton(texto='Soy Entidad Beneficiaria', variante='outline', href='#')}"/>
+                    <th:block th:replace="~{fragments/button :: boton(texto='Quiero Donar', variante='primary', href=@{/registro/donante}, iconoDer='arrow-right')}"/>
+                    <th:block th:replace="~{fragments/button :: boton(texto='Soy Entidad Beneficiaria', variante='outline', href=@{/registro/entidad})}"/>
                 </div>
             </div>
             <div class="dt-hero__panel">

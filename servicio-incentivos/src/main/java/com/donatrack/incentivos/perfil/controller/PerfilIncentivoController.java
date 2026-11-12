@@ -1,5 +1,7 @@
 package com.donatrack.incentivos.perfil.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.donatrack.incentivos.seguridad.Permisos;
 import java.util.List;
 import java.util.UUID;
 
@@ -35,6 +37,7 @@ public class PerfilIncentivoController {
         this.catalogoMisiones = catalogoMisiones;
     }
 
+    @PreAuthorize(Permisos.SERVICIO)
     @PostMapping("/{idPersona}")
     public PerfilIncentivoResponse crearPerfilIncentivo(
         @PathVariable UUID idPersona
@@ -49,6 +52,7 @@ public class PerfilIncentivoController {
         );
     }
 
+    @PreAuthorize(Permisos.SERVICIO)
     @DeleteMapping("/{idPersona}")
     public void eliminarPerfilIncentivo(
         @PathVariable UUID idPersona
@@ -56,6 +60,7 @@ public class PerfilIncentivoController {
         gestorPerfilesIncentivoService.eliminarPerfilIncentivo(idPersona);
     }
 
+    @PreAuthorize(Permisos.ADMIN_O_DONANTE_PROPIO)
     @GetMapping("/{idPersona}")
     public PerfilIncentivoResponse getPerfilIncentivo(
         @PathVariable UUID idPersona
@@ -63,6 +68,7 @@ public class PerfilIncentivoController {
         return construirRespuestaPerfil(gestorPerfilesIncentivoService.getPerfilIncentivo(idPersona));
     }
 
+    @PreAuthorize(Permisos.ADMIN)
     @GetMapping
     public List<PerfilIncentivoResponse> getPerfilesIncentivos() {
         return gestorPerfilesIncentivoService.getPerfilesIncentivos().stream()
@@ -70,6 +76,7 @@ public class PerfilIncentivoController {
             .toList();
     }
 
+    @PreAuthorize(Permisos.ADMIN_O_DONANTE_PROPIO)
     @PatchMapping("/{idPersona}/visibilidad-insignias")
     public PerfilIncentivoResponse configurarVisibilidadInsignias(
         @PathVariable UUID idPersona,
@@ -80,6 +87,7 @@ public class PerfilIncentivoController {
         );
     }
 
+    @PreAuthorize(Permisos.ADMIN_O_DONANTE_PROPIO)
     @GetMapping("/{idPersona}/insignias")
     public List<String> getInsignias(
         @PathVariable UUID idPersona

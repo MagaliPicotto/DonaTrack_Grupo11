@@ -34,6 +34,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoPersona;
 import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
 import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
+import com.donaciones.serviciodonacionesydonantes.usuario.service.SincronizadorUsuarios;
 
 @Service
 public class DonanteService {
@@ -42,27 +43,38 @@ public class DonanteService {
     private final DonanteRepository donanteRepository;
     private final ClienteServicioIncentivos clienteServicioIncentivos;
     private final NotificacionClient notificacionClient;
+    private final SincronizadorUsuarios sincronizadorUsuarios;
 
     public DonanteService(DonanteRepository donanteRepository,
             ClienteServicioIncentivos clienteServicioIncentivos,
-            NotificacionClient notificacionClient) {
+            NotificacionClient notificacionClient,
+            SincronizadorUsuarios sincronizadorUsuarios) {
         this.donanteRepository = donanteRepository;
         this.clienteServicioIncentivos = clienteServicioIncentivos;
         this.notificacionClient = notificacionClient;
+        this.sincronizadorUsuarios = sincronizadorUsuarios;
+    }
+
+    /** Alta sin usuario (por ejemplo, desde la importación CSV: el usuario se le da después, en segundo plano). */
+    public UUID crear(CrearDonanteDTO request) {
+        return crear(request, null);
     }
 
     /**
-     * Registra un donante solo si no existe otra persona con el mismo documento.
+     * Registra un donante solo si no existe otra persona con el mismo documento. Si viene {@code idUsuario}
+     * (registro o alta hecha por el servicio de autenticación), la persona queda vinculada a ese usuario.
      *
      * @return el id del donante creado, o {@code null} cuando el documento ya está registrado.
      */
-    public UUID crear(CrearDonanteDTO request) {
+    public UUID crear(CrearDonanteDTO request, String idUsuario) {
         Documento documento = construirDocumento(request.personaGenerica().documento());
         if (donanteRepository.existePorDocumento(documento.getTipo(), documento.getDetalle())) {
             return null;
         }
+        sincronizadorUsuarios.validarUsuarioLibre(idUsuario);
 
         Persona persona = construirPersona(request);
+        persona.setIdUsuario(idUsuario);
         // Primero se guarda (puede fallar, p. ej. ubicación fuera del catálogo) y recién después se avisa a otros servicios.
         Donante donante = donanteRepository.guardar(new Donante(persona));
         crearPerfilIncentivo(donante);
@@ -79,6 +91,7 @@ public class DonanteService {
         Direccion direccion = construirDireccion(request.personaGenerica().direccion());
         Documento documento = construirDocumento(request.personaGenerica().documento());
 
+        sincronizadorUsuarios.alCambiarEmail(persona, persona.emailDeContacto(), primerMail(contactos));
         // Se valida el tipo antes de mutar nada.
         String tipoSolicitado = String.valueOf(request.tipoPersona()).toUpperCase();
         if (persona instanceof PersonaHumana humana && tipoSolicitado.equals("HUMANA")) {
@@ -150,6 +163,8 @@ public class DonanteService {
         if (donante.estaDadoDeBaja()) {
             throw new ConflictoException("El donante " + id + " ya está dado de baja.");
         }
+        // Primero se deshabilita el usuario: si autenticación falla, el donante no queda dado de baja con acceso.
+        sincronizadorUsuarios.alDarDeBaja(donante.getPersona());
         donante.darDeBaja();
         donanteRepository.guardar(donante);
         try {
@@ -221,7 +236,10 @@ public class DonanteService {
         if (contactoExistente) {
             return false;
         }
-        donante.getPersona().agregarContacto(contacto);
+        Persona persona = donante.getPersona();
+        String emailAnterior = persona.emailDeContacto();
+        persona.agregarContacto(contacto);
+        sincronizadorUsuarios.alCambiarEmail(persona, emailAnterior, persona.emailDeContacto());
         donanteRepository.guardar(donante);
         return true;
     }
@@ -230,8 +248,19 @@ public class DonanteService {
     public void eliminarContacto(UUID id, TipoContacto tipoContacto) {
         Donante donante = buscarPorId(id);
         Contacto contacto = buscarContacto(donante, tipoContacto);
-        donante.getPersona().eliminarContacto(contacto);
+        Persona persona = donante.getPersona();
+        String emailAnterior = persona.emailDeContacto();
+        persona.eliminarContacto(contacto);
+        sincronizadorUsuarios.alCambiarEmail(persona, emailAnterior, persona.emailDeContacto());
         donanteRepository.guardar(donante);
+    }
+
+    private static String primerMail(List<Contacto> contactos) {
+        return contactos.stream()
+                .filter(c -> c.getTipo() == TipoContacto.MAIL)
+                .map(Contacto::getDetalle)
+                .findFirst()
+                .orElse(null);
     }
 
     @Transactional

@@ -1,5 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.asignacion.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.donaciones.serviciodonacionesydonantes.seguridad.Permisos;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,6 +28,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 
 @RestController
+@PreAuthorize(Permisos.ADMIN)
 @RequestMapping("/asignaciones")
 public class AsignacionController {
     private final GestorAsignacion gestorAsignacion;
