@@ -91,7 +91,7 @@ public class GeneradorRuta {
                 
                 //convertimos la lista de entregas a una lista de ids de entregas
                 List<String> idsEntregas = entregasCamion.stream()
-                .map(Entrega::getId)
+                .map(entrega -> entrega.getId())
                 .collect(Collectors.toList());
                 
                 //para poder generar la ruta

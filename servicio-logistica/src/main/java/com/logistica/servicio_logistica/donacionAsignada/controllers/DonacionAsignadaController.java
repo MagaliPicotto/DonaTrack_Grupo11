@@ -100,7 +100,7 @@ public class DonacionAsignadaController {
     public ResponseEntity<List<UUID>> buscarDonacionesListasParaEntrega() {
         List<UUID> ids = gestorEntregas.buscarEntregasEnrutadas().stream()
             .flatMap(entrega -> entrega.getCarga().stream())
-            .map(DonacionAsignada::getId)
+            .map(donacion -> donacion.getId())
             .toList();
 
         return ResponseEntity.ok(ids);

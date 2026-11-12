@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -31,11 +32,12 @@ class DonacionAsignadaControllerTest {
         when(gestorEntregas.buscarEntregaDeDonacion(id)).thenReturn(entrega);
 
         var respuesta = controller.obtenerSeguimiento(id);
+        var body = Objects.requireNonNull(respuesta.getBody());
 
         assertEquals(HttpStatus.OK, respuesta.getStatusCode());
-        assertEquals(id, respuesta.getBody().idDonacion());
-        assertEquals(Estado.EN_TRASLADO, respuesta.getBody().estado());
-        assertEquals("AB123CD", respuesta.getBody().patenteCamion());
+        assertEquals(id, body.idDonacion());
+        assertEquals(Estado.EN_TRASLADO, body.estado());
+        assertEquals("AB123CD", body.patenteCamion());
     }
 
     @Test
@@ -44,9 +46,10 @@ class DonacionAsignadaControllerTest {
         when(gestorEntregas.buscarEntregaDeDonacion(id)).thenReturn(new Entrega(List.of(), null, 1));
 
         var respuesta = controller.obtenerSeguimiento(id);
+        var body = Objects.requireNonNull(respuesta.getBody());
 
-        assertEquals(Estado.PENDIENTE, respuesta.getBody().estado());
-        assertNull(respuesta.getBody().patenteCamion());
+        assertEquals(Estado.PENDIENTE, body.estado());
+        assertNull(body.patenteCamion());
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.logistica.servicio_logistica.entrega.services;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -34,6 +35,7 @@ public class GestorEntregas {
     }
 
     public Entrega buscarEntregaPorId(String id) {
+        Objects.requireNonNull(id, "El id de la entrega no puede ser null");
         return entregaRepository.findById(id).orElse(null);
     }
 
@@ -50,7 +52,7 @@ public class GestorEntregas {
         // Podríamos filtrar con el repositorio o usar stream sobre todas las entregas 
         // para evaluar la lógica de negocio "estaParaEntregar()" de la clase Entrega.
         return entregaRepository.findAll().stream()
-                .filter(Entrega::estaParaEntregar)
+                .filter(entrega -> entrega.estaParaEntregar())
                 .toList();
     }
 
@@ -63,7 +65,7 @@ public class GestorEntregas {
     // Si la donación está en varias entregas, devuelve la de estado más reciente (en empate, la última encontrada).
     public Entrega buscarEntregaDeDonacion(UUID idDonacion) {
         Comparator<Entrega> porFechaDeEstado = Comparator.comparing(
-            Entrega::getFechaUltimoEstado, Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder()));
+            (Entrega entrega) -> entrega.getFechaUltimoEstado(), Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder()));
 
         return entregaRepository.findByCargaId(idDonacion).stream()
                 .reduce((a, b) -> porFechaDeEstado.compare(a, b) > 0 ? a : b)
@@ -75,6 +77,7 @@ public class GestorEntregas {
     }
 
     public Entrega guardarEntrega(Entrega entrega) {
+        Objects.requireNonNull(entrega, "La entrega no puede ser null");
         return entregaRepository.save(entrega);
     }
 

@@ -1,6 +1,7 @@
 package com.logistica.servicio_logistica.camion.services;
 
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 import com.logistica.servicio_logistica.camion.repository.CamionRepository;
@@ -25,16 +26,19 @@ public class GestorCamiones{
     }
 
     public Camion agregarCamion(Camion camion) {
-        if (camionRepository.existsById(camion.getPatente())) {
+        String patente = camion.getPatente();
+        Objects.requireNonNull(patente, "El camión debe tener patente");
+        if (camionRepository.existsById(patente)) {
             throw new IllegalStateException(
-                "Ya existe un camión con la patente " + camion.getPatente()
+                "Ya existe un camión con la patente " + patente
             );
         }
         return camionRepository.save(camion);
-}
+    }
 
     // Para actualizar un camión que ya existe (agregarCamion rechaza patentes repetidas).
     public Camion guardarCamion(Camion camion) {
+        Objects.requireNonNull(camion, "El camión no puede ser null");
         return camionRepository.save(camion);
     }
 

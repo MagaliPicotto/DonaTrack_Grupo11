@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.models.Estado;
+import com.logistica.servicio_logistica.entrega.models.EstadoEntrega;
 import com.logistica.servicio_logistica.entrega.repository.EntregaRepository;
 
 class GestorEntregasTest {
@@ -46,7 +48,9 @@ class GestorEntregasTest {
 
     private Entrega entregaConFechaDeEstado(LocalDate fecha) {
         Entrega entrega = entrega();
-        ReflectionTestUtils.setField(entrega.getEstadosEntrega().get(0), "fecha", fecha);
+        EstadoEntrega estadoInicial = entrega.getEstadosEntrega().get(0);
+        Objects.requireNonNull(estadoInicial);
+        ReflectionTestUtils.setField(estadoInicial, "fecha", fecha);
         return entrega;
     }
 

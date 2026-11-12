@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -181,10 +182,11 @@ class EntregasControllerTest {
         when(gestor.buscarPorEstadoActual(Estado.NO_RECIBIDA)).thenReturn(List.of(noRecibida));
 
         var respuesta = controller.listarEntregas("NO_RECIBIDA");
+        var body = Objects.requireNonNull(respuesta.getBody());
 
         assertEquals(HttpStatus.OK, respuesta.getStatusCode());
-        assertEquals(1, respuesta.getBody().size());
-        assertEquals(Estado.NO_RECIBIDA, respuesta.getBody().get(0).estadoActual());
+        assertEquals(1, body.size());
+        assertEquals(Estado.NO_RECIBIDA, body.get(0).estadoActual());
     }
 
     @Test
@@ -199,9 +201,10 @@ class EntregasControllerTest {
         when(gestor.getEntregas()).thenReturn(List.of(entregaEnTraslado(), new Entrega(List.of(), null, 1)));
 
         var respuesta = controller.listarEntregas(null);
+        var body = Objects.requireNonNull(respuesta.getBody());
 
         assertEquals(HttpStatus.OK, respuesta.getStatusCode());
-        assertEquals(2, respuesta.getBody().size());
+        assertEquals(2, body.size());
     }
 
     @Test
@@ -215,12 +218,13 @@ class EntregasControllerTest {
 
         var respuesta = controller.obtenerSeguimientos(List.of(
             conEntrega1.toString(), sinEntrega.toString(), conEntrega2.toString()));
+        var body = Objects.requireNonNull(respuesta.getBody());
 
         assertEquals(HttpStatus.OK, respuesta.getStatusCode());
-        assertEquals(2, respuesta.getBody().size());
-        assertEquals(conEntrega1, respuesta.getBody().get(0).idDonacion());
-        assertEquals(Estado.EN_TRASLADO, respuesta.getBody().get(0).estado());
-        assertEquals(conEntrega2, respuesta.getBody().get(1).idDonacion());
+        assertEquals(2, body.size());
+        assertEquals(conEntrega1, body.get(0).idDonacion());
+        assertEquals(Estado.EN_TRASLADO, body.get(0).estado());
+        assertEquals(conEntrega2, body.get(1).idDonacion());
     }
 
     @Test
@@ -229,8 +233,9 @@ class EntregasControllerTest {
         when(gestor.buscarEntregaDeDonacion(id)).thenReturn(entregaEnTraslado());
 
         var respuesta = controller.obtenerSeguimientos(List.of(id.toString(), id.toString()));
+        var body = Objects.requireNonNull(respuesta.getBody());
 
-        assertEquals(1, respuesta.getBody().size());
+        assertEquals(1, body.size());
     }
 
     @Test

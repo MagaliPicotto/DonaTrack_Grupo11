@@ -35,6 +35,7 @@ class GestorCamionesTest {
     }
 
     @Test
+    @SuppressWarnings("null") // any() devuelve null: es un matcher de Mockito
     void agregar_patenteRepetida_lanza() {
         when(repositorio.existsById("AA000AA")).thenReturn(true);
 

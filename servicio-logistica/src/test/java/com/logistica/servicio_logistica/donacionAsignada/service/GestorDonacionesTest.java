@@ -35,6 +35,7 @@ class GestorDonacionesTest {
     private final GestorDonaciones gestor = new GestorDonaciones(gestorEntregas, geocode, historial, pendientes);
 
     @Test
+    @SuppressWarnings("null") // captor.capture() devuelve null: es un matcher de Mockito
     void agregar_geocodificaYGuardaLaPendiente() {
         DonacionAsignada donacion = donacion(1);
         when(geocode.obtenerCoordenadas(any())).thenReturn(new RespuestaGeocode("Calle 1", -34.6, -58.4));
@@ -48,6 +49,7 @@ class GestorDonacionesTest {
     }
 
     @Test
+    @SuppressWarnings("null") // any() devuelve null: es un matcher de Mockito
     void agregar_siElGeocodeFalla_noGuarda() {
         when(geocode.obtenerCoordenadas(any())).thenThrow(new RuntimeException("sin mapa"));
 

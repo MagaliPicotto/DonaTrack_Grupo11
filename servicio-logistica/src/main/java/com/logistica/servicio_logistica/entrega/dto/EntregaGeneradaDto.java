@@ -3,7 +3,6 @@ package com.logistica.servicio_logistica.entrega.dto;
 import java.util.List;
 import java.util.UUID;
 
-import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 
 public record EntregaGeneradaDto(
@@ -16,7 +15,7 @@ public record EntregaGeneradaDto(
             entrega.getId(),               // ya devuelve String, encaja directo
             entrega.getCuadrante(),
             entrega.getCarga().stream()
-                .map(DonacionAsignada::getId)
+                .map(donacion -> donacion.getId())
                 .toList()
         );
     }

@@ -66,7 +66,7 @@ public class GestorDonaciones {
 
     private Map<String, List<DonacionAsignada>> agruparDonacionesPorDireccion(List<DonacionPendiente> pendientes) {
         return pendientes.stream()
-                .map(DonacionPendiente::getDonacion)
+                .map(pendiente -> pendiente.getDonacion())
                 .collect(Collectors.groupingBy(this::obtenerClaveDireccion));
     }
 

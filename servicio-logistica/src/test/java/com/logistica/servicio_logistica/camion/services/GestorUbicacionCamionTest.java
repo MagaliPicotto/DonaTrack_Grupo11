@@ -55,7 +55,7 @@ class GestorUbicacionCamionTest {
 
     @Test
     void sinEntregasCerradas_devuelveElDeposito() {
-        Entrega pendiente = entrega("e1", -34.1, -58.1);
+        entrega("e1", -34.1, -58.1); // queda PENDIENTE
         Entrega enTraslado = entrega("e2", -34.2, -58.2);
         enTraslado.iniciarTraslado(PATENTE);
         rutaConEntregas("e1", "e2");
