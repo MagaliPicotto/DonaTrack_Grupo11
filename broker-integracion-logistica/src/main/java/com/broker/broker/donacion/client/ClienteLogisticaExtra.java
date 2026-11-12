@@ -39,6 +39,12 @@ public class ClienteLogisticaExtra implements ClienteLogistica {
     }
 
     @Override
+    public ResponseEntity<String> cargarFotos(String idEntrega, List<String> fotos) {
+        log.info("Carga de fotos de la entrega {} derivada al servicio de logística externo.", idEntrega);
+        return ResponseEntity.ok("Derivada a logística externa");
+    }
+
+    @Override
     public ResponseEntity<String> iniciarRuta(String patente, String fecha) {
         log.info("Inicio de la ruta del camión {} ({}) derivado al servicio de logística externo.", patente, fecha);
         return ResponseEntity.ok("Derivada a logística externa");

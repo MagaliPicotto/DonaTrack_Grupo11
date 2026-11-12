@@ -11,7 +11,7 @@ import io.swagger.v3.oas.models.info.Info;
 public class OpenApiConfig {
 
     @Bean
-    public OpenAPI servicioLogisticaOpenAPI() {
+    OpenAPI servicioLogisticaOpenAPI() {
         return new OpenAPI()
                 .info(new Info()
                         .title("Servicio de Logística - DonaTrack")

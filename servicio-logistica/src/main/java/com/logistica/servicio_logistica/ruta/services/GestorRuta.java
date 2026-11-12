@@ -2,10 +2,10 @@ package com.logistica.servicio_logistica.ruta.services;
 
 import com.logistica.servicio_logistica.ruta.models.Ruta;
 import com.logistica.servicio_logistica.ruta.repository.RutaRepository;
-import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.repository.EntregaRepository;
 
 import java.util.List;
+import java.util.Objects;
 import java.time.LocalDate;
 
 import org.springframework.stereotype.Service;
@@ -23,11 +23,13 @@ public class GestorRuta {
     }
 
     public Ruta agregarRuta(Ruta ruta) {
+        Objects.requireNonNull(ruta, "La ruta no puede ser null");
         return rutaRepository.save(ruta);
     }
 
     public void agregarVariasRutas(List<Ruta> nuevasRutas) {
-         rutaRepository.saveAll(nuevasRutas);
+        Objects.requireNonNull(nuevasRutas, "La lista de rutas no puede ser null");
+        rutaRepository.saveAll(nuevasRutas);
     }
 
     public Ruta obtenerRuta(String patente, LocalDate fecha) {
@@ -41,8 +43,9 @@ public class GestorRuta {
 
     public void iniciar(Ruta ruta) {
     for (String idEntrega : ruta.getIdsEntregas()) {
+        Objects.requireNonNull(idEntrega, "La ruta tiene un id de entrega null");
         entregaRepository.findById(idEntrega).ifPresent(entrega -> {
-            entrega.iniciarTraslado();
+            entrega.iniciarTraslado(ruta.getPatenteCamion());
             entregaRepository.save(entrega);
         });
     }

@@ -1,5 +1,6 @@
 package com.logistica.servicio_logistica.camion.controllers;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -13,8 +14,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.logistica.servicio_logistica.camion.dto.UbicacionCamionDto;
 import com.logistica.servicio_logistica.camion.models.Camion;
 import com.logistica.servicio_logistica.camion.services.GestorCamiones;
+import com.logistica.servicio_logistica.camion.services.GestorUbicacionCamion;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -27,9 +30,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "Camiones", description = "Alta, baja, modificación y consulta de la flota de camiones.")
 public class CamionController {
     private final GestorCamiones gestorCamiones;
+    private final GestorUbicacionCamion gestorUbicacion;
 
-    public CamionController(GestorCamiones gestorCamiones) {
+    public CamionController(GestorCamiones gestorCamiones, GestorUbicacionCamion gestorUbicacion) {
         this.gestorCamiones = gestorCamiones;
+        this.gestorUbicacion = gestorUbicacion;
     }
 
     @Operation(summary = "Listar camiones", description = "Devuelve todos los camiones de la flota, estén disponibles o no.")
@@ -61,6 +66,22 @@ public class CamionController {
         }
 
         return ResponseEntity.ok(camion);
+    }
+
+    @Operation(summary = "Ubicación de un camión para el mapa",
+            description = "Devuelve latitud y longitud de la última entrega cerrada (ENTREGADA o NO_RECIBIDA) de la ruta de hoy del camión, según el orden de la ruta. Si no cerró ninguna, devuelve las coordenadas del depósito.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Ubicación calculada."),
+        @ApiResponse(responseCode = "404", description = "No existe un camión con esa patente.")
+    })
+    @GetMapping("/{patente}/ubicacion")
+    public ResponseEntity<UbicacionCamionDto> obtenerUbicacion(
+            @Parameter(description = "Patente del camión.") @PathVariable String patente) {
+        if (gestorCamiones.buscarCamion(patente) == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(gestorUbicacion.ubicar(patente, LocalDate.now()));
     }
 
     @Operation(summary = "Agregar un camión", description = "Da de alta un nuevo camión en la flota.")

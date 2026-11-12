@@ -29,8 +29,11 @@ public class Entrega {
     @Field("direccion_entrega")
     private  Direccion direccionEntrega;
 
-    @Field("path_foto_confirmacion")
-    private String pathFotoConfirmacion;
+    @Field("fotos")
+    private List<String> fotos = new ArrayList<>();
+
+    @Field("patente_camion")
+    private String patenteCamion;
 
     @Field("cuadrante")
     private Integer cuadrante;
@@ -48,7 +51,7 @@ public class Entrega {
         this.fechaEntrega = null;
         this.carga = carga;
         this.estadosEntrega = new ArrayList<>();
-        this.pathFotoConfirmacion = null;
+        this.fotos = new ArrayList<>();
         this.direccionEntrega = direccionEntrega;
         this.cuadrante = cuadrante;
 
@@ -78,8 +81,28 @@ public class Entrega {
         return this.direccionEntrega;
     }
 
-    public String getPathFotoConfirmacion() {
-        return this.pathFotoConfirmacion;
+    public List<String> getFotos() {
+        return this.fotos;
+    }
+
+    public LocalDate getFechaUltimoEstado() {
+        if (this.estadosEntrega.isEmpty()) {
+            return null;
+        }
+
+        return this.estadosEntrega.get(this.estadosEntrega.size() - 1).getFecha();
+    }
+
+    public String getPatenteCamion() {
+        return this.patenteCamion;
+    }
+
+    public Estado getEstadoActual() {
+        if (this.estadosEntrega.isEmpty()) {
+            return null;
+        }
+
+        return this.estadosEntrega.get(this.estadosEntrega.size() - 1).getEstado();
     }
 
     public Integer getCuadrante() {
@@ -91,7 +114,8 @@ public class Entrega {
         this.estadosEntrega.add(estado);
     }
 
-    public void iniciarTraslado() {
+    public void iniciarTraslado(String patenteCamion) {
+        this.patenteCamion = patenteCamion;
         this.setEstado(Estado.EN_TRASLADO);
     }
 
@@ -104,10 +128,11 @@ public class Entrega {
     public void marcarComoPendiente() {
         this.setEstado(Estado.PENDIENTE);
         this.enrutada = false;
+        this.patenteCamion = null;
     }
 
-    public void cargarFoto(String pathFoto) {
-        this.pathFotoConfirmacion = pathFoto;
+    public void agregarFotos(List<String> pathsFotos) {
+        this.fotos.addAll(pathsFotos);
     }
 
     public void marcarComoNoRecibida() {
