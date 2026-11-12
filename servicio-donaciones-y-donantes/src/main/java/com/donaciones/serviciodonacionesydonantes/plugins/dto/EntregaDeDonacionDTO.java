@@ -5,18 +5,15 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Entrega de logística que lleva una donación (GET /entregas/por-donacion/{id} del broker).
- * idsDonaciones son todas las donaciones de esa entrega; patenteCamion es null si todavía no se enrutó.
- * direccion, latitud y longitud son las del destino de la entrega.
+ * Resumen de una entrega de logística (GET /entregas?estado= del broker). idsDonaciones son todas las donaciones
+ * de la entrega (van a la misma entidad); patenteCamion es null si todavía no se enrutó.
  */
 public record EntregaDeDonacionDTO(
     String idEntrega,
-    String estado,
-    String patenteCamion,
-    LocalDate fechaRuta,
+    String estadoActual,
+    LocalDate fechaEntrega,
     List<UUID> idsDonaciones,
-    String direccion,
-    Double latitud,
-    Double longitud
+    List<String> fotos,
+    String patenteCamion
 ) {
 }

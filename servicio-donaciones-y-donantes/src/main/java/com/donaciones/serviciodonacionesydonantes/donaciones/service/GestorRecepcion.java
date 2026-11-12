@@ -25,7 +25,8 @@ import com.donaciones.serviciodonacionesydonantes.plugins.dto.EntregaDeDonacionD
 @Service
 public class GestorRecepcion {
 
-    // Estado de la entrega en logística cuando la entidad informó que no la recibió.
+    // Estados de la entrega en logística.
+    private static final String ESTADO_EN_TRASLADO = "EN_TRASLADO";
     private static final String ESTADO_NO_RECIBIDA = "NO_RECIBIDA";
 
     private final GestorDonaciones gestorDonaciones;
@@ -87,11 +88,9 @@ public class GestorRecepcion {
         if (!(donacion.estadoActual() instanceof EntregaFallida)) {
             throw new ConflictoException("La donación " + idDonacion + " no tiene una entrega fallida.");
         }
-        EntregaDeDonacionDTO entrega = broker.buscarEntregaPorDonacion(idDonacion)
-            .orElseThrow(() -> new ConflictoException("La donación " + idDonacion + " no tiene una entrega en logística."));
-        if (!ESTADO_NO_RECIBIDA.equals(entrega.estado())) {
-            throw new ConflictoException("La entrega " + entrega.idEntrega() + " no está marcada como no recibida.");
-        }
+        EntregaDeDonacionDTO entrega = broker.buscarEntregaPorDonacion(idDonacion, ESTADO_NO_RECIBIDA)
+            .orElseThrow(() -> new ConflictoException(
+                "La donación " + idDonacion + " no tiene una entrega marcada como no recibida en logística."));
         broker.marcarPendiente(entrega.idEntrega());
         return gestorDonaciones.devolverAlDeposito(entrega.idsDonaciones());
     }
@@ -101,7 +100,8 @@ public class GestorRecepcion {
         if (!(donacion.estadoActual() instanceof EnTraslado)) {
             throw new ConflictoException("La donación " + idDonacion + " no está en traslado.");
         }
-        return broker.buscarEntregaPorDonacion(idDonacion)
-            .orElseThrow(() -> new ConflictoException("La donación " + idDonacion + " no tiene una entrega en logística."));
+        return broker.buscarEntregaPorDonacion(idDonacion, ESTADO_EN_TRASLADO)
+            .orElseThrow(() -> new ConflictoException(
+                "La donación " + idDonacion + " no tiene una entrega en traslado en logística."));
     }
 }

@@ -9,7 +9,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,8 +35,7 @@ class GestorRecepcionTest {
     private final UUID otraDonacionDeLaEntrega = UUID.randomUUID();
     private final MockMultipartFile foto = new MockMultipartFile("archivo", "foto.jpg", "image/jpeg", new byte[] {1, 2, 3});
     private final EntregaDeDonacionDTO entrega = new EntregaDeDonacionDTO(
-        "entrega-1", "EN_TRASLADO", "AB123CD", LocalDate.now(), List.of(idDonacion, otraDonacionDeLaEntrega),
-        "Av. Siempreviva 742, CABA", -34.6, -58.4);
+        "entrega-1", "EN_TRASLADO", null, List.of(idDonacion, otraDonacionDeLaEntrega), List.of(), "AB123CD");
 
     private GestorDonaciones gestorDonaciones;
     private BrokerLogisticaClient broker;
@@ -54,7 +52,7 @@ class GestorRecepcionTest {
         donacion = mock(DonacionIndependiente.class);
         when(gestorDonaciones.buscarDonacionIndependiente(idDonacion)).thenReturn(donacion);
         when(donacion.estadoActual()).thenReturn(mock(EnTraslado.class));
-        when(broker.buscarEntregaPorDonacion(idDonacion)).thenReturn(Optional.of(entrega));
+        when(broker.buscarEntregaPorDonacion(idDonacion, "EN_TRASLADO")).thenReturn(Optional.of(entrega));
         when(fotoService.guardar(TipoFoto.RECEPCION, foto)).thenReturn("foto-guardada.jpg");
     }
 
@@ -94,7 +92,7 @@ class GestorRecepcionTest {
 
     @Test
     void confirmar_sinEntregaEnLogistica_conflicto() {
-        when(broker.buscarEntregaPorDonacion(idDonacion)).thenReturn(Optional.empty());
+        when(broker.buscarEntregaPorDonacion(idDonacion, "EN_TRASLADO")).thenReturn(Optional.empty());
 
         assertThrows(ConflictoException.class, () -> gestor.confirmar(idDonacion, foto));
     }
@@ -111,7 +109,7 @@ class GestorRecepcionTest {
     @Test
     void devolverAlDeposito_entregaNoRecibida_vuelveAPendienteYAsignado() {
         when(donacion.estadoActual()).thenReturn(mock(EntregaFallida.class));
-        when(broker.buscarEntregaPorDonacion(idDonacion)).thenReturn(Optional.of(entregaNoRecibida()));
+        when(broker.buscarEntregaPorDonacion(idDonacion, "NO_RECIBIDA")).thenReturn(Optional.of(entregaNoRecibida()));
         when(gestorDonaciones.devolverAlDeposito(entrega.idsDonaciones())).thenReturn(entrega.idsDonaciones());
 
         List<UUID> devueltas = gestor.devolverAlDeposito(idDonacion);
@@ -136,8 +134,8 @@ class GestorRecepcionTest {
     }
 
     private EntregaDeDonacionDTO entregaNoRecibida() {
-        return new EntregaDeDonacionDTO(entrega.idEntrega(), "NO_RECIBIDA", entrega.patenteCamion(), entrega.fechaRuta(),
-            entrega.idsDonaciones(), entrega.direccion(), entrega.latitud(), entrega.longitud());
+        return new EntregaDeDonacionDTO(entrega.idEntrega(), "NO_RECIBIDA", null, entrega.idsDonaciones(), List.of(),
+            entrega.patenteCamion());
     }
 
     @Test

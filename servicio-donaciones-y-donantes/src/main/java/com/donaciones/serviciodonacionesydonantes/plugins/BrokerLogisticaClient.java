@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.plugins;
 
+import java.util.Arrays;
 import java.util.UUID;
 import java.util.List;
 import java.util.Map;
@@ -7,7 +8,6 @@ import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
@@ -39,13 +39,20 @@ public class BrokerLogisticaClient {
         }
     }
 
-    /** Entrega que lleva la donación, o vacío si logística todavía no la generó. */
-    public Optional<EntregaDeDonacionDTO> buscarEntregaPorDonacion(UUID idDonacion) {
+    /**
+     * Entrega en ese estado de logística (EN_TRASLADO, NO_RECIBIDA, ...) que lleva la donación, o vacío si no hay.
+     * Usa el listado por estado del broker, que trae todas las donaciones de cada entrega.
+     */
+    public Optional<EntregaDeDonacionDTO> buscarEntregaPorDonacion(UUID idDonacion, String estadoEntrega) {
         try {
-            return Optional.ofNullable(restTemplate.getForObject(
-                url + "/entregas/por-donacion/" + idDonacion, EntregaDeDonacionDTO.class));
-        } catch (HttpClientErrorException.NotFound e) {
-            return Optional.empty();
+            EntregaDeDonacionDTO[] entregas = restTemplate.getForObject(
+                url + "/entregas?estado={estado}", EntregaDeDonacionDTO[].class, estadoEntrega);
+            if (entregas == null) {
+                return Optional.empty();
+            }
+            return Arrays.stream(entregas)
+                .filter(entrega -> entrega.idsDonaciones() != null && entrega.idsDonaciones().contains(idDonacion))
+                .findFirst();
         } catch (RestClientException e) {
             throw new ServicioExternoException("No se pudo consultar la entrega en logística", e);
         }

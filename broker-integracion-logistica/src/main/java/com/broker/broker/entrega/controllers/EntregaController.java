@@ -56,4 +56,10 @@ public class EntregaController {
     public ResponseEntity<String> marcarNoRecibida(@PathVariable String idEntrega) {
         return enrutadorEntrega.marcarNoRecibida(idEntrega);
     }
+
+    /** Revisión del administrador: la entrega no recibida vuelve a pendiente y entra en la próxima ruta. */
+    @PostMapping("/{idEntrega}/pendiente")
+    public ResponseEntity<String> marcarPendiente(@PathVariable String idEntrega) {
+        return enrutadorEntrega.marcarPendiente(idEntrega);
+    }
 }

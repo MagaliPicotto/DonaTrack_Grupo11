@@ -29,6 +29,10 @@ public class EnrutadorEntrega {
         return conRespaldo(cliente -> cliente.marcarNoRecibida(idEntrega));
     }
 
+    public ResponseEntity<String> marcarPendiente(String idEntrega) {
+        return conRespaldo(cliente -> cliente.marcarPendiente(idEntrega));
+    }
+
     public ResponseEntity<String> cargarFotos(String idEntrega, List<String> fotos) {
         return conRespaldo(cliente -> cliente.cargarFotos(idEntrega, fotos));
     }

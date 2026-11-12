@@ -68,6 +68,11 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
     }
 
     @Override
+    public ResponseEntity<String> marcarPendiente(String idEntrega) {
+        return reenviar(HttpMethod.POST, url + "/entrega/" + idEntrega + "/pendiente", null);
+    }
+
+    @Override
     public ResponseEntity<String> cargarFotos(String idEntrega, List<String> fotos) {
         return reenviar(HttpMethod.POST, url + "/entrega/" + idEntrega + "/fotos", new FotosEntrega(fotos));
     }
