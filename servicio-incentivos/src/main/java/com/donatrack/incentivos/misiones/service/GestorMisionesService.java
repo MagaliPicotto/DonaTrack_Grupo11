@@ -70,7 +70,14 @@ public class GestorMisionesService {
             return null;
         }
         Mision mision = misionAsignada.getMision();
-        misionAsignada.medirProgreso(historial);
+        int progresoAnterior = misionAsignada.getProgreso();
+        int progresoNuevo = misionAsignada.medirProgreso(historial);
+        List<String> mensajes = mision.mensajesPorCambioDeProgreso(progresoAnterior, progresoNuevo);
+        if (!mensajes.isEmpty()) {
+            // Se guarda antes de notificar: si falla el envío, el progreso nuevo queda persistido y no se avisa de nuevo.
+            gestorPerfilesIncentivoService.guardar(perfil);
+            mensajes.forEach(mensaje -> notificar(idPersona, mensaje));
+        }
 
         if (!mision.estaCompleta(historial, misionAsignada)) {
             gestorPerfilesIncentivoService.guardar(perfil);

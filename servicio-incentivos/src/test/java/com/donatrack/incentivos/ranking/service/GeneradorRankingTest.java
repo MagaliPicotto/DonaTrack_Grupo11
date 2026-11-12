@@ -32,9 +32,8 @@ class GeneradorRankingTest {
         perfil2.asignarNuevaMision(categoriaInicial.siguienteMision(categoriaInicial.primeraMision()));
         perfil2.completarMisionActual(LocalDateTime.of(2026, 6, 12, 12, 0));
 
-        GestorRanking gestorRanking = new GestorRanking(new RankingMesRepositoryEnMemoria(), null);
+        GestorRanking gestorRanking = new GestorRanking(new RankingMesRepositoryEnMemoria());
         GeneradorRanking generadorRanking = new GeneradorRanking(gestorRanking, perfiles);
-        gestorRanking.setGeneradorRanking(generadorRanking);
 
         RankingMes ranking = generadorRanking.generarRankingMensual(6, 2026);
 
