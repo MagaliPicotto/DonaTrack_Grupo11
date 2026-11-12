@@ -1,0 +1,53 @@
+{
+  "realm": "donatrack",
+  "enabled": true,
+  "displayName": "DonaTrack",
+  "registrationAllowed": false,
+  "registrationEmailAsUsername": true,
+  "editUsernameAllowed": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "verifyEmail": false,
+  "sslRequired": "none",
+  "roles": {
+    "realm": [
+      { "name": "ADMIN", "description": "Persona administradora" },
+      { "name": "DONANTE", "description": "Persona donante" },
+      { "name": "ENTIDAD_BENEFICIARIA", "description": "Entidad beneficiaria" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "servicio-autenticacion",
+      "name": "Servicio de autenticación",
+      "description": "Administra los usuarios del realm (registro y ABML de admins) con la Admin REST API",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_SECRET_SERVICIO_AUTENTICACION}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "admin@donatrack.com",
+      "email": "admin@donatrack.com",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "DonaTrack",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "admin123", "temporary": false }],
+      "realmRoles": ["ADMIN"]
+    },
+    {
+      "username": "service-account-servicio-autenticacion",
+      "enabled": true,
+      "serviceAccountClientId": "servicio-autenticacion",
+      "clientRoles": { "realm-management": ["manage-users", "view-users", "view-realm"] }
+    }
+  ]
+}

@@ -34,6 +34,71 @@ services:
     networks:
       - donatrack
 
+  # Crea el schema de Keycloak en la base compartida (Keycloak no lo crea solo). Corre una vez y termina.
+  keycloak-db-init:
+    image: postgres:16
+    container_name: keycloak-db-init
+    environment:
+      PGPASSWORD: ${DB_PASS:-postgres}
+    command: ["psql", "-h", "postgres", "-U", "${DB_USER:-postgres}", "-d", "donatrack",
+              "-c", "CREATE SCHEMA IF NOT EXISTS keycloak"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - donatrack
+
+  # Servidor de identidad: guarda usuarios, contraseñas y roles en nuestro Postgres (schema keycloak, sus tablas las
+  # maneja Keycloak). Al arrancar importa keycloak/donatrack-realm.json si el realm todavía no existe.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: keycloak
+    command: start-dev --import-realm
+    ports:
+      - "8180:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASS:-admin}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/donatrack
+      KC_DB_SCHEMA: keycloak
+      KC_DB_USERNAME: ${DB_USER:-postgres}
+      KC_DB_PASSWORD: ${DB_PASS:-postgres}
+      KC_HOSTNAME: ${KEYCLOAK_URL_PUBLICA:-http://localhost:8180}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_SECRET_SERVICIO_AUTENTICACION: ${KC_SECRET_SERVICIO_AUTENTICACION:-servicio-autenticacion-secret-dev}
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 15
+    depends_on:
+      keycloak-db-init:
+        condition: service_completed_successfully
+    networks:
+      - donatrack
+
+  # Registro de usuarios y ABML de admins sobre la API de administración de Keycloak. No tiene base propia.
+  servicio-autenticacion:
+    build:
+      context: ./servicio-autenticacion
+    container_name: servicio-autenticacion
+    ports:
+      - "8086:8086"
+    environment:
+      PORT: 8086
+      KEYCLOAK_URL_INTERNA: http://keycloak:8080
+      KC_SECRET_SERVICIO_AUTENTICACION: ${KC_SECRET_SERVICIO_AUTENTICACION:-servicio-autenticacion-secret-dev}
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    networks:
+      - donatrack
+
   servicio-notificaciones:
     build:
       context: ./servicio-notificaciones
