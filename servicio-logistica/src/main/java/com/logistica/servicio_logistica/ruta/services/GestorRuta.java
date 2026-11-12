@@ -42,7 +42,7 @@ public class GestorRuta {
     public void iniciar(Ruta ruta) {
     for (String idEntrega : ruta.getIdsEntregas()) {
         entregaRepository.findById(idEntrega).ifPresent(entrega -> {
-            entrega.iniciarTraslado();
+            entrega.iniciarTraslado(ruta.getPatenteCamion());
             entregaRepository.save(entrega);
         });
     }

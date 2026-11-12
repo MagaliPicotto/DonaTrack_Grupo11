@@ -1,15 +1,27 @@
 package com.logistica.servicio_logistica.entrega.controllers;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.logistica.servicio_logistica.entrega.dto.EntregaRecibidaDto;
+import com.logistica.servicio_logistica.entrega.dto.EntregaResumenDto;
+import com.logistica.servicio_logistica.entrega.dto.FotosEntregaDto;
+import com.logistica.servicio_logistica.entrega.dto.SeguimientoDto;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
+import com.logistica.servicio_logistica.entrega.models.Estado;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,41 +40,134 @@ public class EntregasController {
         this.gestorEntregas = gestorEntregas;
     }
 
-    @Operation(summary = "Confirmar recepción de una entrega", description = "Marca la entrega como ENTREGADA y guarda la foto de confirmación.")
+    @Operation(summary = "Listar entregas",
+            description = "Devuelve las entregas cuyo estado actual coincide con el filtro (PENDIENTE, EN_TRASLADO, ENTREGADA o NO_RECIBIDA). Sin filtro devuelve todas. Permite a los administradores revisar las no recibidas.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Foto de entrega subida exitosamente."),
-        @ApiResponse(responseCode = "400", description = "La foto de confirmación es obligatoria."),
-        @ApiResponse(responseCode = "404", description = "Entrega no encontrada.")
+        @ApiResponse(responseCode = "200", description = "Listado obtenido correctamente."),
+        @ApiResponse(responseCode = "400", description = "El estado indicado no existe.")
+    })
+    @GetMapping
+    public ResponseEntity<List<EntregaResumenDto>> listarEntregas(
+            @Parameter(description = "Estado actual de la entrega.") @RequestParam(required = false) String estado) {
+        List<Entrega> entregas;
+
+        if (estado == null) {
+            entregas = this.gestorEntregas.getEntregas();
+        } else {
+            try {
+                entregas = this.gestorEntregas.buscarPorEstadoActual(Estado.valueOf(estado.toUpperCase()));
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().build();
+            }
+        }
+
+        return ResponseEntity.ok(entregas.stream().map(EntregaResumenDto::new).toList());
+    }
+
+    @Operation(summary = "Seguimiento de las entregas de varias donaciones",
+            description = "Recibe ids de donaciones separados por coma y devuelve el seguimiento de las que ya tienen entrega. Los ids sin entrega se omiten y los repetidos se informan una sola vez.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Seguimientos encontrados (puede ser una lista vacía)."),
+        @ApiResponse(responseCode = "400", description = "No se enviaron ids o alguno no es un UUID válido.")
+    })
+    @GetMapping("/seguimiento")
+    public ResponseEntity<List<SeguimientoDto>> obtenerSeguimientos(
+            @Parameter(description = "Ids de donaciones separados por coma.") @RequestParam List<String> idsDonacion) {
+        if (idsDonacion == null || idsDonacion.isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        Set<UUID> ids = new LinkedHashSet<>();
+        try {
+            for (String id : idsDonacion) {
+                ids.add(UUID.fromString(id.trim()));
+            }
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        List<SeguimientoDto> seguimientos = new ArrayList<>();
+        for (UUID id : ids) {
+            Entrega entrega = this.gestorEntregas.buscarEntregaDeDonacion(id);
+            if (entrega != null) {
+                seguimientos.add(new SeguimientoDto(id, entrega));
+            }
+        }
+
+        return ResponseEntity.ok(seguimientos);
+    }
+
+    @Operation(summary = "Confirmar recepción de una entrega",
+            description = "Marca la entrega como ENTREGADA. La foto es opcional: si viene, se agrega a las fotos de la entrega. Las fotos también se pueden cargar después con /fotos.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Recepción confirmada."),
+        @ApiResponse(responseCode = "404", description = "Entrega no encontrada."),
+        @ApiResponse(responseCode = "409", description = "La entrega no está EN_TRASLADO.")
     })
     @PostMapping("{idEntrega}/recibida")
     public ResponseEntity<String> confirmarEntrega(
             @Parameter(description = "Id de la entrega.") @PathVariable String idEntrega,
-            @RequestBody EntregaRecibidaDto entregaRecibidaDto) {
+            @RequestBody(required = false) EntregaRecibidaDto entregaRecibidaDto) {
         Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
 
         if (entrega == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Entrega no encontrada.");
         }
 
-        String foto = entregaRecibidaDto.getFoto();
-
-        if (foto == null || foto.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("La foto de confirmación es obligatoria.");
+        if (entrega.getEstadoActual() != Estado.EN_TRASLADO) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("La entrega no está en traslado.");
         }
 
         entrega.confirmarRecepcion();
-        entrega.cargarFoto(foto);
 
-       this.gestorEntregas.guardarEntrega(entrega);
+        String foto = entregaRecibidaDto == null ? null : entregaRecibidaDto.getFoto();
+        if (foto != null && !foto.isBlank()) {
+            entrega.agregarFotos(List.of(foto));
+        }
 
-        return ResponseEntity.ok("Foto de entrega subida exitosamente.");
+        this.gestorEntregas.guardarEntrega(entrega);
+
+        return ResponseEntity.ok("Recepción confirmada.");
+    }
+
+    @Operation(summary = "Cargar fotos de una entrega",
+            description = "Agrega fotos (rutas ya subidas) a una entrega ENTREGADA. Se puede llamar varias veces: las fotos se acumulan.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Fotos cargadas."),
+        @ApiResponse(responseCode = "400", description = "La lista de fotos es obligatoria y no puede estar vacía."),
+        @ApiResponse(responseCode = "404", description = "Entrega no encontrada."),
+        @ApiResponse(responseCode = "409", description = "La entrega todavía no fue confirmada como ENTREGADA.")
+    })
+    @PostMapping("{idEntrega}/fotos")
+    public ResponseEntity<String> cargarFotos(
+            @Parameter(description = "Id de la entrega.") @PathVariable String idEntrega,
+            @RequestBody(required = false) FotosEntregaDto fotosEntregaDto) {
+        Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
+
+        if (entrega == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Entrega no encontrada.");
+        }
+
+        if (fotosEntregaDto == null || fotosEntregaDto.fotos() == null || fotosEntregaDto.fotos().isEmpty()) {
+            return ResponseEntity.badRequest().body("Se requiere al menos una foto.");
+        }
+
+        if (entrega.getEstadoActual() != Estado.ENTREGADA) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("La entrega todavía no fue confirmada como entregada.");
+        }
+
+        entrega.agregarFotos(fotosEntregaDto.fotos());
+        this.gestorEntregas.guardarEntrega(entrega);
+
+        return ResponseEntity.ok("Fotos cargadas.");
     }
 
     @Operation(summary = "Marcar una entrega como no recibida",
-            description = "Registra que la entrega no fue recibida y la vuelve a PENDIENTE para incluirla en la próxima generación de rutas.")
+            description = "Registra que la entrega no fue recibida. Queda en NO_RECIBIDA hasta que un administrador la revise y la devuelva a PENDIENTE con /pendiente.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Entrega marcada como no recibida y vuelta a pendiente."),
-        @ApiResponse(responseCode = "404", description = "Entrega no encontrada.")
+        @ApiResponse(responseCode = "200", description = "Entrega marcada como no recibida."),
+        @ApiResponse(responseCode = "404", description = "Entrega no encontrada."),
+        @ApiResponse(responseCode = "409", description = "La entrega no está EN_TRASLADO.")
     })
     @PostMapping("{idEntrega}/no-recibida")
     public ResponseEntity<String> noConfirmarEntrega(
@@ -73,10 +178,13 @@ public class EntregasController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Entrega no encontrada.");
         }
 
+        if (entrega.getEstadoActual() != Estado.EN_TRASLADO) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("La entrega no está en traslado.");
+        }
+
         entrega.marcarComoNoRecibida();
-        entrega.marcarComoPendiente();
         this.gestorEntregas.guardarEntrega(entrega);
-        return ResponseEntity.ok("Entrega marcada como no recibida y vuelta a pendiente.");
+        return ResponseEntity.ok("Entrega marcada como no recibida.");
     }
 
     @Operation(summary = "Volver a marcar una entrega como pendiente")

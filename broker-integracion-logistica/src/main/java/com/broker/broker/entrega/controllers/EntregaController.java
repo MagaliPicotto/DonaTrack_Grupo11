@@ -1,13 +1,16 @@
 package com.broker.broker.entrega.controllers;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.broker.broker.entrega.dto.EntregaRecibida;
+import com.broker.broker.entrega.dto.FotosEntrega;
 import com.broker.broker.entrega.service.EnrutadorEntrega;
 
 @RestController
@@ -22,8 +25,31 @@ public class EntregaController {
     @PostMapping("/{idEntrega}/recibida")
     public ResponseEntity<String> confirmarRecepcion(
             @PathVariable String idEntrega,
-            @RequestBody EntregaRecibida entregaRecibida) {
-        return enrutadorEntrega.confirmarRecepcion(idEntrega, entregaRecibida.getFoto());
+            @RequestBody(required = false) EntregaRecibida entregaRecibida) {
+        String foto = entregaRecibida == null ? null : entregaRecibida.getFoto();
+        return enrutadorEntrega.confirmarRecepcion(idEntrega, foto);
+    }
+
+    @PostMapping("/{idEntrega}/fotos")
+    public ResponseEntity<String> cargarFotos(
+            @PathVariable String idEntrega,
+            @RequestBody(required = false) FotosEntrega fotosEntrega) {
+        return enrutadorEntrega.cargarFotos(idEntrega, fotosEntrega == null ? null : fotosEntrega.fotos());
+    }
+
+    @GetMapping
+    public ResponseEntity<String> listarEntregas(@RequestParam(required = false) String estado) {
+        return enrutadorEntrega.listarEntregas(estado);
+    }
+
+    @GetMapping("/seguimiento")
+    public ResponseEntity<String> obtenerSeguimientos(@RequestParam String idsDonacion) {
+        return enrutadorEntrega.obtenerSeguimientos(idsDonacion);
+    }
+
+    @GetMapping("/donaciones/{idDonacion}/seguimiento")
+    public ResponseEntity<String> obtenerSeguimientoDonacion(@PathVariable String idDonacion) {
+        return enrutadorEntrega.obtenerSeguimientoDonacion(idDonacion);
     }
 
     @PostMapping("/{idEntrega}/no-recibida")

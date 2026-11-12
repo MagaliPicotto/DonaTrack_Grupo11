@@ -1,5 +1,6 @@
 package com.broker.broker.entrega.service;
 
+import java.util.List;
 import java.util.function.Function;
 
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,23 @@ public class EnrutadorEntrega {
 
     public ResponseEntity<String> marcarNoRecibida(String idEntrega) {
         return conRespaldo(cliente -> cliente.marcarNoRecibida(idEntrega));
+    }
+
+    public ResponseEntity<String> cargarFotos(String idEntrega, List<String> fotos) {
+        return conRespaldo(cliente -> cliente.cargarFotos(idEntrega, fotos));
+    }
+
+    // Consultas: solo la logística propia. La extra no guarda datos, y su respuesta vacía taparía un 404 real.
+    public ResponseEntity<String> listarEntregas(String estado) {
+        return clientePropia.listarEntregas(estado);
+    }
+
+    public ResponseEntity<String> obtenerSeguimientos(String idsDonacion) {
+        return clientePropia.obtenerSeguimientos(idsDonacion);
+    }
+
+    public ResponseEntity<String> obtenerSeguimientoDonacion(String idDonacion) {
+        return clientePropia.obtenerSeguimientoDonacion(idDonacion);
     }
 
     // Si la entrega no existe en la logística propia, se busca en la extra.

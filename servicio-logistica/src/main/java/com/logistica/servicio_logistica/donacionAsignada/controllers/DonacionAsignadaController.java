@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -14,9 +15,12 @@ import com.logistica.servicio_logistica.donacionAsignada.jobs.inicializadorCarga
 import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
 import com.logistica.servicio_logistica.donacionAsignada.service.GestorDonaciones;
 import com.logistica.servicio_logistica.entrega.dto.EntregaGeneradaDto;
+import com.logistica.servicio_logistica.entrega.dto.SeguimientoDto;
+import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -67,6 +71,24 @@ public class DonacionAsignadaController {
         }
 
         return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "Seguimiento de la entrega de una donación",
+            description = "Devuelve el estado de la entrega que lleva la donación, el camión asignado (si ya salió la ruta) y la fecha de entrega. Si hay varias entregas, informa la de estado más reciente.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Seguimiento encontrado."),
+        @ApiResponse(responseCode = "404", description = "La donación todavía no tiene una entrega.")
+    })
+    @GetMapping("/{idDonacion}/seguimiento")
+    public ResponseEntity<SeguimientoDto> obtenerSeguimiento(
+            @Parameter(description = "Id de la donación.") @PathVariable UUID idDonacion) {
+        Entrega entrega = gestorEntregas.buscarEntregaDeDonacion(idDonacion);
+
+        if (entrega == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(new SeguimientoDto(idDonacion, entrega));
     }
 
     @Operation(summary = "Consultar qué donaciones ya están listas para entregar",

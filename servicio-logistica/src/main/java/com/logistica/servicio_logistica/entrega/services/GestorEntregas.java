@@ -1,11 +1,15 @@
 package com.logistica.servicio_logistica.entrega.services;
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
 import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
+import com.logistica.servicio_logistica.entrega.models.Estado;
 import com.logistica.servicio_logistica.entrega.repository.EntregaRepository;
 
 @Service
@@ -48,6 +52,22 @@ public class GestorEntregas {
         return entregaRepository.findAll().stream()
                 .filter(Entrega::estaParaEntregar)
                 .toList();
+    }
+
+    public List<Entrega> buscarPorEstadoActual(Estado estado) {
+        return entregaRepository.findAll().stream()
+                .filter(entrega -> entrega.getEstadoActual() == estado)
+                .toList();
+    }
+
+    // Si la donación está en varias entregas, devuelve la de estado más reciente (en empate, la última encontrada).
+    public Entrega buscarEntregaDeDonacion(UUID idDonacion) {
+        Comparator<Entrega> porFechaDeEstado = Comparator.comparing(
+            Entrega::getFechaUltimoEstado, Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder()));
+
+        return entregaRepository.findByCargaId(idDonacion).stream()
+                .reduce((a, b) -> porFechaDeEstado.compare(a, b) > 0 ? a : b)
+                .orElse(null);
     }
 
     public List<Entrega> buscarEntregasEnrutadas() {
