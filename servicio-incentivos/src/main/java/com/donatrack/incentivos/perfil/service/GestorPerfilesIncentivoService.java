@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import com.donatrack.incentivos.excepciones.NoEncontradoException;
 import com.donatrack.incentivos.misiones.dominio.CategoriaDonante;
 import com.donatrack.incentivos.misiones.dominio.Mision;
 import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
@@ -44,7 +45,7 @@ public class GestorPerfilesIncentivoService {
     public PerfilIncentivo getPerfilIncentivo(UUID idPersona) {
         return perfiles.findById(idPersona)
             .filter(PerfilIncentivo::estaActivo)
-            .orElseThrow(() -> new IllegalArgumentException("No existe un perfil incentivo para la persona " + idPersona));
+            .orElseThrow(() -> new NoEncontradoException("No existe un perfil incentivo para la persona " + idPersona));
     }
 
     /** Perfiles activos (los que participan del job de progreso y de los rankings). */

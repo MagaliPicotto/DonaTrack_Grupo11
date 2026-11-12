@@ -1,0 +1,16 @@
+package com.donatrack.incentivos.excepciones;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/** Traduce las excepciones de dominio a respuestas HTTP, para que los controllers no decidan status a mano. */
+@RestControllerAdvice
+public class ManejadorExcepciones {
+
+    @ExceptionHandler(NoEncontradoException.class)
+    public ProblemDetail noEncontrado(NoEncontradoException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+}

@@ -1,6 +1,7 @@
 package com.donatrack.incentivos.ranking.repository;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,5 +23,13 @@ public class RankingMesRepositoryEnMemoria implements RankingMesRepository {
         return rankings.stream()
             .filter(ranking -> ranking.getMes() == mes && ranking.getAnio() == anio)
             .findFirst();
+    }
+
+    @Override
+    public List<RankingMes> findAllByOrderByAnioDescMesDesc() {
+        return rankings.stream()
+            .sorted(Comparator.comparingInt(RankingMes::getAnio).reversed()
+                .thenComparing(Comparator.comparingInt(RankingMes::getMes).reversed()))
+            .toList();
     }
 }

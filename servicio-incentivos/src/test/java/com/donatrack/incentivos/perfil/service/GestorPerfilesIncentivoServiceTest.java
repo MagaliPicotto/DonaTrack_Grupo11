@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.donatrack.incentivos.excepciones.NoEncontradoException;
 import com.donatrack.incentivos.misiones.dominio.CatalogoMisionesDePrueba;
 import com.donatrack.incentivos.misiones.dominio.CategoriaDonante;
 import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
@@ -40,7 +41,7 @@ class GestorPerfilesIncentivoServiceTest {
 
         service.eliminarPerfilIncentivo(idPersona);
 
-        assertThrows(IllegalArgumentException.class, () -> service.getPerfilIncentivo(idPersona));
+        assertThrows(NoEncontradoException.class, () -> service.getPerfilIncentivo(idPersona));
         assertTrue(service.getPerfilesIncentivos().isEmpty());
         assertFalse(repositorio.findById(idPersona).orElseThrow().estaActivo());
     }

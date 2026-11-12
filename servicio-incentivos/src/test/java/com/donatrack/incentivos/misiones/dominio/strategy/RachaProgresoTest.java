@@ -73,4 +73,16 @@ class RachaProgresoTest {
         assertEquals(2, progreso);
         assertFalse(misionAsignada.verificarPerdidaProgreso());
     }
+
+    @Test
+    void unaRachaCortada_armaElMensajeDeAviso() {
+        Racha racha = new Racha("Donante constante", new Insignia("Constancia solidaria"), 2);
+
+        assertEquals(
+            List.of("Se corto tu racha de la mision Donante constante"),
+            racha.mensajesPorCambioDeProgreso(2, 0)
+        );
+        assertEquals(List.of(), racha.mensajesPorCambioDeProgreso(0, 0));
+        assertEquals(List.of(), racha.mensajesPorCambioDeProgreso(3, 1));
+    }
 }

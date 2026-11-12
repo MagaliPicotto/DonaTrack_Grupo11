@@ -4,10 +4,10 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
+import com.donatrack.incentivos.excepciones.NoEncontradoException;
 import com.donatrack.incentivos.ranking.dominio.RankingMes;
 import com.donatrack.incentivos.ranking.repository.RankingMesRepository;
 
@@ -15,17 +15,9 @@ import com.donatrack.incentivos.ranking.repository.RankingMesRepository;
 public class GestorRanking {
 
     private final RankingMesRepository rankings;
-    private GeneradorRanking generadorRanking;
 
-    public GestorRanking(RankingMesRepository rankings, @Lazy GeneradorRanking generadorRanking) {
+    public GestorRanking(RankingMesRepository rankings) {
         this.rankings = rankings;
-        this.generadorRanking = generadorRanking;
-    }
-
-    // Publico solo para resolver la dependencia circular en tests que instancian
-    // las clases a mano (sin el contenedor de Spring, que la resuelve via @Lazy).
-    public void setGeneradorRanking(GeneradorRanking generadorRanking) {
-        this.generadorRanking = generadorRanking;
     }
 
     /** Guarda el ranking de un mes cerrado. Si ese mes ya estaba guardado, no se regenera: se devuelve el existente. */
@@ -43,24 +35,23 @@ public class GestorRanking {
         }
     }
 
-    /** El ranking de un mes recién existe cuando el mes cerró; para el mes en curso o uno futuro no hay posiciones. */
+    /** El ranking de un mes se lee de lo ya persistido. Si ese mes no está guardado, no se genera. */
     public RankingMes obtenerRanking(int mes, int anio, int cantidadPosiciones) {
-        if (!YearMonth.of(anio, mes).isBefore(YearMonth.now())) {
-            return new RankingMes(mes, anio, List.of());
-        }
-
-        return new RankingMes(mes, anio, buscarOGenerar(mes, anio).obtenerPosiciones(cantidadPosiciones));
+        RankingMes rankingMes = rankings.findByMesAndAnio(mes, anio)
+            .orElseThrow(() -> new NoEncontradoException("No existe un ranking persistido para " + mes + "/" + anio));
+        return new RankingMes(mes, anio, rankingMes.obtenerPosiciones(cantidadPosiciones));
     }
 
-    /** Posición del donante en el último ranking cerrado (el del mes anterior). */
+    /** Rankings ya guardados, del más reciente al más viejo. No genera ninguno. */
+    public List<RankingMes> listarRankings() {
+        return rankings.findAllByOrderByAnioDescMesDesc();
+    }
+
+    /** Posición del donante en el último ranking cerrado, si ese mes ya está persistido. */
     public Integer obtenerPosicionRankingActual(UUID idPersona) {
         YearMonth mesCerrado = YearMonth.now().minusMonths(1);
-        return buscarOGenerar(mesCerrado.getMonthValue(), mesCerrado.getYear()).obtenerNumeroRanking(idPersona);
-    }
-
-    // Si el job del día 1 no llegó a correr, el ranking del mes cerrado se genera en el momento.
-    private RankingMes buscarOGenerar(int mes, int anio) {
-        return rankings.findByMesAndAnio(mes, anio)
-            .orElseGet(() -> generadorRanking.generarRankingMensual(mes, anio));
+        return rankings.findByMesAndAnio(mesCerrado.getMonthValue(), mesCerrado.getYear())
+            .map(ranking -> ranking.obtenerNumeroRanking(idPersona))
+            .orElse(null);
     }
 }
