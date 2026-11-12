@@ -1,5 +1,10 @@
 package com.donatrack.incentivos.ranking.controller;
 
+import java.util.List;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -7,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.donatrack.incentivos.donaciones.client.ClienteServicioDonaciones;
+import com.donatrack.incentivos.donaciones.dominio.PersonaDonante;
 import com.donatrack.incentivos.ranking.dominio.PosicionRanking;
 import com.donatrack.incentivos.ranking.dominio.RankingMes;
 import com.donatrack.incentivos.ranking.dto.PosicionRankingResponse;
@@ -18,21 +25,36 @@ import com.donatrack.incentivos.ranking.service.GestorRanking;
 @RequestMapping("/ranking")
 public class RankingController {
 
+    private static final Logger log = LoggerFactory.getLogger(RankingController.class);
+
     private final GestorRanking gestorRanking;
     private final GeneradorRanking generadorRanking;
+    private final ClienteServicioDonaciones clienteDonaciones;
 
-    public RankingController(GestorRanking gestorRanking, GeneradorRanking generadorRanking) {
+    public RankingController(
+        GestorRanking gestorRanking,
+        GeneradorRanking generadorRanking,
+        ClienteServicioDonaciones clienteDonaciones
+    ) {
         this.gestorRanking = gestorRanking;
         this.generadorRanking = generadorRanking;
+        this.clienteDonaciones = clienteDonaciones;
     }
 
-    @GetMapping
+    @GetMapping(params = {"mes", "anio"})
     public RankingMesResponse getRanking(
         @RequestParam int mes,
         @RequestParam int anio,
         @RequestParam(defaultValue = "3") int cantidadPosiciones
     ) {
         return construirRespuestaRanking(gestorRanking.obtenerRanking(mes, anio, cantidadPosiciones));
+    }
+
+    @GetMapping(params = "!mes")
+    public List<RankingMesResponse> listarRankings() {
+        return gestorRanking.listarRankings().stream()
+            .map(this::construirRespuestaRanking)
+            .toList();
     }
 
     @PostMapping("/generar-periodico")
@@ -50,11 +72,26 @@ public class RankingController {
     }
 
     private PosicionRankingResponse construirRespuestaPosicion(PosicionRanking posicionRanking) {
+        UUID idPersona = posicionRanking.getPerfilIncentivo().getIdPersona();
         return new PosicionRankingResponse(
-            posicionRanking.getPerfilIncentivo().getIdPersona(),
+            idPersona,
+            nombreVisible(idPersona),
+            posicionRanking.getPerfilIncentivo().getCategoria().getNombre().name(),
             posicionRanking.getPosicion(),
             posicionRanking.getMisionesCompletadas()
         );
     }
-}
 
+    private String nombreVisible(UUID idPersona) {
+        try {
+            PersonaDonante persona = clienteDonaciones.obtenerPersona(idPersona);
+            if (persona == null) {
+                return "";
+            }
+            return persona.getNombreVisible();
+        } catch (RuntimeException e) {
+            log.warn("No se pudo obtener el nombre de la persona {}: {}", idPersona, e.getMessage());
+            return "";
+        }
+    }
+}

@@ -1,5 +1,7 @@
 package com.donatrack.incentivos.misiones.dominio.strategy;
 
+import java.util.List;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
@@ -41,5 +43,13 @@ public class Racha extends Mision {
     @Override
     public int medirProgreso(HistorialDonaciones historial, MisionAsignada misionAsignada) {
         return historial.obtenerUltimaRachaMeses();
+    }
+
+    @Override
+    public List<String> mensajesPorCambioDeProgreso(int progresoAnterior, int progresoNuevo) {
+        if (progresoAnterior > 0 && progresoNuevo == 0) {
+            return List.of("Se corto tu racha de la mision " + getDescripcion());
+        }
+        return List.of();
     }
 }

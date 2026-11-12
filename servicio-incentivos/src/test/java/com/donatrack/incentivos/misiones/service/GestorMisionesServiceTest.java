@@ -2,6 +2,7 @@ package com.donatrack.incentivos.misiones.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -328,6 +329,70 @@ class GestorMisionesServiceTest {
         assertEquals(true, progreso.completada());
         assertNull(perfiles.getPerfilIncentivo(idPersona).getMisionActual());
         assertEquals(2, perfiles.getPerfilIncentivo(idPersona).getMisionesCompletadas().size());
+    }
+
+    @Test
+    void rachaCortadaSeNotificaUnaSolaVez() {
+        CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
+        GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService(new PerfilIncentivoRepositoryEnMemoria());
+        var categoriaInicial = catalogoMisiones.primeraCategoria();
+        UUID idPersona = new UUID(0, 21);
+        PerfilIncentivo perfil = perfiles.crearPerfilIncentivo(
+            idPersona,
+            categoriaInicial,
+            categoriaInicial.getMisiones().get(1)
+        );
+        perfil.getMisionActual().setProgreso(2);
+        YearMonth haceCuatroMeses = YearMonth.now().minusMonths(4);
+        YearMonth haceTresMeses = YearMonth.now().minusMonths(3);
+        ClienteServicioDonaciones cliente = clienteConDatos(
+            new HistorialDonaciones(List.of(
+                new DonacionResumen("Ropa", 1, haceCuatroMeses.atDay(10), EstadoDonacion.ENTREGADA, new Documento(TipoDocumento.CUIT, "10")),
+                new DonacionResumen("Ropa", 1, haceTresMeses.atDay(10), EstadoDonacion.ENTREGADA, new Documento(TipoDocumento.CUIT, "10"))
+            )),
+            new PersonaDonante(
+                idPersona,
+                "Ana",
+                "Perez",
+                null,
+                List.of(new ContactoDonante(TipoContacto.MAIL, "ana@mail.com", true))
+            )
+        );
+        GestorMisionesService service = crearServicio(catalogoMisiones, perfiles, cliente);
+
+        service.actualizarProgresoMisionActual(idPersona);
+        service.actualizarProgresoMisionActual(idPersona);
+
+        assertEquals(1, notificacionesEnviadas.size());
+        assertTrue(notificacionesEnviadas.get(0).contains("Se corto tu racha de la mision Donante constante"));
+        assertEquals(0, perfiles.getPerfilIncentivo(idPersona).getMisionActual().getProgreso());
+    }
+
+    @Test
+    void rachaQueYaEstabaEnCeroNoSeNotifica() {
+        CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
+        GestorPerfilesIncentivoService perfiles = new GestorPerfilesIncentivoService(new PerfilIncentivoRepositoryEnMemoria());
+        var categoriaInicial = catalogoMisiones.primeraCategoria();
+        UUID idPersona = new UUID(0, 22);
+        perfiles.crearPerfilIncentivo(idPersona, categoriaInicial, categoriaInicial.getMisiones().get(1));
+        YearMonth haceTresMeses = YearMonth.now().minusMonths(3);
+        ClienteServicioDonaciones cliente = clienteConDatos(
+            new HistorialDonaciones(List.of(
+                new DonacionResumen("Ropa", 1, haceTresMeses.atDay(10), EstadoDonacion.ENTREGADA, new Documento(TipoDocumento.CUIT, "10"))
+            )),
+            new PersonaDonante(
+                idPersona,
+                "Ana",
+                "Perez",
+                null,
+                List.of(new ContactoDonante(TipoContacto.MAIL, "ana@mail.com", true))
+            )
+        );
+        GestorMisionesService service = crearServicio(catalogoMisiones, perfiles, cliente);
+
+        service.actualizarProgresoMisionActual(idPersona);
+
+        assertEquals(List.of(), notificacionesEnviadas);
     }
 
     private GestorMisionesService crearServicio(

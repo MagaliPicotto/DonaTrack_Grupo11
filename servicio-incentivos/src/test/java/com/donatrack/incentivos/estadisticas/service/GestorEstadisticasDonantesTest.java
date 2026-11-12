@@ -19,6 +19,7 @@ import com.donatrack.incentivos.ranking.repository.RankingMesRepositoryEnMemoria
 import com.donatrack.incentivos.ranking.service.GeneradorRanking;
 import com.donatrack.incentivos.ranking.service.GestorRanking;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -35,21 +36,17 @@ class GestorEstadisticasDonantesTest {
     private final CatalogoMisiones catalogoMisiones = CatalogoMisionesDePrueba.crear();
     private final GestorPerfilesIncentivoService gestorPerfilesIncentivoService =
         new GestorPerfilesIncentivoService(new PerfilIncentivoRepositoryEnMemoria());
-    private final GestorRanking gestorRanking = crearGestorRanking(gestorPerfilesIncentivoService);
+    private final GestorRanking gestorRanking = new GestorRanking(new RankingMesRepositoryEnMemoria());
     private final GestorEstadisticasDonantes service =
         new GestorEstadisticasDonantes(clienteDonaciones, gestorRanking);
     private final UUID idPersona = new UUID(0, 99);
 
-    private static GestorRanking crearGestorRanking(GestorPerfilesIncentivoService perfiles) {
-        GestorRanking gestorRanking = new GestorRanking(new RankingMesRepositoryEnMemoria(), null);
-        GeneradorRanking generadorRanking = new GeneradorRanking(gestorRanking, perfiles);
-        gestorRanking.setGeneradorRanking(generadorRanking);
-        return gestorRanking;
-    }
-
     GestorEstadisticasDonantesTest() {
+        GeneradorRanking generadorRanking = new GeneradorRanking(gestorRanking, gestorPerfilesIncentivoService);
         var categoriaInicial = catalogoMisiones.primeraCategoria();
         gestorPerfilesIncentivoService.crearPerfilIncentivo(idPersona, categoriaInicial, categoriaInicial.primeraMision());
+        YearMonth mesCerrado = YearMonth.now().minusMonths(1);
+        generadorRanking.generarRankingMensual(mesCerrado.getMonthValue(), mesCerrado.getYear());
     }
 
     @Test

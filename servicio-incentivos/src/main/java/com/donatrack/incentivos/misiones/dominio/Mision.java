@@ -1,5 +1,6 @@
 package com.donatrack.incentivos.misiones.dominio;
 
+import java.util.List;
 import java.util.Objects;
 
 import jakarta.persistence.CascadeType;
@@ -72,6 +73,11 @@ public abstract class Mision {
 
     public boolean estaCompleta(HistorialDonaciones historial, MisionAsignada misionAsignada) {
         return medirProgreso(historial, misionAsignada) >= objetivo();
+    }
+
+    /** Avisos propios de esta misión al cambiar el progreso. Vacío si no hay nada que notificar. */
+    public List<String> mensajesPorCambioDeProgreso(int progresoAnterior, int progresoNuevo) {
+        return List.of();
     }
 
     @Override
