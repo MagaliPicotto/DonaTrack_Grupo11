@@ -15,6 +15,7 @@ import com.logistica.servicio_logistica.donacionAsignada.jobs.inicializadorCarga
 import com.logistica.servicio_logistica.donacionAsignada.service.GestorDonaciones;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.models.Estado;
+import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
 
 class DonacionAsignadaControllerTest {
@@ -47,6 +48,24 @@ class DonacionAsignadaControllerTest {
 
         assertEquals(Estado.PENDIENTE, respuesta.getBody().estado());
         assertNull(respuesta.getBody().patenteCamion());
+    }
+
+    @Test
+    void listasParaEntrega_soloLasEnrutadasQueTodaviaNoSalieron() {
+        UUID pendiente = UUID.randomUUID();
+        UUID enTraslado = UUID.randomUUID();
+        Entrega entregaPendiente = new Entrega(List.of(donacionAsignada(pendiente)), null, 1);
+        Entrega entregaEnTraslado = new Entrega(List.of(donacionAsignada(enTraslado)), null, 1);
+        entregaEnTraslado.iniciarTraslado("AB123CD");
+        when(gestorEntregas.buscarEntregasEnrutadas()).thenReturn(List.of(entregaPendiente, entregaEnTraslado));
+
+        assertEquals(List.of(pendiente), controller.buscarDonacionesListasParaEntrega().getBody());
+    }
+
+    private static DonacionAsignada donacionAsignada(UUID id) {
+        DonacionAsignada donacion = new DonacionAsignada();
+        donacion.setId(id);
+        return donacion;
     }
 
     @Test

@@ -31,7 +31,17 @@ public class NotificacionService {
         this.notificaciones = notificaciones;
     }
 
+    /**
+     * Guarda y envía la notificación. IllegalArgumentException si falta el tipo (o es inválido), el detalle del
+     * contacto o el mensaje: el pedido es inválido y no tiene sentido reintentarlo.
+     */
     public Notificacion enviarNotificacion(String tipoContacto, String detalleContacto, String mensaje) {
+        if (detalleContacto == null || detalleContacto.isBlank()) {
+            throw new IllegalArgumentException("El detalle del contacto es obligatorio.");
+        }
+        if (mensaje == null || mensaje.isBlank()) {
+            throw new IllegalArgumentException("El mensaje es obligatorio.");
+        }
         Contacto nuevo = new Contacto(tipoContacto, detalleContacto);
         Contacto contacto = contactos.findByTipoAndDetalle(nuevo.getTipo(), nuevo.getDetalle())
             .orElseGet(() -> contactos.save(nuevo));
