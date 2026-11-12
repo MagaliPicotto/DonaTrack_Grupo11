@@ -76,7 +76,7 @@ class PublicacionInsigniaE2ETest {
         int publicacionesAntes = exigir(enviar("GET", INCENTIVOS + "/difusiones", null), 200).arbol.size();
 
         traza("Donación de 5 unidades: alcanza el objetivo de 'Primer gran aporte'");
-        exigir(enviar("POST", DONACIONES + "/donantes/" + idDonante + "/donaciones", """
+        exigir(enviarDonacion(DONACIONES + "/donantes/" + idDonante + "/donaciones", """
                 {
                   "descripcion": "Arroz %s",
                   "bienes": [
@@ -86,7 +86,6 @@ class PublicacionInsigniaE2ETest {
                       "unidad": "UNIDAD",
                       "descripcion": "Paquete de arroz",
                       "cantidad": 5,
-                      "rutaFoto": "https://ejemplo.com/arroz.jpg",
                       "fechaVencimiento": "2027-12-31"
                     }
                   ]
@@ -132,10 +131,27 @@ class PublicacionInsigniaE2ETest {
         return respuesta;
     }
 
+    // Registrar donación es multipart: el JSON va en la parte "datos" (las fotos de los bienes son opcionales).
+    private static final String FIN = "\r\n";
+
+    private Respuesta enviarDonacion(String url, String datos) throws Exception {
+        String limite = "e2e-" + System.nanoTime();
+        String cuerpo = "--" + limite + FIN
+            + "Content-Disposition: form-data; name=\"datos\"" + FIN
+            + "Content-Type: application/json" + FIN + FIN
+            + datos + FIN
+            + "--" + limite + "--" + FIN;
+        return enviar("POST", url, cuerpo, "multipart/form-data; boundary=" + limite);
+    }
+
     private Respuesta enviar(String metodo, String url, String cuerpo) throws Exception {
+        return enviar(metodo, url, cuerpo, "application/json");
+    }
+
+    private Respuesta enviar(String metodo, String url, String cuerpo, String tipoContenido) throws Exception {
         HttpRequest.Builder pedido = HttpRequest.newBuilder(URI.create(url));
         if (cuerpo != null) {
-            pedido.header("Content-Type", "application/json");
+            pedido.header("Content-Type", tipoContenido);
             pedido.method(metodo, HttpRequest.BodyPublishers.ofString(cuerpo));
         } else if ("GET".equals(metodo)) {
             pedido.GET();

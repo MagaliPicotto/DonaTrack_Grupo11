@@ -61,8 +61,8 @@ public class EjemplosSwaggerCustomizer implements OpenApiCustomizer {
             api.idEntidad(DatosEjemploSeed.CUIT_HOGAR_BAJA).orElse(null),
             api.idNecesidad(comedor, "RECURRENTE", "Leche").orElse(null),
             api.idNecesidad(comedor, "EXTRAORDINARIA", "Ropa").orElse(null),
-            api.idDonacion(alimentosDelSur, "Leche", "EnDeposito").orElse(null),
-            api.idDonacion(ana, "Arroz", "EnDeposito").orElse(null)
+            api.idDonacion(alimentosDelSur, "Leche", "EN_DEPOSITO").orElse(null),
+            api.idDonacion(ana, "Arroz", "EN_DEPOSITO").orElse(null)
         );
     }
 

@@ -10,7 +10,7 @@ public record DonacionHistorialItem(
     String subcategoria,
     Float cantidadTotal,
     String estado,
-    LocalDate fechaAsignacion,
+    LocalDate fecha,
     LocalDate fechaVencimiento,
     String organizacionCuit
 ) {

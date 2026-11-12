@@ -56,6 +56,9 @@ public class Contacto {
     }
 
     private TipoContacto obtenerTipoContacto(String tipoContactoStr) {
+        if (tipoContactoStr == null || tipoContactoStr.isBlank()) {
+            throw new IllegalArgumentException("El tipo de contacto es obligatorio (MAIL, SMS o WHATSAPP).");
+        }
         if (tipoContactoStr.equalsIgnoreCase("mail")) {
             return TipoContacto.MAIL;
         } else if (tipoContactoStr.equalsIgnoreCase("sms")) {

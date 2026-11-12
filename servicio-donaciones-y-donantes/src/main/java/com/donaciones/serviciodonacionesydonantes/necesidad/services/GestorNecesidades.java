@@ -12,6 +12,7 @@ import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.categoria.services.GestorCategoria;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
+import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
 import com.donaciones.serviciodonacionesydonantes.excepciones.NoEncontradoException;
 import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.ModificarNecesidadExtraordinariaDto;
@@ -51,6 +52,9 @@ public class GestorNecesidades {
     /** Crea la necesidad (recurrente o extraordinaria según el DTO) para la entidad y la guarda. */
     public Necesidad crearNecesidad(NecesidadDto dto, UUID idEntidad) {
         EntidadBeneficiaria entidad = this.gestorEntidades.obtenerPorId(idEntidad);
+        if (entidad.estaDadaDeBaja()) {
+            throw new ConflictoException("La entidad beneficiaria " + idEntidad + " está dada de baja.");
+        }
         Subcategoria subcategoria = buscarSubcategoria(dto.subcategoria());
         UUID id = UUID.randomUUID();
 

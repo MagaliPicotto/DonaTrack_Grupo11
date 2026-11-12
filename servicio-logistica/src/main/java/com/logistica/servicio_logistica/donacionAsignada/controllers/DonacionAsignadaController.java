@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.logistica.servicio_logistica.donacionAsignada.jobs.inicializadorCargaDonaciones;
 import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada;
+import com.logistica.servicio_logistica.entrega.models.Estado;
 import com.logistica.servicio_logistica.donacionAsignada.service.GestorDonaciones;
 import com.logistica.servicio_logistica.entrega.dto.EntregaGeneradaDto;
 import com.logistica.servicio_logistica.entrega.dto.SeguimientoDto;
@@ -98,7 +99,9 @@ public class DonacionAsignadaController {
     })
     @GetMapping("/listas-para-entrega")
     public ResponseEntity<List<UUID>> buscarDonacionesListasParaEntrega() {
+        // Solo las que tienen ruta y todavía no salieron: las ya iniciadas o entregadas no están "listas para entregar".
         List<UUID> ids = gestorEntregas.buscarEntregasEnrutadas().stream()
+            .filter(entrega -> entrega.getEstadoActual() == Estado.PENDIENTE)
             .flatMap(entrega -> entrega.getCarga().stream())
             .map(donacion -> donacion.getId())
             .toList();

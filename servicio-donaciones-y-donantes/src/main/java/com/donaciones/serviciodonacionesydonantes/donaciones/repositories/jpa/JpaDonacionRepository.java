@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donaciones.repositories.jpa;
 
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -73,5 +74,23 @@ public class JpaDonacionRepository implements DonacionRepository {
                 .setParameter("id", idDonante)
                 .getSingleResult();
         return cantidad > 0;
+    }
+
+    @Override
+    @Transactional
+    public void darDeBaja(UUID idDonacion, LocalDate fecha) {
+        em.createQuery("update Donacion d set d.fechaBaja = :fecha where d.id = :id")
+                .setParameter("fecha", fecha)
+                .setParameter("id", idDonacion)
+                .executeUpdate();
+    }
+
+    @Override
+    @Transactional
+    public void actualizarDescripcion(UUID idDonacion, String descripcion) {
+        em.createQuery("update Donacion d set d.descripcion = :descripcion where d.id = :id")
+                .setParameter("descripcion", descripcion)
+                .setParameter("id", idDonacion)
+                .executeUpdate();
     }
 }

@@ -41,4 +41,16 @@ public class HttpClienteServicioIncentivos implements ClienteServicioIncentivos 
             throw new RuntimeException("No se pudo actualizar el progreso de la mision del donante", e);
         }
     }
+
+    @Override
+    public void darDeBajaPerfil(UUID idPersona) {
+        try {
+            restClient.delete()
+                .uri("/perfiles-incentivos/{idPersona}", idPersona)
+                .retrieve()
+                .toBodilessEntity();
+        } catch (Exception e) {
+            throw new RuntimeException("No se pudo dar de baja el perfil incentivo del donante", e);
+        }
+    }
 }

@@ -4,16 +4,30 @@ import java.util.UUID;
 import java.time.LocalDate;
 import java.util.List;
 
+/**
+ * Donación independiente para la API.
+ * idDonacionOriginal: la donación que registró el admin (la que se modifica o da de baja en /donaciones/{id}).
+ * estado: valor de TipoEstadoDonacion (EN_DEPOSITO, ASIGNADO, ...).
+ * fecha: registro de la donación; fechaAsignacion: null si todavía no se asignó.
+ * Los datos de la entidad vienen null si no hay asignación.
+ * fotoRecepcion: nombre de la foto que cargó la entidad al recibirla (se ve en GET /fotos/{nombre}); null si no hay.
+ */
 public record DonacionResponse(
     UUID idDonacion,
+    UUID idDonacionOriginal,
     UUID idDonante,
     String descripcionDonacion,
+    String categoria,
     String subcategoria,
     Float cantidadTotal,
     String estado,
+    LocalDate fecha,
     LocalDate fechaAsignacion,
     LocalDate fechaVencimiento,
+    UUID idEntidad,
+    String razonSocialEntidad,
     String organizacionCuit,
+    String fotoRecepcion,
     List<BienResponse> bienes
 ) {
 }

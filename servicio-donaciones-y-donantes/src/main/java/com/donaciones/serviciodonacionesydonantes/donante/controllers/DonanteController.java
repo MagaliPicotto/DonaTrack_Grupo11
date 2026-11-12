@@ -21,6 +21,11 @@ import org.springframework.web.multipart.MultipartFile;
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CambiarContacto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.PaginaResponse;
+import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.FiltroDonaciones;
+import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
+import com.donaciones.serviciodonacionesydonantes.donante.dto.DonanteDetalleResponse;
+import com.donaciones.serviciodonacionesydonantes.donante.dto.DonanteResponseDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaDonanteResponseDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.PersonaHumanaResponseDTO;
 import com.donaciones.serviciodonacionesydonantes.donante.jobs.ValidadorInactividad;
@@ -42,13 +47,16 @@ public class DonanteController {
     private final DonanteService donanteService;
     private final ImportacionDonantesService importacionDonantesService;
     private final ValidadorInactividad validadorInactividad;
+    private final GestorDonaciones gestorDonaciones;
 
     public DonanteController(DonanteService donanteService,
             ImportacionDonantesService importacionDonantesService,
-            ValidadorInactividad validadorInactividad) {
+            ValidadorInactividad validadorInactividad,
+            GestorDonaciones gestorDonaciones) {
         this.donanteService = donanteService;
         this.importacionDonantesService = importacionDonantesService;
         this.validadorInactividad = validadorInactividad;
+        this.gestorDonaciones = gestorDonaciones;
     }
 
     @PostMapping("/validar-inactividad")
@@ -87,8 +95,18 @@ public class DonanteController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Donante>> listar() {
-        return ResponseEntity.ok(donanteService.listar());
+    public PaginaResponse<DonanteResponseDTO> listar(
+            @Parameter(description = "Busca en nombre, apellido, razón social y número de documento (coincidencia parcial).",
+                example = "ana") @RequestParam(required = false) String q,
+            @Parameter(description = "HUMANA o JURIDICA.", example = "HUMANA") @RequestParam(required = false) String tipo,
+            @Parameter(description = "Número de página, empieza en 0.") @RequestParam(defaultValue = "0") int pagina,
+            @Parameter(description = "Elementos por página (1 a 100).") @RequestParam(defaultValue = "20") int tamanio) {
+        PaginaResponse.validar(pagina, tamanio);
+        List<DonanteResponseDTO> contenido = donanteService.listarPagina(q, tipo, pagina, tamanio).stream()
+            .map(donante -> DonanteResponseDTO.de(donante, gestorDonaciones.contarDonacionesIndependientes(
+                new FiltroDonaciones(donante.getId(), null, null, null, null, null, null, null, null, null))))
+            .toList();
+        return PaginaResponse.de(contenido, pagina, tamanio, donanteService.contar(q, tipo));
     }
 
     // — Búsquedas —
@@ -105,9 +123,16 @@ public class DonanteController {
         return ResponseEntity.ok(donanteService.buscarPersonaDonante(id));
     }
 
+    /** Baja lógica: deja de listarse y no recibe donaciones nuevas; conserva su historial. 409 si ya estaba dado de baja. */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> darDeBaja(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
+        donanteService.darDeBaja(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{id}")
-    public ResponseEntity<Donante> buscarPorId(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
-        return ResponseEntity.ok(donanteService.buscarPorId(id));
+    public ResponseEntity<DonanteDetalleResponse> buscarPorId(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
+        return ResponseEntity.ok(DonanteDetalleResponse.de(donanteService.buscarPorId(id)));
     }
 
     // — Contactos —

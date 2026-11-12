@@ -24,6 +24,14 @@ public interface EntidadBeneficiariaRepository {
 
     List<EntidadBeneficiaria> buscarTodas();
 
+    /**
+     * Página de entidades ordenadas por razón social (pagina empieza en 0). texto: coincidencia parcial, sin
+     * distinguir mayúsculas, en razón social, rubro o ciudad; null no filtra.
+     */
+    List<EntidadBeneficiaria> buscarPagina(String texto, int pagina, int tamanio);
+
+    long contar(String texto);
+
     Optional<EntidadBeneficiaria> buscarPorCuit(String cuit);
 
     /** {@code true} si hay una entidad con ese CUIT distinta de {@code idExcluido} (si se informa). */

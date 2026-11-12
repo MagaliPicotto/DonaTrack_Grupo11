@@ -50,7 +50,7 @@ public abstract class Bien {
     @Column(name = "cantidad", columnDefinition = "numeric")
     private Float cantidad;
 
-    @Column(name = "ruta_foto", length = 50)
+    @Column(name = "ruta_foto", length = 255)
     private String rutaFoto;
 
     @Column(name = "peso", columnDefinition = "numeric")

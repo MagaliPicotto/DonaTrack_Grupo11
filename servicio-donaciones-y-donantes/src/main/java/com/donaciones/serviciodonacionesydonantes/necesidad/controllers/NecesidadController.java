@@ -21,7 +21,9 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.dto.ModificarNecesid
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.ModificarNecesidadRecurrenteDto;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadExtraordinariaDto;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.NecesidadRecurrenteDto;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.PaginaResponse;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.response.NecesidadResponse;
+import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.response.PeriodoResponse;
 import com.donaciones.serviciodonacionesydonantes.necesidad.jobs.FinalizadorPeriodos;
 import com.donaciones.serviciodonacionesydonantes.necesidad.services.GestorNecesidades;
@@ -51,12 +53,23 @@ class NecesidadController {
     }
 
     @GetMapping
-    public ResponseEntity<List<NecesidadResponse>> listar(
+    /**
+     * Todas las necesidades del sistema, paginadas. "satisfecha" se calcula con las asignaciones (no es una
+     * columna), por eso se filtra primero y se pagina después.
+     */
+    public PaginaResponse<NecesidadResponse> listar(
             @RequestParam(required = false) Boolean activa,
-            @RequestParam(required = false) Boolean satisfecha) {
-        return ResponseEntity.ok(gestorNecesidades.listarNecesidades(activa, satisfecha).stream()
+            @RequestParam(required = false) Boolean satisfecha,
+            @Parameter(description = "Número de página, empieza en 0.") @RequestParam(defaultValue = "0") int pagina,
+            @Parameter(description = "Elementos por página (1 a 100).") @RequestParam(defaultValue = "20") int tamanio) {
+        PaginaResponse.validar(pagina, tamanio);
+        List<Necesidad> filtradas = gestorNecesidades.listarNecesidades(activa, satisfecha);
+        List<NecesidadResponse> contenido = filtradas.stream()
+            .skip((long) pagina * tamanio)
+            .limit(tamanio)
             .map(NecesidadResponse::de)
-            .toList());
+            .toList();
+        return PaginaResponse.de(contenido, pagina, tamanio, filtradas.size());
     }
 
     @GetMapping("/{id}")

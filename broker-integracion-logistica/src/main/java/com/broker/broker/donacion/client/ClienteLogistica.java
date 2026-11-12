@@ -15,6 +15,7 @@ public interface ClienteLogistica {
     ResponseEntity<String> confirmarRecepcion(String idEntrega, String foto);
 
     ResponseEntity<String> marcarNoRecibida(String idEntrega);
+    ResponseEntity<String> marcarPendiente(String idEntrega);
 
     ResponseEntity<String> cargarFotos(String idEntrega, List<String> fotos);
 

@@ -1,5 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.donante.dto;
 
+import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 public record DireccionDto(
@@ -17,5 +19,19 @@ public record DireccionDto(
     String departamento,
     @Schema(example = "C1043")
     String codigoPostal
-) {}
+) {
 
+    public static DireccionDto de(Direccion direccion) {
+        if (direccion == null) {
+            return null;
+        }
+        return new DireccionDto(
+            direccion.getCalle(),
+            direccion.getNumero(),
+            direccion.getCiudad(),
+            direccion.getProvincia(),
+            direccion.getPais(),
+            direccion.getDepartamento(),
+            direccion.getCodigoPostal());
+    }
+}

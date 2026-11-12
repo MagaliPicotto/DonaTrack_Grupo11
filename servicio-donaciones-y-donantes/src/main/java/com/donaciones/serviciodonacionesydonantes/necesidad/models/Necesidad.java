@@ -50,9 +50,9 @@ public abstract class Necesidad {
     @Column(name = "descripcion", length = 50)
     protected String descripcion;
 
-    /** Borrado lógico: una necesidad inactiva conserva su historial y se puede reactivar. */
-    @Column(name = "activa", nullable = false)
-    protected boolean activa;
+    /** Baja lógica: una necesidad dada de baja (inactiva) conserva su historial y se puede reactivar. */
+    @Column(name = "fecha_baja")
+    protected LocalDate fechaBaja;
 
     // Lo cubierto no se guarda en la necesidad: se calcula consultando sus asignaciones.
     // No se persiste: el repositorio lo vuelve a enganchar cada vez que lee la necesidad.
@@ -62,7 +62,6 @@ public abstract class Necesidad {
 
     /** Requerido por JPA. */
     protected Necesidad() {
-        this.activa = true;
     }
 
     public Necesidad(UUID id, Subcategoria subcategoria, String descripcion, GestorAsignacion gestorAsignacion) {
@@ -70,7 +69,6 @@ public abstract class Necesidad {
         this.subcategoria = subcategoria;
         this.descripcion = descripcion;
         this.gestorAsignacion = gestorAsignacion;
-        this.activa = true;
     }
 
     public UUID getId() {
@@ -89,12 +87,21 @@ public abstract class Necesidad {
         this.descripcion = descripcion;
     }
 
+    /** Activa = no dada de baja. */
     public boolean isActiva() {
-        return this.activa;
+        return this.fechaBaja == null;
+    }
+
+    public LocalDate getFechaBaja() {
+        return this.fechaBaja;
     }
 
     public void desactivar() {
-        this.activa = false;
+        this.fechaBaja = LocalDate.now();
+    }
+
+    protected void activar() {
+        this.fechaBaja = null;
     }
 
     public abstract void reactivar();

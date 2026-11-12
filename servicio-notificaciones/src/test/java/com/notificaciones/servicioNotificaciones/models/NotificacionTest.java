@@ -28,4 +28,9 @@ class NotificacionTest {
     void alta_tipoDesconocido_lanza() {
         assertThrows(IllegalArgumentException.class, () -> new Notificacion("fax", "123", "hola"));
     }
+
+    @Test
+    void alta_sinTipo_lanzaIllegalArgumentEnVezDeNullPointer() {
+        assertThrows(IllegalArgumentException.class, () -> new Notificacion(null, "123", "hola"));
+    }
 }

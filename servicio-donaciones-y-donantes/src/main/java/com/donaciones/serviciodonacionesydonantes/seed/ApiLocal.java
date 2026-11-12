@@ -6,6 +6,7 @@ import java.util.function.Predicate;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -38,18 +39,46 @@ public class ApiLocal {
             .body(JsonNode.class);
     }
 
+    /** Registra una donación sin fotos: el endpoint es multipart, con el JSON en la parte "datos". */
+    public JsonNode postDonacion(String datos, UUID idDonante) {
+        MultipartBodyBuilder cuerpo = new MultipartBodyBuilder();
+        cuerpo.part("datos", datos, MediaType.APPLICATION_JSON);
+        return restClient.post()
+            .uri("/donantes/{id}/donaciones", idDonante)
+            .contentType(MediaType.MULTIPART_FORM_DATA)
+            .body(cuerpo.build())
+            .retrieve()
+            .body(JsonNode.class);
+    }
+
     public JsonNode get(String uri, Object... variables) {
         return restClient.get().uri(uri, variables).retrieve().body(JsonNode.class);
     }
 
     /** Id del donante cuyo documento es {@code documento}, si existe. */
     public Optional<UUID> idDonante(String documento) {
-        return idEn(get("/donantes"), d -> documento.equals(d.path("persona").path("documento").path("detalle").asText()));
+        return idEnPaginas("/donantes", d -> documento.equals(d.path("documento").asText()));
     }
 
     /** Id de la entidad beneficiaria cuyo CUIT es {@code cuit}, si existe. */
     public Optional<UUID> idEntidad(String cuit) {
-        return idEn(get("/entidades"), e -> cuit.equals(e.path("personaJuridica").path("documento").path("detalle").asText()));
+        return idEnPaginas("/entidades", e -> cuit.equals(e.path("documento").path("detalle").asText()));
+    }
+
+    /** Recorre todas las páginas de un listado paginado hasta encontrar el elemento. */
+    private Optional<UUID> idEnPaginas(String uri, Predicate<JsonNode> condicion) {
+        int pagina = 0;
+        while (true) {
+            JsonNode respuesta = get(uri + "?pagina={pagina}&tamanio=100", pagina);
+            if (respuesta == null) {
+                return Optional.empty();
+            }
+            Optional<UUID> id = idEn(respuesta.path("contenido"), condicion);
+            if (id.isPresent() || pagina + 1 >= respuesta.path("totalPaginas").asInt()) {
+                return id;
+            }
+            pagina++;
+        }
     }
 
     /** Id de la primera necesidad de la entidad con ese tipo y subcategoría. */

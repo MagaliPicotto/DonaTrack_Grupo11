@@ -152,10 +152,10 @@ class CicloEstadosDonacionTest {
     @Order(1)
     void altaQuedaEnDepositoYSePuedeVencerAMano() throws Exception {
         idVencida = registrarDonacion();
-        assertEquals("EnDeposito", estadoDonacion(idVencida));
+        assertEquals("EN_DEPOSITO", estadoDonacion(idVencida));
 
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/" + idVencida + "/vencida", null), 200);
-        assertEquals("Vencido", estadoDonacion(idVencida));
+        assertEquals("VENCIDO", estadoDonacion(idVencida));
     }
 
     @Test
@@ -167,7 +167,7 @@ class CicloEstadosDonacionTest {
                 {"idDonacion":"%s","idNecesidad":"%s"}
                 """.formatted(idEntregada, idNecesidad)), 200);
 
-        assertEquals("Asignado", estadoDonacion(idEntregada));
+        assertEquals("ASIGNADO", estadoDonacion(idEntregada));
         Respuesta necesidad = exigir(enviar("GET", DONACIONES + "/necesidades/" + idNecesidad, null), 200);
         assertTrue(necesidad.arbol().get("cantidadCubierta").asDouble() > 0,
                 "La necesidad deberia reflejar la donacion asignada como cubierta");
@@ -182,7 +182,7 @@ class CicloEstadosDonacionTest {
         fechaEntregada = generarRutaPara(patenteEntregada);
 
         marcarListasParaEntregar(idEntregada);
-        assertEquals("ListoParaEntregar", estadoDonacion(idEntregada));
+        assertEquals("LISTO_PARA_ENTREGAR", estadoDonacion(idEntregada));
     }
 
     @Test
@@ -192,7 +192,7 @@ class CicloEstadosDonacionTest {
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/en-traslado", """
                 {"ids":["%s"]}
                 """.formatted(idEntregada)), 200);
-        assertEquals("EnTraslado", estadoDonacion(idEntregada));
+        assertEquals("EN_TRASLADO", estadoDonacion(idEntregada));
 
         JsonNode entrega = siguienteEntrega(patenteEntregada, fechaEntregada);
         assertEquals("EN_TRASLADO", ultimoEstado(entrega));
@@ -210,7 +210,7 @@ class CicloEstadosDonacionTest {
                 {"ids":["%s"],"patenteCamion":"%s"}
                 """.formatted(idEntregada, patenteEntregada)), 200);
 
-        assertEquals("Entregado", estadoDonacion(idEntregada));
+        assertEquals("ENTREGADO", estadoDonacion(idEntregada));
     }
 
     @Test
@@ -221,7 +221,7 @@ class CicloEstadosDonacionTest {
         exigir(enviar("POST", DONACIONES + "/asignaciones/asignar", """
                 {"idDonacion":"%s","idNecesidad":"%s"}
                 """.formatted(idFallida, idNecesidad)), 200);
-        assertEquals("Asignado", estadoDonacion(idFallida));
+        assertEquals("ASIGNADO", estadoDonacion(idFallida));
 
         generarEntregasCon(idFallida);
         patenteFallida = "B" + sufijo.substring(0, Math.min(6, sufijo.length()));
@@ -229,13 +229,13 @@ class CicloEstadosDonacionTest {
         fechaFallida = generarRutaPara(patenteFallida);
 
         marcarListasParaEntregar(idFallida);
-        assertEquals("ListoParaEntregar", estadoDonacion(idFallida));
+        assertEquals("LISTO_PARA_ENTREGAR", estadoDonacion(idFallida));
 
         exigir(enviar("POST", BROKER + "/rutas/iniciar?patente=" + patenteFallida + "&fecha=" + fechaFallida, null), 200);
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/en-traslado", """
                 {"ids":["%s"]}
                 """.formatted(idFallida)), 200);
-        assertEquals("EnTraslado", estadoDonacion(idFallida));
+        assertEquals("EN_TRASLADO", estadoDonacion(idFallida));
 
         JsonNode entrega = siguienteEntrega(patenteFallida, fechaFallida);
         assertEquals("EN_TRASLADO", ultimoEstado(entrega));
@@ -246,26 +246,39 @@ class CicloEstadosDonacionTest {
                 {"ids":["%s"],"justificacion":"Nadie respondio"}
                 """.formatted(idFallida)), 200);
 
-        assertEquals("Asignado", estadoDonacion(idFallida));
+        // Queda en entrega fallida hasta que la revise una persona administradora (E3).
+        assertEquals("ENTREGA_FALLIDA", estadoDonacion(idFallida));
     }
 
     @Test
     @Order(7)
+    void elAdministradorDevuelveAlDepositoLaEntregaNoRecibida() throws Exception {
+        Respuesta aRevisar = exigir(enviar("GET",
+            DONACIONES + "/donaciones-independientes?estado=ENTREGA_FALLIDA&ids=" + idFallida, null), 200);
+        assertEquals(1, aRevisar.arbol.get("totalElementos").asInt());
+
+        exigir(enviar("POST", DONACIONES + "/donaciones-independientes/" + idFallida + "/devolver-al-deposito", null), 200);
+
+        assertEquals("ASIGNADO", estadoDonacion(idFallida));
+    }
+
+    @Test
+    @Order(8)
     void entregaFallidaSeReplanificaYSeTerminaEntregando() throws Exception {
-        // La entrega quedó PENDIENTE en logística: entra en la próxima generación de rutas.
+        // El administrador la devolvió a PENDIENTE en logística: entra en la próxima generación de rutas.
         // Se usa un camión nuevo porque el camión B ya tiene una ruta para esta fecha.
         patenteReintento = "C" + sufijo.substring(0, Math.min(6, sufijo.length()));
         dejarSoloEsteCamion(patenteReintento);
         fechaReintento = generarRutaPara(patenteReintento);
 
         marcarListasParaEntregar(idFallida);
-        assertEquals("ListoParaEntregar", estadoDonacion(idFallida));
+        assertEquals("LISTO_PARA_ENTREGAR", estadoDonacion(idFallida));
 
         exigir(enviar("POST", BROKER + "/rutas/iniciar?patente=" + patenteReintento + "&fecha=" + fechaReintento, null), 200);
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/en-traslado", """
                 {"ids":["%s"]}
                 """.formatted(idFallida)), 200);
-        assertEquals("EnTraslado", estadoDonacion(idFallida));
+        assertEquals("EN_TRASLADO", estadoDonacion(idFallida));
 
         JsonNode entrega = siguienteEntrega(patenteReintento, fechaReintento);
         assertEquals("EN_TRASLADO", ultimoEstado(entrega));
@@ -278,11 +291,11 @@ class CicloEstadosDonacionTest {
                 {"ids":["%s"],"patenteCamion":"%s"}
                 """.formatted(idFallida, patenteReintento)), 200);
 
-        assertEquals("Entregado", estadoDonacion(idFallida));
+        assertEquals("ENTREGADO", estadoDonacion(idFallida));
     }
 
     private String registrarDonacion() throws Exception {
-        Respuesta respuesta = exigir(enviar("POST", DONACIONES + "/donantes/" + idDonante + "/donaciones", """
+        Respuesta respuesta = exigir(enviarDonacion(DONACIONES + "/donantes/" + idDonante + "/donaciones", """
                 {
                   "descripcion": "Leche %s",
                   "bienes": [
@@ -292,7 +305,6 @@ class CicloEstadosDonacionTest {
                       "unidad": "LITRO",
                       "descripcion": "Leche entera",
                       "cantidad": 2,
-                      "rutaFoto": "https://ejemplo.com/leche.jpg",
                       "fechaVencimiento": "2026-12-31"
                     }
                   ]
@@ -393,10 +405,27 @@ class CicloEstadosDonacionTest {
         return respuesta;
     }
 
+    // Registrar donación es multipart: el JSON va en la parte "datos" (las fotos de los bienes son opcionales).
+    private static final String FIN = "\r\n";
+
+    private Respuesta enviarDonacion(String url, String datos) throws Exception {
+        String limite = "e2e-" + System.nanoTime();
+        String cuerpo = "--" + limite + FIN
+            + "Content-Disposition: form-data; name=\"datos\"" + FIN
+            + "Content-Type: application/json" + FIN + FIN
+            + datos + FIN
+            + "--" + limite + "--" + FIN;
+        return enviar("POST", url, cuerpo, "multipart/form-data; boundary=" + limite);
+    }
+
     private Respuesta enviar(String metodo, String url, String cuerpo) throws Exception {
+        return enviar(metodo, url, cuerpo, "application/json");
+    }
+
+    private Respuesta enviar(String metodo, String url, String cuerpo, String tipoContenido) throws Exception {
         HttpRequest.Builder pedido = HttpRequest.newBuilder(URI.create(url));
         if (cuerpo != null) {
-            pedido.header("Content-Type", "application/json");
+            pedido.header("Content-Type", tipoContenido);
             pedido.method(metodo, HttpRequest.BodyPublishers.ofString(cuerpo));
         } else if ("GET".equals(metodo)) {
             pedido.GET();

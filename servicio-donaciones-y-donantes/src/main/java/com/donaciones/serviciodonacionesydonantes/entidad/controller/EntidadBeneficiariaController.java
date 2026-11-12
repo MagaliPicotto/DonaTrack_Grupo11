@@ -15,11 +15,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionResponse;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionResponseMapper;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDonacion;
+import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.FiltroDonaciones;
+import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.DireccionDto;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.PaginaResponse;
 import com.donaciones.serviciodonacionesydonantes.entidad.dto.EntidadBeneficiariaDto;
+import com.donaciones.serviciodonacionesydonantes.entidad.dto.EntidadResponse;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.entidad.service.GestorEntidadesBeneficiarias;
 import com.donaciones.serviciodonacionesydonantes.necesidad.dto.response.NecesidadResponse;
@@ -39,36 +44,55 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 @RequestMapping("/entidades")
 public class EntidadBeneficiariaController {
     private final GestorEntidadesBeneficiarias gestorEntidadesBeneficiarias;
-    private final GestorAsignacion gestorAsignacion;
     private final GestorNecesidades gestorNecesidades;
+    private final GestorDonaciones gestorDonaciones;
+    private final DonacionResponseMapper donacionResponseMapper;
 
     public EntidadBeneficiariaController(
             GestorEntidadesBeneficiarias gestorEntidadesBeneficiarias,
-            GestorAsignacion gestorAsignacion,
-            GestorNecesidades gestorNecesidades) {
+            GestorNecesidades gestorNecesidades,
+            GestorDonaciones gestorDonaciones,
+            DonacionResponseMapper donacionResponseMapper) {
         this.gestorEntidadesBeneficiarias = gestorEntidadesBeneficiarias;
-        this.gestorAsignacion = gestorAsignacion;
         this.gestorNecesidades = gestorNecesidades;
+        this.gestorDonaciones = gestorDonaciones;
+        this.donacionResponseMapper = donacionResponseMapper;
     }
 
     @GetMapping
-    public ResponseEntity<List<EntidadBeneficiaria>> obtenerTodas() {
-        return ResponseEntity.ok(gestorEntidadesBeneficiarias.getEntidadesBeneficiarias());
+    public PaginaResponse<EntidadResponse> obtenerTodas(
+            @Parameter(description = "Busca en razón social, rubro y ciudad (coincidencia parcial).", example = "comedor")
+                @RequestParam(required = false) String q,
+            @Parameter(description = "Número de página, empieza en 0.") @RequestParam(defaultValue = "0") int pagina,
+            @Parameter(description = "Elementos por página (1 a 100).") @RequestParam(defaultValue = "20") int tamanio) {
+        PaginaResponse.validar(pagina, tamanio);
+        List<EntidadResponse> contenido = gestorEntidadesBeneficiarias.buscarPagina(q, pagina, tamanio).stream()
+            .map(this::respuesta)
+            .toList();
+        return PaginaResponse.de(contenido, pagina, tamanio, gestorEntidadesBeneficiarias.contar(q));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<EntidadBeneficiaria> obtenerPorId(
+    public ResponseEntity<EntidadResponse> obtenerPorId(
             @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id) {
-        return ResponseEntity.ok(gestorEntidadesBeneficiarias.obtenerPorId(id));
+        return ResponseEntity.ok(respuesta(gestorEntidadesBeneficiarias.obtenerPorId(id)));
+    }
+
+    /** Arma la respuesta con los contadores: necesidades activas sin cubrir y donaciones ya entregadas. */
+    private EntidadResponse respuesta(EntidadBeneficiaria entidad) {
+        long necesidadesVigentes = gestorNecesidades.listarNecesidadesDeEntidad(entidad.getId(), true, false).size();
+        long donacionesRecibidas = gestorDonaciones.contarDonacionesIndependientes(new FiltroDonaciones(
+            null, entidad.getId(), TipoEstadoDonacion.ENTREGADO, null, null, null, null, null, null, null));
+        return EntidadResponse.de(entidad, necesidadesVigentes, donacionesRecibidas);
     }
 
     @GetMapping("/{id}/donaciones-asignadas")
-    public ResponseEntity<List<DonacionIndependiente>> obtenerDonacionesAsignadas(
-            @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id) {
-        return ResponseEntity.ok(gestorEntidadesBeneficiarias.obtenerDonacionesAsignadas(
-            id,
-            gestorAsignacion.listarRealizadas()
-        ));
+    public ResponseEntity<List<DonacionResponse>> obtenerDonacionesAsignadas(
+            @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id,
+            @Parameter(example = "EN_TRASLADO") @RequestParam(required = false) TipoEstadoDonacion estado) {
+        gestorEntidadesBeneficiarias.obtenerPorId(id); // 404 si no existe
+        FiltroDonaciones filtro = new FiltroDonaciones(null, id, estado, null, null, null, null, null, null, null);
+        return ResponseEntity.ok(donacionResponseMapper.de(gestorDonaciones.listarDonacionesIndependientes(filtro)));
     }
 
     @GetMapping("/{id}/necesidades")
@@ -86,7 +110,7 @@ public class EntidadBeneficiariaController {
         mediaType = "application/json",
         examples = @ExampleObject(name = "Entidad beneficiaria", value = SwaggerExamples.ENTIDAD_BENEFICIARIA)
     ))
-    public ResponseEntity<EntidadBeneficiaria> crear(@RequestBody EntidadBeneficiariaDto dto) {
+    public ResponseEntity<EntidadResponse> crear(@RequestBody EntidadBeneficiariaDto dto) {
         List<Contacto> contactos = dto.contactos().stream()
             .map(c -> new Contacto(TipoContacto.valueOf(c.tipo()), c.detalle(), c.esPredeterminado()))
             .toList();
@@ -100,7 +124,7 @@ public class EntidadBeneficiariaController {
 
         EntidadBeneficiaria entidad = new EntidadBeneficiaria(personaJuridica, null);
 
-        return ResponseEntity.status(201).body(gestorEntidadesBeneficiarias.crear(entidad));
+        return ResponseEntity.status(201).body(respuesta(gestorEntidadesBeneficiarias.crear(entidad)));
     }
 
     @PutMapping("/{id}")
@@ -108,7 +132,7 @@ public class EntidadBeneficiariaController {
         mediaType = "application/json",
         examples = @ExampleObject(name = "Entidad beneficiaria", value = SwaggerExamples.ENTIDAD_BENEFICIARIA_MODIFICACION)
     ))
-    public ResponseEntity<EntidadBeneficiaria> modificar(
+    public ResponseEntity<EntidadResponse> modificar(
             @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id,
             @RequestBody EntidadBeneficiariaDto dto) {
         EntidadBeneficiaria entidad = gestorEntidadesBeneficiarias.obtenerPorId(id);
@@ -123,12 +147,13 @@ public class EntidadBeneficiariaController {
         personaJuridica.getDocumento().setDetalle(dto.documento().detalle());
         copiarDireccion(personaJuridica.getDireccion(), dto.direccion());
         
-        return ResponseEntity.ok(gestorEntidadesBeneficiarias.guardar(entidad));
+        return ResponseEntity.ok(respuesta(gestorEntidadesBeneficiarias.guardar(entidad)));
     }
 
+    /** Baja lógica: deja de listarse y sus necesidades no participan de la asignación. 409 si ya estaba dada de baja. */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id) {
-        gestorEntidadesBeneficiarias.eliminar(id);
+        gestorEntidadesBeneficiarias.darDeBaja(id);
         return ResponseEntity.noContent().build();
     }
 

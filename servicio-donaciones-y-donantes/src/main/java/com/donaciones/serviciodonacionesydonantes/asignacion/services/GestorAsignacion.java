@@ -56,9 +56,15 @@ public class GestorAsignacion {
             .findFirst()
             .orElseThrow(() -> new SolicitudInvalidaException(
                 "La necesidad " + idNecesidad + " no es una opción válida para esta donación."));
+        if (elegida.getEntidad() != null && elegida.getEntidad().estaDadaDeBaja()) {
+            throw new ConflictoException("La entidad beneficiaria de esa necesidad está dada de baja.");
+        }
 
         Asignacion realizada = elegida.asignar();
         DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(idDonacion);
+        if (donacion.getDonacion() != null && donacion.getDonacion().estaDadaDeBaja()) {
+            throw new ConflictoException("La donación está dada de baja, no se puede asignar.");
+        }
         if (!(donacion.estadoActual() instanceof EnDeposito enDeposito)) {
             throw new ConflictoException("La donación no está en depósito, no se puede asignar.");
         }

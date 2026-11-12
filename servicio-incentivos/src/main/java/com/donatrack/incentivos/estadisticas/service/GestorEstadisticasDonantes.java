@@ -13,6 +13,7 @@ import com.donatrack.incentivos.donaciones.client.ClienteServicioDonaciones;
 import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
 import com.donatrack.incentivos.estadisticas.dto.AnaliticaDonanteResponse;
 import com.donatrack.incentivos.estadisticas.dto.ComparacionResponse;
+import com.donatrack.incentivos.estadisticas.dto.EstadisticasSistemaResponse;
 import com.donatrack.incentivos.estadisticas.dto.EvolucionPeriodoResponse;
 import com.donatrack.incentivos.ranking.service.GestorRanking;
 
@@ -64,6 +65,36 @@ public class GestorEstadisticasDonantes {
         }
 
         return evolucion;
+    }
+
+    /** Totales y evolución de todas las donaciones registradas entre desde y hasta (para administradores). */
+    public EstadisticasSistemaResponse getEstadisticasSistema(LocalDate desde, LocalDate hasta, String agrupacion) {
+        validarRango(desde, hasta);
+        HistorialDonaciones historial = clienteDonaciones.obtenerDonacionesSistema(desde, hasta);
+        List<EstadisticasSistemaResponse.PeriodoSistema> evolucion = new java.util.ArrayList<>();
+        LocalDate cursor = desde;
+
+        while (!cursor.isAfter(hasta)) {
+            LocalDate inicioPeriodo = cursor;
+            LocalDate finPeriodo = calcularFinPeriodo(cursor, hasta, agrupacion);
+
+            evolucion.add(new EstadisticasSistemaResponse.PeriodoSistema(
+                formatearPeriodo(inicioPeriodo, finPeriodo, agrupacion),
+                historial.obtenerTotalDonaciones(inicioPeriodo, finPeriodo),
+                historial.obtenerTotalBienesDonados(inicioPeriodo, finPeriodo),
+                historial.obtenerTotalOrganizacionesAyudadas(inicioPeriodo, finPeriodo),
+                historial.obtenerTotalDonantesActivos(inicioPeriodo, finPeriodo)
+            ));
+            cursor = finPeriodo.plusDays(1);
+        }
+
+        EstadisticasSistemaResponse.Totales totales = new EstadisticasSistemaResponse.Totales(
+            historial.obtenerTotalDonaciones(desde, hasta),
+            historial.obtenerTotalBienesDonados(desde, hasta),
+            historial.obtenerTotalOrganizacionesAyudadas(desde, hasta),
+            historial.obtenerTotalDonantesActivos(desde, hasta)
+        );
+        return new EstadisticasSistemaResponse(totales, evolucion);
     }
 
     public ComparacionResponse getComparacion(
