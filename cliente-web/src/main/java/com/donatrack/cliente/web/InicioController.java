@@ -16,6 +16,10 @@ public class InicioController {
         model.addAttribute("navEnlaces", List.of(
                 new EnlaceNav("Mapa de Donaciones", "#", false),
                 new EnlaceNav("Entidades Beneficiarias", "#", false)));
+        model.addAttribute("footerEnlaces", List.of(
+                new EnlaceNav("Privacidad", "#", false),
+                new EnlaceNav("Accesibilidad", "#", false),
+                new EnlaceNav("Contacto", "#", false)));
         model.addAttribute("estadisticas", List.of(
                 new Estadistica("package", "2,847", "Donaciones Realizadas"),
                 new Estadistica("building", "156", "Entidades Beneficiarias"),

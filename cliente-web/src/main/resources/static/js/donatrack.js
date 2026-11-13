@@ -2,6 +2,25 @@
 
 // Mostrar / ocultar contraseña (fragmento fragments/input :: entradaPassword)
 document.addEventListener('click', function (e) {
+  var navButton = e.target.closest('[data-dt-nav-toggle]');
+  if (navButton) {
+    var nav = navButton.closest('.dt-nav');
+    if (nav) {
+      var isOpen = navButton.getAttribute('aria-expanded') !== 'true';
+      nav.classList.toggle('is-open', isOpen);
+      navButton.setAttribute('aria-expanded', String(isOpen));
+      navButton.setAttribute('aria-label', isOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación');
+    }
+    return;
+  }
+
+  var dismissButton = e.target.closest('[data-dt-dismiss]');
+  if (dismissButton) {
+    var toast = dismissButton.closest('.dt-toast');
+    if (toast) toast.remove();
+    return;
+  }
+
   var btn = e.target.closest('[data-dt-toggle-password]');
   if (!btn) return;
   var wrap = btn.closest('.dt-inputwrap');
@@ -14,4 +33,17 @@ document.addEventListener('click', function (e) {
   var eyeOff = btn.querySelector('[data-dt-eye-off]');
   if (eye) eye.hidden = show;
   if (eyeOff) eyeOff.hidden = !show;
+});
+
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  var nav = document.querySelector('.dt-nav.is-open');
+  if (!nav) return;
+  var button = nav.querySelector('[data-dt-nav-toggle]');
+  nav.classList.remove('is-open');
+  if (button) {
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-label', 'Abrir menú de navegación');
+    button.focus();
+  }
 });

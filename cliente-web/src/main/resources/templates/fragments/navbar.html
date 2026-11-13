@@ -15,12 +15,17 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<header th:fragment="navbar" class="dt-nav">
+<header th:fragment="navbar" class="dt-nav" th:with="menuId=${#ids.seq('dt-nav-links')}">
     <div class="dt-nav__inner">
         <a th:href="${inicioHref ?: '/'}" aria-label="DonaTrack, ir al inicio" class="dt-nav__brand">
             <th:block th:replace="~{fragments/logo :: logo(tamano='md', mostrarNombre=true)}"/>
         </a>
-        <nav class="dt-nav__links" aria-label="Principal">
+        <button type="button" class="dt-nav__toggle" data-dt-nav-toggle
+                th:attr="aria-controls=${menuId}" aria-expanded="false" aria-label="Abrir menú de navegación">
+            <span>Menú</span>
+            <th:block th:replace="~{fragments/icon :: icono(nombre='menu', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
+        </button>
+        <nav th:id="${menuId}" class="dt-nav__links" aria-label="Principal">
             <a th:each="l : ${enlaces}" class="dt-nav__link"
                th:classappend="${l.activo} ? 'is-active'"
                th:href="${l.href}"

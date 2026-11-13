@@ -24,7 +24,8 @@ class ClienteWebMvcTest {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Conectamos donaciones con quienes más las necesitan")))
-                .andExpect(content().string(containsString("2,847")));
+                .andExpect(content().string(containsString("2,847")))
+                .andExpect(content().string(containsString("dt-footer__links")));
     }
 
 }
