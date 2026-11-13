@@ -473,7 +473,8 @@ public class AdminApiRest implements AdminApi {
                 return nombreArchivo;
             }
         });
-        return donaciones.multipartRequest("/donantes/importar", partes, String.class);
+        // Con miles de filas donaciones tarda minutos (crea cada donante y su perfil en incentivos): sin timeout.
+        return donaciones.sinTimeout().multipartRequest("/donantes/importar", partes, String.class);
     }
 
     // ---------------------------------------------------------------- entidades

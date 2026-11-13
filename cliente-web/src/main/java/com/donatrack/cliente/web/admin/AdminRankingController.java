@@ -21,9 +21,10 @@ public class AdminRankingController {
     @GetMapping("/admin/ranking")
     public String ranking(Model model) {
         AdminVista.preparar(model, AdminVista.RANKING);
-        YearMonth actual = YearMonth.now();
-        model.addAttribute("periodo", AdminDatos.nombrePeriodo(actual));
-        model.addAttribute("posiciones", api.ranking(actual));
+        // Incentivos guarda el ranking al cerrar el mes (día 1): el último disponible es el del mes anterior.
+        YearMonth ultimoCerrado = YearMonth.now().minusMonths(1);
+        model.addAttribute("periodo", AdminDatos.nombrePeriodo(ultimoCerrado));
+        model.addAttribute("posiciones", api.ranking(ultimoCerrado));
         return "admin/ranking/actual";
     }
 
