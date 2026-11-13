@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Donantes · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main>
+        <th:block th:replace="~{admin/fragmentos :: aviso}"/>
+
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Donantes',
+                  subtitulo='Alta, baja y modificación de personas, empresas y organizaciones que donan a través de DonaTrack.',
+                  accion=~{admin/donantes/lista :: div#acciones-donantes})}">
+            <div id="acciones-donantes" class="row wrap">
+                <th:block th:replace="~{fragments/button :: boton(texto='Importar CSV', variante='outline', icono='upload', href=@{/admin/importar})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Agregar donante', icono='plus', href=@{/admin/donantes/nuevo})}"/>
+            </div>
+        </th:block>
+
+        <div class="stack">
+            <h2 th:text="${'Donantes registrados (' + #lists.size(donantes) + ')'}">Donantes registrados (6)</h2>
+
+            <div class="dt-tablewrap">
+                <table class="dt-table">
+                    <caption class="sr-only">Donantes registrados, ordenados por puesto en el ranking del mes</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col">Puesto</th>
+                        <th scope="col">Donante</th>
+                        <th scope="col">Tipo</th>
+                        <th scope="col">Donaciones</th>
+                        <th scope="col"><span class="sr-only">Acciones</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="d : ${donantes}">
+                        <td class="text-label" th:text="${'#' + d.puesto}">#1</td>
+                        <td>
+                            <a th:href="@{/admin/donantes/{id}(id=${d.id})}" th:text="${d.nombre}">Arcos Plateados S.A.</a>
+                            <div class="text-caption text-muted" th:text="${d.correo}">contacto@arcos.com</div>
+                        </td>
+                        <td>
+                            <th:block th:replace="~{fragments/badge :: insignia(texto=${d.tipo}, tono=${d.juridica ? 'info' : 'neutral'}, estilo='soft', icono=${d.juridica ? 'building' : 'user'}, punto=${null}, clase=${null})}"/>
+                        </td>
+                        <td th:text="${d.donaciones}">18</td>
+                        <td>
+                            <div class="row wrap">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Ver detalle', variante='ghost', tamano='sm', icono='eye', href=@{/admin/donantes/{id}(id=${d.id})}, ariaLabel=${'Ver detalle de ' + d.nombre})}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='ghost', tamano='sm', icono='edit', href=@{/admin/donantes/{id}/editar(id=${d.id})}, ariaLabel=${'Editar ' + d.nombre})}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Baja', variante='ghost', tamano='sm', icono='trash', href=@{/admin/donantes/{id}/baja(id=${d.id})}, ariaLabel=${'Dar de baja a ' + d.nombre})}"/>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

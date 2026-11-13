@@ -1,0 +1,140 @@
+package com.donatrack.cliente.web.admin;
+
+import static com.donatrack.cliente.web.admin.AdminDonacionesController.noEncontrado;
+import static com.donatrack.cliente.web.admin.AdminDonacionesController.tieneValor;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import com.donatrack.cliente.ui.Ui.Opcion;
+import com.donatrack.cliente.web.admin.AdminDatos.Camion;
+
+/**
+ * Camiones: alta, baja, modificación y disponibilidad (bocetos 51 y 52, R18).
+ * El modelo de logística tiene patente, volumen, altura, peso y disponible / no disponible.
+ */
+@Controller
+public class AdminCamionesController {
+
+    @GetMapping("/admin/camiones")
+    public String listado(Model model) {
+        AdminVista.preparar(model, AdminVista.CAMIONES);
+        model.addAttribute("camiones", AdminDatos.camiones());
+        return "admin/camiones/lista";
+    }
+
+    @GetMapping("/admin/camiones/nuevo")
+    public String nuevo(Model model) {
+        prepararFormulario(model, Map.of("disponible", "true"), null);
+        return "admin/camiones/formulario";
+    }
+
+    @PostMapping("/admin/camiones/nuevo")
+    public String crear(@RequestParam Map<String, String> datos, Model model, RedirectAttributes redirect) {
+        Map<String, String> errores = validar(datos, null);
+        if (!errores.isEmpty()) {
+            prepararFormulario(model, datos, null);
+            model.addAttribute("errores", errores);
+            AdminVista.avisar(model, "danger", "No se agregó el camión.", "Revisá los campos marcados.");
+            return "admin/camiones/formulario";
+        }
+        AdminVista.avisar(redirect, "success", "Camión " + datos.get("patente").toUpperCase() + " agregado a la flota.", null);
+        return "redirect:/admin/camiones";
+    }
+
+    @GetMapping("/admin/camiones/{patente}/editar")
+    public String editar(@PathVariable String patente, Model model) {
+        Camion camion = buscar(patente);
+        prepararFormulario(model, Map.of(
+                "patente", camion.patente(),
+                "volumen", numero(camion.volumen()),
+                "altura", numero(camion.altura()),
+                "peso", numero(camion.peso()),
+                "disponible", String.valueOf(camion.disponible())), camion);
+        return "admin/camiones/formulario";
+    }
+
+    @PostMapping("/admin/camiones/{patente}/editar")
+    public String guardar(@PathVariable String patente, @RequestParam Map<String, String> datos,
+                          Model model, RedirectAttributes redirect) {
+        Camion camion = buscar(patente);
+        Map<String, String> conPatente = new LinkedHashMap<>(datos);
+        conPatente.put("patente", camion.patente());
+        Map<String, String> errores = validar(conPatente, camion);
+        if (!errores.isEmpty()) {
+            prepararFormulario(model, conPatente, camion);
+            model.addAttribute("errores", errores);
+            AdminVista.avisar(model, "danger", "No se guardaron los cambios.", "Revisá los campos marcados.");
+            return "admin/camiones/formulario";
+        }
+        AdminVista.avisar(redirect, "success", "Camión " + camion.patente() + " actualizado.", null);
+        return "redirect:/admin/camiones";
+    }
+
+    @GetMapping("/admin/camiones/{patente}/baja")
+    public String confirmarBaja(@PathVariable String patente, Model model) {
+        AdminVista.preparar(model, AdminVista.CAMIONES);
+        model.addAttribute("camion", buscar(patente));
+        return "admin/camiones/baja";
+    }
+
+    @PostMapping("/admin/camiones/{patente}/baja")
+    public String darDeBaja(@PathVariable String patente, RedirectAttributes redirect) {
+        Camion camion = buscar(patente);
+        AdminVista.avisar(redirect, "success", "Camión " + camion.patente() + " dado de baja.",
+                "Ya no se le asignan nuevas rutas.");
+        return "redirect:/admin/camiones";
+    }
+
+    private Camion buscar(String patente) {
+        return AdminDatos.camion(patente).orElseThrow(() -> noEncontrado("No se encontró el camión."));
+    }
+
+    private void prepararFormulario(Model model, Map<String, String> datos, Camion editado) {
+        AdminVista.preparar(model, AdminVista.CAMIONES);
+        model.addAttribute("datos", datos);
+        model.addAttribute("camionEditado", editado);
+        model.addAttribute("accionFormulario", editado == null
+                ? "/admin/camiones/nuevo" : "/admin/camiones/" + editado.patente() + "/editar");
+        model.addAttribute("opcionesDisponibilidad", List.of(
+                new Opcion("true", "Disponible"), new Opcion("false", "No disponible")));
+    }
+
+    private Map<String, String> validar(Map<String, String> datos, Camion editado) {
+        Map<String, String> errores = new LinkedHashMap<>();
+        String patente = datos.get("patente");
+        if (!tieneValor(patente)) {
+            errores.put("patente", "Ingresá la patente.");
+        } else if (editado == null && AdminDatos.camion(patente.trim()).isPresent()) {
+            errores.put("patente", "Ya hay un camión con la patente " + patente.toUpperCase() + ".");
+        }
+        positivo(errores, datos, "volumen", "El volumen tiene que ser un número mayor a cero.");
+        positivo(errores, datos, "altura", "La altura tiene que ser un número mayor a cero.");
+        positivo(errores, datos, "peso", "El peso máximo tiene que ser un número mayor a cero.");
+        return errores;
+    }
+
+    private static void positivo(Map<String, String> errores, Map<String, String> datos, String campo, String mensaje) {
+        try {
+            if (Double.parseDouble(datos.getOrDefault(campo, "").replace(',', '.')) <= 0) {
+                errores.put(campo, mensaje);
+            }
+        } catch (NumberFormatException e) {
+            errores.put(campo, mensaje);
+        }
+    }
+
+    private static String numero(double valor) {
+        return valor == Math.rint(valor) ? String.valueOf((long) valor) : String.valueOf(valor);
+    }
+
+}

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Camiones · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main>
+        <th:block th:replace="~{admin/fragmentos :: aviso}"/>
+
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Camiones', subtitulo='Flota disponible para las entregas a las entidades.',
+                  accion=~{fragments/button :: boton(texto='Agregar camión', icono='plus', href=@{/admin/camiones/nuevo})})}"/>
+
+        <div class="stack">
+            <h2 th:text="${'Flota (' + #lists.size(camiones) + ' camiones)'}">Flota</h2>
+            <div class="dt-tablewrap" th:unless="${#lists.isEmpty(camiones)}">
+                <table class="dt-table">
+                    <caption class="sr-only">Camiones de la flota</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col">Patente</th>
+                        <th scope="col">Volumen</th>
+                        <th scope="col">Altura</th>
+                        <th scope="col">Peso máximo</th>
+                        <th scope="col">Disponibilidad</th>
+                        <th scope="col"><span class="sr-only">Acciones</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="c : ${camiones}">
+                        <td class="text-label" th:text="${c.patente}">AB 123 CD</td>
+                        <td th:text="${#numbers.formatDecimal(c.volumen, 1, 'POINT', 1, 'COMMA') + ' m³'}">18 m³</td>
+                        <td th:text="${#numbers.formatDecimal(c.altura, 1, 'POINT', 1, 'COMMA') + ' m'}">2,4 m</td>
+                        <td th:text="${#numbers.formatInteger(c.peso, 1, 'POINT') + ' kg'}">3.500 kg</td>
+                        <td>
+                            <th:block th:replace="~{fragments/badge :: insignia(texto=${c.disponible ? 'Disponible' : 'No disponible'}, tono=${c.disponible ? 'success' : 'neutral'},
+                                      estilo='status', punto=true, icono=${null}, clase=${null})}"/>
+                        </td>
+                        <td>
+                            <div class="row wrap">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='ghost', tamano='sm', icono='edit', href=@{/admin/camiones/{p}/editar(p=${c.patente})}, ariaLabel=${'Editar camión ' + c.patente})}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Baja', variante='ghost', tamano='sm', icono='trash', href=@{/admin/camiones/{p}/baja(p=${c.patente})}, ariaLabel=${'Dar de baja camión ' + c.patente})}"/>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <th:block th:if="${#lists.isEmpty(camiones)}">
+                <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='truck', titulo='Todavía no hay camiones', texto='Agregá el primero para poder planificar entregas.',
+                          accion=~{fragments/button :: boton(texto='Agregar camión', icono='plus', href=@{/admin/camiones/nuevo})})}"/>
+            </th:block>
+        </div>
+    </main>
+</div>
+</body>
+</html>

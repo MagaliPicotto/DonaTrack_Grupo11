@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Detalle de donante · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main>
+        <th:block th:replace="~{admin/fragmentos :: aviso}"/>
+
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo=${donante.nombre}, subtitulo=${donante.tipo + ' · ' + donante.direccion},
+                  volverHref=@{/admin/donantes}, accion=~{admin/donantes/detalle :: div#acciones-donante})}">
+            <div id="acciones-donante" class="row wrap">
+                <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='outline', icono='edit', href=@{/admin/donantes/{id}/editar(id=${donante.id})})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Dar de baja', variante='danger', icono='trash', href=@{/admin/donantes/{id}/baja(id=${donante.id})})}"/>
+            </div>
+        </th:block>
+
+        <div class="stack-lg">
+            <div class="grid grid-4">
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='trending-up', tono='success', valor=${'Puesto #' + donante.puesto}, etiqueta='Ranking del mes')}"/>
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='shield', tono='info', valor=${donante.categoriaIncentivo}, etiqueta='Categoría de incentivos')}"/>
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='package', tono='orange', valor=${donante.donaciones}, etiqueta='Donaciones')}"/>
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='heart', tono='success', valor=${#numbers.formatInteger(donante.kilos, 1, 'POINT') + ' kg'}, etiqueta='Kilos donados')}"/>
+            </div>
+
+            <div th:class="${donante.juridica ? 'grid grid-2' : 'stack'}">
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donantes/detalle :: div#datos-contacto})}">
+                    <div id="datos-contacto" class="stack">
+                        <h2>Datos y contactos</h2>
+                        <div class="grid grid-2">
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Documento</p>
+                                <p class="text-label" th:text="${donante.documento}">CUIT 30-71234567-8</p>
+                            </div>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Aviso predeterminado</p>
+                                <p class="text-label" th:text="${donante.contactoPredeterminado}">Mail</p>
+                            </div>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Correo</p>
+                                <p class="text-label"><a th:href="${'mailto:' + donante.correo}" th:text="${donante.correo}">contacto@arcos.com</a></p>
+                            </div>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Teléfono</p>
+                                <p class="text-label" th:text="${donante.telefono}">+54 11 4300-1000</p>
+                            </div>
+                        </div>
+                    </div>
+                </th:block>
+
+                <th:block th:if="${donante.juridica}">
+                    <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donantes/detalle :: div#representantes})}">
+                        <div id="representantes" class="stack">
+                            <h2>Representantes</h2>
+                            <th:block th:each="r : ${donante.representantes}">
+                                <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${r.nombre + ' · ' + r.cargo}, meta=${r.documento + ' · ' + r.correo}, accion=${null}, peligro=${null})}"/>
+                            </th:block>
+                            <p class="text-body-sm text-muted" th:if="${#lists.isEmpty(donante.representantes)}">No tiene representantes cargados.</p>
+                        </div>
+                    </th:block>
+                </th:block>
+            </div>
+
+            <section class="stack" aria-labelledby="titulo-historial-donante">
+                <h2 id="titulo-historial-donante">Historial de donaciones</h2>
+                <div class="dt-tablewrap" th:unless="${#lists.isEmpty(donacionesDonante)}">
+                    <table class="dt-table">
+                        <caption class="sr-only" th:text="${'Donaciones de ' + donante.nombre}">Donaciones</caption>
+                        <thead>
+                        <tr>
+                            <th scope="col">Código</th>
+                            <th scope="col">Bien</th>
+                            <th scope="col">Entidad</th>
+                            <th scope="col">Estado</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="d : ${donacionesDonante}">
+                            <td><a th:href="@{/admin/donaciones/{c}(c=${d.codigo})}" th:text="${d.codigo}">DON-2044</a></td>
+                            <td th:text="${d.descripcion}">20 unidades · Bancos escolares</td>
+                            <td th:text="${d.entidad ?: 'Sin asignar'}">Escuela Rural N°10</td>
+                            <td><th:block th:replace="~{admin/fragmentos :: estado(e=${d.estado})}"/></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <th:block th:if="${#lists.isEmpty(donacionesDonante)}">
+                    <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='package', titulo='Todavía no registró donaciones', texto=${null},
+                              accion=~{fragments/button :: boton(texto='Registrar donación', icono='plus', href=@{/admin/donaciones/nueva(donante=${donante.id})})})}"/>
+                </th:block>
+            </section>
+        </div>
+    </main>
+</div>
+</body>
+</html>

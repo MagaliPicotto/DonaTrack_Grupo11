@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Panel de administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main>
+        <th:block th:replace="~{admin/fragmentos :: aviso}"/>
+
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Panel de administración', subtitulo='Resumen operativo del día.',
+                  accion=~{fragments/button :: boton(texto='Registrar donación', icono='plus', href=@{/admin/donaciones/nueva})})}"/>
+
+        <div class="stack-lg">
+
+            <section aria-labelledby="titulo-kpis">
+                <h2 id="titulo-kpis" class="sr-only">Indicadores</h2>
+                <div class="grid grid-4">
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='package', tono='success', valor=${kpiDonacionesMes}, etiqueta='Donaciones este mes')}"/>
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='clock', tono='warning', valor=${#lists.size(pendientes)}, etiqueta='Pendientes de asignar')}"/>
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='alert-circle', tono='danger', valor=${#lists.size(fallidas)}, etiqueta='Entregas fallidas')}"/>
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='truck', tono='info', valor=${kpiCamionesDisponibles + ' de ' + kpiCamionesTotal}, etiqueta='Camiones disponibles')}"/>
+                </div>
+            </section>
+
+            <div class="grid grid-2">
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/panel :: div#panel-pendientes})}">
+                    <div id="panel-pendientes" class="stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='clock', tono='warning', titulo='Pendientes de asignar',
+                                  subtitulo='Donaciones en depósito esperando entidad', contador=${#lists.size(pendientes)}, tonoContador='warning')}"/>
+                        <th:block th:each="d : ${pendientes}">
+                            <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${d.codigo + ' · ' + d.descripcion}, meta=${d.donante + ' • ingresó ' + d.ingresoTexto()},
+                                      accion=~{fragments/button :: boton(texto='Asignar', variante='outline', href=@{/admin/asignacion(donacion=${d.codigo})}, ariaLabel=${'Asignar ' + d.codigo})})}"/>
+                        </th:block>
+                        <p class="text-muted text-body-sm" th:if="${#lists.isEmpty(pendientes)}">No hay donaciones esperando asignación.</p>
+                        <th:block th:replace="~{fragments/button :: boton(texto='Ir a Asignación', variante='link', href=@{/admin/asignacion}, iconoDer='arrow-right')}"/>
+                    </div>
+                </th:block>
+
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/panel :: div#panel-fallidas})}">
+                    <div id="panel-fallidas" class="stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='alert-circle', tono='danger', titulo='Entregas fallidas',
+                                  subtitulo='Entregas que la entidad no recibió', contador=${#lists.size(fallidas)}, tonoContador='danger')}"/>
+                        <th:block th:each="d : ${fallidas}">
+                            <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${d.codigo + ' · ' + d.descripcion}, meta=${d.entidad}, peligro=true,
+                                      accion=~{fragments/button :: boton(texto='Revisar', variante='outline', href=@{/admin/entregas-fallidas}, ariaLabel=${'Revisar ' + d.codigo})})}"/>
+                        </th:block>
+                        <p class="text-muted text-body-sm" th:if="${#lists.isEmpty(fallidas)}">No hay entregas fallidas para revisar.</p>
+                        <th:block th:replace="~{fragments/button :: boton(texto='Ver entregas fallidas', variante='link', href=@{/admin/entregas-fallidas}, iconoDer='arrow-right')}"/>
+                    </div>
+                </th:block>
+            </div>
+
+            <section class="stack" aria-labelledby="titulo-atajos">
+                <h2 id="titulo-atajos">Accesos rápidos</h2>
+                <div class="grid grid-3">
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='plus', texto='Registrar donación', href=@{/admin/donaciones/nueva})}"/>
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='package', texto='Donaciones en depósito', href=@{/admin/donaciones(estado='EN_DEPOSITO')})}"/>
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='user', texto='Agregar donante', href=@{/admin/donantes/nuevo})}"/>
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='upload', texto='Importar donantes (CSV)', href=@{/admin/importar})}"/>
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='truck', texto='Agregar camión', href=@{/admin/camiones/nuevo})}"/>
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='trending-up', texto='Ranking mensual', href=@{/admin/ranking})}"/>
+                </div>
+            </section>
+
+            <section class="stack" aria-labelledby="titulo-evolucion">
+                <h2 id="titulo-evolucion">Evolución general</h2>
+                <div class="grid grid-3">
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='package', tono='success', valor=${totalDonadas}, etiqueta='Donaciones (últimos 6 meses)')}"/>
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='check-circle', tono='success', valor=${totalEntregadas}, etiqueta='Entregadas (últimos 6 meses)')}"/>
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='trending-up', tono='info', valor=${tasaEntrega + '%'}, etiqueta='Tasa de entrega')}"/>
+                </div>
+                <div class="grid grid-2">
+                    <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/panel :: div#panel-donadas})}">
+                        <div id="panel-donadas" class="stack">
+                            <h3>Donaciones por mes</h3>
+                            <th:block th:each="m : ${donadasPorMes}">
+                                <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta=${m.mes}, valor=${m.cantidad}, maximo=${maximoMensual}, textoValor=${m.cantidad}, textoCompleto=${null})}"/>
+                            </th:block>
+                        </div>
+                    </th:block>
+                    <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/panel :: div#panel-entregadas})}">
+                        <div id="panel-entregadas" class="stack">
+                            <h3>Entregadas por mes</h3>
+                            <th:block th:each="m : ${entregadasPorMes}">
+                                <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta=${m.mes}, valor=${m.cantidad}, maximo=${maximoMensual}, textoValor=${m.cantidad}, textoCompleto=${null})}"/>
+                            </th:block>
+                        </div>
+                    </th:block>
+                </div>
+            </section>
+
+        </div>
+    </main>
+</div>
+</body>
+</html>
