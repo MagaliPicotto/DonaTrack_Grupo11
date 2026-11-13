@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!--
+  Toast local del área pública (fragments/toast.html todavía no existe: ver PENDIENTES_PUBLICO.md).
+  Uso: <th:block th:replace="~{publico/parciales/toast :: toast}"/>   (ya lo incluye la cabecera)
+  Lee ${toast} (com.donatrack.cliente.publico.vista.Toast): exito e info usan role="status" y se cierran solos
+  a los 5 s; error usa role="alert" y queda hasta que se cierra. Comportamiento en /js/publico/avisos.js.
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="toast" class="pub-toasts" th:if="${toast != null}">
+    <div th:class="${'pub-toast pub-toast--' + toast.tipo}"
+         th:attr="role=${toast.esError() ? 'alert' : 'status'},data-pub-autocierre=${toast.esError() ? null : '5000'}"
+         data-pub-toast="true">
+        <th:block th:replace="~{fragments/icon :: icono(nombre=${toast.esError() ? 'alert-circle' : (toast.tipo == 'info' ? 'bell' : 'check-circle')}, tamano=20, grosor=${null}, titulo=${null}, clase='pub-toast__icono')}"/>
+        <p class="pub-toast__texto text-body-sm" th:text="${toast.mensaje}">Mensaje</p>
+        <button type="button" class="pub-toast__cerrar" aria-label="Cerrar aviso" title="Cerrar aviso" data-pub-cerrar-toast="true">
+            <th:block th:replace="~{fragments/icon :: icono(nombre='x', tamano=18, grosor=${null}, titulo=${null}, clase=${null})}"/>
+        </button>
+    </div>
+</div>
+
+</body>
+</html>

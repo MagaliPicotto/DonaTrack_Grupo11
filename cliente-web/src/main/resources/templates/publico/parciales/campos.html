@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<!--
+  Campos de formulario accesibles del área pública. Reproducen el marcado y las clases de fragments/field,
+  fragments/input y fragments/select, y agregan lo que esos fragments todavía no permiten
+  (ver PENDIENTES_PUBLICO.md): id del mensaje de error/ayuda, aria-describedby, inputmode y "(opcional)".
+
+  El id del control sale del nombre del campo: "direccion.calle" → "direccion-calle",
+  "representantes[0].nombre" → "representantes-0-nombre" (misma regla que ErrorCampo.id).
+  El error se busca solo en ${errores} (Map campo → mensaje que arma ValidadorFormularios).
+
+  Uso:
+    <th:block th:replace="~{publico/parciales/campos :: texto(nombre='email', etiqueta='Correo electrónico', valor=${form.email}, tipo='email', requerido=true, ac='email', ph='nombre@correo.com')}"/>
+    <th:block th:replace="~{publico/parciales/campos :: clave(nombre='contrasena', etiqueta='Contraseña', requerido=true, ac='new-password', ayuda='Mínimo 8 caracteres.')}"/>
+    <th:block th:replace="~{publico/parciales/campos :: seleccion(nombre='genero', etiqueta='Género', valor=${form.genero}, opciones=${etiquetas.opcionesGenero()}, ph='Seleccioná una opción', opcional=true)}"/>
+    <th:block th:replace="~{publico/parciales/campos :: opciones(nombre='contacto.preferido', etiqueta='Medio de contacto preferido', valor=${form.contacto.preferido}, opciones=${...})}"/>
+    <th:block th:replace="~{publico/parciales/campos :: terminos}"/>
+  Props: nombre (obligatorio), etiqueta, valor, tipo (default text), requerido, opcional (muestra "(opcional)"),
+         ayuda, ph (placeholder), ac (autocomplete), icono, modo (inputmode), ancho (true = ocupa las dos columnas),
+         opciones (lista de Ui.Opcion, en seleccion y opciones).
+  Los que no se pasan quedan en null (no hay variables del modelo con esos nombres).
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="texto"
+     th:with="fid=${#strings.replace(#strings.replace(#strings.replace(nombre, '.', '-'), '[', '-'), ']', '')},
+              err=${errores != null ? errores.get(nombre) : null}"
+     th:class="${'dt-field' + (ancho == true ? ' pub-campo--ancho' : '')}">
+    <label class="dt-field__label" th:for="${fid}">
+        <th:block th:text="${etiqueta}"/><span class="dt-field__req" aria-hidden="true" th:if="${requerido == true}"> *</span><span class="text-muted" th:if="${opcional == true}"> (opcional)</span>
+    </label>
+    <div th:class="${'dt-inputwrap' + (icono != null ? ' has-icon' : '')}">
+        <th:block th:if="${icono != null}">
+            <th:block th:replace="~{fragments/icon :: icono(nombre=${icono}, tamano=16, grosor=${null}, titulo=${null}, clase='dt-inputwrap__icon')}"/>
+        </th:block>
+        <input th:type="${tipo ?: 'text'}" th:id="${fid}" th:name="${nombre}" th:value="${valor}" th:placeholder="${ph}"
+               th:required="${requerido == true}"
+               th:class="${'dt-input' + (err != null ? ' is-invalid' : '')}"
+               th:attr="autocomplete=${ac},inputmode=${modo},aria-invalid=${err != null ? 'true' : null},aria-describedby=${err != null ? fid + '-error' : (ayuda != null ? fid + '-ayuda' : null)}"/>
+    </div>
+    <p th:if="${err != null}" th:id="${fid + '-error'}" class="dt-field__msg dt-field__msg--error"><span class="sr-only">Error: </span><th:block th:text="${err}"/></p>
+    <p th:if="${err == null and ayuda != null}" th:id="${fid + '-ayuda'}" class="dt-field__msg" th:text="${ayuda}">Ayuda</p>
+</div>
+
+<div th:fragment="clave"
+     th:with="fid=${#strings.replace(#strings.replace(#strings.replace(nombre, '.', '-'), '[', '-'), ']', '')},
+              err=${errores != null ? errores.get(nombre) : null}"
+     th:class="${'dt-field' + (ancho == true ? ' pub-campo--ancho' : '')}">
+    <label class="dt-field__label" th:for="${fid}">
+        <th:block th:text="${etiqueta}"/><span class="dt-field__req" aria-hidden="true" th:if="${requerido == true}"> *</span>
+    </label>
+    <div class="dt-inputwrap has-suffix">
+        <input type="password" th:id="${fid}" th:name="${nombre}" th:placeholder="${ph}"
+               th:required="${requerido == true}"
+               th:class="${'dt-input' + (err != null ? ' is-invalid' : '')}"
+               th:attr="autocomplete=${ac ?: 'current-password'},aria-invalid=${err != null ? 'true' : null},aria-describedby=${err != null ? fid + '-error' : (ayuda != null ? fid + '-ayuda' : null)}"/>
+        <span class="dt-inputwrap__suffix">
+            <button type="button" class="dt-inputwrap__toggle" data-dt-toggle-password="true" aria-label="Mostrar contraseña" title="Mostrar u ocultar la contraseña">
+                <span data-dt-eye="true">
+                    <th:block th:replace="~{fragments/icon :: icono(nombre='eye', tamano=18, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                </span>
+                <span data-dt-eye-off="true" hidden="hidden">
+                    <th:block th:replace="~{fragments/icon :: icono(nombre='eye-off', tamano=18, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                </span>
+            </button>
+        </span>
+    </div>
+    <p th:if="${err != null}" th:id="${fid + '-error'}" class="dt-field__msg dt-field__msg--error"><span class="sr-only">Error: </span><th:block th:text="${err}"/></p>
+    <p th:if="${err == null and ayuda != null}" th:id="${fid + '-ayuda'}" class="dt-field__msg" th:text="${ayuda}">Ayuda</p>
+</div>
+
+<div th:fragment="seleccion"
+     th:with="fid=${#strings.replace(#strings.replace(#strings.replace(nombre, '.', '-'), '[', '-'), ']', '')},
+              err=${errores != null ? errores.get(nombre) : null}"
+     th:class="${'dt-field' + (ancho == true ? ' pub-campo--ancho' : '')}">
+    <label class="dt-field__label" th:for="${fid}">
+        <th:block th:text="${etiqueta}"/><span class="dt-field__req" aria-hidden="true" th:if="${requerido == true}"> *</span><span class="text-muted" th:if="${opcional == true}"> (opcional)</span>
+    </label>
+    <div class="dt-selectwrap">
+        <select th:id="${fid}" th:name="${nombre}" th:required="${requerido == true}"
+                th:class="${'dt-input dt-select' + (err != null ? ' is-invalid' : '')}"
+                th:attr="aria-invalid=${err != null ? 'true' : null},aria-describedby=${err != null ? fid + '-error' : (ayuda != null ? fid + '-ayuda' : null)}">
+            <option value="" th:if="${ph != null}" th:selected="${valor == null or valor == ''}" th:text="${ph}">Seleccioná</option>
+            <option th:each="op : ${opciones}" th:value="${op.valor}" th:selected="${op.valor == valor}" th:text="${op.etiqueta}">Opción</option>
+        </select>
+        <th:block th:replace="~{fragments/icon :: icono(nombre='chevron-down', tamano=16, grosor=${null}, titulo=${null}, clase='dt-selectwrap__chev')}"/>
+    </div>
+    <p th:if="${err != null}" th:id="${fid + '-error'}" class="dt-field__msg dt-field__msg--error"><span class="sr-only">Error: </span><th:block th:text="${err}"/></p>
+    <p th:if="${err == null and ayuda != null}" th:id="${fid + '-ayuda'}" class="dt-field__msg" th:text="${ayuda}">Ayuda</p>
+</div>
+
+<fieldset th:fragment="opciones"
+          th:with="fid=${#strings.replace(#strings.replace(#strings.replace(nombre, '.', '-'), '[', '-'), ']', '')},
+                   err=${errores != null ? errores.get(nombre) : null}"
+          th:id="${fid}"
+          th:class="${'pub-grupo' + (ancho == true ? ' pub-campo--ancho' : '')}"
+          th:attr="aria-describedby=${err != null ? fid + '-error' : (ayuda != null ? fid + '-ayuda' : null)}">
+    <legend class="dt-field__label">
+        <th:block th:text="${etiqueta}"/><span class="dt-field__req" aria-hidden="true" th:if="${requerido == true}"> *</span>
+    </legend>
+    <div class="pub-opciones">
+        <label class="pub-opcion" th:each="op, st : ${opciones}">
+            <input type="radio" th:id="${fid + '-' + op.valor}" th:name="${nombre}" th:value="${op.valor}"
+                   th:checked="${op.valor == valor}" th:attr="aria-invalid=${err != null ? 'true' : null}"/>
+            <span th:text="${op.etiqueta}">Opción</span>
+        </label>
+    </div>
+    <p th:if="${err != null}" th:id="${fid + '-error'}" class="dt-field__msg dt-field__msg--error"><span class="sr-only">Error: </span><th:block th:text="${err}"/></p>
+    <p th:if="${err == null and ayuda != null}" th:id="${fid + '-ayuda'}" class="dt-field__msg" th:text="${ayuda}">Ayuda</p>
+</fieldset>
+
+<div th:fragment="terminos" class="dt-field pub-campo--ancho"
+     th:with="err=${errores != null ? errores.get('aceptaTerminos') : null}">
+    <label class="pub-casilla" for="aceptaTerminos">
+        <input type="checkbox" id="aceptaTerminos" name="aceptaTerminos" value="true" required="required"
+               th:checked="${form.aceptaTerminos}"
+               th:attr="aria-invalid=${err != null ? 'true' : null},aria-describedby=${err != null ? 'aceptaTerminos-error aceptaTerminos-ayuda' : 'aceptaTerminos-ayuda'}"/>
+        <span>Acepto los términos y la política de privacidad<span class="dt-field__req" aria-hidden="true"> *</span></span>
+    </label>
+    <p id="aceptaTerminos-ayuda" class="dt-field__msg">
+        Podés leerlos en
+        <a class="pub-enlace" th:href="@{/legal}" target="_blank" rel="noopener">Términos y privacidad<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
+    </p>
+    <p th:if="${err != null}" id="aceptaTerminos-error" class="dt-field__msg dt-field__msg--error"><span class="sr-only">Error: </span><th:block th:text="${err}"/></p>
+</div>
+
+</body>
+</html>

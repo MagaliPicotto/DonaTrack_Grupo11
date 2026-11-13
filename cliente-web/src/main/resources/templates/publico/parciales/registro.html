@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!--
+  Bloques comunes de los tres formularios de registro. Leen ${form} (RegistroBaseForm) y ${errores}.
+    encabezado(titulo, subtitulo)   page-header con "Volver" a /registro + stepper (indicador visual).
+    direccion                       fieldset "2. Dirección".
+    contacto(telefonoObligatorio)   fieldset "3. Contacto": correo, teléfono, WhatsApp y medio preferido.
+    cuenta                          fieldset "Tu cuenta": contraseña, confirmación y términos.
+  Los fieldset llevan data-pub-paso: /js/publico/formularios.js mueve el stepper según la sección con foco.
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<th:block th:fragment="encabezado">
+    <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo=${titulo}, subtitulo=${subtitulo}, accion=${null}, volverHref=@{/registro})}"/>
+    <div class="mb-6" th:with="pasosRegistro=${ {'Datos', 'Dirección', 'Contacto'} }">
+        <th:block th:replace="~{fragments/stepper :: pasos(pasos=${pasosRegistro}, actual=1)}"/>
+    </div>
+</th:block>
+
+<fieldset th:fragment="direccion" class="pub-fieldset" data-pub-paso="2">
+    <legend class="pub-fieldset__titulo text-card-title">2. Dirección</legend>
+    <div class="pub-grid-campos">
+        <th:block th:replace="~{publico/parciales/campos :: texto(nombre='direccion.calle', etiqueta='Calle', valor=${form.direccion.calle}, requerido=true, ac='address-line1', ph='Ej.: Av. Corrientes')}"/>
+        <th:block th:replace="~{publico/parciales/campos :: texto(nombre='direccion.numero', etiqueta='Número', valor=${form.direccion.numero}, requerido=true, modo='numeric', ph='Ej.: 1234')}"/>
+        <th:block th:replace="~{publico/parciales/campos :: texto(nombre='direccion.departamento', etiqueta='Piso o departamento', valor=${form.direccion.departamento}, opcional=true, ac='address-line2', ph='Ej.: 3A')}"/>
+        <th:block th:replace="~{publico/parciales/campos :: texto(nombre='direccion.ciudad', etiqueta='Ciudad o localidad', valor=${form.direccion.ciudad}, requerido=true, ac='address-level2', ph='Ej.: Escobar')}"/>
+        <th:block th:replace="~{publico/parciales/campos :: texto(nombre='direccion.provincia', etiqueta='Provincia', valor=${form.direccion.provincia}, requerido=true, ac='address-level1', ph='Ej.: Buenos Aires')}"/>
+        <th:block th:replace="~{publico/parciales/campos :: texto(nombre='direccion.codigoPostal', etiqueta='Código postal', valor=${form.direccion.codigoPostal}, requerido=true, ac='postal-code', ph='Ej.: B1625')}"/>
+        <th:block th:replace="~{publico/parciales/campos :: texto(nombre='direccion.pais', etiqueta='País', valor=${form.direccion.pais}, requerido=true, ac='country-name')}"/>
+    </div>
+</fieldset>
+
+<fieldset th:fragment="contacto" class="pub-fieldset" data-pub-paso="3">
+    <legend class="pub-fieldset__titulo text-card-title">3. Contacto</legend>
+    <p class="text-body-sm text-muted mb-4">Te avisamos por estos medios cuando tu donación se asigna o se entrega.</p>
+    <div class="pub-grid-campos">
+        <th:block th:replace="~{publico/parciales/campos :: texto(nombre='contacto.email', etiqueta='Correo electrónico', valor=${form.contacto.email}, tipo='email', requerido=true, ac='email', icono='mail', ph='nombre@correo.com', ancho=true, ayuda='Lo vas a usar para iniciar sesión.')}"/>
+        <th:block th:if="${telefonoObligatorio == true}">
+            <th:block th:replace="~{publico/parciales/campos :: texto(nombre='contacto.telefono', etiqueta='Teléfono', valor=${form.contacto.telefono}, tipo='tel', requerido=true, ac='tel', icono='phone', ph='+54 11 5555-1234')}"/>
+        </th:block>
+        <th:block th:if="${telefonoObligatorio != true}">
+            <th:block th:replace="~{publico/parciales/campos :: texto(nombre='contacto.telefono', etiqueta='Teléfono (SMS)', valor=${form.contacto.telefono}, tipo='tel', opcional=true, ac='tel', icono='phone', ph='+54 11 5555-1234')}"/>
+        </th:block>
+        <th:block th:replace="~{publico/parciales/campos :: texto(nombre='contacto.whatsapp', etiqueta='WhatsApp', valor=${form.contacto.whatsapp}, tipo='tel', opcional=true, icono='phone', ph='+54 9 11 5555-1234')}"/>
+        <th:block th:replace="~{publico/parciales/campos :: opciones(nombre='contacto.preferido', etiqueta='Medio de contacto preferido', valor=${form.contacto.preferido}, opciones=${etiquetas.opcionesContacto()}, requerido=true, ancho=true, ayuda='Elegí uno de los medios que cargaste.')}"/>
+    </div>
+</fieldset>
+
+<fieldset th:fragment="cuenta" class="pub-fieldset" data-pub-paso="3">
+    <legend class="pub-fieldset__titulo text-card-title">Tu cuenta</legend>
+    <div class="pub-grid-campos">
+        <th:block th:replace="~{publico/parciales/campos :: clave(nombre='contrasena', etiqueta='Contraseña', requerido=true, ac='new-password', ayuda='Mínimo 8 caracteres. Te conviene combinar letras y números.')}"/>
+        <th:block th:replace="~{publico/parciales/campos :: clave(nombre='confirmacion', etiqueta='Repetí la contraseña', requerido=true, ac='new-password')}"/>
+        <th:block th:replace="~{publico/parciales/campos :: terminos}"/>
+    </div>
+</fieldset>
+
+</body>
+</html>

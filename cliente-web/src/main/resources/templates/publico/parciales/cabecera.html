@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!--
+  Cabecera de las páginas públicas: enlace "Saltar al contenido", navbar de visitante (o del usuario de demostración),
+  barra de sesión de demostración con "Salir" y toasts.
+  Uso: <th:block th:replace="~{publico/parciales/cabecera :: cabecera}"/>
+  Lee del modelo: navEnlaces, usuarioDemo y etiquetas (los agrega NavegacionPublica) y toast (flash attribute).
+  La página tiene que tener <main id="contenido">.
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<th:block th:fragment="cabecera">
+    <a class="pub-saltar" href="#contenido">Saltar al contenido</a>
+
+    <th:block th:if="${usuarioDemo == null}">
+        <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=true, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/}, notificaciones=${null}, notificacionesHref=${null}, usuario=${null}, iconoUsuario=${null}, usuarioHref=${null})}"/>
+    </th:block>
+
+    <th:block th:if="${usuarioDemo != null}">
+        <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, loginHref=${null}, registroHref=${null}, inicioHref=@{/}, notificaciones=0, notificacionesHref=@{/}, usuario=${usuarioDemo.nombre}, iconoUsuario='user', usuarioHref=@{/})}"/>
+        <div class="pub-demo">
+            <div class="container pub-demo__inner">
+                <p class="text-body-sm">
+                    Ingresaste como <strong th:text="${usuarioDemo.nombre}">Ana Pérez</strong>
+                    (<th:block th:text="${etiquetas.rol(usuarioDemo.rol)}">Donante</th:block>).
+                    Modo demostración: los paneles se habilitan en la integración.
+                </p>
+                <form method="post" th:action="@{/logout-demo}">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Salir', variante='outline', tamano='md', tipo='submit', href=${null}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel='Salir de la sesión de demostración', icono=${null}, iconoDer=${null})}"/>
+                </form>
+            </div>
+        </div>
+    </th:block>
+
+    <th:block th:replace="~{publico/parciales/toast :: toast}"/>
+</th:block>
+
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!--
+  Pie local del área pública (fragments/footer.html todavía no existe: ver PENDIENTES_PUBLICO.md).
+  Uso: <th:block th:replace="~{publico/parciales/pie :: pie}"/>
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<footer th:fragment="pie" class="pub-pie">
+    <div class="container pub-pie__inner">
+        <a class="pub-pie__marca" th:href="@{/}" aria-label="DonaTrack, ir al inicio">
+            <th:block th:replace="~{fragments/logo :: logo(tamano='sm', mostrarNombre=true)}"/>
+        </a>
+        <nav aria-label="Enlaces del pie de página">
+            <ul class="pub-pie__enlaces">
+                <li><a class="pub-enlace" th:href="@{/legal}">Términos y privacidad</a></li>
+                <li><a class="pub-enlace" th:href="@{/mapa}">Mapa</a></li>
+                <li><a class="pub-enlace" th:href="@{/galeria}">Galería</a></li>
+                <li><a class="pub-enlace" th:href="@{/entidades}">Entidades</a></li>
+            </ul>
+        </nav>
+        <p class="text-body-sm text-muted">DonaTrack · UTN FRBA · Grupo 11</p>
+    </div>
+</footer>
+
+</body>
+</html>

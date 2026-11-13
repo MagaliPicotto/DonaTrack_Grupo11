@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!--
+  Estado vacío local del área pública (fragments/empty-state.html todavía no existe: ver PENDIENTES_PUBLICO.md).
+  Uso: <th:block th:replace="~{publico/parciales/vacio :: vacio(icono='search', titulo='Sin resultados', texto='Probá con otra búsqueda.', accion=${null})}"/>
+  Props: icono, titulo (obligatorio), texto, accion (slot opcional, normalmente un botón). Pasalas siempre todas.
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="vacio" class="pub-vacio">
+    <th:block th:replace="~{fragments/icon :: icono(nombre=${icono ?: 'package'}, tamano=40, grosor=1.75, titulo=${null}, clase='pub-vacio__icono')}"/>
+    <p class="text-card-title" th:text="${titulo}">Sin resultados</p>
+    <p class="text-muted" th:if="${texto != null}" th:text="${texto}">Texto</p>
+    <div th:if="${accion != null}">
+        <th:block th:insert="${accion}"/>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title th:text="${entidad.razonSocial + ' · DonaTrack'}">Entidad · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo" class="pub-pagina" lang="es">
+    <link rel="stylesheet" th:href="@{/css/publico.css}">
+    <th:block th:replace="~{publico/parciales/cabecera :: cabecera}"/>
+
+    <main id="contenido" class="pub-main" tabindex="-1">
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo=${entidad.razonSocial}, subtitulo=${entidad.rubro}, accion=${null}, volverHref=@{/entidades})}"/>
+
+        <div class="pub-detalle">
+            <section aria-labelledby="titulo-datos">
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{publico/entidad-detalle :: div#datos-entidad}, banner=${null}, relleno=${null})}">
+                    <div id="datos-entidad" class="stack">
+                        <h2 id="titulo-datos">Datos de la entidad</h2>
+                        <dl class="pub-datos">
+                            <div>
+                                <dt class="text-label text-muted">Tipo</dt>
+                                <dd class="pub-datos__valor">
+                                    <th:block th:replace="~{fragments/badge :: insignia(texto=${etiquetas.tipoJuridico(entidad.tipoJuridico)}, tono='neutral', estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt class="text-label text-muted">Dirección</dt>
+                                <dd class="pub-datos__valor pub-meta">
+                                    <th:block th:replace="~{fragments/icon :: icono(nombre='map-pin', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                    <span th:text="${etiquetas.direccion(entidad.direccion)}">Ruta Provincial 25 4200, Escobar</span>
+                                </dd>
+                            </div>
+                            <div th:if="${!#lists.isEmpty(entidad.contactos)}">
+                                <dt class="text-label text-muted">Contacto</dt>
+                                <dd class="pub-datos__valor pub-datos__contactos">
+                                    <a th:each="c : ${entidad.contactos}" class="pub-enlace pub-cortar"
+                                       th:href="${etiquetas.enlaceContacto(c.tipo, c.detalle)}"
+                                       th:attr="aria-label=${etiquetas.tipoContacto(c.tipo) + ': ' + c.detalle}">
+                                        <th:block th:replace="~{fragments/icon :: icono(nombre=${etiquetas.iconoContacto(c.tipo)}, tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                        <span th:text="${c.detalle}">direccion@escuelarural10.edu.ar</span>
+                                    </a>
+                                </dd>
+                            </div>
+                            <div th:if="${entidad.documento != null}">
+                                <dt class="text-label text-muted" th:text="${etiquetas.tipoDocumento(entidad.documento.tipo)}">CUIT</dt>
+                                <dd class="pub-datos__valor" th:text="${entidad.documento.detalle}">30-71234567-1</dd>
+                            </div>
+                            <div>
+                                <dt class="text-label text-muted">Donaciones recibidas</dt>
+                                <dd class="pub-datos__valor text-stat" th:text="${etiquetas.miles(entidad.donacionesRecibidas)}">28</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </th:block>
+            </section>
+
+            <section class="stack" aria-labelledby="titulo-necesidades">
+                <h2 id="titulo-necesidades" th:text="${'Necesidades vigentes (' + #lists.size(necesidades) + ')'}">Necesidades vigentes (3)</h2>
+                <ul class="grid grid-2" th:if="${!#lists.isEmpty(necesidades)}">
+                    <li th:each="n : ${necesidades}">
+                        <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{publico/entidad-detalle :: div#cuerpo-necesidad}, banner=${null}, relleno=${null})}">
+                            <div id="cuerpo-necesidad" class="pub-tarjeta">
+                                <div>
+                                    <th:block th:if="${n.tipo == 'RECURRENTE'}">
+                                        <th:block th:replace="~{fragments/badge :: insignia(texto=${'Recurrente · ' + etiquetas.tipoPeriodo(n.tipoPeriodo)}, tono='info', estilo='soft', icono='clock', punto=${null}, clase=${null})}"/>
+                                    </th:block>
+                                    <th:block th:if="${n.tipo != 'RECURRENTE'}">
+                                        <th:block th:replace="~{fragments/badge :: insignia(texto=${'Extraordinaria · ' + n.situacion}, tono='warning', estilo='soft', icono='alert-circle', punto=${null}, clase=${null})}"/>
+                                    </th:block>
+                                </div>
+                                <h3 th:text="${n.subcategoria}">Bancos</h3>
+                                <p class="text-body-sm text-muted" th:text="${n.descripcion}">30 bancos para reponer el mobiliario.</p>
+                                <div class="pub-tarjeta__pie">
+                                    <div class="w-full">
+                                        <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta='Cubierto', valor=${n.cantidadCubierta}, maximo=${n.cantidadSolicitada}, textoValor=${etiquetas.progreso(n.cantidadCubierta, n.cantidadSolicitada, n.unidadMedida)}, textoCompleto=${null})}"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </th:block>
+                    </li>
+                </ul>
+                <th:block th:if="${#lists.isEmpty(necesidades)}">
+                    <th:block th:replace="~{publico/parciales/vacio :: vacio(icono='check-circle', titulo='Esta entidad no tiene necesidades vigentes', texto='Todas sus necesidades están cubiertas por ahora.', accion=${null})}"/>
+                </th:block>
+
+                <div class="pub-cta">
+                    <div>
+                        <p class="text-card-title">¿Querés ayudar?</p>
+                        <p class="text-body-sm text-muted">Creá tu cuenta de donante y te avisamos cuando tu donación llegue a destino.</p>
+                    </div>
+                    <th:block th:replace="~{fragments/button :: boton(texto='Registrate como donante', variante='primary', tamano='lg', tipo=${null}, href=@{/registro}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono='heart', iconoDer=${null})}"/>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <th:block th:replace="~{publico/parciales/pie :: pie}"/>
+    <script th:src="@{/js/publico/avisos.js}" defer></script>
+</div>
+</body>
+</html>

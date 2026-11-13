@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-hidden="true">
+  <!-- Ilustración propia: caja de donación. Colores = tokens de donatrack.css (surface-tint, primary, primary-soft, primary-border, border, ink-muted). -->
+  <rect width="400" height="300" fill="#eef6f2"/>
+  <ellipse cx="200" cy="248" rx="130" ry="16" fill="#dcefe5"/>
+  <polygon points="200,70 320,110 200,150 80,110" fill="#8cc9aa"/>
+  <polygon points="80,110 200,150 200,250 80,210" fill="#dcefe5" stroke="#00874f" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="200,150 320,110 320,210 200,250" fill="#ffffff" stroke="#00874f" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="200,70 320,110 200,150 80,110" fill="none" stroke="#00874f" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="138,90 258,130 258,152 138,112" fill="#e4e0d8" opacity="0.9"/>
+  <path d="M260 165c6-6 16-6 20 2 4-8 14-8 20-2 7 7 3 17-4 23l-16 14-16-14c-7-6-11-16-4-23z" fill="#00874f"/>
+  <circle cx="60" cy="60" r="10" fill="#8cc9aa"/>
+  <circle cx="345" cy="55" r="6" fill="#00874f" opacity="0.5"/>
+  <circle cx="352" cy="230" r="8" fill="#5b6270" opacity="0.25"/>
+</svg>

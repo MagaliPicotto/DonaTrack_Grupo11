@@ -12,8 +12,11 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.donatrack.cliente.publico.api.mock.DonacionesPublicasApiMock;
+import com.donatrack.cliente.publico.api.mock.RankingPublicoApiMock;
+
 @WebMvcTest(controllers = InicioController.class)
-@Import(ThymeleafAutoConfiguration.class)
+@Import({ThymeleafAutoConfiguration.class, DonacionesPublicasApiMock.class, RankingPublicoApiMock.class})
 class ClienteWebMvcTest {
 
     @Autowired
@@ -21,10 +24,11 @@ class ClienteWebMvcTest {
 
     @Test
     void inicioResponde200() throws Exception {
+        // Las estadísticas salen de DonacionesPublicasApi con separador de miles es-AR (2847 → "2.847").
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Conectamos donaciones con quienes más las necesitan")))
-                .andExpect(content().string(containsString("2,847")));
+                .andExpect(content().string(containsString("2.847")));
     }
 
 }

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!-- Acceso sin permiso. AccesoController la devuelve con HTTP 403. -->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Sin permiso · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo" class="pub-pagina" lang="es">
+    <link rel="stylesheet" th:href="@{/css/publico.css}">
+    <th:block th:replace="~{publico/parciales/cabecera :: cabecera}"/>
+
+    <main id="contenido" class="pub-main" tabindex="-1">
+        <div class="pub-estado">
+            <span class="pub-estado__icono pub-estado__icono--peligro">
+                <th:block th:replace="~{fragments/icon :: icono(nombre='shield', tamano=32, grosor=${null}, titulo=${null}, clase=${null})}"/>
+            </span>
+            <h1>No tenés permiso para ver esta página</h1>
+            <p class="text-muted">Esta sección es para otro tipo de cuenta (donante, entidad beneficiaria o administración). Si creés que es un error, iniciá sesión con la cuenta correcta.</p>
+            <div class="pub-acciones">
+                <th:block th:replace="~{fragments/button :: boton(texto='Ir al inicio', variante='primary', tamano='lg', tipo=${null}, href=@{/}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Iniciar sesión con otra cuenta', variante='outline', tamano='lg', tipo=${null}, href=@{/login}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+            </div>
+        </div>
+    </main>
+
+    <th:block th:replace="~{publico/parciales/pie :: pie}"/>
+    <script th:src="@{/js/publico/avisos.js}" defer></script>
+</div>
+</body>
+</html>
