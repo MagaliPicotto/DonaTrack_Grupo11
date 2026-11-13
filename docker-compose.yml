@@ -232,7 +232,6 @@ services:
       DONACIONES_URL: ${DONACIONES_URL:-http://servicio-donaciones:8080/api}
       INCENTIVOS_URL: ${INCENTIVOS_URL:-http://servicio-incentivos:8082/api}
       BROKER_URL: ${BROKER_URL:-http://broker:8084/api}
-      AUTH_URL: ${AUTH_URL:-}
       DONACIONES_PUBLIC_URL: ${DONACIONES_PUBLIC_URL:-http://localhost:8080/api}
       AUTENTICACION_URL: http://servicio-autenticacion:8086/api
     networks:

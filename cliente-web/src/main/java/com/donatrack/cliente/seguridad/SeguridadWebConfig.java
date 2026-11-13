@@ -10,6 +10,8 @@ import org.springframework.security.web.authentication.logout.LogoutHandler;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
+import com.donatrack.cliente.web.PanelesPorRol;
+
 /**
  * Seguridad del front: sesión en el servidor (cookie JSESSIONID) con formulario de login propio. El usuario se valida
  * contra servicio-autenticacion y sus tokens quedan en la sesión; nunca llegan al navegador. CSRF habilitado en todos
@@ -40,6 +42,8 @@ public class SeguridadWebConfig {
                     ruta.matcher("/js/**"),
                     ruta.matcher("/img/**"),
                     ruta.matcher("/vendor/**"),
+                    ruta.matcher("/.well-known/**"),
+                    ruta.matcher("/favicon.ico"),
                     ruta.matcher("/error")).permitAll()
                 .requestMatchers(ruta.matcher("/donante/**")).hasRole("DONANTE")
                 .requestMatchers(ruta.matcher("/entidad/**")).hasRole("ENTIDAD_BENEFICIARIA")
@@ -62,7 +66,7 @@ public class SeguridadWebConfig {
             .build();
     }
 
-    /** Si tiene contraseña temporal va a cambiarla; si no, a la página que quería ver (o al inicio). */
+    /** Si tiene contraseña temporal va a cambiarla; si no, a la página que quería ver (o al panel de su rol). */
     private static SavedRequestAwareAuthenticationSuccessHandler alIngresar() {
         SavedRequestAwareAuthenticationSuccessHandler manejador = new SavedRequestAwareAuthenticationSuccessHandler() {
             @Override
@@ -75,6 +79,16 @@ public class SeguridadWebConfig {
                     return;
                 }
                 super.onAuthenticationSuccess(pedido, respuesta, autenticacion);
+            }
+
+            @Override
+            protected String determineTargetUrl(jakarta.servlet.http.HttpServletRequest pedido,
+                    jakarta.servlet.http.HttpServletResponse respuesta,
+                    org.springframework.security.core.Authentication autenticacion) {
+                if (autenticacion.getPrincipal() instanceof UsuarioWeb usuario) {
+                    return PanelesPorRol.inicio(usuario.getRol());
+                }
+                return super.determineTargetUrl(pedido, respuesta, autenticacion);
             }
         };
         manejador.setDefaultTargetUrl("/");

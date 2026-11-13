@@ -158,13 +158,4 @@ class PaginasPublicasTest extends PublicoMvcTestBase {
                 .andExpect(content().string(containsString("Proyecto académico.")));
     }
 
-    @Test
-    void googleMockVuelveAlLoginConAviso() throws Exception {
-        mockMvc.perform(get("/oauth2/authorization/keycloak"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/login"))
-                .andExpect(flash().attribute(Toast.ATRIBUTO,
-                        Toast.info("El inicio con Google se habilita cuando se integre el servicio de autenticación")));
-    }
-
 }

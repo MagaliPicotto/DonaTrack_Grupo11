@@ -11,6 +11,7 @@ public class UsuarioWeb implements Serializable {
 
     private final String idUsuario;
     private final String email;
+    private final String nombre;
     private final String rol;
     private final UUID idPersona;
     private final UUID idEntidad;
@@ -19,8 +20,14 @@ public class UsuarioWeb implements Serializable {
 
     public UsuarioWeb(String idUsuario, String email, String rol, UUID idPersona, UUID idEntidad,
             boolean debeCambiarContrasena, TokensSesion tokens) {
+        this(idUsuario, email, null, rol, idPersona, idEntidad, debeCambiarContrasena, tokens);
+    }
+
+    public UsuarioWeb(String idUsuario, String email, String nombre, String rol, UUID idPersona, UUID idEntidad,
+            boolean debeCambiarContrasena, TokensSesion tokens) {
         this.idUsuario = idUsuario;
         this.email = email;
+        this.nombre = nombre;
         this.rol = rol;
         this.idPersona = idPersona;
         this.idEntidad = idEntidad;
@@ -30,6 +37,8 @@ public class UsuarioWeb implements Serializable {
 
     public String getIdUsuario() { return idUsuario; }
     public String getEmail() { return email; }
+    /** Nombre para mostrar; si autenticación no lo tiene, el email. */
+    public String getNombre() { return nombre == null || nombre.isBlank() ? email : nombre; }
     public String getRol() { return rol; }
     /** Id del donante (igual al de su persona) o null si no es donante. */
     public UUID getIdPersona() { return idPersona; }

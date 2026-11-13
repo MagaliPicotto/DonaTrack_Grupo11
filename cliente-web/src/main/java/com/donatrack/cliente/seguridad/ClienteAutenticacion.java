@@ -39,6 +39,13 @@ public class ClienteAutenticacion {
             .retrieve().body(SesionAutenticacion.class));
     }
 
+    /** GET /me: datos del usuario logueado (nombre y apellido, que /login no trae). */
+    public JsonNode me(String accessToken) {
+        return llamar(() -> restClient.get().uri("/me")
+            .headers(h -> h.setBearerAuth(accessToken))
+            .retrieve().body(JsonNode.class));
+    }
+
     public void logout(TokensSesion tokens) {
         llamar(() -> restClient.post().uri("/logout")
             .headers(h -> h.setBearerAuth(tokens.accessToken()))
