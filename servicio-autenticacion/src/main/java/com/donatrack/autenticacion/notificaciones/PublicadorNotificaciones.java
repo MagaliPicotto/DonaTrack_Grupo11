@@ -1,5 +1,7 @@
 package com.donatrack.autenticacion.notificaciones;
 
+import java.time.Duration;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.AmqpException;
@@ -8,8 +10,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Envía los mails de credenciales (bienvenida y recuperación) por la cola del servicio de notificaciones. Las
- * contraseñas temporales solo salen de este servicio por acá, nunca hacia otros servicios de DonaTrack.
+ * Envía los mails de credenciales (bienvenida con contraseña temporal y link de recuperación) por la cola del
+ * servicio de notificaciones. Las contraseñas temporales y los links solo salen de este servicio por acá, nunca hacia
+ * otros servicios de DonaTrack.
  */
 @Component
 public class PublicadorNotificaciones {
@@ -36,15 +39,15 @@ public class PublicadorNotificaciones {
             """.formatted(email, contrasenaTemporal));
     }
 
-    public void enviarRecuperacion(String email, String contrasenaTemporal) {
+    public void enviarRecuperacion(String email, String link, Duration vigencia) {
         enviar(email, """
-            Recibimos un pedido para recuperar el acceso a tu cuenta de DonaTrack.
+            Recibimos un pedido para restablecer la contraseña de tu cuenta de DonaTrack.
 
-            Tu nueva contraseña temporal es: %s
+            Para elegir una contraseña nueva, entrá a este link (vale por %d minutos y se puede usar una sola vez):
+            %s
 
-            Al ingresar vas a tener que elegir una contraseña nueva. Si no fuiste vos, ingresá con esta contraseña
-            temporal y cambiala.
-            """.formatted(contrasenaTemporal));
+            Si no lo pediste, ignorá este mail: tu contraseña sigue siendo la misma.
+            """.formatted(vigencia.toMinutes(), link));
     }
 
     /**

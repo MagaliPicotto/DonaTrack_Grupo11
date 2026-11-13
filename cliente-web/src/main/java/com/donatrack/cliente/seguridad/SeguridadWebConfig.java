@@ -32,6 +32,7 @@ public class SeguridadWebConfig {
                     ruta.matcher("/login"),
                     ruta.matcher("/registro/**"),
                     ruta.matcher("/recuperar-contrasena"),
+                    ruta.matcher("/restablecer-contrasena"),
                     ruta.matcher("/entidades/**"),
                     ruta.matcher("/mapa/**"),
                     ruta.matcher("/galeria/**"),

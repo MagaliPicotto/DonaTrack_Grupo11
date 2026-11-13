@@ -11,7 +11,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Quien ingresó con una contraseña temporal (alta por admin, CSV, chofer o recuperación) no puede usar el sistema
+ * Quien ingresó con una contraseña temporal (alta por admin, CSV o chofer) no puede usar el sistema
  * hasta elegir una nueva: cualquier página lo lleva a cambiar la contraseña.
  */
 public class FiltroCambioContrasena extends OncePerRequestFilter {

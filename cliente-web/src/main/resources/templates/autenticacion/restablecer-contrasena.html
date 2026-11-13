@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!--
+  Página del link de "olvidé mi contraseña" (llega por mail con ?token=...). El token viaja oculto en el formulario
+  y lo valida servicio-autenticacion al guardar: si venció o ya se usó, vuelve acá con el error.
+-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Restablecer contraseña · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${null}, invitado=${usuarioActual == null}, usuario=${usuarioActual?.email}, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/})}"/>
+    <main class="container">
+        <section class="dt-auth stack">
+            <div>
+                <h1 class="text-page-title dt-auth__titulo">Elegí una contraseña nueva</h1>
+                <p class="text-muted">Después vas a poder iniciar sesión con ella.</p>
+            </div>
+            <div role="alert" th:if="${error != null}">
+                <th:block th:replace="~{fragments/callout :: aviso(tono='danger', titulo=${null}, texto=${error})}"/>
+            </div>
+            <form th:if="${token != null and !#strings.isEmpty(token)}" th:action="@{/restablecer-contrasena}" method="post" class="stack" novalidate>
+                <input type="hidden" name="token" th:value="${token}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Contraseña nueva', paraId='contrasenaNueva', requerido=true, ayuda='Al menos 8 caracteres.', error=${null}, control=~{fragments/input :: entradaPassword(id='contrasenaNueva', nombre='contrasenaNueva', valor=${null}, icono='lock', placeholder=${null}, autocomplete='new-password', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Repetí la contraseña nueva', paraId='confirmacion', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entradaPassword(id='confirmacion', nombre='confirmacion', valor=${null}, icono='lock', placeholder=${null}, autocomplete='new-password', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Guardar contraseña', variante='primary', tamano='lg', tipo='submit', href=${null}, bloque=true, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+            </form>
+            <p class="dt-auth__pie text-body-sm"><a th:href="@{/recuperar-contrasena}">Pedir otro link</a> · <a th:href="@{/login}">Volver a iniciar sesión</a></p>
+        </section>
+    </main>
+</div>
+</body>
+</html>

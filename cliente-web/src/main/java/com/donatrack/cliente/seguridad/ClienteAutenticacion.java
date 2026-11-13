@@ -69,6 +69,14 @@ public class ClienteAutenticacion {
             .retrieve().toBodilessEntity());
     }
 
+    /** Elige la contraseña nueva con el token del link que llegó por mail. 400 si el link no sirve. */
+    public void restablecerContrasena(String token, String nueva) {
+        llamar(() -> restClient.post().uri("/contrasena/restablecimiento")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(Map.of("token", token, "contrasenaNueva", nueva))
+            .retrieve().toBodilessEntity());
+    }
+
     private static <T> T llamar(Supplier<T> pedido) {
         try {
             return pedido.get();

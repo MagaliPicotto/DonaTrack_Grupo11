@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.donatrack.autenticacion.keycloak.client.dto.NuevoUsuario;
+import com.donatrack.autenticacion.usuario.dominio.PedidoRecuperacion;
 import com.donatrack.autenticacion.usuario.dominio.Rol;
 import com.donatrack.autenticacion.usuario.dominio.Usuario;
 
@@ -45,4 +46,13 @@ public interface KeycloakAdmin {
 
     /** Marca (o desmarca) que el usuario tiene una contraseña temporal que debe cambiar al ingresar. */
     void marcarCambioDeContrasena(String idUsuario, boolean debeCambiar);
+
+    /** Guarda el "olvidé mi contraseña" pendiente del usuario (reemplaza el anterior, si había). */
+    void guardarPedidoRecuperacion(String idUsuario, PedidoRecuperacion pedido);
+
+    /** "Olvidé mi contraseña" pendiente del usuario, o vacío si no tiene (o si el usuario no existe). */
+    Optional<PedidoRecuperacion> pedidoRecuperacion(String idUsuario);
+
+    /** Borra el "olvidé mi contraseña" pendiente: el link ya no sirve. */
+    void borrarPedidoRecuperacion(String idUsuario);
 }

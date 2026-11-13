@@ -1,9 +1,15 @@
 package com.donatrack.autenticacion.sesion.service;
 
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.regex.Pattern;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import com.donatrack.autenticacion.config.RecuperacionProperties;
 import com.donatrack.autenticacion.excepciones.AccesoDenegadoException;
 import com.donatrack.autenticacion.excepciones.CredencialesInvalidasException;
 import com.donatrack.autenticacion.excepciones.NoEncontradoException;
@@ -14,8 +20,8 @@ import com.donatrack.autenticacion.keycloak.jwt.ContenidoJwt;
 import com.donatrack.autenticacion.notificaciones.PublicadorNotificaciones;
 import com.donatrack.autenticacion.autorizacion.models.UsuarioLogueado;
 import com.donatrack.autenticacion.sesion.dto.SesionResponse;
+import com.donatrack.autenticacion.usuario.dominio.PedidoRecuperacion;
 import com.donatrack.autenticacion.usuario.dominio.Usuario;
-import com.donatrack.autenticacion.usuario.service.GeneradorContrasenas;
 
 /** Sesiones de usuario: login, refresh, logout, datos del usuario logueado y contraseñas. */
 @Service
@@ -23,17 +29,24 @@ public class GestorSesiones {
 
     private static final Logger log = LoggerFactory.getLogger(GestorSesiones.class);
 
+    static final String LINK_INVALIDO =
+        "El link para restablecer la contraseña es inválido, venció o ya se usó. Pedí uno nuevo.";
+    // Los ids de usuario de Keycloak son UUID. Se valida antes de usarlo en la URL de la API de Keycloak.
+    private static final Pattern ID_USUARIO = Pattern.compile("[0-9a-fA-F-]{36}");
+    private static final int BYTES_SECRETO = 32;
+
     private final KeycloakOidc oidc;
     private final KeycloakAdmin admin;
-    private final GeneradorContrasenas generadorContrasenas;
     private final PublicadorNotificaciones notificaciones;
+    private final RecuperacionProperties recuperacion;
+    private final SecureRandom aleatorio = new SecureRandom();
 
-    public GestorSesiones(KeycloakOidc oidc, KeycloakAdmin admin, GeneradorContrasenas generadorContrasenas,
-            PublicadorNotificaciones notificaciones) {
+    public GestorSesiones(KeycloakOidc oidc, KeycloakAdmin admin, PublicadorNotificaciones notificaciones,
+            RecuperacionProperties recuperacion) {
         this.oidc = oidc;
         this.admin = admin;
-        this.generadorContrasenas = generadorContrasenas;
         this.notificaciones = notificaciones;
+        this.recuperacion = recuperacion;
     }
 
     public SesionResponse login(String email, String contrasena) {
@@ -83,18 +96,54 @@ public class GestorSesiones {
     }
 
     /**
-     * Olvidé mi contraseña: si el email es de un usuario habilitado, le genera una contraseña temporal, lo marca para
-     * que la cambie y se la manda por mail. No informa si el email existe (para no revelar quién tiene cuenta).
+     * Olvidé mi contraseña: si el email es de un usuario habilitado, le manda por mail un link para elegir una
+     * contraseña nueva, que vence y sirve una sola vez. La contraseña actual no cambia hasta que se usa el link (así
+     * nadie puede dejar a otro sin acceso con solo saber su email). Un pedido nuevo invalida el link anterior. No
+     * informa si el email existe (para no revelar quién tiene cuenta).
+     * <p>
+     * El token del link es {@code <idUsuario>.<secreto>}; en Keycloak se guarda solo el hash del secreto.
      */
     public void recuperarContrasena(String email) {
         admin.buscarPorEmail(email)
             .filter(Usuario::estaActivo)
             .ifPresentOrElse(usuario -> {
-                String temporal = generadorContrasenas.generar();
-                admin.cambiarContrasena(usuario.getId(), temporal);
-                admin.marcarCambioDeContrasena(usuario.getId(), true);
-                notificaciones.enviarRecuperacion(usuario.getEmail(), temporal);
+                String secreto = generarSecreto();
+                Instant vencimiento = Instant.now().plus(recuperacion.vigencia());
+                admin.guardarPedidoRecuperacion(usuario.getId(), PedidoRecuperacion.para(secreto, vencimiento));
+                String link = recuperacion.urlRestablecer() + "?token=" + usuario.getId() + "." + secreto;
+                notificaciones.enviarRecuperacion(usuario.getEmail(), link, recuperacion.vigencia());
             }, () -> log.info("Pedido de recuperación para un email sin usuario activo"));
+    }
+
+    /**
+     * Elige la contraseña nueva con el token del link de recuperación. Borra el pedido (el link no se puede volver a
+     * usar) y la marca de contraseña temporal, si la tenía. IllegalArgumentException (400) si el token no es válido,
+     * venció o ya se usó.
+     */
+    public void restablecerContrasena(String token, String nueva) {
+        int punto = token.indexOf('.');
+        String idUsuario = punto < 0 ? "" : token.substring(0, punto);
+        if (!ID_USUARIO.matcher(idUsuario).matches()) {
+            throw new IllegalArgumentException(LINK_INVALIDO);
+        }
+        String secreto = token.substring(punto + 1);
+        boolean valido = admin.pedidoRecuperacion(idUsuario)
+            .map(pedido -> pedido.acepta(secreto, Instant.now()))
+            .orElse(false);
+        Usuario usuario = admin.buscar(idUsuario)
+            .filter(u -> valido && u.estaActivo())
+            .orElseThrow(() -> new IllegalArgumentException(LINK_INVALIDO));
+        admin.cambiarContrasena(idUsuario, nueva);
+        admin.borrarPedidoRecuperacion(idUsuario);
+        if (usuario.debeCambiarContrasena()) {
+            admin.marcarCambioDeContrasena(idUsuario, false);
+        }
+    }
+
+    private String generarSecreto() {
+        byte[] bytes = new byte[BYTES_SECRETO];
+        aleatorio.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     private SesionResponse sesion(TokensKeycloak tokens) {

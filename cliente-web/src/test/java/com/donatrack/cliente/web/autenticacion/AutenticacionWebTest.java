@@ -61,6 +61,13 @@ class AutenticacionWebTest {
     @MockitoBean
     private ConexionDonaciones donaciones;
 
+    // Los pide InicioController (la landing a la que redirigen login y logout).
+    @MockitoBean
+    private com.donatrack.cliente.publico.api.DonacionesPublicasApi donacionesPublicas;
+
+    @MockitoBean
+    private com.donatrack.cliente.publico.api.RankingPublicoApi rankingPublico;
+
     private final Conexion donacionesSinAviso = org.mockito.Mockito.mock(Conexion.class);
 
     @org.junit.jupiter.api.BeforeEach
@@ -163,6 +170,32 @@ class AutenticacionWebTest {
             .andExpect(redirectedUrl("/?salio"));
 
         verify(clienteAutenticacion).logout(usuario.getTokens());
+    }
+
+    @Test
+    void restablecer_conElLinkDelMail_muestraElFormularioConElToken() throws Exception {
+        mvc.perform(get("/restablecer-contrasena").param("token", "id.secreto"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("value=\"id.secreto\"")));
+    }
+
+    @Test
+    void restablecer_guardaLaContrasenaYVaAlLogin() throws Exception {
+        mvc.perform(post("/restablecer-contrasena").with(csrf()).param("token", "id.secreto")
+                .param("contrasenaNueva", "NuevaClave123").param("confirmacion", "NuevaClave123"))
+            .andExpect(redirectedUrl("/login"));
+
+        verify(clienteAutenticacion).restablecerContrasena("id.secreto", "NuevaClave123");
+    }
+
+    @Test
+    void restablecer_conContrasenasDistintas_noLlamaAAutenticacion() throws Exception {
+        mvc.perform(post("/restablecer-contrasena").with(csrf()).param("token", "id.secreto")
+                .param("contrasenaNueva", "NuevaClave123").param("confirmacion", "OtraClave123"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Las contraseñas no coinciden.")));
+
+        verify(clienteAutenticacion, never()).restablecerContrasena(anyString(), anyString());
     }
 
     @Test

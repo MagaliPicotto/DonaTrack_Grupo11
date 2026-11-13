@@ -15,6 +15,7 @@ import com.donatrack.autenticacion.sesion.dto.CambioContrasenaRequest;
 import com.donatrack.autenticacion.sesion.dto.LoginRequest;
 import com.donatrack.autenticacion.sesion.dto.RecuperacionRequest;
 import com.donatrack.autenticacion.sesion.dto.RefreshRequest;
+import com.donatrack.autenticacion.sesion.dto.RestablecimientoRequest;
 import com.donatrack.autenticacion.sesion.dto.SesionResponse;
 import com.donatrack.autenticacion.sesion.dto.UsuarioActualResponse;
 import com.donatrack.autenticacion.sesion.service.GestorSesiones;
@@ -76,11 +77,21 @@ public class SesionController {
     }
 
     @Operation(summary = "Olvidé mi contraseña", description = "Si el email tiene un usuario activo, le llega por mail "
-        + "una contraseña temporal. Siempre responde 202, exista o no el email.")
+        + "un link (vence y sirve una sola vez) para elegir una contraseña nueva; la actual no cambia hasta usarlo. "
+        + "Siempre responde 202, exista o no el email.")
     @Publico
     @PostMapping("/contrasena/recuperacion")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void recuperarContrasena(@Valid @RequestBody RecuperacionRequest pedido) {
         gestorSesiones.recuperarContrasena(pedido.email());
+    }
+
+    @Operation(summary = "Restablecer la contraseña", description = "Con el token del link de recuperación. "
+        + "400 si el token es inválido, venció o ya se usó.")
+    @Publico
+    @PostMapping("/contrasena/restablecimiento")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void restablecerContrasena(@Valid @RequestBody RestablecimientoRequest pedido) {
+        gestorSesiones.restablecerContrasena(pedido.token(), pedido.contrasenaNueva());
     }
 }
