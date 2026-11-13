@@ -178,7 +178,7 @@ services:
       - "8084:8084"
     environment:
       PORT: 8084
-      SERV_LOGISTICA_URL: ${LOGISTICA_URL:-https://donatrack-grupo11.onrender.com/api}
+      SERV_LOGISTICA_URL: ${LOGISTICA_URL:-https://donatrack-grupo11-7060.onrender.com/api}
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-donatrack-token-interno-dev}
       AUTENTICACION_URL: http://servicio-autenticacion:8086/api
       DONACIONES_URL: http://servicio-donaciones:8080/api
