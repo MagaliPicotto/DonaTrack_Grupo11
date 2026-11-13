@@ -12,7 +12,7 @@
         <th:block th:replace="~{admin/fragmentos :: aviso}"/>
 
         <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Catálogo de categorías',
-                  subtitulo='Administrá las categorías y subcategorías de bienes que acepta DonaTrack.', volverHref=@{/admin/donaciones})}"/>
+                  subtitulo='Agregá categorías y subcategorías de bienes que acepta DonaTrack.', volverHref=@{/admin/donaciones})}"/>
 
         <div class="stack-lg">
             <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/categorias :: div#nueva-categoria})}">
@@ -23,6 +23,8 @@
                                       control=~{fragments/input :: entrada(id='categoria', nombre='categoria', obligatorio=true, placeholder='Ej.: Útiles escolares')})}"/>
                             <th:block th:replace="~{fragments/field :: campo(etiqueta='Primera subcategoría', paraId='subcategoria', ayuda='Opcional. Podés agregar más después.',
                                       control=~{fragments/input :: entrada(id='subcategoria', nombre='subcategoria', placeholder='Ej.: Cuadernos')})}"/>
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Unidad de medida', paraId='unidad',
+                                      control=~{fragments/select :: seleccion(id='unidad', nombre='unidad', opciones=${opcionesUnidad}, valor='UNIDAD', obligatorio=false)})}"/>
                         </div>
                         <div>
                             <th:block th:replace="~{fragments/button :: boton(texto='Agregar categoría', tipo='submit', icono='plus')}"/>
@@ -39,22 +41,10 @@
                                 <h2 th:text="${c.key}">Alimentos</h2>
                                 <th:block th:replace="~{fragments/badge :: insignia(texto=${#lists.size(c.value) + ' subcategorías'}, tono='success', estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
                             </div>
-                            <button type="button" class="dt-iconbtn dt-iconbtn--danger" aria-haspopup="dialog"
-                                    th:attr="data-dt-dialog-open=${'eliminar-categoria-' + st.index},aria-label=${'Eliminar la categoría ' + c.key},title=${'Eliminar ' + c.key}">
-                                <th:block th:replace="~{fragments/icon :: icono(nombre='trash', tamano=18, grosor=${null}, titulo=${null}, clase=${null})}"/>
-                            </button>
                         </div>
 
                         <ul class="dt-chips" th:attr="aria-label=${'Subcategorías de ' + c.key}">
-                            <li th:each="s : ${c.value}">
-                                <form method="post" th:action="@{/admin/categorias/{cat}/subcategorias/eliminar(cat=${c.key})}">
-                                    <input type="hidden" name="subcategoria" th:value="${s}"/>
-                                    <button type="submit" class="dt-chip" th:attr="aria-label=${'Quitar la subcategoría ' + s}">
-                                        <th:block th:text="${s}">Arroz</th:block>
-                                        <th:block th:replace="~{fragments/icon :: icono(nombre='x', tamano=14, grosor=${null}, titulo=${null}, clase=${null})}"/>
-                                    </button>
-                                </form>
-                            </li>
+                            <li th:each="s : ${c.value}"><span class="dt-chip" th:text="${s}">Arroz</span></li>
                         </ul>
                         <p class="text-body-sm text-muted" th:if="${#lists.isEmpty(c.value)}">Todavía no tiene subcategorías.</p>
 
@@ -63,27 +53,14 @@
                                 <label class="sr-only" th:for="${'nueva-sub-' + st.index}" th:text="${'Nueva subcategoría de ' + c.key}">Nueva subcategoría</label>
                                 <th:block th:replace="~{fragments/input :: entrada(id=${'nueva-sub-' + st.index}, nombre='subcategoria', placeholder='Nueva subcategoría', obligatorio=true)}"/>
                             </div>
+                            <div>
+                                <label class="sr-only" th:for="${'nueva-unidad-' + st.index}">Unidad de medida</label>
+                                <th:block th:replace="~{fragments/select :: seleccion(id=${'nueva-unidad-' + st.index}, nombre='unidad', opciones=${opcionesUnidad}, valor='UNIDAD', obligatorio=false)}"/>
+                            </div>
                             <th:block th:replace="~{fragments/button :: boton(texto='Agregar', variante='outline', tipo='submit', ariaLabel=${'Agregar subcategoría a ' + c.key})}"/>
                         </form>
                     </div>
 
-                    <dialog class="dt-modal" th:id="${'eliminar-categoria-' + st.index}" th:attr="aria-labelledby=${'eliminar-categoria-' + st.index + '-titulo'}">
-                        <div class="dt-modal__head">
-                            <h2 class="dt-modal__title" th:id="${'eliminar-categoria-' + st.index + '-titulo'}" th:text="${'Eliminar «' + c.key + '»'}">Eliminar categoría</h2>
-                            <form method="dialog"><button type="submit" class="dt-iconbtn dt-modal__close" aria-label="Cerrar">
-                                <th:block th:replace="~{fragments/icon :: icono(nombre='x', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
-                            </button></form>
-                        </div>
-                        <div class="dt-modal__body">
-                            <p th:text="${'Se eliminan la categoría y sus ' + #lists.size(c.value) + ' subcategorías. Las donaciones ya registradas conservan su categoría.'}">Se elimina.</p>
-                        </div>
-                        <div class="dt-modal__foot">
-                            <form method="dialog"><button type="submit" class="dt-btn dt-btn--outline dt-btn--md">Cancelar</button></form>
-                            <form method="post" th:action="@{/admin/categorias/{cat}/eliminar(cat=${c.key})}">
-                                <th:block th:replace="~{fragments/button :: boton(texto='Eliminar categoría', variante='danger', tipo='submit', icono='trash')}"/>
-                            </form>
-                        </div>
-                    </dialog>
                 </article>
             </div>
 

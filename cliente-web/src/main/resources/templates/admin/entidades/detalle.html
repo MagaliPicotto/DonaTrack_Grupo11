@@ -43,20 +43,7 @@
                                 <p class="text-caption text-muted">Correo institucional</p>
                                 <p class="text-label"><a th:href="${'mailto:' + entidad.correo}" th:text="${entidad.correo}">contacto@entidad.org</a></p>
                             </div>
-                            <div class="stack-sm">
-                                <p class="text-caption text-muted">Correo alternativo</p>
-                                <p class="text-label" th:text="${entidad.correoAlternativo ?: '—'}">—</p>
-                            </div>
                         </div>
-                    </div>
-                </th:block>
-
-                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/entidades/detalle :: div#representantes-entidad})}">
-                    <div id="representantes-entidad" class="stack">
-                        <h2>Representantes</h2>
-                        <th:block th:each="r : ${entidad.representantes}">
-                            <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${r.nombre + ' · ' + r.cargo}, meta=${r.documento + ' · ' + r.correo}, accion=${null}, peligro=${null})}"/>
-                        </th:block>
                     </div>
                 </th:block>
             </div>

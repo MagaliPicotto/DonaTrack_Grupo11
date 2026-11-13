@@ -37,48 +37,6 @@ public class DonanteForm {
         return JURIDICA.equals(tipo);
     }
 
-    /** Precarga para la edición, a partir de los datos de muestra. */
-    static DonanteForm desde(AdminDatos.Donante d) {
-        DonanteForm f = new DonanteForm();
-        f.tipo = d.juridica() ? JURIDICA : HUMANA;
-        String[] documento = d.documento().split(" ", 2);
-        if (d.juridica()) {
-            f.razonSocial = d.nombre();
-            f.cuit = documento[1];
-            f.tipoJuridico = switch (d.tipo()) {
-                case "ONG" -> "ONG";
-                case "Institución" -> "INSTITUCION";
-                case "Gubernamental" -> "GUBERNAMENTAL";
-                default -> "EMPRESA";
-            };
-            f.rubro = "Donaciones generales";
-            f.representantes = new ArrayList<>(d.representantes().stream().map(r -> {
-                RepresentanteForm rf = new RepresentanteForm();
-                rf.setNombre(r.nombre());
-                rf.setDocumento(r.documento());
-                rf.setCargo(r.cargo());
-                rf.setCorreo(r.correo());
-                return rf;
-            }).toList());
-        } else {
-            String[] partes = d.nombre().split(" ", 2);
-            f.nombre = partes[0];
-            f.apellido = partes.length > 1 ? partes[1] : "";
-            f.tipoDocumento = documento[0];
-            f.numeroDocumento = documento[1];
-        }
-        String[] direccion = d.direccion().split(",", 2);
-        int espacio = direccion[0].lastIndexOf(' ');
-        f.calle = direccion[0].substring(0, espacio);
-        f.altura = direccion[0].substring(espacio + 1);
-        f.ciudad = direccion.length > 1 ? direccion[1].trim() : "";
-        f.provincia = "CABA".equals(f.ciudad) ? "Ciudad Autónoma de Buenos Aires" : "Buenos Aires";
-        f.correo = d.correo();
-        f.telefono = d.telefono();
-        f.contactoPredeterminado = d.contactoPredeterminado().toUpperCase();
-        return f;
-    }
-
     public static class RepresentanteForm {
         private String nombre;
         private String documento;

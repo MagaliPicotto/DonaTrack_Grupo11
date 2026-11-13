@@ -25,10 +25,16 @@ import com.donatrack.cliente.web.admin.AdminDatos.Camion;
 @Controller
 public class AdminCamionesController {
 
+    private final AdminApi api;
+
+    public AdminCamionesController(AdminApi api) {
+        this.api = api;
+    }
+
     @GetMapping("/admin/camiones")
     public String listado(Model model) {
         AdminVista.preparar(model, AdminVista.CAMIONES);
-        model.addAttribute("camiones", AdminDatos.camiones());
+        model.addAttribute("camiones", api.camiones());
         return "admin/camiones/lista";
     }
 
@@ -47,6 +53,7 @@ public class AdminCamionesController {
             AdminVista.avisar(model, "danger", "No se agregó el camión.", "Revisá los campos marcados.");
             return "admin/camiones/formulario";
         }
+        api.agregarCamion(desde(datos.get("patente").trim().toUpperCase(), datos));
         AdminVista.avisar(redirect, "success", "Camión " + datos.get("patente").toUpperCase() + " agregado a la flota.", null);
         return "redirect:/admin/camiones";
     }
@@ -76,6 +83,7 @@ public class AdminCamionesController {
             AdminVista.avisar(model, "danger", "No se guardaron los cambios.", "Revisá los campos marcados.");
             return "admin/camiones/formulario";
         }
+        api.modificarCamion(desde(camion.patente(), datos));
         AdminVista.avisar(redirect, "success", "Camión " + camion.patente() + " actualizado.", null);
         return "redirect:/admin/camiones";
     }
@@ -90,13 +98,14 @@ public class AdminCamionesController {
     @PostMapping("/admin/camiones/{patente}/baja")
     public String darDeBaja(@PathVariable String patente, RedirectAttributes redirect) {
         Camion camion = buscar(patente);
+        api.eliminarCamion(camion.patente());
         AdminVista.avisar(redirect, "success", "Camión " + camion.patente() + " dado de baja.",
                 "Ya no se le asignan nuevas rutas.");
         return "redirect:/admin/camiones";
     }
 
     private Camion buscar(String patente) {
-        return AdminDatos.camion(patente).orElseThrow(() -> noEncontrado("No se encontró el camión."));
+        return api.camion(patente).orElseThrow(() -> noEncontrado("No se encontró el camión."));
     }
 
     private void prepararFormulario(Model model, Map<String, String> datos, Camion editado) {
@@ -114,7 +123,7 @@ public class AdminCamionesController {
         String patente = datos.get("patente");
         if (!tieneValor(patente)) {
             errores.put("patente", "Ingresá la patente.");
-        } else if (editado == null && AdminDatos.camion(patente.trim()).isPresent()) {
+        } else if (editado == null && api.camion(patente.trim()).isPresent()) {
             errores.put("patente", "Ya hay un camión con la patente " + patente.toUpperCase() + ".");
         }
         positivo(errores, datos, "volumen", "El volumen tiene que ser un número mayor a cero.");
@@ -131,6 +140,15 @@ public class AdminCamionesController {
         } catch (NumberFormatException e) {
             errores.put(campo, mensaje);
         }
+    }
+
+    private static Camion desde(String patente, Map<String, String> datos) {
+        return new Camion(patente, decimal(datos.get("volumen")), decimal(datos.get("altura")), decimal(datos.get("peso")),
+                !"false".equals(datos.get("disponible")));
+    }
+
+    private static double decimal(String texto) {
+        return Double.parseDouble(texto.replace(',', '.'));
     }
 
     private static String numero(double valor) {

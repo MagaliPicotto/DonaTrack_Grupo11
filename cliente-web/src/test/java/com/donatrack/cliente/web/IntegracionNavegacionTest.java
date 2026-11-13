@@ -30,7 +30,8 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * Si dos controllers declararan el mismo endpoint, el contexto no levantaría y este test fallaría.
  */
 @SpringBootTest
-@Import({DonacionesPublicasApiMock.class, RankingPublicoApiMock.class, EntidadesPublicasApiMock.class})
+@Import({DonacionesPublicasApiMock.class, RankingPublicoApiMock.class, EntidadesPublicasApiMock.class,
+        com.donatrack.cliente.web.admin.AdminApiDePrueba.class})
 @AutoConfigureMockMvc
 class IntegracionNavegacionTest {
 
@@ -49,10 +50,10 @@ class IntegracionNavegacionTest {
             "/donante/incentivos", "/donante/perfil",
             "/entidad", "/entidad/necesidades", "/entidad/donaciones", "/entidad/donaciones/DT-2026-033/recepcion",
             "/entidad/seguimiento/DT-2026-033",
-            "/admin", "/admin/donaciones", "/admin/donaciones/nueva", "/admin/donaciones/DON-2041",
+            "/admin", "/admin/donaciones", "/admin/donaciones/nueva", "/admin/donaciones/11111111-1111-1111-1111-111111111111",
             "/admin/entregas-fallidas", "/admin/asignacion", "/admin/donantes", "/admin/donantes/nuevo",
-            "/admin/donantes/arcos-plateados", "/admin/importar",
-            "/admin/entidades", "/admin/entidades/nueva", "/admin/entidades/escuela-rural-10", "/admin/entidades/escuela-rural-10/editar", "/admin/camiones", "/admin/camiones/nuevo",
+            "/admin/donantes/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "/admin/importar",
+            "/admin/entidades", "/admin/entidades/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "/admin/entidades/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/editar", "/admin/camiones", "/admin/camiones/nuevo",
             "/admin/ranking", "/admin/ranking/historial",
             "/admin/rutas", "/admin/categorias",
             "/donante/notificaciones", "/donante/impacto", "/entidad/notificaciones", "/entidad/donaciones/DT-2026-025",

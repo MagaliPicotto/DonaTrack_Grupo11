@@ -48,9 +48,9 @@
                         </div>
                         <div class="row wrap" th:if="${donacion.pendienteDeAsignar() or donacion.puedeMarcarVencida()}">
                             <th:block th:if="${donacion.pendienteDeAsignar()}">
-                                <th:block th:replace="~{fragments/button :: boton(texto='Asignar a una entidad', href=@{/admin/asignacion(donacion=${donacion.codigo})}, iconoDer='arrow-right')}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Asignar a una entidad', href=@{/admin/asignacion(donacion=${donacion.id})}, iconoDer='arrow-right')}"/>
                             </th:block>
-                            <form th:if="${donacion.puedeMarcarVencida()}" method="post" th:action="@{/admin/donaciones/{c}/vencida(c=${donacion.codigo})}">
+                            <form th:if="${donacion.puedeMarcarVencida()}" method="post" th:action="@{/admin/donaciones/{c}/vencida(c=${donacion.id})}">
                                 <th:block th:replace="~{fragments/button :: boton(texto='Marcar vencida', variante='danger', tipo='submit')}"/>
                             </form>
                         </div>
@@ -79,7 +79,7 @@
             <section id="entrega-fallida" th:if="${donacion.admiteEntregaFallida()}">
                 <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donaciones/detalle :: div#form-entrega-fallida})}">
                     <div id="form-entrega-fallida">
-                        <form method="post" th:action="@{/admin/donaciones/{c}/entrega-fallida(c=${donacion.codigo})}" class="stack">
+                        <form method="post" th:action="@{/admin/donaciones/{c}/entrega-fallida(c=${donacion.id})}" class="stack">
                             <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='alert-circle', tono='danger', titulo='Registrar entrega fallida',
                                       subtitulo=${'Usalo si el camión no pudo entregar la donación a ' + donacion.entidad + '. Se notifica al donante y a la entidad.'}, contador=${null})}"/>
                             <th:block th:replace="~{fragments/field :: campo(etiqueta='Justificación', paraId='justificacion', requerido=true, error=${errores['justificacion']},

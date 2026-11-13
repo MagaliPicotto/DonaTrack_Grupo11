@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -22,6 +23,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.donatrack.cliente.conexiones.errores.MensajesError;
 import com.donatrack.cliente.conexiones.errores.ConexionException;
 import com.donatrack.cliente.conexiones.errores.AvisosConexion;
+import com.donatrack.cliente.seguridad.SesionVencidaException;
 
 /**
  * Base de las conexiones del cliente-web con los servicios. Cada servicio hereda de acá y aporta su URL base.
@@ -70,50 +72,55 @@ public abstract class Conexion {
     }
 
     public <T> T getRequest(String url, Map<String, String> queryParams, Class<T> tipo) {
-        return ejecutar(HttpMethod.GET, url, queryParams, null, ParameterizedTypeReference.forType(tipo));
+        return ejecutar(HttpMethod.GET, url, queryParams, null, ParameterizedTypeReference.forType(tipo), MediaType.APPLICATION_JSON);
     }
 
     public <T> T getRequest(String url, Map<String, String> queryParams, ParameterizedTypeReference<T> tipo) {
-        return ejecutar(HttpMethod.GET, url, queryParams, null, tipo);
+        return ejecutar(HttpMethod.GET, url, queryParams, null, tipo, MediaType.APPLICATION_JSON);
     }
 
     public <T> T postRequest(String url, Map<String, String> queryParams, Object body, Class<T> tipo) {
-        return ejecutar(HttpMethod.POST, url, queryParams, body, ParameterizedTypeReference.forType(tipo));
+        return ejecutar(HttpMethod.POST, url, queryParams, body, ParameterizedTypeReference.forType(tipo), MediaType.APPLICATION_JSON);
     }
 
     public <T> T postRequest(String url, Map<String, String> queryParams, Object body,
             ParameterizedTypeReference<T> tipo) {
-        return ejecutar(HttpMethod.POST, url, queryParams, body, tipo);
+        return ejecutar(HttpMethod.POST, url, queryParams, body, tipo, MediaType.APPLICATION_JSON);
     }
 
     public <T> T putRequest(String url, Map<String, String> queryParams, Object body, Class<T> tipo) {
-        return ejecutar(HttpMethod.PUT, url, queryParams, body, ParameterizedTypeReference.forType(tipo));
+        return ejecutar(HttpMethod.PUT, url, queryParams, body, ParameterizedTypeReference.forType(tipo), MediaType.APPLICATION_JSON);
     }
 
     public <T> T putRequest(String url, Map<String, String> queryParams, Object body,
             ParameterizedTypeReference<T> tipo) {
-        return ejecutar(HttpMethod.PUT, url, queryParams, body, tipo);
+        return ejecutar(HttpMethod.PUT, url, queryParams, body, tipo, MediaType.APPLICATION_JSON);
     }
 
     public <T> T patchRequest(String url, Map<String, String> queryParams, Object body, Class<T> tipo) {
-        return ejecutar(HttpMethod.PATCH, url, queryParams, body, ParameterizedTypeReference.forType(tipo));
+        return ejecutar(HttpMethod.PATCH, url, queryParams, body, ParameterizedTypeReference.forType(tipo), MediaType.APPLICATION_JSON);
     }
 
     public <T> T patchRequest(String url, Map<String, String> queryParams, Object body,
             ParameterizedTypeReference<T> tipo) {
-        return ejecutar(HttpMethod.PATCH, url, queryParams, body, tipo);
+        return ejecutar(HttpMethod.PATCH, url, queryParams, body, tipo, MediaType.APPLICATION_JSON);
     }
 
     public <T> T deleteRequest(String url, Map<String, String> queryParams, Class<T> tipo) {
-        return ejecutar(HttpMethod.DELETE, url, queryParams, null, ParameterizedTypeReference.forType(tipo));
+        return ejecutar(HttpMethod.DELETE, url, queryParams, null, ParameterizedTypeReference.forType(tipo), MediaType.APPLICATION_JSON);
     }
 
     public <T> T deleteRequest(String url, Map<String, String> queryParams, ParameterizedTypeReference<T> tipo) {
-        return ejecutar(HttpMethod.DELETE, url, queryParams, null, tipo);
+        return ejecutar(HttpMethod.DELETE, url, queryParams, null, tipo, MediaType.APPLICATION_JSON);
+    }
+
+    /** POST multipart/form-data (por ejemplo una donación con fotos): cada parte puede ser un HttpEntity con su content-type. */
+    public <T> T multipartRequest(String url, MultiValueMap<String, Object> partes, Class<T> tipo) {
+        return ejecutar(HttpMethod.POST, url, null, partes, ParameterizedTypeReference.forType(tipo), MediaType.MULTIPART_FORM_DATA);
     }
 
     private <T> T ejecutar(HttpMethod metodo, String url, Map<String, String> queryParams, Object body,
-            ParameterizedTypeReference<T> tipo) {
+            ParameterizedTypeReference<T> tipo, MediaType contentType) {
         if (urlBase == null || urlBase.isBlank()) {
             throw fallar(metodo, url, 0, MensajesError.noConfigurado(servicio), null);
         }
@@ -123,7 +130,7 @@ public abstract class Conexion {
         try {
             RestClient.RequestBodySpec pedido = cliente.method(metodo).uri(builder -> construirUri(builder, url, params));
             if (body != null) {
-                pedido = pedido.contentType(MediaType.APPLICATION_JSON).body(body);
+                pedido = pedido.contentType(contentType).body(body);
             }
             return pedido.retrieve().body(tipo);
         } catch (RestClientResponseException e) {
@@ -134,6 +141,8 @@ public abstract class Conexion {
             throw fallar(metodo, url, 0, mensaje, e);
         } catch (RestClientException e) {
             throw fallar(metodo, url, 0, MensajesError.RESPUESTA_INVALIDA, e);
+        } catch (SesionVencidaException e) {
+            throw e; // la maneja ManejadorSesionVencida: vuelve al login
         } catch (RuntimeException e) {
             // Por ejemplo, una ruta que no se puede armar o un body que no se puede serializar.
             throw fallar(metodo, url, 0, MensajesError.ERROR_INESPERADO, e);

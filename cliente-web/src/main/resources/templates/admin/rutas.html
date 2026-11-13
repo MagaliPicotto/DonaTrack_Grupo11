@@ -9,7 +9,7 @@
     <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
 
     <main>
-        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Rutas del día', subtitulo='Recorridos asignados a cada camión y su chofer.',
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Rutas del día', subtitulo='Camiones con ruta armada para hoy y cantidad de entregas.',
                   volverHref=@{/admin/camiones})}"/>
 
         <div class="dt-tablewrap" th:unless="${#lists.isEmpty(rutas)}">
@@ -17,24 +17,16 @@
                 <caption class="sr-only">Rutas del día</caption>
                 <thead>
                 <tr>
-                    <th scope="col">Ruta</th>
                     <th scope="col">Camión</th>
-                    <th scope="col">Chofer</th>
-                    <th scope="col">Salida</th>
-                    <th scope="col">Paradas</th>
-                    <th scope="col">Estado</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Entregas</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="r : ${rutas}">
-                    <td class="text-label" th:text="${r.codigo}">RUT-118</td>
-                    <td th:text="${r.camion}">AB 123 CD</td>
-                    <td th:text="${r.chofer}">Julián Romero</td>
-                    <td th:text="${r.salida}">08:30</td>
-                    <td th:text="${r.recorrido()}">Comedor Escolar Sonrisas → Merendero Los Pibes</td>
-                    <td>
-                        <th:block th:replace="~{fragments/badge :: insignia(texto=${r.estado.etiqueta}, tono=${r.estado.tono}, estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
-                    </td>
+                    <td class="text-label" th:text="${r.patente}">AB 123 CD</td>
+                    <td th:text="${r.fechaTexto()}">12/11/2026</td>
+                    <td th:text="${r.entregas}">4</td>
                 </tr>
                 </tbody>
             </table>

@@ -33,7 +33,7 @@
                                   subtitulo='Donaciones en depósito esperando entidad', contador=${#lists.size(pendientes)}, tonoContador='warning')}"/>
                         <th:block th:each="d : ${pendientes}">
                             <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${d.codigo + ' · ' + d.descripcion}, meta=${d.donante + ' • ingresó ' + d.ingresoTexto()},
-                                      accion=~{fragments/button :: boton(texto='Asignar', variante='outline', href=@{/admin/asignacion(donacion=${d.codigo})}, ariaLabel=${'Asignar ' + d.codigo})})}"/>
+                                      accion=~{fragments/button :: boton(texto='Asignar', variante='outline', href=@{/admin/asignacion(donacion=${d.id})}, ariaLabel=${'Asignar ' + d.codigo})})}"/>
                         </th:block>
                         <p class="text-muted text-body-sm" th:if="${#lists.isEmpty(pendientes)}">No hay donaciones esperando asignación.</p>
                         <th:block th:replace="~{fragments/button :: boton(texto='Ir a Asignación', variante='link', href=@{/admin/asignacion}, iconoDer='arrow-right')}"/>
@@ -59,7 +59,6 @@
                 <div class="grid grid-3">
                     <th:block th:replace="~{fragments/action-tile :: atajo(icono='plus', texto='Registrar donación', href=@{/admin/donaciones/nueva})}"/>
                     <th:block th:replace="~{fragments/action-tile :: atajo(icono='user', texto='Agregar donante', href=@{/admin/donantes/nuevo})}"/>
-                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='building', texto='Agregar entidad', href=@{/admin/entidades/nueva})}"/>
                     <th:block th:replace="~{fragments/action-tile :: atajo(icono='upload', texto='Importar donantes (CSV)', href=@{/admin/importar})}"/>
                     <th:block th:replace="~{fragments/action-tile :: atajo(icono='truck', texto='Agregar camión', href=@{/admin/camiones/nuevo})}"/>
                     <th:block th:replace="~{fragments/action-tile :: atajo(icono='trending-up', texto='Ranking mensual', href=@{/admin/ranking})}"/>

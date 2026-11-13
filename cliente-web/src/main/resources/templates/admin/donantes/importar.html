@@ -36,42 +36,10 @@
                 </div>
             </th:block>
 
-            <section class="stack" th:if="${filasImportacion != null}" aria-labelledby="titulo-resultado">
+            <section class="stack" th:if="${resumenImportacion != null}" aria-labelledby="titulo-resultado">
                 <h2 id="titulo-resultado">Resultado de la importación</h2>
-                <div class="grid grid-4">
-                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='file-text', tono='neutral', valor=${resumenImportacion['procesadas']}, etiqueta='Filas procesadas')}"/>
-                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='check-circle', tono='success', valor=${resumenImportacion['creados']}, etiqueta='Donantes creados')}"/>
-                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='edit', tono='warning', valor=${resumenImportacion['actualizados']}, etiqueta='Donantes actualizados')}"/>
-                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='x', tono='danger', valor=${resumenImportacion['rechazados']}, etiqueta='Filas rechazadas')}"/>
-                </div>
-
-                <h3>Detalle por fila</h3>
-                <p class="text-body-sm text-muted">Filas con observaciones. Las rechazadas no se importaron: corregilas en el archivo y volvé a procesarlo.</p>
-                <div class="dt-tablewrap">
-                    <table class="dt-table">
-                        <caption class="sr-only">Filas con observaciones</caption>
-                        <thead>
-                        <tr>
-                            <th scope="col">Fila</th>
-                            <th scope="col">Estado</th>
-                            <th scope="col">Documento</th>
-                            <th scope="col">Correo</th>
-                            <th scope="col">Motivo</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="f : ${filasImportacion}">
-                            <td th:text="${f.fila}">12</td>
-                            <td>
-                                <th:block th:replace="~{fragments/badge :: insignia(texto=${f.estado}, tono=${f.rechazada() ? 'danger' : 'warning'}, estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
-                            </td>
-                            <td th:text="${f.documento}">27123456</td>
-                            <td th:text="${f.correo}">sofia@mail.com</td>
-                            <td th:classappend="${f.rechazada()} ? 'text-danger'" th:text="${f.motivo}">Motivo</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <p class="text-body-sm text-muted" th:text="${'Archivo: ' + archivoProcesado}">Archivo: donantes.csv</p>
+                <pre class="text-body-sm" th:text="${resumenImportacion}">Resumen que informa el servicio</pre>
             </section>
         </div>
     </main>

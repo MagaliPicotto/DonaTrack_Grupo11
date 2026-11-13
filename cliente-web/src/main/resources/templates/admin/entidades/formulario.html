@@ -58,15 +58,10 @@
                                   ayuda='Le enviamos el usuario para ingresar a DonaTrack.',
                                   control=~{fragments/input :: entrada(id='correo', nombre='correo', tipo='email', valor=${form.correo}, obligatorio=true, icono='mail',
                                             autocomplete='email', placeholder='contacto@entidad.org.ar', invalido=${errores['correo'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo alternativo', paraId='correoAlternativo', error=${errores['correoAlternativo']}, ayuda='Opcional.',
-                                  control=~{fragments/input :: entrada(id='correoAlternativo', nombre='correoAlternativo', tipo='email', valor=${form.correoAlternativo}, icono='mail',
-                                            invalido=${errores['correoAlternativo'] != null})})}"/>
                     </div>
                 </div>
             </th:block>
 
-            <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/fragmentos :: representantes(
-                      descripcion='Personas autorizadas a recibir las donaciones y confirmar las entregas. Les avisamos por correo.', correoRequerido=true)})}"/>
 
             <div class="row wrap">
                 <th:block th:replace="~{fragments/button :: boton(texto=${editando ? 'Guardar cambios' : 'Dar de alta'}, tipo='submit', tamano='lg', icono='check')}"/>

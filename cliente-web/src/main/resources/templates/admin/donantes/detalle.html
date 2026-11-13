@@ -20,11 +20,8 @@
         </th:block>
 
         <div class="stack-lg">
-            <div class="grid grid-4">
-                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='trending-up', tono='success', valor=${'Puesto #' + donante.puesto}, etiqueta='Ranking del mes')}"/>
-                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='shield', tono='info', valor=${donante.categoriaIncentivo}, etiqueta='Categoría de incentivos')}"/>
+            <div class="grid">
                 <th:block th:replace="~{fragments/stat-card :: estadistica(icono='package', tono='orange', valor=${donante.donaciones}, etiqueta='Donaciones')}"/>
-                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='heart', tono='success', valor=${#numbers.formatInteger(donante.kilos, 1, 'POINT') + ' kg'}, etiqueta='Kilos donados')}"/>
             </div>
 
             <div th:class="${donante.juridica ? 'grid grid-2' : 'stack'}">
@@ -80,7 +77,7 @@
                         </thead>
                         <tbody>
                         <tr th:each="d : ${donacionesDonante}">
-                            <td><a th:href="@{/admin/donaciones/{c}(c=${d.codigo})}" th:text="${d.codigo}">DON-2044</a></td>
+                            <td><a th:href="@{/admin/donaciones/{c}(c=${d.id})}" th:text="${d.codigo}">DON-2044</a></td>
                             <td th:text="${d.descripcion}">20 unidades · Bancos escolares</td>
                             <td th:text="${d.entidad ?: 'Sin asignar'}">Escuela Rural N°10</td>
                             <td><th:block th:replace="~{admin/fragmentos :: estado(e=${d.estado})}"/></td>

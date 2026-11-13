@@ -23,7 +23,7 @@
                         <form method="get" th:action="@{/admin/donaciones/nueva}" class="stack">
                             <h2>¿Quién dona?</h2>
                             <th:block th:replace="~{fragments/field :: campo(etiqueta='Donante', paraId='donante', requerido=true,
-                                      ayuda='Si es una persona jurídica, en el paso siguiente elegís el representante que la entrega.',
+                                      ayuda='Si es una persona jurídica, en el paso siguiente ingresás el DNI del representante que la entrega.',
                                       control=~{fragments/select :: seleccion(id='donante', nombre='donante', opciones=${opcionesDonante}, obligatorio=true, placeholder='Elegí un donante registrado')})}"/>
                             <div class="row-between wrap">
                                 <th:block th:replace="~{fragments/button :: boton(texto='¿No está registrado? Agregar donante', variante='link', href=@{/admin/donantes/nuevo})}"/>
@@ -51,9 +51,9 @@
                             </div>
 
                             <th:block th:if="${donanteElegido.juridica}">
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Representante que entrega', paraId='representante', requerido=true, error=${errores['representante']},
-                                          control=~{fragments/select :: seleccion(id='representante', nombre='representante', opciones=${opcionesRepresentante}, valor=${datos['representante']},
-                                                    obligatorio=true, invalido=${errores['representante'] != null}, placeholder='Elegí el representante')})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='DNI del representante que entrega', paraId='representante', requerido=true, error=${errores['representante']},
+                                          control=~{fragments/input :: entrada(id='representante', nombre='representante', valor=${datos['representante']},
+                                                    obligatorio=true, invalido=${errores['representante'] != null}, placeholder='DNI del representante')})}"/>
                             </th:block>
 
                             <div class="grid grid-2">

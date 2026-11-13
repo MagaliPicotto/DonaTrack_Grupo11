@@ -12,8 +12,8 @@
         <th:block th:replace="~{admin/fragmentos :: aviso}"/>
 
         <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Entidades',
-                  subtitulo='Alta, baja y modificación de las entidades beneficiarias.',
-                  accion=~{fragments/button :: boton(texto='Agregar entidad', icono='plus', href=@{/admin/entidades/nueva})})}"/>
+                  subtitulo='Modificación y baja de las entidades beneficiarias. Se registran solas desde el registro público.',
+                  accion=${null})}"/>
 
         <div class="stack">
             <h2 th:text="${'Entidades beneficiarias (' + #lists.size(entidades) + ')'}">Entidades beneficiarias (5)</h2>
@@ -54,8 +54,8 @@
             </div>
 
             <th:block th:if="${#lists.isEmpty(entidades)}">
-                <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='building', titulo='Todavía no hay entidades', texto='Agregá la primera para poder asignarle donaciones.',
-                          accion=~{fragments/button :: boton(texto='Agregar entidad', icono='plus', href=@{/admin/entidades/nueva})})}"/>
+                <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='building', titulo='Todavía no hay entidades', texto='Aparecen cuando se registran desde el sitio público.',
+                          accion=${null})}"/>
             </th:block>
         </div>
     </main>

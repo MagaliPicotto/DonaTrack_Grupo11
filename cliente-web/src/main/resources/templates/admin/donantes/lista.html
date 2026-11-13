@@ -25,10 +25,9 @@
 
             <div class="dt-tablewrap">
                 <table class="dt-table">
-                    <caption class="sr-only">Donantes registrados, ordenados por puesto en el ranking del mes</caption>
+                    <caption class="sr-only">Donantes registrados</caption>
                     <thead>
                     <tr>
-                        <th scope="col">Puesto</th>
                         <th scope="col">Donante</th>
                         <th scope="col">Tipo</th>
                         <th scope="col">Donaciones</th>
@@ -37,7 +36,6 @@
                     </thead>
                     <tbody>
                     <tr th:each="d : ${donantes}">
-                        <td class="text-label" th:text="${'#' + d.puesto}">#1</td>
                         <td>
                             <a th:href="@{/admin/donantes/{id}(id=${d.id})}" th:text="${d.nombre}">Arcos Plateados S.A.</a>
                             <div class="text-caption text-muted" th:text="${d.correo}">contacto@arcos.com</div>

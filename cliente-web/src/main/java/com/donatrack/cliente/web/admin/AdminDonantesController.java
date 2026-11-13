@@ -19,7 +19,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.donatrack.cliente.ui.Ui.ItemTab;
 import com.donatrack.cliente.web.admin.AdminDatos.Donante;
-import com.donatrack.cliente.web.admin.AdminDatos.FilaImportacion;
 
 /**
  * Gestión de donantes: listado, alta, detalle, edición, baja e importación CSV
@@ -28,12 +27,18 @@ import com.donatrack.cliente.web.admin.AdminDatos.FilaImportacion;
 @Controller
 public class AdminDonantesController {
 
+    private final AdminApi api;
+
+    public AdminDonantesController(AdminApi api) {
+        this.api = api;
+    }
+
     private static final String AGREGAR_REPRESENTANTE = "agregar-representante";
 
     @GetMapping("/admin/donantes")
     public String listado(Model model) {
         AdminVista.preparar(model, AdminVista.DONANTES);
-        model.addAttribute("donantes", AdminDatos.donantes());
+        model.addAttribute("donantes", api.donantes());
         return "admin/donantes/lista";
     }
 
@@ -64,6 +69,7 @@ public class AdminDonantesController {
             AdminVista.avisar(model, "danger", "No se pudo dar de alta al donante.", "Revisá los campos marcados.");
             return "admin/donantes/formulario";
         }
+        api.crearDonante(form);
         AdminVista.avisar(redirect, "success", "Donante dado de alta.",
                 "Le enviamos a " + form.getCorreo() + " un correo de bienvenida para que defina su contraseña.");
         return "redirect:/admin/donantes";
@@ -76,7 +82,7 @@ public class AdminDonantesController {
         AdminVista.preparar(model, AdminVista.DONANTES);
         Donante donante = buscar(id);
         model.addAttribute("donante", donante);
-        model.addAttribute("donacionesDonante", AdminDatos.deDonante(id));
+        model.addAttribute("donacionesDonante", api.donacionesDeDonante(id));
         return "admin/donantes/detalle";
     }
 
@@ -85,7 +91,7 @@ public class AdminDonantesController {
     @GetMapping("/admin/donantes/{id}/editar")
     public String editar(@PathVariable String id, Model model) {
         Donante donante = buscar(id);
-        prepararFormulario(model, DonanteForm.desde(donante), donante);
+        prepararFormulario(model, api.formularioDonante(id).orElseThrow(() -> noEncontrado("No se encontró el donante.")), donante);
         return "admin/donantes/formulario";
     }
 
@@ -110,6 +116,7 @@ public class AdminDonantesController {
             AdminVista.avisar(model, "danger", "No se guardaron los cambios.", "Revisá los campos marcados.");
             return "admin/donantes/formulario";
         }
+        api.modificarDonante(id, form);
         AdminVista.avisar(redirect, "success", "Cambios guardados.", "Los datos de " + donante.nombre() + " quedaron actualizados.");
         return "redirect:/admin/donantes/" + id;
     }
@@ -126,6 +133,7 @@ public class AdminDonantesController {
     @PostMapping("/admin/donantes/{id}/baja")
     public String darDeBaja(@PathVariable String id, RedirectAttributes redirect) {
         Donante donante = buscar(id);
+        api.darDeBajaDonante(id);
         AdminVista.avisar(redirect, "success", donante.nombre() + " fue dado de baja.",
                 "Su historial de donaciones se conserva para la trazabilidad.");
         return "redirect:/admin/donantes";
@@ -150,12 +158,16 @@ public class AdminDonantesController {
             AdminVista.avisar(model, "danger", "No se procesó el archivo.", "Elegí un archivo con extensión .csv.");
             return "admin/donantes/importar";
         }
-        List<FilaImportacion> filas = AdminDatos.resultadoImportacion();
+        String resumen;
+        try {
+            resumen = api.importarDonantes(nombre, archivo.getBytes());
+        } catch (java.io.IOException e) {
+            AdminVista.preparar(model, AdminVista.DONANTES);
+            AdminVista.avisar(model, "danger", "No se pudo leer el archivo.", "Probá de nuevo.");
+            return "admin/donantes/importar";
+        }
         redirect.addFlashAttribute("archivoProcesado", nombre);
-        redirect.addFlashAttribute("filasImportacion", filas);
-        redirect.addFlashAttribute("resumenImportacion", Map.of(
-                "procesadas", "8.240", "creados", "7.912", "actualizados", "323",
-                "rechazados", String.valueOf(filas.stream().filter(FilaImportacion::rechazada).count())));
+        redirect.addFlashAttribute("resumenImportacion", resumen);
         AdminVista.avisar(redirect, "success", "Archivo procesado.",
                 "Los donantes nuevos reciben un correo con su usuario para ingresar.");
         return "redirect:/admin/importar";
@@ -164,7 +176,7 @@ public class AdminDonantesController {
     // ------------------------------------------------------------ utilidades
 
     private Donante buscar(String id) {
-        return AdminDatos.donante(id).orElseThrow(() -> noEncontrado("No se encontró el donante."));
+        return api.donante(id).orElseThrow(() -> noEncontrado("No se encontró el donante."));
     }
 
     private void prepararFormulario(Model model, DonanteForm form, Donante editado) {

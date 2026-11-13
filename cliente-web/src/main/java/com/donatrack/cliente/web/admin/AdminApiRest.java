@@ -1,0 +1,706 @@
+package com.donatrack.cliente.web.admin;
+
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+
+import com.donatrack.cliente.conexiones.ConexionAutenticacion;
+import com.donatrack.cliente.conexiones.ConexionBroker;
+import com.donatrack.cliente.conexiones.ConexionDonaciones;
+import com.donatrack.cliente.conexiones.ConexionIncentivos;
+import com.donatrack.cliente.conexiones.errores.AvisosConexion;
+import com.donatrack.cliente.conexiones.errores.ConexionException;
+import com.donatrack.cliente.web.admin.AdminDatos.Camion;
+import com.donatrack.cliente.web.admin.AdminDatos.Donacion;
+import com.donatrack.cliente.web.admin.AdminDatos.Donante;
+import com.donatrack.cliente.web.admin.AdminDatos.Entidad;
+import com.donatrack.cliente.web.admin.AdminDatos.MesCantidad;
+import com.donatrack.cliente.web.admin.AdminDatos.NecesidadEntidad;
+import com.donatrack.cliente.web.admin.AdminDatos.OpcionAsignacion;
+import com.donatrack.cliente.web.admin.AdminDatos.PosicionRanking;
+import com.donatrack.cliente.web.admin.AdminDatos.Recomendacion;
+import com.donatrack.cliente.web.admin.AdminDatos.Representante;
+import com.donatrack.cliente.web.admin.AdminDatos.RutaCamion;
+import com.donatrack.cliente.web.admin.AdminDatos.Transicion;
+import com.donatrack.cliente.web.admin.DonanteForm.RepresentanteForm;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+/** AdminApi contra donaciones, incentivos, autenticación y el broker de logística. Todos los endpoints piden rol ADMIN. */
+@Component
+public class AdminApiRest implements AdminApi {
+
+    private static final int TAMANIO = 100;
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private final ConexionDonaciones donaciones;
+    private final ConexionIncentivos incentivos;
+    private final ConexionBroker broker;
+    private final ConexionAutenticacion autenticacion;
+
+    public AdminApiRest(ConexionDonaciones donaciones, ConexionIncentivos incentivos, ConexionBroker broker,
+            ConexionAutenticacion autenticacion) {
+        this.donaciones = donaciones;
+        this.incentivos = incentivos;
+        this.broker = broker;
+        this.autenticacion = autenticacion;
+    }
+
+    // ---------------------------------------------------------------- utilidades
+
+    private List<JsonNode> paginas(String url, Map<String, String> filtros) {
+        List<JsonNode> todos = new ArrayList<>();
+        int pagina = 0;
+        int total;
+        do {
+            Map<String, String> consulta = new LinkedHashMap<>(filtros);
+            consulta.put("pagina", String.valueOf(pagina));
+            consulta.put("tamanio", String.valueOf(TAMANIO));
+            JsonNode respuesta = donaciones.getRequest(url, consulta, JsonNode.class);
+            if (respuesta == null || !respuesta.has("contenido")) {
+                break;
+            }
+            respuesta.get("contenido").forEach(todos::add);
+            total = respuesta.path("totalPaginas").asInt(0);
+            pagina++;
+        } while (pagina < total);
+        return todos;
+    }
+
+    private Optional<JsonNode> buscar(String url) {
+        try {
+            return Optional.ofNullable(donaciones.sinAviso().getRequest(url, null, JsonNode.class));
+        } catch (ConexionException e) {
+            if (e.getEstado() == 404) {
+                return Optional.empty();
+            }
+            AvisosConexion.agregar(e.getMessage());
+            throw e;
+        }
+    }
+
+    private static String texto(JsonNode n, String campo) {
+        JsonNode v = n.path(campo);
+        return v.isNull() || v.isMissingNode() ? null : v.asText();
+    }
+
+    private static LocalDate fecha(JsonNode n, String campo) {
+        String t = texto(n, campo);
+        return t == null || t.isBlank() ? null : LocalDate.parse(t.substring(0, 10));
+    }
+
+    private static String contacto(JsonNode contactos, String... tipos) {
+        for (String tipo : tipos) {
+            for (JsonNode c : contactos) {
+                if (tipo.equals(c.path("tipo").asText())) {
+                    return c.path("detalle").asText();
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String predeterminado(JsonNode contactos) {
+        for (JsonNode c : contactos) {
+            if (c.path("esPredeterminado").asBoolean(false)) {
+                return c.path("tipo").asText();
+            }
+        }
+        return "MAIL";
+    }
+
+    // ---------------------------------------------------------------- donaciones
+
+    private Map<String, String> nombresDonantes() {
+        Map<String, String> nombres = new HashMap<>();
+        for (JsonNode d : paginas("/donantes", Map.of())) {
+            nombres.put(d.path("id").asText(), d.path("nombreORazonSocial").asText());
+        }
+        return nombres;
+    }
+
+    private static Donacion donacion(JsonNode n, Map<String, String> donantes) {
+        String id = n.path("idDonacion").asText();
+        String idDonante = texto(n, "idDonante");
+        EstadoDonacion estado;
+        try {
+            estado = EstadoDonacion.valueOf(n.path("estado").asText());
+        } catch (IllegalArgumentException e) {
+            estado = EstadoDonacion.EN_DEPOSITO;
+        }
+        return new Donacion(id, "D-" + id.substring(0, Math.min(8, id.length())).toUpperCase(),
+                texto(n, "descripcionDonacion"), texto(n, "categoria"), texto(n, "subcategoria"),
+                idDonante == null ? "—" : donantes.getOrDefault(idDonante, "—"), idDonante, fecha(n, "fecha"),
+                fecha(n, "fechaVencimiento"), estado, texto(n, "razonSocialEntidad"), null, null);
+    }
+
+    @Override
+    public List<Donacion> donaciones() {
+        Map<String, String> donantes = nombresDonantes();
+        return paginas("/donaciones-independientes", Map.of()).stream().map(n -> donacion(n, donantes)).toList();
+    }
+
+    @Override
+    public Optional<Donacion> donacion(String id) {
+        return buscar("/donaciones-independientes/" + id).map(n -> donacion(n, nombresDonantes()));
+    }
+
+    @Override
+    public List<Transicion> historial(String id) {
+        JsonNode lista = donaciones.getRequest("/donaciones-independientes/" + id + "/historial", null, JsonNode.class);
+        List<Transicion> resultado = new ArrayList<>();
+        if (lista == null) {
+            return resultado;
+        }
+        for (JsonNode t : lista) {
+            EstadoDonacion estado;
+            try {
+                estado = EstadoDonacion.valueOf(t.path("estado").asText());
+            } catch (IllegalArgumentException e) {
+                continue;
+            }
+            String detalle = texto(t, "justificacion");
+            if (detalle == null && texto(t, "patenteCamion") != null) {
+                detalle = "Camión " + texto(t, "patenteCamion");
+            }
+            String fecha = texto(t, "fecha");
+            resultado.add(new Transicion(estado.getEtiqueta(), estado.getTono(),
+                    fecha == null ? "" : fecha.substring(0, 10), detalle));
+        }
+        return resultado;
+    }
+
+    @Override
+    public List<Donacion> entregasFallidas() {
+        Map<String, String> donantes = nombresDonantes();
+        List<Donacion> resultado = new ArrayList<>();
+        for (JsonNode n : paginas("/donaciones-independientes", Map.of("estado", "ENTREGA_FALLIDA"))) {
+            Donacion d = donacion(n, donantes);
+            String motivo = null;
+            for (Transicion t : historial(d.id())) {
+                if (t.detalle() != null && "Entrega fallida".equals(t.estado())) {
+                    motivo = t.detalle();
+                }
+            }
+            resultado.add(new Donacion(d.id(), d.codigo(), d.descripcion(), d.categoria(), d.subcategoria(), d.donante(),
+                    d.idDonante(), d.ingreso(), d.vencimiento(), d.estado(), d.entidad(), d.camion(), motivo));
+        }
+        return resultado;
+    }
+
+    @Override
+    public int cantidadEntregasFallidas() {
+        JsonNode r = donaciones.sinAviso().getRequest("/donaciones-independientes",
+                Map.of("estado", "ENTREGA_FALLIDA", "pagina", "0", "tamanio", "1"), JsonNode.class);
+        return r == null ? 0 : r.path("totalElementos").asInt(0);
+    }
+
+    @Override
+    public void marcarVencida(String id) {
+        donaciones.patchRequest("/donaciones-independientes/" + id + "/vencida", null, null, Void.class);
+    }
+
+    @Override
+    public void registrarEntregaFallida(String id, String justificacion) {
+        donaciones.patchRequest("/donaciones-independientes/entrega-fallida", null,
+                Map.of("ids", List.of(id), "justificacion", justificacion), Void.class);
+    }
+
+    @Override
+    public void devolverAlDeposito(String id) {
+        donaciones.postRequest("/donaciones-independientes/" + id + "/devolver-al-deposito", null, null, Void.class);
+    }
+
+    @Override
+    public List<Map<String, String>> registrarDonacion(String idDonante, NuevaDonacion datos) {
+        ObjectNode bien = JSON.createObjectNode();
+        boolean perecedero = datos.vencimiento() != null && !datos.vencimiento().isBlank();
+        bien.put("tipoBien", perecedero ? "PERECEDERO" : "USABLE");
+        bien.put("subcategoria", datos.subcategoria());
+        bien.put("unidad", datos.unidad());
+        bien.put("descripcion", datos.descripcion());
+        bien.put("cantidad", datos.cantidad());
+        if (perecedero) {
+            bien.put("fechaVencimiento", datos.vencimiento());
+        }
+        if (datos.usado() != null) {
+            bien.put("usado", datos.usado());
+        }
+        ObjectNode cuerpo = JSON.createObjectNode();
+        cuerpo.put("descripcion", datos.descripcion());
+        if (datos.documentoRepresentante() != null && !datos.documentoRepresentante().isBlank()) {
+            cuerpo.putObject("representante").put("tipoDocumento", datos.tipoDocumentoRepresentante())
+                    .put("numeroDocumento", datos.documentoRepresentante());
+        }
+        cuerpo.putArray("bienes").add(bien);
+
+        HttpHeaders cabecera = new HttpHeaders();
+        cabecera.setContentType(MediaType.APPLICATION_JSON);
+        MultiValueMap<String, Object> partes = new LinkedMultiValueMap<>();
+        partes.add("datos", new HttpEntity<>(cuerpo.toString(), cabecera));
+        JsonNode r = donaciones.multipartRequest("/donantes/" + idDonante + "/donaciones", partes, JsonNode.class);
+        List<Map<String, String>> lotes = new ArrayList<>();
+        if (r != null) {
+            for (JsonNode d : r.path("donacionesIndependientes")) {
+                lotes.add(Map.of("id", d.path("idDonacion").asText(), "estado", d.path("estado").asText()));
+            }
+        }
+        return lotes;
+    }
+
+    // ---------------------------------------------------------------- categorías
+
+    @Override
+    public Map<String, List<String>> categorias() {
+        Map<String, List<String>> resultado = new LinkedHashMap<>();
+        JsonNode lista = donaciones.getRequest("/categorias", null, JsonNode.class);
+        List<String> nombres = new ArrayList<>();
+        if (lista != null) {
+            lista.forEach(c -> nombres.add(c.path("nombre").asText()));
+        }
+        nombres.sort(String.CASE_INSENSITIVE_ORDER);
+        for (String nombre : nombres) {
+            List<String> subs = new ArrayList<>();
+            JsonNode s = donaciones.getRequest("/categorias/" + nombre + "/subcategorias", null, JsonNode.class);
+            if (s != null) {
+                s.forEach(x -> subs.add(x.path("nombre").asText()));
+            }
+            subs.sort(String.CASE_INSENSITIVE_ORDER);
+            resultado.put(nombre, subs);
+        }
+        return resultado;
+    }
+
+    @Override
+    public void crearCategoria(String nombre) {
+        donaciones.postRequest("/categorias", null, Map.of("nombre", nombre), Void.class);
+    }
+
+    @Override
+    public void crearSubcategoria(String categoria, String nombre, String unidadMedida) {
+        donaciones.postRequest("/categorias/" + categoria + "/subcategorias", null,
+                Map.of("nombre", nombre, "unidadMedida", unidadMedida), Void.class);
+    }
+
+    // ---------------------------------------------------------------- donantes
+
+    private static Donante donante(JsonNode n, int donaciones) {
+        boolean juridica = "JURIDICA".equals(n.path("tipoPersona").asText());
+        JsonNode contactos = n.path("contactos");
+        String nombre = juridica ? texto(n, "razonSocial") : (texto(n, "nombre") + " " + texto(n, "apellido"));
+        if (n.has("nombreORazonSocial")) {
+            nombre = n.path("nombreORazonSocial").asText();
+        }
+        String tipo = juridica ? etiquetaJuridica(texto(n, "tipoJuridico")) : "Persona humana";
+        String documento;
+        if (n.has("documento") && n.get("documento").isObject()) {
+            documento = n.path("documento").path("tipo").asText() + " " + n.path("documento").path("detalle").asText();
+        } else {
+            documento = n.path("tipoDocumento").asText("") + " " + n.path("documento").asText("");
+        }
+        JsonNode dir = n.path("direccion");
+        String direccion = dir.isObject()
+                ? (dir.path("calle").asText("") + " " + dir.path("numero").asText("") + ", " + dir.path("ciudad").asText(""))
+                        .trim()
+                : "";
+        return new Donante(n.path("id").asText(), nombre, tipo, juridica, 0,
+                n.has("cantidadDonaciones") ? n.path("cantidadDonaciones").asInt() : donaciones, 0, null,
+                documento.trim(), direccion, contacto(contactos, "MAIL"), contacto(contactos, "SMS", "WHATSAPP"),
+                predeterminado(contactos), List.of());
+    }
+
+    private static String etiquetaJuridica(String tipo) {
+        return switch (tipo == null ? "" : tipo) {
+            case "ONG" -> "ONG";
+            case "INSTITUCION" -> "Institución";
+            case "GUBERNAMENTAL" -> "Gubernamental";
+            default -> "Empresa";
+        };
+    }
+
+    @Override
+    public List<Donante> donantes() {
+        return paginas("/donantes", Map.of()).stream().map(n -> donante(n, 0)).toList();
+    }
+
+    @Override
+    public Optional<Donante> donante(String id) {
+        return buscar("/donantes/" + id).map(n -> {
+            long cantidad = donacionesDeDonante(id).size();
+            return donante(n, (int) cantidad);
+        });
+    }
+
+    @Override
+    public Optional<DonanteForm> formularioDonante(String id) {
+        return buscar("/donantes/" + id).map(n -> {
+            DonanteForm f = new DonanteForm();
+            boolean juridica = "JURIDICA".equals(n.path("tipoPersona").asText());
+            JsonNode contactos = n.path("contactos");
+            JsonNode dir = n.path("direccion");
+            f.setTipo(juridica ? DonanteForm.JURIDICA : DonanteForm.HUMANA);
+            f.setNombre(texto(n, "nombre"));
+            f.setApellido(texto(n, "apellido"));
+            f.setFechaNacimiento(texto(n, "fechaNacimiento"));
+            f.setGenero(texto(n, "genero"));
+            f.setRazonSocial(texto(n, "razonSocial"));
+            f.setTipoJuridico(texto(n, "tipoJuridico"));
+            f.setRubro(texto(n, "rubro"));
+            f.setTipoDocumento(n.path("documento").path("tipo").asText("DNI"));
+            if (juridica) {
+                f.setCuit(n.path("documento").path("detalle").asText());
+            } else {
+                f.setNumeroDocumento(n.path("documento").path("detalle").asText());
+            }
+            f.setCalle(texto(dir, "calle"));
+            f.setAltura(dir.path("numero").isNull() ? null : dir.path("numero").asText(null));
+            f.setCiudad(texto(dir, "ciudad"));
+            f.setProvincia(texto(dir, "provincia"));
+            f.setCorreo(contacto(contactos, "MAIL"));
+            f.setTelefono(contacto(contactos, "SMS"));
+            f.setWhatsapp(contacto(contactos, "WHATSAPP"));
+            f.setContactoPredeterminado(predeterminado(contactos));
+            return f;
+        });
+    }
+
+    private static ObjectNode humana(String nombre, String apellido, String fechaNacimiento, String genero) {
+        ObjectNode h = JSON.createObjectNode();
+        h.put("nombre", nombre);
+        h.put("apellido", apellido);
+        if (fechaNacimiento != null && !fechaNacimiento.isBlank()) {
+            h.put("fechaNacimiento", fechaNacimiento);
+        }
+        if (genero != null && !genero.isBlank()) {
+            h.put("genero", genero);
+        }
+        return h;
+    }
+
+    private static ObjectNode direccion(String calle, String altura, String ciudad, String provincia) {
+        ObjectNode d = JSON.createObjectNode();
+        d.put("calle", calle);
+        if (altura != null && altura.matches("\\d+")) {
+            d.put("numero", Integer.parseInt(altura));
+        }
+        d.put("ciudad", ciudad);
+        d.put("provincia", provincia);
+        d.put("pais", "Argentina");
+        return d;
+    }
+
+    private static void agregarContacto(ArrayNode contactos, String tipo, String detalle, String predeterminado) {
+        if (detalle != null && !detalle.isBlank()) {
+            contactos.addObject().put("tipo", tipo).put("detalle", detalle.trim())
+                    .put("esPredeterminado", tipo.equals(predeterminado));
+        }
+    }
+
+    /** Cuerpo de POST /donantes y PUT /donantes/{id} (CrearDonanteDTO). */
+    private static ObjectNode cuerpoDonante(DonanteForm f) {
+        ObjectNode cuerpo = JSON.createObjectNode();
+        ObjectNode generica = cuerpo.putObject("personaGenerica");
+        ArrayNode contactos = generica.putArray("contactos");
+        String pred = f.getContactoPredeterminado();
+        agregarContacto(contactos, "MAIL", f.getCorreo(), pred);
+        agregarContacto(contactos, "SMS", f.getTelefono(), pred);
+        agregarContacto(contactos, "WHATSAPP", f.getWhatsapp(), pred);
+        generica.set("direccion", direccion(f.getCalle(), f.getAltura(), f.getCiudad(), f.getProvincia()));
+        if (f.esJuridica()) {
+            cuerpo.put("tipoPersona", "JURIDICA");
+            generica.putObject("documento").put("tipo", "CUIT").put("detalle", f.getCuit());
+            ObjectNode j = cuerpo.putObject("personaJuridica");
+            j.put("razonSocial", f.getRazonSocial());
+            j.put("tipoJuridico", f.getTipoJuridico());
+            j.put("rubro", f.getRubro());
+            ArrayNode reps = j.putArray("representantes");
+            for (RepresentanteForm r : f.getRepresentantes()) {
+                if (r.getNombre() == null || r.getNombre().isBlank()) {
+                    continue;
+                }
+                String[] partes = r.getNombre().trim().split(" ", 2);
+                reps.add(humana(partes[0], partes.length > 1 ? partes[1] : "", null, null));
+            }
+        } else {
+            cuerpo.put("tipoPersona", "HUMANA");
+            generica.putObject("documento").put("tipo", f.getTipoDocumento()).put("detalle", f.getNumeroDocumento());
+            cuerpo.set("personaHumana", humana(f.getNombre(), f.getApellido(), f.getFechaNacimiento(), f.getGenero()));
+        }
+        return cuerpo;
+    }
+
+    @Override
+    public void crearDonante(DonanteForm form) {
+        autenticacion.postRequest("/donantes", null, cuerpoDonante(form), JsonNode.class);
+    }
+
+    @Override
+    public void modificarDonante(String id, DonanteForm form) {
+        donaciones.putRequest("/donantes/" + id, null, cuerpoDonante(form), Void.class);
+    }
+
+    @Override
+    public void darDeBajaDonante(String id) {
+        donaciones.deleteRequest("/donantes/" + id, null, Void.class);
+    }
+
+    @Override
+    public String importarDonantes(String nombreArchivo, byte[] contenido) {
+        MultiValueMap<String, Object> partes = new LinkedMultiValueMap<>();
+        partes.add("archivo", new ByteArrayResource(contenido) {
+            @Override
+            public String getFilename() {
+                return nombreArchivo;
+            }
+        });
+        return donaciones.multipartRequest("/donantes/importar", partes, String.class);
+    }
+
+    // ---------------------------------------------------------------- entidades
+
+    private Entidad entidad(JsonNode n, List<NecesidadEntidad> necesidades) {
+        JsonNode contactos = n.path("contactos");
+        JsonNode dir = n.path("direccion");
+        return new Entidad(n.path("id").asText(), texto(n, "razonSocial"), n.path("documento").path("detalle").asText(""),
+                texto(n, "tipoJuridico"), texto(n, "rubro"), dir.path("calle").asText("") + " " + dir.path("numero").asText("").trim(),
+                dir.path("ciudad").asText(""), dir.path("provincia").asText(""), contacto(contactos, "SMS", "WHATSAPP"),
+                contacto(contactos, "MAIL"), null, n.path("donacionesRecibidas").asInt(0), List.<Representante>of(),
+                necesidades);
+    }
+
+    @Override
+    public List<Entidad> entidades() {
+        return paginas("/entidades", Map.of()).stream().map(n -> entidad(n, List.of())).toList();
+    }
+
+    @Override
+    public Optional<Entidad> entidad(String id) {
+        return buscar("/entidades/" + id).map(n -> {
+            List<NecesidadEntidad> necesidades = new ArrayList<>();
+            JsonNode lista = donaciones.sinAviso().getRequest("/entidades/" + id + "/necesidades",
+                    Map.of("activa", "true"), JsonNode.class);
+            if (lista != null) {
+                for (JsonNode x : lista) {
+                    boolean recurrente = "RECURRENTE".equals(x.path("tipo").asText());
+                    necesidades.add(new NecesidadEntidad(texto(x, "subcategoria"), texto(x, "descripcion"),
+                            recurrente ? "Recurrente" : "Extraordinaria", Math.round(x.path("cantidadCubierta").floatValue()),
+                            Math.round(x.path("cantidadSolicitada").floatValue()), texto(x, "unidadMedida")));
+                }
+            }
+            return entidad(n, necesidades);
+        });
+    }
+
+    @Override
+    public void modificarEntidad(String id, EntidadForm f) {
+        ObjectNode cuerpo = JSON.createObjectNode();
+        cuerpo.put("razonSocial", f.getRazonSocial());
+        cuerpo.put("tipoJuridico", f.getTipoJuridico());
+        cuerpo.put("rubro", f.getRubro());
+        ArrayNode contactos = cuerpo.putArray("contactos");
+        agregarContacto(contactos, "MAIL", f.getCorreo(), "MAIL");
+        agregarContacto(contactos, "SMS", f.getTelefono(), "MAIL");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(.*?)\\s+(\\d+)$").matcher(f.getCalle().trim());
+        cuerpo.set("direccion", m.matches() ? direccion(m.group(1), m.group(2), f.getLocalidad(), f.getProvincia())
+                : direccion(f.getCalle().trim(), null, f.getLocalidad(), f.getProvincia()));
+        cuerpo.putObject("documento").put("tipo", "CUIT").put("detalle", f.getCuit());
+        donaciones.putRequest("/entidades/" + id, null, cuerpo, JsonNode.class);
+    }
+
+    @Override
+    public void darDeBajaEntidad(String id) {
+        donaciones.deleteRequest("/entidades/" + id, null, Void.class);
+    }
+
+    @Override
+    public int cantidadEntidades() {
+        JsonNode r = donaciones.sinAviso().getRequest("/entidades", Map.of("pagina", "0", "tamanio", "1"), JsonNode.class);
+        return r == null ? 0 : r.path("totalElementos").asInt(0);
+    }
+
+    // ---------------------------------------------------------------- asignación
+
+    @Override
+    public Recomendacion recomendacion(String idDonacion) {
+        try {
+            JsonNode lista = donaciones.sinAviso().getRequest("/asignaciones/posibles/" + idDonacion, null, JsonNode.class);
+            List<OpcionAsignacion> opciones = new ArrayList<>();
+            if (lista != null) {
+                for (JsonNode o : lista) {
+                    JsonNode nec = o.path("necesidad");
+                    opciones.add(new OpcionAsignacion(nec.path("id").asText(), texto(o, "razonSocial"),
+                            texto(nec, "subcategoria"), texto(nec, "descripcion")));
+                }
+            }
+            return new Recomendacion(opciones);
+        } catch (ConexionException e) {
+            if (e.getEstado() == 404) {
+                return Recomendacion.sinOpciones();
+            }
+            AvisosConexion.agregar(e.getMessage());
+            throw e;
+        }
+    }
+
+    @Override
+    public void asignar(String idDonacion, String idNecesidad) {
+        donaciones.postRequest("/asignaciones/asignar", null,
+                Map.of("idDonacion", idDonacion, "idNecesidad", idNecesidad), Void.class);
+    }
+
+    // ---------------------------------------------------------------- camiones y rutas
+
+    private static Camion camion(JsonNode n) {
+        return new Camion(n.path("patente").asText(), n.path("volumen").asDouble(), n.path("altura").asDouble(),
+                n.path("peso").asDouble(), n.path("disponible").asBoolean());
+    }
+
+    private static Map<String, Object> cuerpo(Camion c) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("patente", c.patente());
+        m.put("volumen", c.volumen());
+        m.put("altura", c.altura());
+        m.put("peso", c.peso());
+        m.put("disponible", c.disponible());
+        return m;
+    }
+
+    @Override
+    public List<Camion> camiones() {
+        JsonNode lista = broker.getRequest("/camiones", null, JsonNode.class);
+        List<Camion> resultado = new ArrayList<>();
+        if (lista != null) {
+            lista.forEach(n -> resultado.add(camion(n)));
+        }
+        return resultado;
+    }
+
+    @Override
+    public Optional<Camion> camion(String patente) {
+        try {
+            return Optional.ofNullable(broker.sinAviso().getRequest("/camiones/" + patente, null, JsonNode.class))
+                    .map(AdminApiRest::camion);
+        } catch (ConexionException e) {
+            if (e.getEstado() == 404) {
+                return Optional.empty();
+            }
+            AvisosConexion.agregar(e.getMessage());
+            throw e;
+        }
+    }
+
+    @Override
+    public void agregarCamion(Camion camion) {
+        broker.postRequest("/camiones", null, cuerpo(camion), JsonNode.class);
+    }
+
+    @Override
+    public void modificarCamion(Camion camion) {
+        broker.patchRequest("/camiones/" + camion.patente(), null, cuerpo(camion), JsonNode.class);
+    }
+
+    @Override
+    public void eliminarCamion(String patente) {
+        broker.deleteRequest("/camiones/" + patente, null, JsonNode.class);
+    }
+
+    @Override
+    public List<RutaCamion> rutasDelDia() {
+        LocalDate hoy = LocalDate.now();
+        List<RutaCamion> rutas = new ArrayList<>();
+        for (Camion c : camiones()) {
+            try {
+                JsonNode r = broker.sinAviso().getRequest("/rutas",
+                        Map.of("patente", c.patente(), "fecha", hoy.toString()), JsonNode.class);
+                if (r != null && r.path("idEntregas").size() > 0) {
+                    rutas.add(new RutaCamion(c.patente(), hoy, r.path("idEntregas").size()));
+                }
+            } catch (ConexionException e) {
+                // El camión no tiene ruta para hoy.
+            }
+        }
+        return rutas;
+    }
+
+    // ---------------------------------------------------------------- ranking y panel
+
+    @Override
+    public List<PosicionRanking> ranking(YearMonth periodo) {
+        try {
+            JsonNode r = incentivos.sinAviso().getRequest("/ranking",
+                    Map.of("mes", String.valueOf(periodo.getMonthValue()), "anio", String.valueOf(periodo.getYear()),
+                            "cantidadPosiciones", "10"),
+                    JsonNode.class);
+            List<PosicionRanking> resultado = new ArrayList<>();
+            if (r != null) {
+                for (JsonNode p : r.path("posiciones")) {
+                    resultado.add(new PosicionRanking(p.path("posicion").asInt(), texto(p, "nombre"), texto(p, "categoria"),
+                            p.path("misionesCompletadas").asInt()));
+                }
+            }
+            return resultado;
+        } catch (ConexionException e) {
+            if (e.getEstado() == 404) {
+                return List.of();
+            }
+            AvisosConexion.agregar(e.getMessage());
+            throw e;
+        }
+    }
+
+    private static List<YearMonth> ultimosMeses() {
+        YearMonth actual = YearMonth.now();
+        List<YearMonth> meses = new ArrayList<>();
+        for (int i = 5; i >= 0; i--) {
+            meses.add(actual.minusMonths(i));
+        }
+        return meses;
+    }
+
+    @Override
+    public List<MesCantidad> donacionesPorMes() {
+        List<YearMonth> meses = ultimosMeses();
+        JsonNode r = incentivos.getRequest("/estadisticas/sistema", Map.of("desde", meses.get(0).atDay(1).toString(),
+                "hasta", LocalDate.now().toString(), "agrupacion", "mes"), JsonNode.class);
+        Map<String, Integer> porMes = new HashMap<>();
+        if (r != null) {
+            r.path("evolucion").forEach(p -> porMes.put(p.path("periodo").asText(), p.path("cantidadDonaciones").asInt()));
+        }
+        return meses.stream().map(m -> new MesCantidad(abreviatura(m), porMes.getOrDefault(m.toString(), 0))).toList();
+    }
+
+    @Override
+    public List<MesCantidad> entregadasPorMes() {
+        List<YearMonth> meses = ultimosMeses();
+        List<MesCantidad> resultado = new ArrayList<>();
+        for (YearMonth m : meses) {
+            JsonNode r = donaciones.sinAviso().getRequest("/donaciones-independientes",
+                    Map.of("estado", "ENTREGADO", "entregadaDesde", m.atDay(1).toString(), "entregadaHasta",
+                            m.atEndOfMonth().toString(), "pagina", "0", "tamanio", "1"),
+                    JsonNode.class);
+            resultado.add(new MesCantidad(abreviatura(m), r == null ? 0 : r.path("totalElementos").asInt(0)));
+        }
+        return resultado;
+    }
+
+    private static String abreviatura(YearMonth m) {
+        String mes = m.getMonth().getDisplayName(java.time.format.TextStyle.SHORT, AdminDatos.ES_AR).replace(".", "");
+        return Character.toUpperCase(mes.charAt(0)) + mes.substring(1);
+    }
+
+}
