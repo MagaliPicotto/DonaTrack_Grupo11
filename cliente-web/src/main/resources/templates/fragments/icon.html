@@ -12,7 +12,7 @@
     titulo   Si viene, el ícono es informativo (role img + aria-label). Si no, es decorativo (aria-hidden).
     clase    Clases CSS extra.
 
-  Íconos: heart, clock, alert-circle, bell, shield, user, users, building, plus, arrow-right, arrow-left, upload, search, eye, eye-off, edit, trash, map-pin, phone, mail, external-link, check-circle, truck, package, filter, chevron-down, file-text, trending-up, x, check
+  Íconos: heart, clock, alert-circle, bell, shield, user, users, building, plus, arrow-right, arrow-left, upload, search, eye, eye-off, edit, trash, map-pin, phone, mail, external-link, check-circle, truck, package, filter, chevron-down, file-text, trending-up, x, check, menu
 
   IMPORTANTE: los fragmentos heredan las variables del contexto desde donde se los llama.
   Cuando uses este fragmento desde otro componente, pasá siempre las cinco props
@@ -55,6 +55,7 @@
 <th:block th:case="'trending-up'"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></th:block>
 <th:block th:case="'x'"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></th:block>
 <th:block th:case="'check'"><path d="M20 6 9 17l-5-5"/></th:block>
+<th:block th:case="'menu'"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></th:block>
 </th:block>
 </svg>
 </th:block>

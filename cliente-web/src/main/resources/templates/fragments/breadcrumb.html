@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<!-- Navegación jerárquica. Recibe una lista de Ui.EnlaceNav; el elemento activo es el actual. -->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<nav th:fragment="migas(items)" class="dt-breadcrumb" aria-label="Migas de pan">
+    <ol>
+        <li th:each="item, estado : ${items}">
+            <a th:if="${item.activo != true}" th:href="${item.href}" th:text="${item.etiqueta}">Inicio</a>
+            <span th:if="${item.activo == true}" aria-current="page" th:text="${item.etiqueta}">Página actual</span>
+            <th:block th:if="${!estado.last}">
+                <th:block th:replace="~{fragments/icon :: icono(nombre='chevron-down', tamano=14, grosor=${null}, titulo=${null}, clase='dt-breadcrumb__separator')}"/>
+            </th:block>
+        </li>
+    </ol>
+</nav>
+
+</body>
+</html>

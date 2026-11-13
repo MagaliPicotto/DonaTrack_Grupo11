@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Iniciar sesión · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo" class="pub-pagina" lang="es">
+    <link rel="stylesheet" th:href="@{/css/publico.css}">
+    <th:block th:replace="~{publico/parciales/cabecera :: cabecera}"/>
+
+    <main id="contenido" class="pub-main" tabindex="-1">
+        <div class="pub-acceso">
+            <div class="pub-acceso__marca">
+                <th:block th:replace="~{fragments/logo :: logo(tamano='lg', mostrarNombre=false)}"/>
+                <h1>Bienvenido a DonaTrack</h1>
+                <p class="text-muted">Iniciá sesión para continuar</p>
+            </div>
+
+            <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{publico/login :: div#tarjeta-login}, banner=${null}, relleno=${null})}">
+                <div id="tarjeta-login" class="stack-lg">
+                    <div>
+                        <h2>Iniciar sesión</h2>
+                        <p class="text-body-sm text-muted mt-2">Ingresá con tu correo y tu contraseña. Reconocemos tu perfil (donante, entidad, administración o chofer) automáticamente.</p>
+                    </div>
+
+                    <div th:if="${errorCredenciales != null}" class="pub-alerta" role="alert" tabindex="-1" data-pub-foco="true">
+                        <th:block th:replace="~{fragments/callout :: aviso(tono='danger', titulo=${errorCredenciales + '.'}, texto='Revisá los datos e intentá de nuevo, o recuperá tu contraseña.')}"/>
+                    </div>
+
+                    <form class="stack" method="post" th:action="@{/login}" novalidate="novalidate" data-pub-formulario="true">
+                        <th:block th:replace="~{publico/parciales/campos :: texto(nombre='email', etiqueta='Correo electrónico', valor=${form.email}, tipo='email', requerido=true, ac='username', icono='mail', ph='nombre@correo.com')}"/>
+                        <th:block th:replace="~{publico/parciales/campos :: clave(nombre='contrasena', etiqueta='Contraseña', requerido=true, ac='current-password')}"/>
+                        <a class="pub-enlace text-body-sm" th:href="@{/recuperar-contrasena}">¿Olvidaste tu contraseña?</a>
+                        <th:block th:replace="~{fragments/button :: boton(texto='Ingresar', variante='primary', tamano='lg', tipo='submit', href=${null}, bloque=true, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+                    </form>
+
+                    <p class="pub-separador text-body-sm">o</p>
+
+                    <div class="stack-sm">
+                        <th:block th:replace="~{publico/parciales/sso :: botonGoogle(texto='Continuar con Google')}"/>
+                        <p class="text-body-sm text-muted">Usamos inicio de sesión único (SSO): con una sola cuenta accedés a todo DonaTrack.</p>
+                    </div>
+
+                    <p class="text-body-sm text-muted">¿No tenés cuenta? Las cuentas de donantes y entidades las crea el equipo de DonaTrack.</p>
+
+                    <details class="dt-callout dt-callout--info pub-desplegable">
+                        <summary class="pub-desplegable__resumen text-label">Usuarios de demostración</summary>
+                        <p class="text-body-sm">Para la corrección: cualquiera de estos correos ingresa con cualquier contraseña no vacía.</p>
+                        <ul class="pub-vinetas text-body-sm">
+                            <li><strong>ana.perez@mail.com</strong>: donante</li>
+                            <li><strong>direccion@escuelarural10.edu.ar</strong>: entidad beneficiaria</li>
+                            <li><strong>marcos.gil@donatrack.org</strong>: administración</li>
+                            <li><strong>julian.romero@donatrack.org</strong>: chofer</li>
+                        </ul>
+                    </details>
+                </div>
+            </th:block>
+        </div>
+    </main>
+
+    <th:block th:replace="~{publico/parciales/pie :: pie}"/>
+    <script th:src="@{/js/publico/avisos.js}" defer></script>
+    <script th:src="@{/js/publico/formularios.js}" defer></script>
+</div>
+</body>
+</html>

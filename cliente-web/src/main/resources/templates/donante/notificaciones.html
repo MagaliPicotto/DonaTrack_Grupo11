@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Notificaciones · Donante · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{areas/comunes :: barra}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Notificaciones', subtitulo='Novedades sobre tus donaciones, misiones e insignias.')}"/>
+
+            <th:block th:unless="${#lists.isEmpty(notificaciones)}">
+                <th:block th:replace="~{areas/comunes :: notificaciones(lista=${notificaciones})}"/>
+            </th:block>
+            <th:block th:if="${#lists.isEmpty(notificaciones)}">
+                <th:block th:replace="~{fragments/empty-state :: vacio(icono='bell', titulo='No tenés notificaciones',
+                          texto='Te avisamos cuando tu donación se asigne, viaje o llegue a destino.', accion=${null})}"/>
+            </th:block>
+        </div>
+    </main>
+
+    <th:block th:replace="~{areas/comunes :: pie}"/>
+</div>
+</body>
+</html>

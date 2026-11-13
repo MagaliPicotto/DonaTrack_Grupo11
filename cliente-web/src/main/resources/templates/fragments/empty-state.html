@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<!-- Estado vacío para listados sin resultados; la acción es un slot opcional. -->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<section th:fragment="vacio(icono, titulo, texto, accion)" class="dt-empty" role="status">
+    <span class="dt-empty__icon" aria-hidden="true">
+        <th:block th:replace="~{fragments/icon :: icono(nombre=${icono ?: 'package'}, tamano=28, grosor=${null}, titulo=${null}, clase=${null})}"/>
+    </span>
+    <h2 class="dt-empty__title" th:text="${titulo}">Todavía no hay resultados</h2>
+    <p class="dt-empty__text" th:if="${texto != null}" th:text="${texto}">Cuando haya información, la vas a ver acá.</p>
+    <div class="dt-empty__action" th:if="${accion != null}">
+        <th:block th:insert="${accion}"/>
+    </div>
+</section>
+
+</body>
+</html>

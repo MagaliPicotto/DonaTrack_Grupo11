@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Seguimiento de donación · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{areas/comunes :: barra}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Seguimiento de donación', subtitulo=${donacion.codigo + ' · ' + donacion.nombre}, volverHref=@{/donante/donaciones})}"/>
+
+            <section class="section">
+                <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo='La donación está en camino', texto=${'Arribo estimado: ' + seguimiento.arriboEstimado})}"/>
+            </section>
+
+            <section class="grid grid-3 section" aria-label="Información del envío">
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='truck', tono='info', valor=${seguimiento.patente}, etiqueta='Camión asignado')}"/>
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='map-pin', tono='success', valor=${seguimiento.ubicacion}, etiqueta='Ubicación aproximada')}"/>
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='clock', tono='warning', valor=${seguimiento.ultimaActualizacion}, etiqueta='Última actualización')}"/>
+            </section>
+
+            <section class="section">
+                <article class="dt-card">
+                    <div class="dt-card__body stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='map-pin', tono='info', titulo='Recorrido de entrega', subtitulo='Representación esquemática con ubicación simulada.')}"/>
+                        <th:block th:replace="~{fragments/mapa-simulado :: mapa(origen='Depósito', ubicacion='Camión', destino='Destino', descripcion=${'Recorrido simulado desde ' + seguimiento.origen + ', con el camión en ' + seguimiento.ubicacion + ', hacia ' + seguimiento.destino + '.'})}"/>
+                    </div>
+                </article>
+            </section>
+
+            <section class="grid grid-2 section" aria-label="Origen y destino">
+                <article class="dt-card">
+                    <div class="dt-card__body stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='package', tono='success', titulo='Origen')}"/>
+                        <p class="text-item-title" th:text="${seguimiento.origen}">Centro de distribución · Saavedra</p>
+                    </div>
+                </article>
+                <article class="dt-card">
+                    <div class="dt-card__body stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='building', tono='info', titulo='Entidad beneficiaria')}"/>
+                        <p class="text-item-title" th:text="${seguimiento.destino}">Hogar San José</p>
+                    </div>
+                </article>
+            </section>
+
+            <section class="section stack" aria-labelledby="progreso-titulo">
+                <div>
+                    <h2 id="progreso-titulo">Progreso de la donación</h2>
+                    <p class="text-muted">El próximo paso es la confirmación de recepción por parte de la entidad.</p>
+                </div>
+                <th:block th:replace="~{fragments/stepper :: pasos(pasos=${pasosSeguimiento}, actual=4)}"/>
+            </section>
+
+            <div class="row section">
+                <th:block th:replace="~{fragments/button :: boton(texto='Volver al detalle', variante='outline', icono='arrow-left', href=@{/donante/donaciones/{codigo}(codigo=${donacion.codigo})})}"/>
+            </div>
+        </div>
+    </main>
+
+    <th:block th:replace="~{areas/comunes :: pie}"/>
+</div>
+</body>
+</html>

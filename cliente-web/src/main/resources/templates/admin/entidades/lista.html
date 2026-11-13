@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Entidades · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main>
+        <th:block th:replace="~{admin/fragmentos :: aviso}"/>
+
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Entidades',
+                  subtitulo='Alta, baja y modificación de las entidades beneficiarias.',
+                  accion=~{fragments/button :: boton(texto='Agregar entidad', icono='plus', href=@{/admin/entidades/nueva})})}"/>
+
+        <div class="stack">
+            <h2 th:text="${'Entidades beneficiarias (' + #lists.size(entidades) + ')'}">Entidades beneficiarias (5)</h2>
+
+            <div class="dt-tablewrap" th:unless="${#lists.isEmpty(entidades)}">
+                <table class="dt-table">
+                    <caption class="sr-only">Entidades beneficiarias registradas</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col">Nombre</th>
+                        <th scope="col">Tipo</th>
+                        <th scope="col">Dirección</th>
+                        <th scope="col">Recibidas</th>
+                        <th scope="col"><span class="sr-only">Acciones</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="e : ${entidades}">
+                        <td>
+                            <a th:href="@{/admin/entidades/{id}(id=${e.id})}" th:text="${e.razonSocial}">Escuela Rural N°10</a>
+                            <div class="text-caption text-muted" th:text="${'CUIT ' + e.cuit}">CUIT 30-71234567-1</div>
+                        </td>
+                        <td>
+                            <th:block th:replace="~{fragments/badge :: insignia(texto=${e.rubro}, tono='info', estilo='soft', icono='building', punto=${null}, clase=${null})}"/>
+                        </td>
+                        <td th:text="${e.direccion()}">Ruta 6 km 82, Zárate</td>
+                        <td th:text="${e.recibidas}">17</td>
+                        <td>
+                            <div class="row">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Ver detalle', variante='ghost', tamano='sm', icono='eye', href=@{/admin/entidades/{id}(id=${e.id})}, ariaLabel=${'Ver detalle de ' + e.razonSocial})}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='ghost', tamano='sm', icono='edit', href=@{/admin/entidades/{id}/editar(id=${e.id})}, ariaLabel=${'Editar ' + e.razonSocial})}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Baja', variante='ghost', tamano='sm', icono='trash', href=@{/admin/entidades/{id}/baja(id=${e.id})}, ariaLabel=${'Dar de baja a ' + e.razonSocial})}"/>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <th:block th:if="${#lists.isEmpty(entidades)}">
+                <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='building', titulo='Todavía no hay entidades', texto='Agregá la primera para poder asignarle donaciones.',
+                          accion=~{fragments/button :: boton(texto='Agregar entidad', icono='plus', href=@{/admin/entidades/nueva})})}"/>
+            </th:block>
+        </div>
+    </main>
+    <th:block th:replace="~{admin/fragmentos :: pie}"/>
+</div>
+</body>
+</html>

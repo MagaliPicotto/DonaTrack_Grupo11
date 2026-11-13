@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<!-- Pie de página compartido para las pantallas públicas y autenticadas. -->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<footer th:fragment="pie(enlaces, texto)" class="dt-footer">
+    <div class="dt-footer__inner">
+        <a th:href="@{/}" class="dt-footer__brand" aria-label="DonaTrack, ir al inicio">
+            <th:block th:replace="~{fragments/logo :: logo(tamano='sm', mostrarNombre=true)}"/>
+        </a>
+        <p class="dt-footer__text" th:if="${texto != null}" th:text="${texto}">Conectamos donaciones con quienes más las necesitan.</p>
+        <nav class="dt-footer__links" aria-label="Información y ayuda">
+            <a th:each="enlace : ${enlaces}" th:href="${enlace.href}" th:text="${enlace.etiqueta}">Enlace</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

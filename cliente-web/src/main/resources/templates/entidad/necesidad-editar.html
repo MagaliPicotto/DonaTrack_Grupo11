@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Editar necesidad · Entidad · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{areas/comunes :: barra}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Editar necesidad', subtitulo=${necesidad.codigo + ' · ' + necesidad.subcategoria},
+                      volverHref=@{/entidad/necesidades})}"/>
+            <th:block th:replace="~{areas/comunes :: aviso}"/>
+
+            <div class="dt-card">
+                <div class="dt-card__body">
+                    <form method="post" th:action="@{/entidad/necesidades/{c}/editar(c=${necesidad.codigo})}" class="stack">
+                        <div class="row">
+                            <th:block th:replace="~{fragments/badge :: insignia(texto=${necesidad.tipo}, tono=${recurrente ? 'info' : 'orange'}, estilo='soft', icono=${recurrente ? 'clock' : 'alert-circle'}, punto=${null}, clase=${null})}"/>
+                            <span class="text-body-sm text-muted">El tipo de necesidad no se puede cambiar.</span>
+                        </div>
+                        <div class="grid grid-2">
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Descripción', paraId='descripcion', requerido=true,
+                                      control=~{fragments/input :: entrada(id='descripcion', nombre='descripcion', valor=${necesidad.descripcion}, obligatorio=true)})}"/>
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Cantidad objetivo', paraId='cantidad', requerido=true,
+                                      ayuda=${'Ya se cubrieron ' + necesidad.cubierta + ' ' + necesidad.unidad + '.'},
+                                      control=~{fragments/input :: entrada(id='cantidad', nombre='cantidad', tipo='number', valor=${necesidad.solicitada}, obligatorio=true)})}"/>
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Unidad', paraId='unidad',
+                                      control=~{fragments/input :: entrada(id='unidad', nombre='unidad', valor=${necesidad.unidad}, placeholder='unidades, kg, paquetes…')})}"/>
+                            <th:block th:if="${recurrente}">
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Frecuencia', paraId='periodo', requerido=true,
+                                          control=~{fragments/select :: seleccion(id='periodo', nombre='periodo', opciones=${periodos}, valor=${necesidad.periodo}, obligatorio=true)})}"/>
+                            </th:block>
+                            <th:block th:unless="${recurrente}">
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Fecha límite', paraId='fechaLimite', requerido=true,
+                                          control=~{fragments/input :: entrada(id='fechaLimite', nombre='fechaLimite', tipo='date', valor=${fechaLimite}, obligatorio=true)})}"/>
+                            </th:block>
+                        </div>
+                        <div class="row wrap">
+                            <th:block th:replace="~{fragments/button :: boton(texto='Guardar cambios', tipo='submit', icono='check')}"/>
+                            <th:block th:replace="~{fragments/button :: boton(texto='Cancelar', variante='ghost', href=@{/entidad/necesidades})}"/>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <th:block th:replace="~{areas/comunes :: pie}"/>
+</div>
+</body>
+</html>

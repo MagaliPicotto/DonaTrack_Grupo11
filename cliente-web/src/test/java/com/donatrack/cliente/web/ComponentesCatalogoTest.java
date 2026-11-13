@@ -26,6 +26,9 @@ class ComponentesCatalogoTest {
                 .andExpect(status().isOk())
                 // navegación
                 .andExpect(content().string(containsString("dt-nav__link is-active")))
+                .andExpect(content().string(containsString("data-dt-nav-toggle")))
+                .andExpect(content().string(containsString("Migas de pan")))
+                .andExpect(content().string(containsString("dt-footer__links")))
                 .andExpect(content().string(containsString("dt-tab is-active")))
                 .andExpect(content().string(containsString("dt-chip is-active")))
                 .andExpect(content().string(containsString("dt-stepper__fill")))
@@ -42,6 +45,8 @@ class ComponentesCatalogoTest {
                 .andExpect(content().string(containsString("Asignar")))
                 // avisos y progreso
                 .andExpect(content().string(containsString("dt-callout dt-callout--warning")))
+                .andExpect(content().string(containsString("dt-toast dt-toast--success")))
+                .andExpect(content().string(containsString("dt-empty")))
                 .andExpect(content().string(containsString("dt-progress__done")))
                 // formularios
                 .andExpect(content().string(containsString("dt-field__msg--error")))

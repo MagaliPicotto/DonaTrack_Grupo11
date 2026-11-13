@@ -1,0 +1,89 @@
+/* DonaTrack · área pública: mapa de donaciones entregadas (Leaflet 1.9.4 + OpenStreetMap).
+   Datos: window.pubMapa = { puntos: [PuntoMapa...], tiposJuridicos: {ONG: 'ONG', ...}, urlEntidad: '/entidades/' }
+   Los popups se arman con document.createElement + textContent (nunca concatenando HTML con datos). */
+(function () {
+  'use strict';
+
+  var contenedor = document.getElementById('mapa');
+  if (!contenedor) return;
+  var cargando = document.querySelector('[data-pub-mapa-cargando]');
+  var aviso = document.querySelector('[data-pub-mapa-error]');
+  var datos = window.pubMapa || {};
+  var puntos = Array.isArray(datos.puntos) ? datos.puntos : [];
+  var tipos = datos.tiposJuridicos || {};
+
+  function ocultarCargando() {
+    if (cargando) cargando.hidden = true;
+    contenedor.setAttribute('aria-busy', 'false');
+  }
+
+  function mostrarError() {
+    ocultarCargando();
+    if (aviso) aviso.hidden = false;
+  }
+
+  if (typeof window.L === 'undefined') {
+    mostrarError();
+    return;
+  }
+
+  function fecha(iso) {
+    if (!iso) return '';
+    var partes = String(iso).split('-');
+    return partes.length === 3 ? partes[2] + '/' + partes[1] + '/' + partes[0] : String(iso);
+  }
+
+  function parrafo(texto, clase) {
+    var p = document.createElement('p');
+    p.className = clase || 'text-body-sm';
+    p.textContent = texto;
+    return p;
+  }
+
+  function crearPopup(punto) {
+    var caja = document.createElement('div');
+    caja.className = 'pub-popup';
+
+    var titulo = document.createElement('p');
+    titulo.className = 'pub-popup__titulo text-label';
+    titulo.textContent = punto.razonSocial;
+    caja.appendChild(titulo);
+
+    caja.appendChild(parrafo((tipos[punto.tipoJuridico] || punto.tipoJuridico) + ' · ' + punto.rubro, 'text-body-sm text-muted'));
+    caja.appendChild(parrafo(punto.ciudad));
+    var cantidad = Number(punto.donacionesRecibidas) || 0;
+    caja.appendChild(parrafo(cantidad + (cantidad === 1 ? ' donación recibida' : ' donaciones recibidas')));
+    if (punto.ultimaEntrega) caja.appendChild(parrafo('Última entrega: ' + fecha(punto.ultimaEntrega)));
+
+    var enlace = document.createElement('a');
+    enlace.className = 'pub-enlace text-label';
+    enlace.href = (datos.urlEntidad || '/entidades/') + encodeURIComponent(punto.idEntidad);
+    enlace.textContent = 'Ver entidad';
+    enlace.setAttribute('aria-label', 'Ver entidad ' + punto.razonSocial);
+    caja.appendChild(enlace);
+    return caja;
+  }
+
+  var mapa = window.L.map(contenedor, { scrollWheelZoom: false }).setView([-34.62, -58.55], 10);
+
+  var capa = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  });
+  capa.once('load', ocultarCargando);
+  // Si los tiles tardan demasiado (o no hay red), no dejamos el loader para siempre.
+  window.setTimeout(ocultarCargando, 10000);
+  capa.addTo(mapa);
+
+  var marcadores = puntos
+    .filter(function (p) { return isFinite(p.latitud) && isFinite(p.longitud); })
+    .map(function (p) {
+      var marcador = window.L.marker([p.latitud, p.longitud], { title: p.razonSocial, alt: p.razonSocial, keyboard: true });
+      marcador.bindPopup(function () { return crearPopup(p); });
+      return marcador.addTo(mapa);
+    });
+
+  if (marcadores.length) {
+    mapa.fitBounds(window.L.featureGroup(marcadores).getBounds(), { padding: [32, 32], maxZoom: 13 });
+  }
+})();

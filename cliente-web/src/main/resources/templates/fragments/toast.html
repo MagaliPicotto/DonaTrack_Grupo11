@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!-- Aviso breve del resultado de una acción. -->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="avisoToast(texto, tono, titulo)"
+     th:with="tn=${tono != null and #lists.contains({'success','warning','danger','info'}, tono) ? tono : 'info'},
+              ico=${tn == 'success' ? 'check-circle' : (tn == 'info' ? 'bell' : 'alert-circle')}"
+     th:class="${'dt-toast dt-toast--' + tn}"
+     th:attr="role=${tn == 'danger' ? 'alert' : 'status'},aria-live=${tn == 'danger' ? 'assertive' : 'polite'}">
+    <th:block th:replace="~{fragments/icon :: icono(nombre=${ico}, tamano=20, grosor=${null}, titulo=${null}, clase='dt-toast__icon')}"/>
+    <div class="dt-toast__content">
+        <strong class="dt-toast__title" th:if="${titulo != null}" th:text="${titulo}">Aviso</strong>
+        <p th:text="${texto}">Mensaje</p>
+    </div>
+    <button type="button" class="dt-toast__close" data-dt-dismiss aria-label="Cerrar aviso">
+        <th:block th:replace="~{fragments/icon :: icono(nombre='x', tamano=18, grosor=${null}, titulo=${null}, clase=${null})}"/>
+    </button>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Camión · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main th:with="editando=${camionEditado != null}">
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo=${editando ? 'Editar camión ' + camionEditado.patente : 'Nuevo camión'},
+                  subtitulo='Las medidas se usan para decidir qué donaciones entran en cada viaje.', volverHref=@{/admin/camiones})}"/>
+
+        <th:block th:replace="~{admin/fragmentos :: aviso}"/>
+
+        <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/camiones/formulario :: div#form-camion})}">
+            <div id="form-camion">
+                <form method="post" th:action="${accionFormulario}" class="stack-lg">
+                    <div class="grid grid-3">
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Patente', paraId='patente', requerido=true, error=${errores['patente']},
+                                  ayuda=${editando ? 'La patente no se puede modificar.' : 'Única en la flota.'},
+                                  control=~{fragments/input :: entrada(id='patente', nombre='patente', valor=${datos['patente']}, obligatorio=true, deshabilitado=${editando},
+                                            placeholder='Ej.: AB 123 CD', invalido=${errores['patente'] != null})})}"/>
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Volumen de carga (m³)', paraId='volumen', requerido=true, error=${errores['volumen']},
+                                  control=~{fragments/input :: entrada(id='volumen', nombre='volumen', tipo='text', valor=${datos['volumen']}, obligatorio=true,
+                                            placeholder='Ej.: 14', invalido=${errores['volumen'] != null})})}"/>
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Altura de carga (m)', paraId='altura', requerido=true, error=${errores['altura']},
+                                  control=~{fragments/input :: entrada(id='altura', nombre='altura', tipo='text', valor=${datos['altura']}, obligatorio=true,
+                                            placeholder='Ej.: 2,2', invalido=${errores['altura'] != null})})}"/>
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Peso máximo (kg)', paraId='peso', requerido=true, error=${errores['peso']},
+                                  control=~{fragments/input :: entrada(id='peso', nombre='peso', tipo='number', valor=${datos['peso']}, obligatorio=true,
+                                            placeholder='Ej.: 2200', invalido=${errores['peso'] != null})})}"/>
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Disponibilidad', paraId='disponible', requerido=true,
+                                  ayuda='Un camión no disponible no recibe rutas nuevas.',
+                                  control=~{fragments/select :: seleccion(id='disponible', nombre='disponible', opciones=${opcionesDisponibilidad}, valor=${datos['disponible']}, obligatorio=true)})}"/>
+                    </div>
+                    <div class="row wrap">
+                        <th:block th:replace="~{fragments/button :: boton(texto=${editando ? 'Guardar cambios' : 'Agregar camión'}, tipo='submit', icono='check')}"/>
+                        <th:block th:replace="~{fragments/button :: boton(texto='Cancelar', variante='ghost', href=@{/admin/camiones})}"/>
+                    </div>
+                </form>
+            </div>
+        </th:block>
+    </main>
+    <th:block th:replace="~{admin/fragmentos :: pie}"/>
+</div>
+</body>
+</html>

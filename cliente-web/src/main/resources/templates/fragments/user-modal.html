@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!--
+  Modal "Mi cuenta": datos básicos del usuario y cierre de sesión. Usa el <dialog> nativo de HTML.
+  Lo dibuja la barra de navegación cuando recibe la prop cuenta (fragments/navbar).
+  Uso directo: <th:block th:replace="~{fragments/user-modal :: modalCuenta(cuenta=${cuentaUsuario}, idModal='mi-cuenta')}"/>
+  Props:
+    cuenta    com.donatrack.cliente.ui.Ui.Cuenta (nombre, email, rolEtiqueta, panel, sesionIniciada).
+    idModal   id del <dialog>; el botón que lo abre lleva data-dt-dialog-open="idModal".
+  Comportamiento (/js/donatrack.js): abre con showModal(), cierra con Esc, con la X o haciendo clic en el fondo.
+  "Cerrar sesión" es un POST a /logout-demo (se reemplaza por el logout de Keycloak).
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<dialog th:fragment="modalCuenta" th:id="${idModal}" class="dt-modal" th:attr="aria-labelledby=${idModal + '-titulo'}">
+    <div class="dt-modal__head">
+        <h2 class="dt-modal__title" th:id="${idModal + '-titulo'}">Mi cuenta</h2>
+        <form method="dialog">
+            <button type="submit" class="dt-iconbtn dt-modal__close" aria-label="Cerrar">
+                <th:block th:replace="~{fragments/icon :: icono(nombre='x', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
+            </button>
+        </form>
+    </div>
+
+    <div class="dt-modal__body stack">
+        <div class="row">
+            <span class="dt-modal__avatar" aria-hidden="true" th:text="${cuenta.iniciales()}">AP</span>
+            <div class="stack-sm grow">
+                <p class="text-item-title" th:text="${cuenta.nombre}">Ana Pérez</p>
+                <div>
+                    <th:block th:replace="~{fragments/badge :: insignia(texto=${cuenta.rolEtiqueta}, tono='success', estilo='soft', icono='shield', punto=${null}, clase=${null})}"/>
+                </div>
+            </div>
+        </div>
+        <div class="stack-sm">
+            <p class="text-caption text-muted">Correo electrónico</p>
+            <p class="text-label" th:text="${cuenta.email}">ana.perez@mail.com</p>
+        </div>
+        <th:block th:unless="${cuenta.sesionIniciada}">
+            <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo='Modo demostración.', texto='Estás viendo este panel sin haber iniciado sesión.')}"/>
+        </th:block>
+    </div>
+
+    <div class="dt-modal__foot">
+        <th:block th:if="${cuenta.sesionIniciada}">
+            <th:block th:replace="~{fragments/button :: boton(texto='Ir a mi panel', variante='outline', tamano='md', tipo=${null}, href=${cuenta.panel}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+            <form method="post" th:action="@{/logout-demo}">
+                <th:block th:replace="~{fragments/button :: boton(texto='Cerrar sesión', variante='danger', tamano='md', tipo='submit', href=${null}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono='arrow-left', iconoDer=${null})}"/>
+            </form>
+        </th:block>
+        <th:block th:unless="${cuenta.sesionIniciada}">
+            <th:block th:replace="~{fragments/button :: boton(texto='Iniciar sesión', variante='primary', tamano='md', tipo=${null}, href=@{/login}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer='arrow-right')}"/>
+        </th:block>
+    </div>
+</dialog>
+
+</body>
+</html>

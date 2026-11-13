@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Dar de baja camión · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main>
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Dar de baja camión', subtitulo=${camion.patente}, volverHref=@{/admin/camiones})}"/>
+
+        <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/camiones/baja :: div#confirmar-baja-camion})}">
+            <div id="confirmar-baja-camion">
+                <form method="post" th:action="@{/admin/camiones/{p}/baja(p=${camion.patente})}" class="stack">
+                    <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='alert-circle', tono='danger',
+                              titulo=${'¿Dar de baja el camión ' + camion.patente + '?'}, subtitulo='Deja de figurar en la flota y no se le asignan nuevas rutas.', contador=${null})}"/>
+                    <th:block th:if="${!camion.disponible}">
+                        <th:block th:replace="~{fragments/callout :: aviso(tono='warning', titulo='Está marcado como no disponible.',
+                                  texto='Si tiene una ruta en curso, esperá a que termine antes de darlo de baja.')}"/>
+                    </th:block>
+                    <div class="row wrap">
+                        <th:block th:replace="~{fragments/button :: boton(texto='Confirmar baja', variante='danger', tipo='submit', icono='trash')}"/>
+                        <th:block th:replace="~{fragments/button :: boton(texto='Cancelar', variante='ghost', href=@{/admin/camiones})}"/>
+                    </div>
+                </form>
+            </div>
+        </th:block>
+    </main>
+    <th:block th:replace="~{admin/fragmentos :: pie}"/>
+</div>
+</body>
+</html>
