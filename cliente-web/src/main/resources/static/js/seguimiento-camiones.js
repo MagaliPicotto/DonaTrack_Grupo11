@@ -1,12 +1,12 @@
-/* DonaTrack · entidad: mapa de seguimiento de las entregas en camino (Leaflet + OpenStreetMap).
-   Datos: window.seguimientoEntidad = { camiones: [{codigo, donacion, patente, latitud, longitud, ultimaActualizacion}],
+/* DonaTrack · entidad y donante: mapa de seguimiento de las entregas en camino (Leaflet + OpenStreetMap).
+   Datos: window.seguimientoCamiones = { camiones: [{codigo, donacion, patente, latitud, longitud, ultimaActualizacion}],
    entidad: {razonSocial, direccion, latitud, longitud} }. Los popups se arman con textContent (sin HTML con datos). */
 (function () {
   'use strict';
 
   var contenedor = document.getElementById('mapa-seguimiento');
   if (!contenedor || typeof window.L === 'undefined') return;
-  var datos = window.seguimientoEntidad || {};
+  var datos = window.seguimientoCamiones || {};
   var camiones = (datos.camiones || []).filter(function (c) {
     return typeof c.latitud === 'number' && typeof c.longitud === 'number';
   });

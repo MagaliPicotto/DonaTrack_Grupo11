@@ -66,13 +66,13 @@
     <th:block th:replace="~{areas/comunes :: pie}"/>
 
     <script th:inline="javascript">
-        window.seguimientoEntidad = {
+        window.seguimientoCamiones = {
             camiones: /*[[${seguimientos}]]*/ [],
             entidad: /*[[${entidad}]]*/ {}
         };
     </script>
     <script th:src="@{/vendor/leaflet/leaflet.js}" defer></script>
-    <script th:src="@{/js/entidad/seguimiento.js}" defer></script>
+    <script th:src="@{/js/seguimiento-camiones.js}" defer></script>
 </div>
 </body>
 </html>
