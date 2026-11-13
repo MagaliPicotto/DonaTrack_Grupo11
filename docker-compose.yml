@@ -75,7 +75,8 @@ services:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
       interval: 10s
       timeout: 5s
-      start_period: 30s
+      # Keycloak en modo dev tarda varios minutos en arrancar en PCs lentas: durante este tiempo los fallos no cuentan.
+      start_period: 300s
       retries: 15
     depends_on:
       keycloak-db-init:
