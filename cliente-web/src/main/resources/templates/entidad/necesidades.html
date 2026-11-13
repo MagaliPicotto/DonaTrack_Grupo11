@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Mis necesidades · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, usuario='Hogar San José', usuarioHref='#', notificaciones=0, inicioHref=@{/})}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Mis necesidades', subtitulo='Administrá los pedidos de tu entidad.', accion=~{fragments/button :: boton(texto='Nueva necesidad', variante='primary', icono='plus', href='#nueva-necesidad')})}"/>
+
+            <section class="grid grid-3 section" aria-label="Resumen de necesidades">
+                <th:block th:each="item : ${resumen}">
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono=${item.icono}, tono='success', valor=${item.valor}, etiqueta=${item.etiqueta})}"/>
+                </th:block>
+            </section>
+
+            <section class="section stack" aria-labelledby="necesidades-titulo">
+                <div>
+                    <h2 id="necesidades-titulo">Necesidades de Hogar San José</h2>
+                    <p class="text-muted">El progreso indica cuánto se cubrió de cada pedido.</p>
+                </div>
+                <div class="grid grid-2">
+                    <article class="dt-card" th:each="necesidad : ${necesidades}">
+                        <div class="dt-card__body stack">
+                            <div class="row-between">
+                                <span class="text-caption text-muted" th:text="${necesidad.codigo}">NEC-001</span>
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${necesidad.tipo}, tono=${necesidad.tipo == 'Recurrente' ? 'info' : 'orange'}, estilo='soft')}"/>
+                            </div>
+                            <div class="stack-sm">
+                                <h3 class="text-card-title" th:text="${necesidad.descripcion}">Abastecimiento de la despensa</h3>
+                                <p class="text-muted" th:text="${necesidad.subcategoria}">Arroz y legumbres</p>
+                            </div>
+                            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta=${necesidad.subcategoria}, valor=${necesidad.cubierta}, maximo=${necesidad.solicitada}, textoValor=${necesidad.cubierta + ' de ' + necesidad.solicitada + ' ' + necesidad.unidad}, textoCompleto=${necesidad.cubierta >= necesidad.solicitada ? 'Necesidad satisfecha' : null})}"/>
+                            <div class="row-between wrap text-body-sm">
+                                <span class="text-muted" th:if="${necesidad.tipo == 'Recurrente'}" th:text="${'Frecuencia: ' + necesidad.periodo}">Frecuencia: Mensual</span>
+                                <span class="text-muted" th:if="${necesidad.tipo == 'Extraordinaria'}" th:text="${'Campaña: ' + necesidad.periodo}">Campaña: Invierno</span>
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${necesidad.cubierta >= necesidad.solicitada ? 'Satisfecha' : 'Activa'}, tono=${necesidad.cubierta >= necesidad.solicitada ? 'success' : 'warning'}, estilo='status', punto=true)}"/>
+                            </div>
+                            <div class="row">
+                                <th:block th:replace="~{fragments/icon-button :: botonIcono(icono='edit', etiqueta=${'Editar ' + necesidad.descripcion})}"/>
+                                <th:block th:replace="~{fragments/icon-button :: botonIcono(icono='trash', etiqueta=${'Dar de baja ' + necesidad.descripcion}, tono='danger')}"/>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section id="nueva-necesidad" class="section">
+                <div class="dt-card">
+                    <div class="dt-card__body stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='plus', tono='success', titulo='Crear una necesidad')}"/>
+                        <p class="text-muted">Completá los datos del pedido para que pueda ser considerado en futuras asignaciones.</p>
+                        <form class="stack">
+                            <div class="grid grid-2">
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de necesidad', paraId='tipo-necesidad', requerido=true, control=~{fragments/select :: seleccion(id='tipo-necesidad', nombre='tipo', opciones=${tiposNecesidad}, obligatorio=true)})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Subcategoría', paraId='subcategoria-necesidad', requerido=true, control=~{fragments/select :: seleccion(id='subcategoria-necesidad', nombre='subcategoria', opciones=${subcategorias}, obligatorio=true)})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Cantidad solicitada', paraId='cantidad-necesidad', requerido=true, control=~{fragments/input :: entrada(id='cantidad-necesidad', nombre='cantidad', tipo='number', placeholder='Ej.: 20', obligatorio=true)})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Frecuencia (si es recurrente)', paraId='periodo-necesidad', control=~{fragments/select :: seleccion(id='periodo-necesidad', nombre='periodo', opciones=${periodos}, placeholder='Seleccioná una frecuencia')})}"/>
+                                <div class="grid grid-2">
+                                    <th:block th:replace="~{fragments/field :: campo(etiqueta='Descripción', paraId='descripcion-necesidad', requerido=true, control=~{fragments/textarea :: areaTexto(id='descripcion-necesidad', nombre='descripcion', filas=3, placeholder='Describí para qué se necesita', obligatorio=true)})}"/>
+                                </div>
+                            </div>
+                            <div class="row wrap">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Crear necesidad', variante='primary', tipo='button')}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Cancelar', variante='outline', href=@{/entidad/necesidades})}"/>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <th:block th:replace="~{fragments/footer :: pie(enlaces=${footerEnlaces}, texto='Conectamos donaciones con quienes más las necesitan.')}"/>
+</div>
+</body>
+</html>

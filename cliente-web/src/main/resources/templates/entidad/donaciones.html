@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Donaciones asignadas · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, usuario='Hogar San José', usuarioHref='#', notificaciones=0, inicioHref=@{/})}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Donaciones asignadas', subtitulo='Revisá los aportes que tienen como destino a tu entidad.')}"/>
+
+            <section class="section">
+                <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo='Recepción de donaciones', texto='Cuando una entrega esté en tránsito, vas a poder consultar su recorrido y confirmar la recepción con una foto.')}"/>
+            </section>
+
+            <section class="section stack" aria-labelledby="donaciones-entidad-titulo">
+                <div class="row-between wrap">
+                    <div>
+                        <h2 id="donaciones-entidad-titulo">Aportes para <span th:text="${nombreEntidad}">Hogar San José</span></h2>
+                        <p class="text-muted">Los estados reflejan el avance de cada entrega.</p>
+                    </div>
+                    <span class="dt-badge dt-badge--soft dt-badge--neutral" th:text="${#lists.size(donaciones) + ' donaciones'}">3 donaciones</span>
+                </div>
+
+                <div class="grid grid-2">
+                    <article class="dt-card" th:each="donacion : ${donaciones}">
+                        <div class="dt-card__body stack">
+                            <div class="row-between">
+                                <span class="text-caption text-muted" th:text="${donacion.codigo}">DT-2026-033</span>
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${donacion.estadoEtiqueta}, tono=${donacion.tono}, estilo='status', punto=true)}"/>
+                            </div>
+                            <div class="stack-sm">
+                                <h3 class="text-card-title" th:text="${donacion.nombre}">Artículos de higiene personal</h3>
+                                <p class="text-muted" th:text="${donacion.categoria + ' · ' + donacion.subcategoria}">Higiene · Higiene personal</p>
+                                <p class="text-body-sm"><strong>Cantidad:</strong> <span th:text="${donacion.cantidad + ' ' + donacion.unidad}">25 kits</span></p>
+                                <p class="text-body-sm"><strong>Fecha:</strong> <span th:text="${donacion.fecha}">11/11/2026</span></p>
+                            </div>
+                            <div class="row wrap">
+                                <th:block th:if="${donacion.estado == 'transito'}">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='Ver seguimiento', variante='outline', tamano='sm', icono='map-pin', href=@{/entidad/seguimiento/{codigo}(codigo=${donacion.codigo})})}"/>
+                                    <th:block th:replace="~{fragments/button :: boton(texto='Confirmar recepción', variante='primary', tamano='sm', icono='check', href=@{/entidad/donaciones/{codigo}/recepcion(codigo=${donacion.codigo})})}"/>
+                                </th:block>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <th:block th:replace="~{fragments/footer :: pie(enlaces=${footerEnlaces}, texto='Conectamos donaciones con quienes más las necesitan.')}"/>
+</div>
+</body>
+</html>

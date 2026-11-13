@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Mis donaciones · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, usuario='María Belén', usuarioHref='#', notificaciones=0, inicioHref=@{/})}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Mis donaciones', subtitulo='Consultá el estado y el destino de cada uno de tus aportes.')}"/>
+
+            <section class="grid grid-3 section" aria-label="Resumen de donaciones">
+                <th:block th:each="item : ${resumen}">
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono=${item.icono}, tono='success', valor=${item.valor}, etiqueta=${item.etiqueta})}"/>
+                </th:block>
+            </section>
+
+            <section class="section" aria-labelledby="filtros-titulo">
+                <div class="dt-card">
+                    <div class="dt-card__body stack">
+                        <div>
+                            <h2 id="filtros-titulo">Filtrar donaciones</h2>
+                            <p class="text-muted">Combiná los filtros para encontrar un aporte.</p>
+                        </div>
+                        <form method="get" th:action="@{/donante/donaciones}" class="stack">
+                            <div class="grid grid-3">
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Estado', paraId='estado', control=~{fragments/select :: seleccion(id='estado', nombre='estado', opciones=${estados}, valor=${estadoSeleccionado})})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Categoría', paraId='categoria', control=~{fragments/select :: seleccion(id='categoria', nombre='categoria', opciones=${categorias}, valor=${categoriaSeleccionada})})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Subcategoría', paraId='subcategoria', control=~{fragments/select :: seleccion(id='subcategoria', nombre='subcategoria', opciones=${subcategorias}, valor=${subcategoriaSeleccionada})})}"/>
+                            </div>
+                            <div class="row wrap">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Aplicar filtros', variante='primary', tipo='submit', icono='filter')}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Limpiar', variante='outline', href=@{/donante/donaciones})}"/>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section stack" aria-labelledby="resultados-titulo">
+                <div class="row-between wrap">
+                    <h2 id="resultados-titulo">Donaciones</h2>
+                    <span class="text-muted" th:text="${cantidadResultados + ' resultados'}">5 resultados</span>
+                </div>
+
+                <div class="grid grid-2" th:if="${!#lists.isEmpty(donaciones)}">
+                    <article class="dt-card" th:each="donacion : ${donaciones}">
+                        <div class="dt-card__body stack">
+                            <div class="row-between">
+                                <span class="text-caption text-muted" th:text="${donacion.codigo}">DT-2026-041</span>
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${donacion.estadoEtiqueta}, tono=${donacion.tono}, estilo='status', punto=true)}"/>
+                            </div>
+                            <div class="stack-sm">
+                                <h3 class="text-card-title" th:text="${donacion.nombre}">Alimentos secos para despensa</h3>
+                                <p class="text-muted" th:text="${donacion.categoria + ' · ' + donacion.subcategoria}">Alimentos · Arroz y legumbres</p>
+                            </div>
+                            <hr>
+                            <div class="stack-sm text-body-sm">
+                                <p><strong>Fecha:</strong> <span th:text="${donacion.fecha}">04/11/2026</span></p>
+                                <p><strong>Destino:</strong> <span th:text="${donacion.entidad}">Esperando asignación</span></p>
+                            </div>
+                            <div class="row">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Ver detalle', variante='outline', tamano='sm', href=@{/donante/donaciones/{codigo}(codigo=${donacion.codigo})})}"/>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <th:block th:if="${#lists.isEmpty(donaciones)}">
+                    <th:block th:replace="~{fragments/empty-state :: vacio(icono='search', titulo='No encontramos donaciones', texto='Probá cambiar o limpiar los filtros para ver otros resultados.', accion=${null})}"/>
+                </th:block>
+            </section>
+        </div>
+    </main>
+
+    <th:block th:replace="~{fragments/footer :: pie(enlaces=${footerEnlaces}, texto='Conectamos donaciones con quienes más las necesitan.')}"/>
+</div>
+</body>
+</html>

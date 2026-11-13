@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Mis incentivos · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, usuario='María Belén', usuarioHref='#', notificaciones=0, inicioHref=@{/})}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Mis incentivos', subtitulo='Tus misiones e insignias reflejan el impacto de tus aportes.')}"/>
+
+            <section class="grid grid-2 section" aria-label="Categoría y misión actual">
+                <article class="dt-card">
+                    <div class="dt-card__body stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='heart', tono='success', titulo='Categoría actual')}"/>
+                        <div class="row">
+                            <th:block th:replace="~{fragments/badge :: insignia(texto=${categoria}, tono='success', estilo='soft', icono='heart')}"/>
+                        </div>
+                        <p class="text-muted">Tu categoría se construye a partir de las misiones que completás.</p>
+                    </div>
+                </article>
+                <article class="dt-card">
+                    <div class="dt-card__body stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='trending-up', tono='info', titulo='Misión actual', subtitulo=${misionActual.descripcion})}"/>
+                        <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta=${misionActual.titulo}, valor=${misionActual.progreso}, maximo=${misionActual.objetivo}, textoValor=${misionActual.progreso + ' de ' + misionActual.objetivo})}"/>
+                        <p class="text-body-sm">Insignia al completarla: <strong th:text="${misionActual.insignia}">Donante constante</strong></p>
+                    </div>
+                </article>
+            </section>
+
+            <section class="section stack" aria-labelledby="insignias-titulo">
+                <div class="row-between wrap">
+                    <div>
+                        <h2 id="insignias-titulo">Mis insignias</h2>
+                        <p class="text-muted">Reconocimientos obtenidos al completar misiones.</p>
+                    </div>
+                    <a class="dt-btn dt-btn--outline dt-btn--md" th:href="@{/donante/perfil}">Ver mi perfil</a>
+                </div>
+                <div class="grid grid-3">
+                    <article class="dt-card" th:each="insignia : ${misionesCompletadas}">
+                        <div class="dt-card__body stack">
+                            <span class="dt-stat__icon dt-stat__icon--success">
+                                <th:block th:replace="~{fragments/icon :: icono(nombre=${insignia.icono}, tamano=24, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                            </span>
+                            <h3 class="text-card-title" th:text="${insignia.nombre}">Primer aporte</h3>
+                            <p class="text-muted" th:text="${insignia.descripcion}">Registraste tu primera donación.</p>
+                            <th:block th:replace="~{fragments/badge :: insignia(texto='Obtenida', tono=${insignia.tono}, estilo='soft', icono='check')}"/>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="section stack" aria-labelledby="misiones-titulo">
+                <div>
+                    <h2 id="misiones-titulo">Otras misiones</h2>
+                    <p class="text-muted">Seguí sumando acciones solidarias para obtener nuevas insignias.</p>
+                </div>
+                <div class="grid grid-2">
+                    <article class="dt-card" th:each="mision : ${misionesDisponibles}">
+                        <div class="dt-card__body stack">
+                            <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='check-circle', tono='info', titulo=${mision.titulo}, subtitulo=${mision.descripcion})}"/>
+                            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta='Progreso', valor=${mision.progreso}, maximo=${mision.objetivo})}"/>
+                            <p class="text-body-sm">Insignia: <strong th:text="${mision.insignia}">Puente solidario</strong></p>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="section" th:if="${esPersonaHumana}">
+                <div class="dt-card">
+                    <div class="dt-card__body stack">
+                        <h2>Visibilidad de insignias</h2>
+                        <p class="text-muted">Elegí si querés que tus insignias aparezcan en tu perfil público.</p>
+                        <label class="row">
+                            <input type="checkbox" name="insigniasVisibles" th:checked="${insigniasVisibles}"/>
+                            <span>Mostrar mis insignias en el perfil público</span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <th:block th:replace="~{fragments/footer :: pie(enlaces=${footerEnlaces}, texto='Conectamos donaciones con quienes más las necesitan.')}"/>
+</div>
+</body>
+</html>

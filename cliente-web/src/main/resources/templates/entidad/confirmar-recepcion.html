@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Confirmar recepción · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, usuario='Hogar San José', usuarioHref='#', notificaciones=0, inicioHref=@{/})}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Confirmar recepción', subtitulo=${donacion.codigo + ' · ' + donacion.nombre}, volverHref=@{/entidad/donaciones})}"/>
+
+            <section class="grid grid-2 section" aria-label="Resumen de la entrega">
+                <article class="dt-card">
+                    <div class="dt-card__body stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='package', tono='info', titulo='Donación recibida')}"/>
+                        <p><strong>Categoría:</strong> <span th:text="${donacion.categoria}">Higiene</span></p>
+                        <p><strong>Subcategoría:</strong> <span th:text="${donacion.subcategoria}">Higiene personal</span></p>
+                        <p><strong>Cantidad:</strong> <span th:text="${donacion.cantidad + ' ' + donacion.unidad}">25 kits</span></p>
+                    </div>
+                </article>
+                <article class="dt-card">
+                    <div class="dt-card__body stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='building', tono='success', titulo='Entidad beneficiaria')}"/>
+                        <p class="text-item-title">Hogar San José</p>
+                        <th:block th:replace="~{fragments/badge :: insignia(texto=${donacion.estadoEtiqueta}, tono=${donacion.tono}, estilo='status', punto=true)}"/>
+                        <p class="text-muted">Verificá que los bienes y la cantidad coincidan antes de confirmar.</p>
+                    </div>
+                </article>
+            </section>
+
+            <section class="section stack" aria-labelledby="foto-recepcion-titulo">
+                <div>
+                    <h2 id="foto-recepcion-titulo">Adjuntá una foto de recepción</h2>
+                    <p class="text-muted">La foto es obligatoria y sirve como constancia de los bienes recibidos.</p>
+                </div>
+                <form enctype="multipart/form-data" class="stack">
+                    <fieldset class="stack">
+                        <legend class="text-label">Foto de recepción *</legend>
+                        <th:block th:replace="~{fragments/dropzone :: zonaCarga(nombre='archivo', id='foto-recepcion', aceptar='image/jpeg,image/png,image/webp', obligatorio=true, titulo='Arrastrá la foto aquí', ayuda='Formatos JPG, PNG o WEBP')}"/>
+                    </fieldset>
+                    <div class="row wrap">
+                        <th:block th:replace="~{fragments/button :: boton(texto='Confirmar recepción', variante='primary', tipo='button', icono='check')}"/>
+                        <th:block th:replace="~{fragments/button :: boton(texto='Volver a donaciones', variante='outline', href=@{/entidad/donaciones})}"/>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <th:block th:replace="~{fragments/footer :: pie(enlaces=${footerEnlaces}, texto='Conectamos donaciones con quienes más las necesitan.')}"/>
+</div>
+</body>
+</html>
