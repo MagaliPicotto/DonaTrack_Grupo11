@@ -580,6 +580,7 @@ public class AdminApiRest implements AdminApi {
     }
 
     // ---------------------------------------------------------------- camiones y rutas
+    // Alta, modificación y baja de camiones: logística responde texto plano ("Camión agregado exitosamente."), no JSON.
 
     private static Camion camion(JsonNode n) {
         return new Camion(n.path("patente").asText(), n.path("volumen").asDouble(), n.path("altura").asDouble(),
@@ -622,17 +623,17 @@ public class AdminApiRest implements AdminApi {
 
     @Override
     public void agregarCamion(Camion camion) {
-        broker.postRequest("/camiones", null, cuerpo(camion), JsonNode.class);
+        broker.postRequest("/camiones", null, cuerpo(camion), String.class);
     }
 
     @Override
     public void modificarCamion(Camion camion) {
-        broker.patchRequest("/camiones/" + camion.patente(), null, cuerpo(camion), JsonNode.class);
+        broker.patchRequest("/camiones/" + camion.patente(), null, cuerpo(camion), String.class);
     }
 
     @Override
     public void eliminarCamion(String patente) {
-        broker.deleteRequest("/camiones/" + patente, null, JsonNode.class);
+        broker.deleteRequest("/camiones/" + patente, null, String.class);
     }
 
     @Override
