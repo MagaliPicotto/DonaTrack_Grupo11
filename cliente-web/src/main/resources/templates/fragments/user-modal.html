@@ -7,7 +7,7 @@
     cuenta    com.donatrack.cliente.ui.Ui.Cuenta (nombre, email, rolEtiqueta, panel, sesionIniciada).
     idModal   id del <dialog>; el botón que lo abre lleva data-dt-dialog-open="idModal".
   Comportamiento (/js/donatrack.js): abre con showModal(), cierra con Esc, con la X o haciendo clic en el fondo.
-  "Cerrar sesión" es un POST a /logout-demo (se reemplaza por el logout de Keycloak).
+  "Cerrar sesión" es un POST a /logout (Spring Security; además cierra la sesión en autenticación).
 -->
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
@@ -45,7 +45,7 @@
         <th:block th:if="${cuenta.sesionIniciada}">
             <th:block th:replace="~{fragments/button :: boton(texto='Ir a mi panel', variante='outline', tamano='md', tipo=${null}, href=${cuenta.panel}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
             <th:block th:replace="~{fragments/button :: boton(texto='Cambiar contraseña', variante='ghost', tamano='md', tipo=${null}, href=@{/cuenta/cambiar-contrasena}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono='lock', iconoDer=${null})}"/>
-            <form method="post" th:action="@{/logout-demo}">
+            <form method="post" th:action="@{/logout}">
                 <th:block th:replace="~{fragments/button :: boton(texto='Cerrar sesión', variante='danger', tamano='md', tipo='submit', href=${null}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono='arrow-left', iconoDer=${null})}"/>
             </form>
         </th:block>

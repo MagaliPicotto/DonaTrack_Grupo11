@@ -25,7 +25,7 @@
                     (<th:block th:text="${etiquetas.rol(usuarioSesion.rol)}">Donante</th:block>).
                 </p>
                 <th:block th:replace="~{fragments/button :: boton(texto='Ir a mi panel', variante='primary', tamano='md', tipo=${null}, href=${panelUsuario}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer='arrow-right')}"/>
-                <form method="post" th:action="@{/logout-demo}">
+                <form method="post" th:action="@{/logout}">
                     <th:block th:replace="~{fragments/button :: boton(texto='Salir', variante='outline', tamano='md', tipo='submit', href=${null}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel='Salir de la sesión de demostración', icono=${null}, iconoDer=${null})}"/>
                 </form>
             </div>
