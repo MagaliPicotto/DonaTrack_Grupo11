@@ -75,6 +75,26 @@
       "realmRoles": ["ADMIN"]
     },
     {
+      "username": "donante@donatrack.com",
+      "email": "donante@donatrack.com",
+      "emailVerified": true,
+      "firstName": "Ana",
+      "lastName": "Donante",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "Donante123!", "temporary": false }],
+      "realmRoles": ["DONANTE"]
+    },
+    {
+      "username": "entidad@donatrack.com",
+      "email": "entidad@donatrack.com",
+      "emailVerified": true,
+      "firstName": "Comedor",
+      "lastName": "Los Amigos",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "Entidad123!", "temporary": false }],
+      "realmRoles": ["ENTIDAD_BENEFICIARIA"]
+    },
+    {
       "username": "service-account-servicio-autenticacion",
       "enabled": true,
       "serviceAccountClientId": "servicio-autenticacion",
