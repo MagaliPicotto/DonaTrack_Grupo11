@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<!-- Vista solo para las pruebas de los avisos de conexión: pasa por el mismo layout que las páginas reales. -->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Prueba de conexión</title>
+</head>
+<body>
+<div id="contenido">
+    <h1>Página de prueba</h1>
+</div>
+</body>
+</html>

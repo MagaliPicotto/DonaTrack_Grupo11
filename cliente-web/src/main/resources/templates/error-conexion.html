@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!--
+  Página mínima cuando falla una conexión, el controller no la capturó y no hay una página anterior a la que volver
+  (ver conexiones/errores/ConexionExceptionHandler). El mensaje lo dibuja el contenedor de avisos de fragments/layout.html.
+-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>No pudimos completar la acción · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <main class="container">
+        <h1>No pudimos completar la acción</h1>
+        <p>Intentá de nuevo en unos minutos.</p>
+        <p><a th:href="@{/}">Volver al inicio</a></p>
+    </main>
+</div>
+</body>
+</html>

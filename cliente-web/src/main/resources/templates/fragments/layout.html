@@ -8,6 +8,7 @@
 </head>
 <body>
     <main th:replace="${contenido}"></main>
+    <th:block th:replace="~{fragments/toast :: avisosConexion}"/>
     <script th:src="@{/js/donatrack.js}" defer></script>
 </body>
 </html>

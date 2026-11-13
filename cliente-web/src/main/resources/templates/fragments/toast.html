@@ -18,5 +18,20 @@
     </button>
 </div>
 
+<!--
+  Avisos de error de conexión (conexiones/errores/AvisosConexion): esquina inferior derecha, uno por mensaje.
+  Lo incluye fragments/layout.html una sola vez. Lee ${avisosConexion} (los del request actual) y
+  ${avisosConexionFlash} (los que vienen de un redirect), sin repetir mensajes.
+  El texto va con th:text (escapado): puede traer el detalle que manda el backend.
+-->
+<div th:fragment="avisosConexion" class="dt-toasts" th:if="${(avisosConexion != null and !#lists.isEmpty(avisosConexion)) or (avisosConexionFlash != null and !#lists.isEmpty(avisosConexionFlash))}">
+    <th:block th:each="aviso : ${avisosConexion}">
+        <th:block th:replace="~{fragments/toast :: avisoToast(texto=${aviso}, tono='danger', titulo='No se pudo completar la acción')}"/>
+    </th:block>
+    <th:block th:each="aviso : ${avisosConexionFlash}" th:unless="${avisosConexion != null and avisosConexion.contains(aviso)}">
+        <th:block th:replace="~{fragments/toast :: avisoToast(texto=${aviso}, tono='danger', titulo='No se pudo completar la acción')}"/>
+    </th:block>
+</div>
+
 </body>
 </html>

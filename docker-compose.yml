@@ -148,6 +148,9 @@ services:
     environment:
       PORT: 8085
       DONACIONES_URL: ${DONACIONES_URL:-http://servicio-donaciones:8080/api}
+      INCENTIVOS_URL: ${INCENTIVOS_URL:-http://servicio-incentivos:8082/api}
+      BROKER_URL: ${BROKER_URL:-http://broker:8084/api}
+      AUTH_URL: ${AUTH_URL:-}
     networks:
       - donatrack
 
