@@ -13,8 +13,8 @@ import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException
 import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 import com.donaciones.serviciodonacionesydonantes.foto.FotoService;
 import com.donaciones.serviciodonacionesydonantes.foto.TipoFoto;
-import com.donaciones.serviciodonacionesydonantes.plugins.BrokerLogisticaClient;
-import com.donaciones.serviciodonacionesydonantes.plugins.dto.EntregaDeDonacionDTO;
+import com.donaciones.serviciodonacionesydonantes.plugins.broker.BrokerLogisticaClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.broker.dto.EntregaDeDonacionDTO;
 
 /**
  * Recepción de una donación por parte de la entidad. Orquesta: el front llama solo a donaciones, donaciones

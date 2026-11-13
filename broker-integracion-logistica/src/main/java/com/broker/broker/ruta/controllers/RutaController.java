@@ -7,9 +7,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.broker.broker.autorizacion.anotaciones.Roles;
+import com.broker.broker.autorizacion.models.Rol;
 import com.broker.broker.ruta.service.EnrutadorRuta;
 
 @RestController
+@Roles({ Rol.ADMIN, Rol.CHOFER })
 @RequestMapping("/rutas")
 public class RutaController {
     private final EnrutadorRuta enrutadorRuta;

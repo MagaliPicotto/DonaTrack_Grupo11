@@ -2,7 +2,9 @@ package com.donatrack.incentivos.donaciones.client;
 
 import com.donatrack.incentivos.donaciones.dominio.HistorialDonaciones;
 import com.donatrack.incentivos.donaciones.dominio.PersonaDonante;
+import com.donatrack.incentivos.donaciones.client.dto.PersonaDeUsuarioResponse;
 import java.time.LocalDate;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ClienteServicioDonaciones {
@@ -16,5 +18,10 @@ public interface ClienteServicioDonaciones {
 
     default PersonaDonante obtenerPersona(UUID idPersona) {
         throw new UnsupportedOperationException("Obtener persona no implementado.");
+    }
+
+    /** Persona vinculada a un usuario de Keycloak, o vacío si no tiene (admins, choferes). */
+    default Optional<PersonaDeUsuarioResponse> obtenerPersonaDeUsuario(String idUsuario) {
+        throw new UnsupportedOperationException("Obtener persona de usuario no implementado.");
     }
 }

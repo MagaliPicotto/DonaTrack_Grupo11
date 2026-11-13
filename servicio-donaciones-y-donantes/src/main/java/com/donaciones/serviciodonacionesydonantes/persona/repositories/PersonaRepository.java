@@ -9,4 +9,7 @@ public interface PersonaRepository extends BasePersonaRepository<Persona> {
 
     /** Persona que tiene un contacto de tipo MAIL con ese detalle (usado por la importación de donantes). */
     Optional<Persona> buscarPorEmail(String email);
+
+    /** Persona vinculada al usuario de Keycloak (claim sub de su token). */
+    Optional<Persona> buscarPorIdUsuario(String idUsuario);
 }

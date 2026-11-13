@@ -1,5 +1,9 @@
 package com.donaciones.serviciodonacionesydonantes.entidad.controller;
 
+import com.donaciones.serviciodonacionesydonantes.autorizacion.services.VerificadorPropiedad;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Publico;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.models.Rol;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Roles;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -47,18 +51,22 @@ public class EntidadBeneficiariaController {
     private final GestorNecesidades gestorNecesidades;
     private final GestorDonaciones gestorDonaciones;
     private final DonacionResponseMapper donacionResponseMapper;
+    private final VerificadorPropiedad verificadorPropiedad;
 
     public EntidadBeneficiariaController(
             GestorEntidadesBeneficiarias gestorEntidadesBeneficiarias,
             GestorNecesidades gestorNecesidades,
             GestorDonaciones gestorDonaciones,
-            DonacionResponseMapper donacionResponseMapper) {
+            DonacionResponseMapper donacionResponseMapper,
+            VerificadorPropiedad verificadorPropiedad) {
         this.gestorEntidadesBeneficiarias = gestorEntidadesBeneficiarias;
         this.gestorNecesidades = gestorNecesidades;
         this.gestorDonaciones = gestorDonaciones;
         this.donacionResponseMapper = donacionResponseMapper;
+        this.verificadorPropiedad = verificadorPropiedad;
     }
 
+    @Publico
     @GetMapping
     public PaginaResponse<EntidadResponse> obtenerTodas(
             @Parameter(description = "Busca en razón social, rubro y ciudad (coincidencia parcial).", example = "comedor")
@@ -72,6 +80,7 @@ public class EntidadBeneficiariaController {
         return PaginaResponse.de(contenido, pagina, tamanio, gestorEntidadesBeneficiarias.contar(q));
     }
 
+    @Publico
     @GetMapping("/{id}")
     public ResponseEntity<EntidadResponse> obtenerPorId(
             @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id) {
@@ -86,15 +95,18 @@ public class EntidadBeneficiariaController {
         return EntidadResponse.de(entidad, necesidadesVigentes, donacionesRecibidas);
     }
 
+    @Roles({Rol.ADMIN, Rol.ENTIDAD_BENEFICIARIA})
     @GetMapping("/{id}/donaciones-asignadas")
     public ResponseEntity<List<DonacionResponse>> obtenerDonacionesAsignadas(
             @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id,
             @Parameter(example = "EN_TRASLADO") @RequestParam(required = false) TipoEstadoDonacion estado) {
+        verificadorPropiedad.exigirEntidad(id);
         gestorEntidadesBeneficiarias.obtenerPorId(id); // 404 si no existe
         FiltroDonaciones filtro = new FiltroDonaciones(null, id, estado, null, null, null, null, null, null, null);
         return ResponseEntity.ok(donacionResponseMapper.de(gestorDonaciones.listarDonacionesIndependientes(filtro)));
     }
 
+    @Publico
     @GetMapping("/{id}/necesidades")
     public ResponseEntity<List<NecesidadResponse>> obtenerNecesidades(
             @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id,
@@ -105,12 +117,15 @@ public class EntidadBeneficiariaController {
             .toList());
     }
 
+    @Roles(Rol.SERVICIO)
     @PostMapping
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
         examples = @ExampleObject(name = "Entidad beneficiaria", value = SwaggerExamples.ENTIDAD_BENEFICIARIA)
     ))
-    public ResponseEntity<EntidadResponse> crear(@RequestBody EntidadBeneficiariaDto dto) {
+    public ResponseEntity<EntidadResponse> crear(@RequestBody EntidadBeneficiariaDto dto,
+            @Parameter(description = "Usuario de Keycloak al que queda vinculada la entidad (lo envía el servicio de autenticación).")
+            @RequestParam(required = false) String idUsuario) {
         List<Contacto> contactos = dto.contactos().stream()
             .map(c -> new Contacto(TipoContacto.valueOf(c.tipo()), c.detalle(), c.esPredeterminado()))
             .toList();
@@ -121,12 +136,14 @@ public class EntidadBeneficiariaController {
 
         PersonaJuridica personaJuridica = new PersonaJuridica(contactos, direccion, documento,
             dto.razonSocial(), new ArrayList<>(), dto.tipoJuridico(), dto.rubro());
+        personaJuridica.setIdUsuario(idUsuario);
 
         EntidadBeneficiaria entidad = new EntidadBeneficiaria(personaJuridica, null);
 
         return ResponseEntity.status(201).body(respuesta(gestorEntidadesBeneficiarias.crear(entidad)));
     }
 
+    @Roles({Rol.ADMIN, Rol.ENTIDAD_BENEFICIARIA})
     @PutMapping("/{id}")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -135,6 +152,7 @@ public class EntidadBeneficiariaController {
     public ResponseEntity<EntidadResponse> modificar(
             @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id,
             @RequestBody EntidadBeneficiariaDto dto) {
+        verificadorPropiedad.exigirEntidad(id);
         EntidadBeneficiaria entidad = gestorEntidadesBeneficiarias.obtenerPorId(id);
         // Se valida antes de tocar la entidad: si el CUIT ya es de otra, no queda nada modificado.
         gestorEntidadesBeneficiarias.validarDocumentoDisponible(dto.documento().detalle(), id);
@@ -151,6 +169,7 @@ public class EntidadBeneficiariaController {
     }
 
     /** Baja lógica: deja de listarse y sus necesidades no participan de la asignación. 409 si ya estaba dada de baja. */
+    @Roles(Rol.ADMIN)
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id) {
         gestorEntidadesBeneficiarias.darDeBaja(id);

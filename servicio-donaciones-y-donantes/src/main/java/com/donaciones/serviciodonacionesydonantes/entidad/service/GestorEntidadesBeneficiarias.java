@@ -11,19 +11,23 @@ import com.donaciones.serviciodonacionesydonantes.entidad.repositories.EntidadBe
 import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
 import com.donaciones.serviciodonacionesydonantes.excepciones.NoEncontradoException;
 import com.donaciones.serviciodonacionesydonantes.necesidad.repositories.NecesidadRepository;
+import com.donaciones.serviciodonacionesydonantes.persona.services.GestorPersonas;
 
 @Service
 public class GestorEntidadesBeneficiarias {
     private final EntidadBeneficiariaRepository entidadRepository;
     // Las necesidades no son una columna de la entidad: viven en su tabla y se cargan en cada lectura.
     private final NecesidadRepository necesidadRepository;
+    private final GestorPersonas gestorPersonas;
 
     public GestorEntidadesBeneficiarias(
         EntidadBeneficiariaRepository entidadRepository,
-        NecesidadRepository necesidadRepository
+        NecesidadRepository necesidadRepository,
+        GestorPersonas gestorPersonas
     ) {
         this.entidadRepository = entidadRepository;
         this.necesidadRepository = necesidadRepository;
+        this.gestorPersonas = gestorPersonas;
     }
 
     /** Entidades activas (sin las dadas de baja), con sus necesidades. Es lo que usan los algoritmos de asignación. */
@@ -47,6 +51,8 @@ public class GestorEntidadesBeneficiarias {
     /** Da de alta la entidad y le asigna su id. El CUIT no puede repetirse. */
     public synchronized EntidadBeneficiaria crear(EntidadBeneficiaria entidad) {
         validarDocumentoDisponible(cuitDe(entidad), null);
+        entidad.getPersonaJuridica().exigirMail();
+        gestorPersonas.validarUsuarioLibre(entidad.getPersonaJuridica().getIdUsuario(), null);
 
         entidad.setId(UUID.randomUUID());
         return conNecesidades(entidadRepository.guardar(entidad));
@@ -79,6 +85,8 @@ public class GestorEntidadesBeneficiarias {
         if (entidad.estaDadaDeBaja()) {
             throw new ConflictoException("La entidad beneficiaria " + id + " ya está dada de baja.");
         }
+        // Primero se deshabilita el usuario: si autenticación falla, la entidad no queda dada de baja con acceso.
+        gestorPersonas.alDarDeBaja(entidad.getPersonaJuridica());
         entidad.darDeBaja();
         entidadRepository.guardar(entidad);
     }

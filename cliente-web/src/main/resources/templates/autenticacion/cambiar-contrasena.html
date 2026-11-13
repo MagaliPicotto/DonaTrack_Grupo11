@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Cambiar contraseña · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${null}, invitado=${usuarioActual == null}, usuario=${usuarioActual?.email}, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/})}"/>
+    <main class="container">
+        <section class="dt-auth stack">
+            <div>
+                <h1 class="text-page-title dt-auth__titulo">Cambiar contraseña</h1>
+                <p class="text-muted" th:if="${obligatorio}">Ingresaste con una contraseña temporal. Para seguir, elegí una contraseña nueva.</p>
+                <p class="text-muted" th:unless="${obligatorio}">Ingresá tu contraseña actual y elegí una nueva.</p>
+            </div>
+            <div role="alert" th:if="${error != null}">
+                <th:block th:replace="~{fragments/callout :: aviso(tono='danger', titulo=${null}, texto=${error})}"/>
+            </div>
+            <form th:action="@{/cuenta/cambiar-contrasena}" method="post" class="stack" novalidate>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta=${obligatorio} ? 'Contraseña temporal' : 'Contraseña actual', paraId='contrasenaActual', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entradaPassword(id='contrasenaActual', nombre='contrasenaActual', valor=${null}, icono='lock', placeholder=${null}, autocomplete='current-password', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Contraseña nueva', paraId='contrasenaNueva', requerido=true, ayuda='Al menos 8 caracteres.', error=${null}, control=~{fragments/input :: entradaPassword(id='contrasenaNueva', nombre='contrasenaNueva', valor=${null}, icono='lock', placeholder=${null}, autocomplete='new-password', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Repetí la contraseña nueva', paraId='confirmacion', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entradaPassword(id='confirmacion', nombre='confirmacion', valor=${null}, icono='lock', placeholder=${null}, autocomplete='new-password', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Guardar contraseña', variante='primary', tamano='lg', tipo='submit', href=${null}, bloque=true, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+            </form>
+        </section>
+    </main>
+</div>
+</body>
+</html>

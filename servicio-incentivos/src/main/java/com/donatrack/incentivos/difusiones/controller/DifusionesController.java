@@ -1,5 +1,8 @@
 package com.donatrack.incentivos.difusiones.controller;
 
+import com.donatrack.incentivos.autorizacion.anotaciones.Publico;
+import com.donatrack.incentivos.autorizacion.anotaciones.Roles;
+import com.donatrack.incentivos.autorizacion.dominio.Rol;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,6 +52,7 @@ public class DifusionesController {
         this.appProperties = appProperties;
     }
 
+    @Roles(Rol.ADMIN)
     @GetMapping
     public List<PublicacionHitoResponse> listarPublicaciones() {
         return gestorDifusiones.getHitos().stream()
@@ -56,6 +60,7 @@ public class DifusionesController {
             .toList();
     }
 
+    @Publico
     @PostMapping(value = "/{idPublicacion}/imagen", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ImagenSubidaResponse subirImagen(
         @PathVariable UUID idPublicacion,
@@ -78,6 +83,7 @@ public class DifusionesController {
         return new ImagenSubidaResponse(imagenUrl);
     }
 
+    @Publico
     @GetMapping("/imagenes/{nombreArchivo}")
     public ResponseEntity<Resource> obtenerImagen(@PathVariable String nombreArchivo) throws IOException {
         Path archivo = Paths.get(obtenerUploadDir()).toAbsolutePath().normalize().resolve(nombreArchivo).normalize();
@@ -92,6 +98,7 @@ public class DifusionesController {
             .body(resource);
     }
 
+    @Publico
     @PostMapping("/callback-publicacion")
     public PublicacionHitoResponse callbackPublicacion(@RequestBody CallbackPublicacionRequest request) {
         return construirRespuesta(gestorDifusiones.registrarResultadoPublicacion(

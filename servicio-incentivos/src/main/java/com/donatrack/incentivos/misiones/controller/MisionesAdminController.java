@@ -1,5 +1,7 @@
 package com.donatrack.incentivos.misiones.controller;
 
+import com.donatrack.incentivos.autorizacion.anotaciones.Roles;
+import com.donatrack.incentivos.autorizacion.dominio.Rol;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -8,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.donatrack.incentivos.misiones.service.GestorMisionesService;
 
 @RestController
+@Roles(Rol.ADMIN)
 @RequestMapping("/misiones")
 public class MisionesAdminController {
 

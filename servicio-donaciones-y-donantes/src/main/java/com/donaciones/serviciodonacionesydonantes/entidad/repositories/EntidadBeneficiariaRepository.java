@@ -34,6 +34,9 @@ public interface EntidadBeneficiariaRepository {
 
     Optional<EntidadBeneficiaria> buscarPorCuit(String cuit);
 
+    /** Entidad cuya persona jurídica es esa persona. */
+    Optional<EntidadBeneficiaria> buscarPorIdPersona(UUID idPersona);
+
     /** {@code true} si hay una entidad con ese CUIT distinta de {@code idExcluido} (si se informa). */
     boolean existePorCuit(String cuit, UUID idExcluido);
 

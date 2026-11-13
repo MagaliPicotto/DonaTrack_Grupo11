@@ -1,11 +1,14 @@
 package com.donaciones.serviciodonacionesydonantes.donante.services;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
@@ -15,14 +18,19 @@ class ImportacionDonantesServiceTest {
     private final DonanteService donanteService = mock(DonanteService.class);
     private final ImportadorCSV csv = mock(ImportadorCSV.class);
     private final ImportadorXLSX xlsx = mock(ImportadorXLSX.class);
-    private final ImportacionDonantesService servicio = new ImportacionDonantesService(donanteService, csv, xlsx);
+    private final AsignadorUsuariosImportados asignador = mock(AsignadorUsuariosImportados.class);
+    private final ImportacionDonantesService servicio =
+        new ImportacionDonantesService(donanteService, csv, xlsx, asignador);
 
     @Test
-    void importar_csv_delegaEnElImportadorCsv() throws Exception {
+    void importar_csv_delegaEnElImportadorCsv_yPideLosUsuariosEnSegundoPlano() throws Exception {
         MockMultipartFile archivo = archivo("donantes.csv");
+        List<UUID> procesados = List.of(UUID.randomUUID(), UUID.randomUUID());
+        when(csv.importarArchivo(archivo)).thenReturn(procesados);
 
-        assertEquals("La importacion se realizo correctamente.", servicio.importarArchivo(archivo));
+        assertTrue(servicio.importarArchivo(archivo).contains("2 donantes procesados"));
         verify(csv).importarArchivo(archivo);
+        verify(asignador).asignarEnSegundoPlano(procesados);
     }
 
     @Test
