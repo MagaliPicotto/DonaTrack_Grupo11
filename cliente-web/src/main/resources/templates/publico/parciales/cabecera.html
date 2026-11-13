@@ -13,7 +13,7 @@
     <a class="pub-saltar" href="#contenido">Saltar al contenido</a>
 
     <th:block th:if="${usuarioSesion == null}">
-        <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=true, loginHref=@{/login}, registroHref=${null}, inicioHref=@{/}, notificaciones=${null}, notificacionesHref=${null}, usuario=${null}, iconoUsuario=${null}, usuarioHref=${null})}"/>
+        <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=true, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/}, notificaciones=${null}, notificacionesHref=${null}, usuario=${null}, iconoUsuario=${null}, usuarioHref=${null})}"/>
     </th:block>
 
     <th:block th:if="${usuarioSesion != null}">

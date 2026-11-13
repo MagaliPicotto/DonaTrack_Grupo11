@@ -44,6 +44,7 @@
     <div class="dt-modal__foot">
         <th:block th:if="${cuenta.sesionIniciada}">
             <th:block th:replace="~{fragments/button :: boton(texto='Ir a mi panel', variante='outline', tamano='md', tipo=${null}, href=${cuenta.panel}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+            <th:block th:replace="~{fragments/button :: boton(texto='Cambiar contraseña', variante='ghost', tamano='md', tipo=${null}, href=@{/cuenta/cambiar-contrasena}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono='lock', iconoDer=${null})}"/>
             <form method="post" th:action="@{/logout-demo}">
                 <th:block th:replace="~{fragments/button :: boton(texto='Cerrar sesión', variante='danger', tamano='md', tipo='submit', href=${null}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono='arrow-left', iconoDer=${null})}"/>
             </form>

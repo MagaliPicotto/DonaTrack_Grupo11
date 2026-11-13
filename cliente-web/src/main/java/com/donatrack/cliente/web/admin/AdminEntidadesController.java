@@ -52,6 +52,30 @@ public class AdminEntidadesController {
         return "admin/entidades/detalle";
     }
 
+    // ------------------------------------------------------------ alta
+
+    @GetMapping("/admin/entidades/nueva")
+    public String nueva(Model model) {
+        prepararFormulario(model, new EntidadForm(), null);
+        return "admin/entidades/formulario";
+    }
+
+    /** Alta por el admin: donaciones crea la entidad y le pide el usuario a autenticación (le llega por mail). */
+    @PostMapping("/admin/entidades/nueva")
+    public String crear(@ModelAttribute("form") EntidadForm form, Model model, RedirectAttributes redirect) {
+        Map<String, String> errores = validar(form, null);
+        if (!errores.isEmpty()) {
+            prepararFormulario(model, form, null);
+            model.addAttribute("errores", errores);
+            AdminVista.avisar(model, "danger", "No se pudo dar de alta la entidad.", "Revisá los campos marcados.");
+            return "admin/entidades/formulario";
+        }
+        api.crearEntidad(form);
+        AdminVista.avisar(redirect, "success", form.getRazonSocial() + " quedó registrada.",
+                "Le enviamos a " + form.getCorreo().trim() + " el usuario y una contraseña temporal para ingresar.");
+        return "redirect:/admin/entidades";
+    }
+
     // ------------------------------------------------------------ edición
 
     @GetMapping("/admin/entidades/{id}/editar")

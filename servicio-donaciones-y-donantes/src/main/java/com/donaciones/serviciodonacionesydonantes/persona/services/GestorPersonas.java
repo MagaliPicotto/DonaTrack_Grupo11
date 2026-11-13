@@ -55,11 +55,10 @@ public class GestorPersonas {
             .orElseThrow(() -> new NoEncontradoException("El usuario " + idUsuario + " no tiene una persona asociada."));
     }
 
+    /** Si ya hay una persona con ese contacto MAIL (registrada, cargada por un admin o importada por CSV). */
     @Transactional(readOnly = true)
-    public PersonaUsuarioResponse porEmail(String email) {
-        return personaRepository.buscarPorEmail(email)
-            .map(this::respuesta)
-            .orElseThrow(() -> new NoEncontradoException("No hay una persona con el email " + email));
+    public boolean existeConEmail(String email) {
+        return email != null && personaRepository.buscarPorEmail(email.trim()).isPresent();
     }
 
     /** Le da usuario a una persona que no tenía. 409 si ya tiene otro o si el usuario ya es de otra persona. */

@@ -22,7 +22,10 @@ import com.donatrack.autenticacion.keycloak.client.KeycloakAdmin;
 import com.donatrack.autenticacion.notificaciones.PublicadorNotificaciones;
 import com.donatrack.autenticacion.usuario.dominio.Rol;
 import com.donatrack.autenticacion.usuario.dominio.Usuario;
+import com.donatrack.autenticacion.excepciones.ConflictoException;
 import com.donatrack.autenticacion.usuario.dto.AltaUsuarioLote;
+import com.donatrack.autenticacion.usuario.dto.AltaUsuarioRequest;
+import com.donatrack.autenticacion.usuario.dto.AltaUsuarioResponse;
 import com.donatrack.autenticacion.usuario.dto.ResultadoAltaLote;
 
 class GestorUsuariosInternosTest {
@@ -31,6 +34,49 @@ class GestorUsuariosInternosTest {
     private final PublicadorNotificaciones notificaciones = mock(PublicadorNotificaciones.class);
     private final GestorUsuariosInternos gestor =
         new GestorUsuariosInternos(keycloak, new GestorUsuarios(keycloak), notificaciones);
+
+    @Test
+    void alta_conContrasena_laUsaYNoMandaMail() {
+        when(keycloak.buscarPorEmail("ana@mail.com")).thenReturn(Optional.empty());
+        when(keycloak.crearUsuario(any())).thenReturn("u-1");
+
+        AltaUsuarioResponse respuesta =
+            gestor.crear(new AltaUsuarioRequest("ana@mail.com", "Ana", "Perez", Rol.DONANTE, "UnaClave123"));
+
+        assertEquals("u-1", respuesta.idUsuario());
+        verify(keycloak).crearUsuario(org.mockito.ArgumentMatchers.argThat(
+            u -> "UnaClave123".equals(u.contrasena()) && !u.debeCambiarContrasena()));
+        verify(notificaciones, never()).enviarBienvenida(anyString(), anyString());
+    }
+
+    @Test
+    void alta_sinContrasena_generaTemporalYMandaMail() {
+        when(keycloak.buscarPorEmail("comedor@mail.com")).thenReturn(Optional.empty());
+        when(keycloak.crearUsuario(any())).thenReturn("u-2");
+
+        AltaUsuarioResponse respuesta = gestor.crear(
+            new AltaUsuarioRequest("comedor@mail.com", "Comedor", null, Rol.ENTIDAD_BENEFICIARIA, null));
+
+        assertEquals("u-2", respuesta.idUsuario());
+        verify(keycloak).crearUsuario(org.mockito.ArgumentMatchers.argThat(u -> u.debeCambiarContrasena()));
+        verify(notificaciones).enviarBienvenida(org.mockito.ArgumentMatchers.eq("comedor@mail.com"), anyString());
+    }
+
+    @Test
+    void alta_emailQueYaTieneUsuario_409() {
+        when(keycloak.buscarPorEmail("ana@mail.com")).thenReturn(Optional.of(
+            new Usuario("u-9", "ana@mail.com", "Ana", "", Rol.DONANTE, true, null)));
+
+        org.junit.jupiter.api.Assertions.assertThrows(ConflictoException.class,
+            () -> gestor.crear(new AltaUsuarioRequest("ana@mail.com", "Ana", "Perez", Rol.DONANTE, "UnaClave123")));
+        verify(keycloak, never()).crearUsuario(any());
+    }
+
+    @Test
+    void alta_comoAdmin_400() {
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+            () -> gestor.crear(new AltaUsuarioRequest("x@mail.com", "X", "Y", Rol.ADMIN, "UnaClave123")));
+    }
 
     @Test
     void lote_creaUsuarioConContrasenaTemporalYMandaMail() {

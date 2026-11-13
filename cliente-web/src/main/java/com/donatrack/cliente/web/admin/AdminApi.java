@@ -87,7 +87,7 @@ public interface AdminApi {
     /** Formulario precargado para editar al donante. */
     Optional<DonanteForm> formularioDonante(String id);
 
-    /** autenticación: POST /donantes (alta por el admin: crea el usuario y manda la bienvenida). */
+    /** donaciones: POST /donantes?conUsuario=true (alta por el admin: crea el usuario y manda la bienvenida). */
     void crearDonante(DonanteForm form);
 
     /** donaciones: PUT /donantes/{id}. */
@@ -115,6 +115,9 @@ public interface AdminApi {
 
     /** donaciones: GET /entidades/{id} y sus necesidades; vacío si no existe. */
     Optional<Entidad> entidad(String id);
+
+    /** donaciones: POST /entidades?conUsuario=true (alta por el admin: crea el usuario y manda la bienvenida). */
+    void crearEntidad(EntidadForm form);
 
     /** donaciones: PUT /entidades/{id}. */
     void modificarEntidad(String id, EntidadForm form);

@@ -170,6 +170,11 @@ public class AdminApiDePrueba implements AdminApi {
     }
 
     @Override
+    public void crearEntidad(EntidadForm form) {
+        acciones.add("crear entidad");
+    }
+
+    @Override
     public void darDeBajaEntidad(String id) {
         acciones.add("baja entidad " + id);
     }

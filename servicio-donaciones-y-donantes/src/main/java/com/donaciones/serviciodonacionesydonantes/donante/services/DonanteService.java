@@ -66,6 +66,12 @@ public class DonanteService {
      *
      * @return el id del donante creado, o {@code null} cuando el documento ya está registrado.
      */
+    /** Si ya hay un donante con el documento de este alta. */
+    public boolean existeDocumento(CrearDonanteDTO request) {
+        Documento documento = construirDocumento(request.personaGenerica().documento());
+        return donanteRepository.existePorDocumento(documento.getTipo(), documento.getDetalle());
+    }
+
     public UUID crear(CrearDonanteDTO request, String idUsuario) {
         Documento documento = construirDocumento(request.personaGenerica().documento());
         if (donanteRepository.existePorDocumento(documento.getTipo(), documento.getDetalle())) {

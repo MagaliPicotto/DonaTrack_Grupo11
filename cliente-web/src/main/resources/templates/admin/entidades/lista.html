@@ -12,8 +12,12 @@
         <th:block th:replace="~{admin/fragmentos :: aviso}"/>
 
         <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Entidades',
-                  subtitulo='Modificación y baja de las entidades beneficiarias. Se registran solas desde el registro público.',
-                  accion=${null})}"/>
+                  subtitulo='Alta, baja y modificación de las entidades beneficiarias. También pueden registrarse solas desde el registro público.',
+                  accion=~{admin/entidades/lista :: div#acciones-entidades})}">
+            <div id="acciones-entidades" class="row wrap">
+                <th:block th:replace="~{fragments/button :: boton(texto='Agregar entidad', icono='plus', href=@{/admin/entidades/nueva})}"/>
+            </div>
+        </th:block>
 
         <div class="stack">
             <form method="get" th:action="@{/admin/entidades}" class="row wrap" role="search">

@@ -21,7 +21,8 @@
                     <th:block th:replace="~{fragments/button :: boton(texto='Conocer entidades', variante='outline', tamano='lg', href=@{/entidades})}"/>
                 </div>
                 <p class="pub-hero__registro text-body-sm">
-                    ¿Querés donar o recibir donaciones? El equipo de DonaTrack registra tu cuenta cuando acercás tu primera donación o tu pedido como entidad.
+                    ¿Querés donar o recibir donaciones? <a th:href="@{/registro}">Registrate como donante o como entidad beneficiaria</a>.
+                    Si ya acercaste una donación al depósito, tu cuenta ya existe: revisá tu correo o usá "olvidé mi contraseña".
                 </p>
             </div>
             <div class="dt-hero__panel">

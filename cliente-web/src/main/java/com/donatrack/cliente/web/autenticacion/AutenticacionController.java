@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.donatrack.cliente.conexiones.ConexionDonaciones;
+import com.donatrack.cliente.conexiones.errores.ConexionException;
 import com.donatrack.cliente.seguridad.ClienteAutenticacion;
 import com.donatrack.cliente.seguridad.ErrorServicioException;
 import com.donatrack.cliente.seguridad.RenovadorTokens;
@@ -29,10 +31,13 @@ public class AutenticacionController {
 
     private final ClienteAutenticacion autenticacion;
     private final RenovadorTokens renovadorTokens;
+    private final ConexionDonaciones donaciones;
 
-    public AutenticacionController(ClienteAutenticacion autenticacion, RenovadorTokens renovadorTokens) {
+    public AutenticacionController(ClienteAutenticacion autenticacion, RenovadorTokens renovadorTokens,
+            ConexionDonaciones donaciones) {
         this.autenticacion = autenticacion;
         this.renovadorTokens = renovadorTokens;
+        this.donaciones = donaciones;
     }
 
     @GetMapping("/login")
@@ -88,11 +93,13 @@ public class AutenticacionController {
             Model model, RedirectAttributes redireccion, java.util.function.Supplier<String> volverAlFormulario) {
         String problema = validarContrasena(contrasena, confirmacion);
         if (problema == null) {
+            // El registro lo hace donaciones (dueño de donantes y entidades), que le pide el usuario a autenticación.
+            String ruta = "DONANTE".equals(tipo) ? "/registro/donantes" : "/registro/entidades";
             try {
-                autenticacion.registrar(tipo, contrasena, datos);
+                donaciones.sinAviso().postRequest(ruta, null, Map.of("contrasena", contrasena, "datos", datos), Object.class);
                 redireccion.addFlashAttribute("exito", "¡Listo! Tu cuenta quedó creada. Ya podés iniciar sesión.");
                 return "redirect:/login";
-            } catch (ErrorServicioException e) {
+            } catch (ConexionException e) {
                 problema = e.getMessage();
             }
         }

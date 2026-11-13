@@ -69,14 +69,6 @@ public class ClienteAutenticacion {
             .retrieve().toBodilessEntity());
     }
 
-    /** Registro público: {@code tipo} DONANTE o ENTIDAD_BENEFICIARIA, {@code datos} con el formato de donaciones. */
-    public JsonNode registrar(String tipo, String contrasena, Map<String, Object> datos) {
-        return llamar(() -> restClient.post().uri("/registro")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(Map.of("tipo", tipo, "contrasena", contrasena, "datos", datos))
-            .retrieve().body(JsonNode.class));
-    }
-
     private static <T> T llamar(Supplier<T> pedido) {
         try {
             return pedido.get();

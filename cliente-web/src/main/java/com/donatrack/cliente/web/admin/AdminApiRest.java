@@ -450,7 +450,8 @@ public class AdminApiRest implements AdminApi {
 
     @Override
     public void crearDonante(DonanteForm form) {
-        autenticacion.postRequest("/donantes", null, cuerpoDonante(form), JsonNode.class);
+        // Donaciones crea el donante y le pide el usuario a autenticación (contraseña temporal por mail).
+        donaciones.postRequest("/donantes", Map.of("conUsuario", "true"), cuerpoDonante(form), JsonNode.class);
     }
 
     @Override
@@ -511,7 +512,17 @@ public class AdminApiRest implements AdminApi {
     }
 
     @Override
+    public void crearEntidad(EntidadForm f) {
+        donaciones.postRequest("/entidades", Map.of("conUsuario", "true"), cuerpoEntidad(f), JsonNode.class);
+    }
+
+    @Override
     public void modificarEntidad(String id, EntidadForm f) {
+        donaciones.putRequest("/entidades/" + id, null, cuerpoEntidad(f), JsonNode.class);
+    }
+
+    /** Formato de EntidadBeneficiariaDto del servicio de donaciones (alta y modificación). */
+    private ObjectNode cuerpoEntidad(EntidadForm f) {
         ObjectNode cuerpo = JSON.createObjectNode();
         cuerpo.put("razonSocial", f.getRazonSocial());
         cuerpo.put("tipoJuridico", f.getTipoJuridico());
@@ -523,7 +534,7 @@ public class AdminApiRest implements AdminApi {
         cuerpo.set("direccion", m.matches() ? direccion(m.group(1), m.group(2), f.getLocalidad(), f.getProvincia())
                 : direccion(f.getCalle().trim(), null, f.getLocalidad(), f.getProvincia()));
         cuerpo.putObject("documento").put("tipo", "CUIT").put("detalle", f.getCuit());
-        donaciones.putRequest("/entidades/" + id, null, cuerpo, JsonNode.class);
+        return cuerpo;
     }
 
     @Override

@@ -18,6 +18,8 @@ import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException
 import com.donaciones.serviciodonacionesydonantes.excepciones.NoAutenticadoException;
 import com.donaciones.serviciodonacionesydonantes.excepciones.ServicioExternoException;
 import com.donaciones.serviciodonacionesydonantes.excepciones.SinPermisoException;
+import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
+import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.dto.AltaUsuarioResponse;
 import com.donaciones.serviciodonacionesydonantes.plugins.InterceptorTokenInterno;
 import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.dto.AltaUsuarioLote;
 import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.dto.ResultadoAltaLote;
@@ -37,6 +39,63 @@ public class ClienteAutenticacion {
             .baseUrl(propiedades.url())
             .requestInterceptor(tokenInterno)
             .build();
+    }
+
+    /**
+     * Crea el usuario de una persona que se está dando de alta. Con contraseña: la eligió la persona al registrarse.
+     * Sin ella (null): alta por una persona administradora, autenticación genera una temporal y se la manda por mail.
+     * Devuelve el id del usuario. ConflictoException (409) si el email ya tiene usuario.
+     */
+    public String crearUsuario(String email, String nombre, String apellido, Rol rol, String contrasena) {
+        Map<String, Object> cuerpo = new java.util.HashMap<>();
+        cuerpo.put("email", email);
+        cuerpo.put("nombre", nombre);
+        cuerpo.put("apellido", apellido);
+        cuerpo.put("rol", rol.name());
+        cuerpo.put("contrasena", contrasena);
+        try {
+            AltaUsuarioResponse respuesta = restClient.post()
+                .uri("/usuarios")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(cuerpo)
+                .retrieve()
+                .body(AltaUsuarioResponse.class);
+            if (respuesta == null || respuesta.idUsuario() == null) {
+                throw new ServicioExternoException("El servicio de autenticación no devolvió el usuario creado", null);
+            }
+            return respuesta.idUsuario();
+        } catch (HttpClientErrorException e) {
+            if (e.getStatusCode() == HttpStatus.CONFLICT) {
+                throw new ConflictoException("Ya hay un usuario con el email " + email + ".");
+            }
+            if (e.getStatusCode() == HttpStatus.BAD_REQUEST) {
+                throw new SolicitudInvalidaException("Autenticación rechazó los datos del usuario: " + detalle(e));
+            }
+            throw new ServicioExternoException("El servicio de autenticación rechazó el alta del usuario", e);
+        } catch (RestClientException e) {
+            throw new ServicioExternoException("No se pudo crear el usuario en el servicio de autenticación", e);
+        }
+    }
+
+    /** Borra un usuario recién creado, para deshacer un alta que falló después. No lanza: solo deja constancia. */
+    public void eliminarUsuarioSinFallar(String idUsuario) {
+        try {
+            restClient.delete().uri("/usuarios/{id}", idUsuario).retrieve().toBodilessEntity();
+        } catch (RestClientException e) {
+            org.slf4j.LoggerFactory.getLogger(ClienteAutenticacion.class)
+                .warn("No se pudo borrar el usuario {} al deshacer un alta: {}", idUsuario, e.getMessage());
+        }
+    }
+
+    private static String detalle(HttpClientErrorException e) {
+        String cuerpo = e.getResponseBodyAsString();
+        int i = cuerpo.indexOf("\"detail\":\"");
+        if (i < 0) {
+            return e.getStatusText();
+        }
+        int desde = i + "\"detail\":\"".length();
+        int hasta = cuerpo.indexOf('"', desde);
+        return hasta > desde ? cuerpo.substring(desde, hasta) : e.getStatusText();
     }
 
     /**
