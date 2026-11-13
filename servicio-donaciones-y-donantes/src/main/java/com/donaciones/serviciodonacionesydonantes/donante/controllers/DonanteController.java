@@ -1,7 +1,8 @@
 package com.donaciones.serviciodonacionesydonantes.donante.controllers;
 
-import org.springframework.security.access.prepost.PreAuthorize;
-import com.donaciones.serviciodonacionesydonantes.seguridad.Permisos;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.services.VerificadorPropiedad;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.models.Rol;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Roles;
 import java.util.UUID;
 import java.io.IOException;
 import java.util.List;
@@ -50,18 +51,21 @@ public class DonanteController {
     private final ImportacionDonantesService importacionDonantesService;
     private final ValidadorInactividad validadorInactividad;
     private final GestorDonaciones gestorDonaciones;
+    private final VerificadorPropiedad verificadorPropiedad;
 
     public DonanteController(DonanteService donanteService,
             ImportacionDonantesService importacionDonantesService,
             ValidadorInactividad validadorInactividad,
-            GestorDonaciones gestorDonaciones) {
+            GestorDonaciones gestorDonaciones,
+            VerificadorPropiedad verificadorPropiedad) {
         this.donanteService = donanteService;
         this.importacionDonantesService = importacionDonantesService;
         this.validadorInactividad = validadorInactividad;
         this.gestorDonaciones = gestorDonaciones;
+        this.verificadorPropiedad = verificadorPropiedad;
     }
 
-    @PreAuthorize(Permisos.ADMIN)
+    @Roles(Rol.ADMIN)
     @PostMapping("/validar-inactividad")
     public ResponseEntity<Void> validarInactividad() {
         validadorInactividad.validarDonantes();
@@ -70,7 +74,7 @@ public class DonanteController {
 
     // — ABM básico —
 
-    @PreAuthorize(Permisos.SERVICIO)
+    @Roles(Rol.SERVICIO)
     @PostMapping
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -89,7 +93,7 @@ public class DonanteController {
         return ResponseEntity.status(201).body(id);
     }
 
-    @PreAuthorize(Permisos.ADMIN + " or (hasRole('DONANTE') and @autorizacion.esDonante(#id))")
+    @Roles({Rol.ADMIN, Rol.DONANTE})
     @PutMapping("/{id}")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -97,11 +101,12 @@ public class DonanteController {
     ))
     public ResponseEntity<Void> modificar(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
             @RequestBody CrearDonanteDTO request) {
+        verificadorPropiedad.exigirDonante(id);
         donanteService.modificar(id, request);
         return ResponseEntity.ok().build();
     }
 
-    @PreAuthorize(Permisos.ADMIN)
+    @Roles({Rol.ADMIN, Rol.SERVICIO})
     @GetMapping
     public PaginaResponse<DonanteResponseDTO> listar(
             @Parameter(description = "Busca en nombre, apellido, razón social y número de documento (coincidencia parcial).",
@@ -119,37 +124,39 @@ public class DonanteController {
 
     // — Búsquedas —
 
-    @PreAuthorize(Permisos.ADMIN)
+    @Roles(Rol.ADMIN)
     @GetMapping("/personas-humanas")
     public ResponseEntity<PersonaHumanaResponseDTO> buscarPersonaHumanaPorDocumento(
             @Parameter(example = "40111222") @RequestParam String documento) {
         return ResponseEntity.ok(donanteService.buscarPersonaHumanaPorDocumento(documento));
     }
 
-    @PreAuthorize(Permisos.ADMIN_O_SERVICIO + " or (hasRole('DONANTE') and @autorizacion.esDonante(#id))")
+    @Roles({Rol.ADMIN, Rol.SERVICIO, Rol.DONANTE})
     @GetMapping("/{id}/persona")
     public ResponseEntity<PersonaDonanteResponseDTO> buscarPersonaDonante(
             @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
+        verificadorPropiedad.exigirDonante(id);
         return ResponseEntity.ok(donanteService.buscarPersonaDonante(id));
     }
 
     /** Baja lógica: deja de listarse y no recibe donaciones nuevas; conserva su historial. 409 si ya estaba dado de baja. */
-    @PreAuthorize(Permisos.ADMIN + " or (hasRole('DONANTE') and @autorizacion.esDonante(#id))")
+    @Roles(Rol.ADMIN)
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> darDeBaja(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
         donanteService.darDeBaja(id);
         return ResponseEntity.noContent().build();
     }
 
-    @PreAuthorize(Permisos.ADMIN + " or (hasRole('DONANTE') and @autorizacion.esDonante(#id))")
+    @Roles({Rol.ADMIN, Rol.DONANTE})
     @GetMapping("/{id}")
     public ResponseEntity<DonanteDetalleResponse> buscarPorId(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
+        verificadorPropiedad.exigirDonante(id);
         return ResponseEntity.ok(DonanteDetalleResponse.de(donanteService.buscarPorId(id)));
     }
 
     // — Contactos —
 
-    @PreAuthorize(Permisos.ADMIN + " or (hasRole('DONANTE') and @autorizacion.esDonante(#id))")
+    @Roles({Rol.ADMIN, Rol.DONANTE})
     @PostMapping("/{id}/contactos")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -157,21 +164,23 @@ public class DonanteController {
     ))
     public ResponseEntity<Void> agregarContacto(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
             @RequestBody Contacto contacto) {
+        verificadorPropiedad.exigirDonante(id);
         if (!donanteService.agregarContacto(id, contacto)) {
             return ResponseEntity.status(409).build();
         }
         return ResponseEntity.ok().build();
     }
 
-    @PreAuthorize(Permisos.ADMIN + " or (hasRole('DONANTE') and @autorizacion.esDonante(#id))")
+    @Roles({Rol.ADMIN, Rol.DONANTE})
     @DeleteMapping("/{id}/contactos/{tipoContacto}")
     public ResponseEntity<Void> eliminarContacto(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
             @Parameter(example = "WHATSAPP") @PathVariable TipoContacto tipoContacto) {
+        verificadorPropiedad.exigirDonante(id);
         donanteService.eliminarContacto(id, tipoContacto);
         return ResponseEntity.ok().build();
     }
 
-    @PreAuthorize(Permisos.ADMIN + " or (hasRole('DONANTE') and @autorizacion.esDonante(#id))")
+    @Roles({Rol.ADMIN, Rol.DONANTE})
     @PatchMapping("/{id}/contacto-predeterminado")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -180,6 +189,7 @@ public class DonanteController {
     public ResponseEntity<Void> cambiarContactoPredeterminado(
             @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
             @RequestBody CambiarContacto request) {
+        verificadorPropiedad.exigirDonante(id);
         try {
             donanteService.cambiarContactoPredeterminado(id, request.tipo());
             return ResponseEntity.ok().build();
@@ -190,7 +200,7 @@ public class DonanteController {
 
     // — Dirección —
 
-    @PreAuthorize(Permisos.ADMIN + " or (hasRole('DONANTE') and @autorizacion.esDonante(#id))")
+    @Roles({Rol.ADMIN, Rol.DONANTE})
     @PatchMapping("/{id}/direccion")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -198,13 +208,14 @@ public class DonanteController {
     ))
     public ResponseEntity<Void> actualizarDireccion(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
             @RequestBody Direccion direccion) {
+        verificadorPropiedad.exigirDonante(id);
         donanteService.actualizarDireccion(id, direccion);
         return ResponseEntity.ok().build();
     }
 
     // — Importación —
 
-    @PreAuthorize(Permisos.ADMIN)
+    @Roles(Rol.ADMIN)
     @PostMapping( value = "/importar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 public ResponseEntity<String> importar(
        // @Parameter(example = "donantes.csv")

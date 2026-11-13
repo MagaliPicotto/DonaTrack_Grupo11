@@ -3,7 +3,8 @@ package com.donatrack.autenticacion.usuario.controller;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
+import com.donatrack.autenticacion.autorizacion.anotaciones.Roles;
+import com.donatrack.autenticacion.autorizacion.models.Rol;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,7 +26,7 @@ import jakarta.validation.constraints.Size;
 /** Endpoints internos: solo los llaman otros servicios con el token interno. */
 @RestController
 @RequestMapping("/usuarios")
-@PreAuthorize("hasRole('SERVICIO')")
+@Roles(Rol.SERVICIO)
 public class UsuariosInternosController {
 
     private final GestorUsuariosInternos gestor;

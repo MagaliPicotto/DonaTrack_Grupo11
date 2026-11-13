@@ -3,6 +3,7 @@ package com.donatrack.incentivos.donaciones.client;
 import com.donatrack.incentivos.config.ServicioDonacionesProperties;
 import com.donatrack.incentivos.donaciones.client.dto.DonacionHistorialItem;
 import com.donatrack.incentivos.donaciones.client.dto.PaginaDonacionesResponse;
+import com.donatrack.incentivos.donaciones.client.dto.PersonaDeUsuarioResponse;
 import com.donatrack.incentivos.donaciones.client.dto.PersonaDonanteResponse;
 import com.donatrack.incentivos.donaciones.dominio.ContactoDonante;
 import com.donatrack.incentivos.donaciones.dominio.DonacionResumen;
@@ -12,13 +13,15 @@ import com.donatrack.incentivos.donaciones.dominio.PersonaDonante;
 import com.donatrack.incentivos.donaciones.dominio.TipoContacto;
 import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
-import com.donatrack.incentivos.seguridad.InterceptorTokenInterno;
+import com.donatrack.incentivos.config.InterceptorTokenInterno;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 @Component
@@ -98,6 +101,18 @@ public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones 
             persona.razonSocial(),
             contactos
         );
+    }
+
+    @Override
+    public Optional<PersonaDeUsuarioResponse> obtenerPersonaDeUsuario(String idUsuario) {
+        try {
+            return Optional.ofNullable(restClient.get()
+                .uri("/personas/por-usuario/{idUsuario}", idUsuario)
+                .retrieve()
+                .body(PersonaDeUsuarioResponse.class));
+        } catch (HttpClientErrorException.NotFound e) {
+            return Optional.empty();
+        }
     }
 
     /** Recorre todas las páginas del listado general de donaciones (registradas entre desde y hasta). */

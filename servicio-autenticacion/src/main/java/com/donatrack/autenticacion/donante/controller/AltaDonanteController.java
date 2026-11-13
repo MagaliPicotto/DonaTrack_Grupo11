@@ -1,7 +1,8 @@
 package com.donatrack.autenticacion.donante.controller;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
+import com.donatrack.autenticacion.autorizacion.anotaciones.Roles;
+import com.donatrack.autenticacion.autorizacion.models.Rol;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -28,7 +29,7 @@ public class AltaDonanteController {
             + "usuario. 409 si ya tiene usuario.")
     @PostMapping("/donantes")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('ADMIN')")
+    @Roles(Rol.ADMIN)
     public AltaDonanteResponse dar(@RequestBody JsonNode datos) {
         return gestorAltaDonantes.dar(datos);
     }

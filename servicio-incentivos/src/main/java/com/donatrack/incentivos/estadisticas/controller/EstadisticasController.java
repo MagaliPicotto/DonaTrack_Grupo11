@@ -1,7 +1,8 @@
 package com.donatrack.incentivos.estadisticas.controller;
 
-import org.springframework.security.access.prepost.PreAuthorize;
-import com.donatrack.incentivos.seguridad.Permisos;
+import com.donatrack.incentivos.autorizacion.anotaciones.Roles;
+import com.donatrack.incentivos.autorizacion.dominio.Rol;
+import com.donatrack.incentivos.autorizacion.service.VerificadorPropiedad;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -23,20 +24,24 @@ import com.donatrack.incentivos.estadisticas.service.GestorEstadisticasDonantes;
 public class EstadisticasController {
 
     private final GestorEstadisticasDonantes gestorEstadisticasDonantes;
+    private final VerificadorPropiedad verificadorPropiedad;
 
-    public EstadisticasController(GestorEstadisticasDonantes gestorEstadisticasDonantes) {
+    public EstadisticasController(GestorEstadisticasDonantes gestorEstadisticasDonantes,
+            VerificadorPropiedad verificadorPropiedad) {
+        this.verificadorPropiedad = verificadorPropiedad;
         this.gestorEstadisticasDonantes = gestorEstadisticasDonantes;
     }
 
-    @PreAuthorize(Permisos.ADMIN_O_DONANTE_PROPIO)
+    @Roles({ Rol.ADMIN, Rol.DONANTE })
     @GetMapping
     public AnaliticaDonanteResponse getEstadisticasDonante(
         @PathVariable UUID idPersona
     ) {
+        verificadorPropiedad.exigirPersona(idPersona);
         return gestorEstadisticasDonantes.getEstadisticasDonante(idPersona);
     }
 
-    @PreAuthorize(Permisos.ADMIN_O_DONANTE_PROPIO)
+    @Roles({ Rol.ADMIN, Rol.DONANTE })
     @GetMapping("/evolucion")
     public List<EvolucionPeriodoResponse> getEvolucion(
         @PathVariable UUID idPersona,
@@ -44,10 +49,11 @@ public class EstadisticasController {
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
         @RequestParam(defaultValue = "mes") String agrupacion
     ) {
+        verificadorPropiedad.exigirPersona(idPersona);
         return gestorEstadisticasDonantes.getEvolucion(idPersona, desde, hasta, agrupacion);
     }
 
-    @PreAuthorize(Permisos.ADMIN_O_DONANTE_PROPIO)
+    @Roles({ Rol.ADMIN, Rol.DONANTE })
     @GetMapping("/comparacion")
     public ComparacionResponse getComparacion(
         @PathVariable UUID idPersona,
@@ -56,6 +62,7 @@ public class EstadisticasController {
         @RequestParam String mesComparacion,
         @RequestParam int anioComparacion
     ) {
+        verificadorPropiedad.exigirPersona(idPersona);
         return gestorEstadisticasDonantes.getComparacion(
             idPersona,
             mesBase,

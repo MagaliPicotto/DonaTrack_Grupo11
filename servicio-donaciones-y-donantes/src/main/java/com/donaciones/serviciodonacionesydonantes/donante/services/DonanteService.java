@@ -32,9 +32,9 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoPersona;
-import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.notificaciones.NotificacionClient;
 import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
-import com.donaciones.serviciodonacionesydonantes.usuario.service.SincronizadorUsuarios;
+import com.donaciones.serviciodonacionesydonantes.persona.services.GestorPersonas;
 
 @Service
 public class DonanteService {
@@ -43,16 +43,16 @@ public class DonanteService {
     private final DonanteRepository donanteRepository;
     private final ClienteServicioIncentivos clienteServicioIncentivos;
     private final NotificacionClient notificacionClient;
-    private final SincronizadorUsuarios sincronizadorUsuarios;
+    private final GestorPersonas gestorPersonas;
 
     public DonanteService(DonanteRepository donanteRepository,
             ClienteServicioIncentivos clienteServicioIncentivos,
             NotificacionClient notificacionClient,
-            SincronizadorUsuarios sincronizadorUsuarios) {
+            GestorPersonas gestorPersonas) {
         this.donanteRepository = donanteRepository;
         this.clienteServicioIncentivos = clienteServicioIncentivos;
         this.notificacionClient = notificacionClient;
-        this.sincronizadorUsuarios = sincronizadorUsuarios;
+        this.gestorPersonas = gestorPersonas;
     }
 
     /** Alta sin usuario (por ejemplo, desde la importación CSV: el usuario se le da después, en segundo plano). */
@@ -71,9 +71,10 @@ public class DonanteService {
         if (donanteRepository.existePorDocumento(documento.getTipo(), documento.getDetalle())) {
             return null;
         }
-        sincronizadorUsuarios.validarUsuarioLibre(idUsuario);
+        gestorPersonas.validarUsuarioLibre(idUsuario, null);
 
         Persona persona = construirPersona(request);
+        persona.exigirMail();
         persona.setIdUsuario(idUsuario);
         // Primero se guarda (puede fallar, p. ej. ubicación fuera del catálogo) y recién después se avisa a otros servicios.
         Donante donante = donanteRepository.guardar(new Donante(persona));
@@ -91,7 +92,7 @@ public class DonanteService {
         Direccion direccion = construirDireccion(request.personaGenerica().direccion());
         Documento documento = construirDocumento(request.personaGenerica().documento());
 
-        sincronizadorUsuarios.alCambiarEmail(persona, persona.emailDeContacto(), primerMail(contactos));
+        gestorPersonas.alCambiarEmail(persona, persona.emailDeContacto(), primerMail(contactos));
         // Se valida el tipo antes de mutar nada.
         String tipoSolicitado = String.valueOf(request.tipoPersona()).toUpperCase();
         if (persona instanceof PersonaHumana humana && tipoSolicitado.equals("HUMANA")) {
@@ -112,6 +113,7 @@ public class DonanteService {
         }
 
         persona.setContactos(contactos);
+        persona.exigirMail();
         persona.setDireccion(direccion);
         persona.setDocumento(documento);
         donanteRepository.guardar(donante);
@@ -164,7 +166,7 @@ public class DonanteService {
             throw new ConflictoException("El donante " + id + " ya está dado de baja.");
         }
         // Primero se deshabilita el usuario: si autenticación falla, el donante no queda dado de baja con acceso.
-        sincronizadorUsuarios.alDarDeBaja(donante.getPersona());
+        gestorPersonas.alDarDeBaja(donante.getPersona());
         donante.darDeBaja();
         donanteRepository.guardar(donante);
         try {
@@ -239,7 +241,7 @@ public class DonanteService {
         Persona persona = donante.getPersona();
         String emailAnterior = persona.emailDeContacto();
         persona.agregarContacto(contacto);
-        sincronizadorUsuarios.alCambiarEmail(persona, emailAnterior, persona.emailDeContacto());
+        gestorPersonas.alCambiarEmail(persona, emailAnterior, persona.emailDeContacto());
         donanteRepository.guardar(donante);
         return true;
     }
@@ -251,7 +253,8 @@ public class DonanteService {
         Persona persona = donante.getPersona();
         String emailAnterior = persona.emailDeContacto();
         persona.eliminarContacto(contacto);
-        sincronizadorUsuarios.alCambiarEmail(persona, emailAnterior, persona.emailDeContacto());
+        persona.exigirMail();
+        gestorPersonas.alCambiarEmail(persona, emailAnterior, persona.emailDeContacto());
         donanteRepository.guardar(donante);
     }
 

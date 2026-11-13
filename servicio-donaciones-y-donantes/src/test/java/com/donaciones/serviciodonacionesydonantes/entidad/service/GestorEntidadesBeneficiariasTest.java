@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
@@ -16,6 +18,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
@@ -29,12 +32,12 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.repositories.Necesid
 import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
-import com.donaciones.serviciodonacionesydonantes.usuario.service.SincronizadorUsuarios;
+import com.donaciones.serviciodonacionesydonantes.persona.services.GestorPersonas;
 
 class GestorEntidadesBeneficiariasTest {
     private final NecesidadRepository necesidadRepository = mock(NecesidadRepository.class);
     private final GestorEntidadesBeneficiarias gestor =
-        new GestorEntidadesBeneficiarias(new RepositorioEnMemoria(), necesidadRepository, mock(SincronizadorUsuarios.class));
+        new GestorEntidadesBeneficiarias(new RepositorioEnMemoria(), necesidadRepository, mock(GestorPersonas.class));
 
     private EntidadBeneficiaria entidad(String cuit) {
         PersonaJuridica personaJuridica = mock(PersonaJuridica.class);
@@ -53,6 +56,25 @@ class GestorEntidadesBeneficiariasTest {
         assertSame(persona, creada.getPersonaJuridica());
         assertEquals("30111111111", creada.getPersonaJuridica().getDocumento().getDetalle());
         assertEquals("Comedor Norte", creada.getPersonaJuridica().getRazonSocial());
+    }
+
+    @Test
+    void crear_validaQueTengaMail() {
+        PersonaJuridica persona = mock(PersonaJuridica.class);
+        when(persona.getDocumento()).thenReturn(new Documento(TipoDocumento.CUIT, "30222222222"));
+
+        gestor.crear(new EntidadBeneficiaria(persona, null));
+
+        verify(persona).exigirMail();
+    }
+
+    @Test
+    void crear_sinMail_400() {
+        PersonaJuridica persona = mock(PersonaJuridica.class);
+        when(persona.getDocumento()).thenReturn(new Documento(TipoDocumento.CUIT, "30333333333"));
+        doThrow(new SolicitudInvalidaException("sin mail")).when(persona).exigirMail();
+
+        assertThrows(SolicitudInvalidaException.class, () -> gestor.crear(new EntidadBeneficiaria(persona, null)));
     }
 
     @Test

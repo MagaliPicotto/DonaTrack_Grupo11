@@ -18,13 +18,13 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
 import com.donaciones.serviciodonacionesydonantes.persona.repositories.PersonaRepository;
 import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.ClienteAutenticacion;
 import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.dto.ResultadoAltaLote;
-import com.donaciones.serviciodonacionesydonantes.usuario.service.GestorPersonasUsuario;
+import com.donaciones.serviciodonacionesydonantes.persona.services.GestorPersonas;
 
 class AsignadorUsuariosImportadosTest {
 
     private final PersonaRepository personaRepository = mock(PersonaRepository.class);
     private final ClienteAutenticacion autenticacion = mock(ClienteAutenticacion.class);
-    private final GestorPersonasUsuario gestorPersonas = mock(GestorPersonasUsuario.class);
+    private final GestorPersonas gestorPersonas = mock(GestorPersonas.class);
     private final AsignadorUsuariosImportados asignador =
         new AsignadorUsuariosImportados(personaRepository, autenticacion, gestorPersonas, 2);
 

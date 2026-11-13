@@ -1,7 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.asignacion.controllers;
 
-import org.springframework.security.access.prepost.PreAuthorize;
-import com.donaciones.serviciodonacionesydonantes.seguridad.Permisos;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.models.Rol;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Roles;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,7 +28,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 
 @RestController
-@PreAuthorize(Permisos.ADMIN)
+@Roles(Rol.ADMIN)
 @RequestMapping("/asignaciones")
 public class AsignacionController {
     private final GestorAsignacion gestorAsignacion;
@@ -41,6 +41,7 @@ public class AsignacionController {
         this.generadorAsignacionesPosibles = generadorAsignacionesPosibles;
     }
 
+    @Roles({Rol.ADMIN, Rol.SERVICIO})
     @PostMapping("/generar-posibles")
     public ResponseEntity<List<AsignacionesPosiblesGeneradasDto>> generarPosibles() {
         List<AsignacionesPosiblesGeneradasDto> generadas = generadorAsignacionesPosibles.generarAsignacionesPosibles().stream()
@@ -50,6 +51,7 @@ public class AsignacionController {
         return ResponseEntity.ok(generadas);
     }
 
+    @Roles({Rol.ADMIN, Rol.SERVICIO})
     @GetMapping("/posibles/{idDonacion}")
     public ResponseEntity<List<OpcionAsignacionResponse>> getAsignacionesPosibles(
             @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID idDonacion) {

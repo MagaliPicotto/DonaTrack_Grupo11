@@ -11,38 +11,59 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import com.donaciones.serviciodonacionesydonantes.autorizacion.models.Rol;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.models.UsuarioLogueado;
+import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.dto.AutorizacionResponse;
 import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
+import com.donaciones.serviciodonacionesydonantes.excepciones.NoAutenticadoException;
 import com.donaciones.serviciodonacionesydonantes.excepciones.ServicioExternoException;
+import com.donaciones.serviciodonacionesydonantes.excepciones.SinPermisoException;
+import com.donaciones.serviciodonacionesydonantes.plugins.InterceptorTokenInterno;
 import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.dto.AltaUsuarioLote;
 import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.dto.ResultadoAltaLote;
-import com.donaciones.serviciodonacionesydonantes.seguridad.ResultadoValidacion;
-import com.donaciones.serviciodonacionesydonantes.seguridad.ValidadorTokensUsuario;
 
 /**
- * Cliente del servicio de autenticación (con el token interno): valida los tokens de usuario que llegan a este
- * servicio y mantiene los usuarios al día cuando cambian las personas (baja, cambio de email, importación).
+ * Cliente del servicio de autenticación (con el token interno): autoriza los pedidos que llegan a este servicio y
+ * mantiene los usuarios al día cuando cambian las personas (baja, cambio de email, importación).
  */
 @Component
-public class ClienteAutenticacion implements ValidadorTokensUsuario {
+public class ClienteAutenticacion {
 
     private final RestClient restClient;
 
-    public ClienteAutenticacion(RestClient.Builder builder, AutenticacionProperties propiedades) {
+    public ClienteAutenticacion(RestClient.Builder builder, AutenticacionProperties propiedades,
+            InterceptorTokenInterno tokenInterno) {
         this.restClient = builder.clone()
             .baseUrl(propiedades.url())
-            .defaultHeaders(headers -> headers.setBearerAuth(propiedades.tokenInterno()))
+            .requestInterceptor(tokenInterno)
             .build();
     }
 
-    @Override
-    public ResultadoValidacion validar(String token) {
-        ResultadoValidacion resultado = restClient.post()
-            .uri("/tokens/validacion")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(Map.of("token", token))
-            .retrieve()
-            .body(ResultadoValidacion.class);
-        return resultado == null ? ResultadoValidacion.inactivo() : resultado;
+    /**
+     * Le pregunta a autenticación si el dueño del token puede usar un endpoint que exige esos roles (vacío: solo
+     * identificarlo). Devuelve quién es. NoAutenticadoException (401) si el token es inválido; SinPermisoException
+     * (403) si no tiene el rol; ServicioExternoException (502) si autenticación no responde.
+     */
+    public UsuarioLogueado autorizar(String token, List<Rol> roles) {
+        AutorizacionResponse respuesta;
+        try {
+            respuesta = restClient.post()
+                .uri("/tokens/autorizacion")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("token", token, "roles", roles.stream().map(Rol::name).toList()))
+                .retrieve()
+                .body(AutorizacionResponse.class);
+        } catch (HttpClientErrorException.Unauthorized e) {
+            throw new NoAutenticadoException("El token es inválido, venció o la sesión fue cerrada.");
+        } catch (HttpClientErrorException.Forbidden e) {
+            throw new SinPermisoException("No tenés permiso para realizar esta operación.");
+        } catch (RestClientException e) {
+            throw new ServicioExternoException("No se pudo autorizar el pedido en el servicio de autenticación", e);
+        }
+        if (respuesta == null) {
+            throw new ServicioExternoException("El servicio de autenticación respondió vacío", null);
+        }
+        return new UsuarioLogueado(respuesta.idUsuario(), respuesta.email(), respuesta.rol());
     }
 
     /** Deshabilita el usuario de una persona dada de baja. */

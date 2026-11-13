@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
-import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.InterceptorTokenInterno;
+import com.donaciones.serviciodonacionesydonantes.plugins.InterceptorTokenInterno;
 
 import com.fasterxml.jackson.databind.JsonNode;
 

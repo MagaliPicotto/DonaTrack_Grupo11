@@ -17,7 +17,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.repositories.PersonaRe
 import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.ClienteAutenticacion;
 import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.dto.AltaUsuarioLote;
 import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.dto.ResultadoAltaLote;
-import com.donaciones.serviciodonacionesydonantes.usuario.service.GestorPersonasUsuario;
+import com.donaciones.serviciodonacionesydonantes.persona.services.GestorPersonas;
 
 /**
  * Da usuario a los donantes importados por CSV/XLSX (R20) que todavía no tienen. Corre en segundo plano porque con
@@ -33,15 +33,15 @@ public class AsignadorUsuariosImportados {
 
     private final PersonaRepository personaRepository;
     private final ClienteAutenticacion autenticacion;
-    private final GestorPersonasUsuario gestorPersonasUsuario;
+    private final GestorPersonas gestorPersonas;
     private final int tamanioLote;
 
     public AsignadorUsuariosImportados(PersonaRepository personaRepository, ClienteAutenticacion autenticacion,
-            GestorPersonasUsuario gestorPersonasUsuario,
+            GestorPersonas gestorPersonas,
             @Value("${app.importacion.tamanio-lote-usuarios:500}") int tamanioLote) {
         this.personaRepository = personaRepository;
         this.autenticacion = autenticacion;
-        this.gestorPersonasUsuario = gestorPersonasUsuario;
+        this.gestorPersonas = gestorPersonas;
         this.tamanioLote = tamanioLote;
     }
 
@@ -80,7 +80,7 @@ public class AsignadorUsuariosImportados {
                     continue;
                 }
                 try {
-                    gestorPersonasUsuario.vincular(resultado.idPersona(), resultado.idUsuario());
+                    gestorPersonas.vincular(resultado.idPersona(), resultado.idUsuario());
                     vinculados++;
                 } catch (RuntimeException e) {
                     log.warn("No se pudo vincular la persona {} a su usuario: {}", resultado.idPersona(), e.getMessage());

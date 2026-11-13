@@ -8,7 +8,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestTemplate;
 
-import com.broker.broker.seguridad.InterceptorTokenInterno;
 
 /**
  * RestTemplate para hablar con logística. Lleva el token interno en cada pedido y usa el HttpClient del JDK, que

@@ -4,7 +4,7 @@ import org.springframework.stereotype.Service;
 
 import com.donatrack.autenticacion.keycloak.client.KeycloakOidc;
 import com.donatrack.autenticacion.keycloak.client.dto.Introspeccion;
-import com.donatrack.autenticacion.seguridad.ResultadoValidacion;
+import com.donatrack.autenticacion.tokens.dto.ResultadoValidacion;
 import com.donatrack.autenticacion.usuario.dominio.Rol;
 
 /**

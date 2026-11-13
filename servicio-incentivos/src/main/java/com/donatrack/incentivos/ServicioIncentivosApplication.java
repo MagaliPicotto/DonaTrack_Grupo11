@@ -7,7 +7,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @EnableScheduling
 @SpringBootApplication
-@ConfigurationPropertiesScan(basePackageClasses = com.donatrack.incentivos.seguridad.SeguridadProperties.class)
+@ConfigurationPropertiesScan(basePackageClasses = com.donatrack.incentivos.config.AutenticacionProperties.class)
 public class ServicioIncentivosApplication {
 
 	public static void main(String[] args) {

@@ -1,7 +1,8 @@
 package com.donaciones.serviciodonacionesydonantes.categoria.controllers;
 
-import org.springframework.security.access.prepost.PreAuthorize;
-import com.donaciones.serviciodonacionesydonantes.seguridad.Permisos;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Publico;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.models.Rol;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Roles;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -32,12 +33,13 @@ public class CategoriaController {
         this.gestorCategoria = gestorCategoria;
     }
 
+    @Publico
     @GetMapping
     public ResponseEntity<List<Categoria>> obtenerTodas() {
         return ResponseEntity.ok(gestorCategoria.getCategorias());
     }
 
-    @PreAuthorize(Permisos.ADMIN)
+    @Roles({Rol.ADMIN, Rol.SERVICIO})
     @PostMapping
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -52,6 +54,7 @@ public class CategoriaController {
         return ResponseEntity.status(201).body(categoria);
     }
 
+    @Publico
     @GetMapping("/{nombre}/subcategorias")
     public ResponseEntity<List<Subcategoria>> obtenerSubcategorias(
             @Parameter(example = "Alimentos") @PathVariable String nombre) {
@@ -60,7 +63,7 @@ public class CategoriaController {
         return ResponseEntity.ok(subcategorias);
     }
 
-    @PreAuthorize(Permisos.ADMIN)
+    @Roles({Rol.ADMIN, Rol.SERVICIO})
     @PostMapping("/{nombre}/subcategorias")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",

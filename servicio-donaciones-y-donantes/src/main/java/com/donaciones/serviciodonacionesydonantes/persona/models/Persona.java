@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.persona.models;
 
+import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +25,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
-import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.notificaciones.NotificacionClient;
 
 /**
  * Tabla {@code donaciones.persona}. Las subclases ({@link PersonaHumana} y
@@ -85,6 +86,14 @@ public abstract class Persona {
             .findFirst()
             .orElse(null);
     }
+    /** Toda persona (humana o jurídica) tiene que tener un contacto MAIL: es su email de bienvenida y de ingreso. */
+    public void exigirMail() {
+        String email = emailDeContacto();
+        if (email == null || email.isBlank()) {
+            throw new SolicitudInvalidaException("La persona tiene que tener un contacto MAIL.");
+        }
+    }
+
     public List<Contacto> getContactos() { return this.contactos; }
 
     public void setContactos(List<Contacto> contactos) {

@@ -1,7 +1,8 @@
 package com.donatrack.incentivos.ranking.controller;
 
-import org.springframework.security.access.prepost.PreAuthorize;
-import com.donatrack.incentivos.seguridad.Permisos;
+import com.donatrack.incentivos.autorizacion.anotaciones.Publico;
+import com.donatrack.incentivos.autorizacion.anotaciones.Roles;
+import com.donatrack.incentivos.autorizacion.dominio.Rol;
 import java.util.List;
 import java.util.UUID;
 
@@ -43,6 +44,7 @@ public class RankingController {
         this.clienteDonaciones = clienteDonaciones;
     }
 
+    @Publico
     @GetMapping(params = {"mes", "anio"})
     public RankingMesResponse getRanking(
         @RequestParam int mes,
@@ -52,6 +54,7 @@ public class RankingController {
         return construirRespuestaRanking(gestorRanking.obtenerRanking(mes, anio, cantidadPosiciones));
     }
 
+    @Publico
     @GetMapping(params = "!mes")
     public List<RankingMesResponse> listarRankings() {
         return gestorRanking.listarRankings().stream()
@@ -59,7 +62,7 @@ public class RankingController {
             .toList();
     }
 
-    @PreAuthorize(Permisos.ADMIN)
+    @Roles(Rol.ADMIN)
     @PostMapping("/generar-periodico")
     public ResponseEntity<Void> generarRankingPeriodico() {
         generadorRanking.generarRankingPeriodico();

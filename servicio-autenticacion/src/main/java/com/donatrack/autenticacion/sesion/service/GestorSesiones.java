@@ -12,7 +12,7 @@ import com.donatrack.autenticacion.keycloak.client.KeycloakOidc;
 import com.donatrack.autenticacion.keycloak.client.dto.TokensKeycloak;
 import com.donatrack.autenticacion.keycloak.jwt.ContenidoJwt;
 import com.donatrack.autenticacion.notificaciones.PublicadorNotificaciones;
-import com.donatrack.autenticacion.seguridad.UsuarioAutenticado;
+import com.donatrack.autenticacion.autorizacion.models.UsuarioLogueado;
 import com.donatrack.autenticacion.sesion.dto.SesionResponse;
 import com.donatrack.autenticacion.usuario.dominio.Usuario;
 import com.donatrack.autenticacion.usuario.service.GeneradorContrasenas;
@@ -45,14 +45,14 @@ public class GestorSesiones {
     }
 
     /** Cierra la sesión del refresh token, que tiene que ser del mismo usuario que hace el pedido. */
-    public void logout(UsuarioAutenticado usuario, String refreshToken) {
+    public void logout(UsuarioLogueado usuario, String refreshToken) {
         String duenio;
         try {
             duenio = ContenidoJwt.sujeto(refreshToken);
         } catch (IllegalArgumentException e) {
             throw new CredencialesInvalidasException("El refresh token es inválido.");
         }
-        if (!usuario.idUsuario().equals(duenio)) {
+        if (!usuario.getIdUsuario().equals(duenio)) {
             throw new AccesoDenegadoException("El refresh token no corresponde al usuario autenticado.");
         }
         oidc.logout(refreshToken);
@@ -67,19 +67,19 @@ public class GestorSesiones {
      * Cambia la contraseña verificando antes la actual (con un login que se cierra enseguida) y quita la marca de
      * contraseña temporal.
      */
-    public void cambiarContrasena(UsuarioAutenticado usuario, String actual, String nueva) {
+    public void cambiarContrasena(UsuarioLogueado usuario, String actual, String nueva) {
         if (actual.equals(nueva)) {
             throw new IllegalArgumentException("La contraseña nueva tiene que ser distinta de la actual.");
         }
         TokensKeycloak verificacion;
         try {
-            verificacion = oidc.login(usuario.email(), actual);
+            verificacion = oidc.login(usuario.getEmail(), actual);
         } catch (CredencialesInvalidasException e) {
             throw new CredencialesInvalidasException("La contraseña actual es incorrecta.");
         }
         cerrarSinFallar(verificacion.refreshToken());
-        admin.cambiarContrasena(usuario.idUsuario(), nueva);
-        admin.marcarCambioDeContrasena(usuario.idUsuario(), false);
+        admin.cambiarContrasena(usuario.getIdUsuario(), nueva);
+        admin.marcarCambioDeContrasena(usuario.getIdUsuario(), false);
     }
 
     /**

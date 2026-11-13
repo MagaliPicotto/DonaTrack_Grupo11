@@ -1,6 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.donante.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -9,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -36,17 +38,18 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
-import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.notificaciones.NotificacionClient;
 import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
+import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 import com.donaciones.serviciodonacionesydonantes.plugins.incentivos.ClienteServicioIncentivos;
-import com.donaciones.serviciodonacionesydonantes.usuario.service.SincronizadorUsuarios;
+import com.donaciones.serviciodonacionesydonantes.persona.services.GestorPersonas;
 
 class DonanteServiceTest {
 
     private final RepositorioEnMemoria repositorio = new RepositorioEnMemoria();
     private final ClienteServicioIncentivos incentivos = mock(ClienteServicioIncentivos.class);
     private final NotificacionClient notificaciones = mock(NotificacionClient.class);
-    private final SincronizadorUsuarios sincronizador = mock(SincronizadorUsuarios.class);
+    private final GestorPersonas sincronizador = mock(GestorPersonas.class);
     private final DonanteService servicio = new DonanteService(repositorio, incentivos, notificaciones, sincronizador);
 
     @Test
@@ -158,6 +161,41 @@ class DonanteServiceTest {
         assertNotNull(id);
         assertEquals(1, repositorio.cantidad());
         verify(incentivos).crearPerfilIncentivo(id);
+    }
+
+    @Test
+    void crear_sinMail_400YNoGuarda() {
+        assertThrows(SolicitudInvalidaException.class, () -> servicio.crear(humanaSinMail("50111222")));
+
+        assertFalse(repositorio.existePorDocumento(TipoDocumento.DNI, "50111222"));
+        verify(incentivos, never()).crearPerfilIncentivo(any());
+    }
+
+    @Test
+    void modificar_sacandoElMail_400() {
+        UUID id = servicio.crear(humana("50111223", "Ana", "Perez", 1234));
+
+        assertThrows(SolicitudInvalidaException.class, () -> servicio.modificar(id, humanaSinMail("50111223")));
+    }
+
+    @Test
+    void eliminarElUnicoMail_400() {
+        UUID id = servicio.crear(humana("50111224", "Ana", "Perez", 1234));
+
+        assertThrows(SolicitudInvalidaException.class, () -> servicio.eliminarContacto(id, TipoContacto.MAIL));
+    }
+
+    private CrearDonanteDTO humanaSinMail(String documento) {
+        return new CrearDonanteDTO(
+            "HUMANA",
+            new PersonaHumanaRequestDTO("Ana", "Perez", LocalDate.of(1990, 1, 1), Genero.FEMENINO),
+            null,
+            new PersonaDto(
+                List.of(new ContactoDto("WHATSAPP", "+5491155555555", true)),
+                new DireccionDto("Corrientes", 1234, "CABA", "Buenos Aires", "Argentina", null, "1043"),
+                new DocumentoDto("DNI", documento)
+            )
+        );
     }
 
     private CrearDonanteDTO humana(String documento, String nombre, String apellido, Integer numero) {
