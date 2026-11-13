@@ -21,18 +21,19 @@
                             <th:block th:replace="~{fragments/icon :: icono(nombre='trending-up', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
                         </span>
                         <div>
-                            <p class="text-caption text-muted" id="ranking-titulo">Tu posición en el ranking del mes</p>
-                            <p class="text-stat" th:text="${'Puesto #' + puestoRanking}">Puesto #2</p>
+                            <p class="text-caption text-muted" id="ranking-titulo" th:text="${'Tu posición en el ranking de ' + periodoRanking}">Tu posición en el ranking</p>
+                            <p class="text-stat" th:text="${puestoRanking != null ? 'Puesto #' + puestoRanking : 'Sin puesto'}">Puesto #2</p>
                         </div>
                     </div>
                 </div>
-                <h2>Top 3 del mes</h2>
+                <h2 th:text="${'Top 3 de ' + periodoRanking}">Top 3</h2>
+                <p class="text-muted" th:if="${#lists.isEmpty(top3)}">Todavía no hay ranking para ese mes.</p>
                 <ol class="grid grid-3">
                     <li th:each="p : ${top3}" th:class="${'dt-card' + (p.propio ? ' dt-card--banner' : '')}" th:attr="aria-current=${p.propio ? 'true' : null}">
                         <div th:class="${p.propio ? 'dt-card_' + '_banner stack-sm' : 'dt-card_' + '_body stack-sm'}">
                             <p class="text-caption text-muted" th:text="${'Puesto #' + p.puesto}">Puesto #1</p>
                             <p class="text-label" th:text="${p.donante}">Arcos Plateados S.A.</p>
-                            <p class="text-body-sm text-muted" th:text="${p.donaciones + ' donaciones · ' + p.kilos + ' kg'}">18 donaciones · 1240 kg</p>
+                            <p class="text-body-sm text-muted" th:text="${p.misiones + ' misiones completadas'}">18 misiones completadas</p>
                         </div>
                     </li>
                 </ol>
@@ -48,7 +49,7 @@
                         <p class="text-muted">Tu categoría se construye a partir de las misiones que completás.</p>
                     </div>
                 </article>
-                <article class="dt-card">
+                <article class="dt-card" th:if="${misionActual != null}">
                     <div class="dt-card__body stack">
                         <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='trending-up', tono='info', titulo='Misión actual', subtitulo=${misionActual.descripcion})}"/>
                         <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta=${misionActual.titulo}, valor=${misionActual.progreso}, maximo=${misionActual.objetivo}, textoValor=${misionActual.progreso + ' de ' + misionActual.objetivo})}"/>
@@ -74,16 +75,6 @@
                             <h3 class="text-card-title" th:text="${insignia.nombre}">Primer aporte</h3>
                             <p class="text-muted" th:text="${insignia.descripcion}">Registraste tu primera donación.</p>
                             <th:block th:replace="~{fragments/badge :: insignia(texto='Obtenida', tono=${insignia.tono}, estilo='soft', icono='check')}"/>
-                            <form th:if="${esPersonaHumana}" method="post" th:action="@{/donante/incentivos/insignias}"
-                                  th:with="oculta=${#sets.contains(insigniasOcultas, insignia.nombre)}">
-                                <input type="hidden" name="insignia" th:value="${insignia.nombre}"/>
-                                <input type="hidden" name="visible" th:value="${oculta}"/>
-                                <button type="submit" class="dt-btn dt-btn--outline dt-btn--sm" role="switch"
-                                        th:attr="aria-checked=${!oculta},aria-label=${'Mostrar la insignia ' + insignia.nombre}">
-                                    <th:block th:replace="~{fragments/icon :: icono(nombre=${oculta ? 'eye-off' : 'eye'}, tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
-                                    <th:block th:text="${oculta ? 'Oculta' : 'Visible'}">Visible</th:block>
-                                </button>
-                            </form>
                         </div>
                     </article>
                     <article class="dt-card" th:each="insignia : ${insigniasBloqueadas}">
@@ -120,7 +111,7 @@
                     <div class="dt-card__body row-between wrap">
                         <div class="stack-sm grow">
                             <h2 id="visibilidad-titulo">Mostrar mis insignias a otros usuarios</h2>
-                            <p class="text-muted">Si lo desactivás, tus insignias no se muestran en tu perfil público. También podés ocultar cada insignia por separado.</p>
+                            <p class="text-muted">Si lo desactivás, tus insignias no se muestran en tu perfil público.</p>
                         </div>
                         <form method="post" th:action="@{/donante/incentivos/visibilidad}">
                             <input type="hidden" name="visibles" th:value="${!insigniasVisibles}"/>

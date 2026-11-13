@@ -12,7 +12,7 @@
         <div class="container">
             <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo=${'Hola, ' + #strings.arraySplit(usuarioArea, ' ')[0]},
                       subtitulo='Acá ves todas tus donaciones y en qué etapa están.',
-                      accion=(${enCamino != null} ? ~{fragments/button :: boton(texto='Seguir entregas', icono='truck', href=@{/donante/seguimiento/{c}(c=${enCamino.codigo})})} : ${null}))}"/>
+                      accion=(${enCamino != null} ? ~{fragments/button :: boton(texto='Seguir entregas', icono='truck', href=@{/donante/seguimiento})} : ${null}))}"/>
 
             <section class="grid grid-4" aria-label="Resumen de tus donaciones">
                 <th:block th:each="ind : ${indicadores}">

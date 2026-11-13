@@ -7,10 +7,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 import com.donatrack.cliente.web.NavegacionAreas;
-import com.donatrack.cliente.web.entidad.EntidadController.DonacionEntidadMock;
-import com.donatrack.cliente.web.entidad.EntidadController.NecesidadMock;
-
-import jakarta.servlet.http.HttpSession;
+import com.donatrack.cliente.web.entidad.EntidadApi.DonacionAsignada;
+import com.donatrack.cliente.web.entidad.EntidadApi.Necesidad;
 
 /**
  * Inicio de la entidad beneficiaria: resumen de necesidades y donaciones asignadas, entregas en camino
@@ -19,12 +17,18 @@ import jakarta.servlet.http.HttpSession;
 @Controller
 public class EntidadInicioController {
 
+    private final EntidadApi api;
+
+    public EntidadInicioController(EntidadApi api) {
+        this.api = api;
+    }
+
     @GetMapping("/entidad")
-    public String inicio(Model model, HttpSession sesion) {
-        List<NecesidadMock> necesidades = NecesidadesDemo.de(sesion).vigentes();
-        List<DonacionEntidadMock> donaciones = EntidadController.DONACIONES;
+    public String inicio(Model model) {
+        List<Necesidad> necesidades = api.necesidades(true);
+        List<DonacionAsignada> donaciones = api.donaciones();
         long satisfechas = necesidades.stream().filter(n -> n.cubierta() >= n.solicitada()).count();
-        List<DonacionEntidadMock> enCamino = donaciones.stream().filter(d -> "transito".equals(d.estado())).toList();
+        List<DonacionAsignada> enCamino = donaciones.stream().filter(d -> "transito".equals(d.estado())).toList();
 
         model.addAttribute("navEnlaces", NavegacionAreas.pestanasEntidad("inicio"));
         model.addAttribute("indicadores", List.of(

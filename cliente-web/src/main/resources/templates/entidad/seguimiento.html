@@ -1,53 +1,78 @@
 <!DOCTYPE html>
+<!--
+  Seguimiento de entregas en camino (R14). Sin donación: todas las entregas en camino de la entidad; con donación:
+  solo la suya. Cada camión sale del broker (seguimiento + ubicación); la ubicación es la última entrega que cerró
+  en su ruta de hoy (o el depósito) y la "última actualización" el último cambio de estado de la donación.
+-->
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
 <head>
-    <title>Seguimiento de donación · DonaTrack</title>
+    <title>Seguimiento de entregas · DonaTrack</title>
 </head>
 <body>
 <div id="contenido">
+    <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}">
     <th:block th:replace="~{areas/comunes :: barra}"/>
 
     <main>
         <div class="container">
             <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
-            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Seguimiento de donación', subtitulo=${donacion.codigo + ' · ' + donacion.nombre}, volverHref=@{/entidad/donaciones})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Seguimiento de entregas',
+                      subtitulo=${donacion != null ? donacion.codigo + ' · ' + donacion.nombre : 'Camiones en camino hacia ' + entidad.razonSocial},
+                      volverHref=@{/entidad/donaciones})}"/>
 
-            <section class="section">
-                <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo='La entrega está en tránsito', texto=${'Arribo estimado: ' + seguimiento.arriboEstimado})}"/>
-            </section>
+            <th:block th:if="${#lists.isEmpty(seguimientos)}">
+                <th:block th:replace="~{fragments/empty-state :: vacio(icono='truck', titulo='No hay entregas en camino',
+                          texto='Cuando un camión salga hacia tu entidad, lo vas a poder seguir acá.', accion=${null})}"/>
+            </th:block>
 
-            <section class="grid grid-3 section" aria-label="Información del envío">
-                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='truck', tono='info', valor=${seguimiento.patente}, etiqueta='Camión asignado')}"/>
-                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='map-pin', tono='success', valor=${seguimiento.ubicacion}, etiqueta='Ubicación aproximada')}"/>
-                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='clock', tono='warning', valor=${seguimiento.ultimaActualizacion}, etiqueta='Última actualización')}"/>
-            </section>
+            <th:block th:unless="${#lists.isEmpty(seguimientos)}">
+                <section class="section">
+                    <article class="dt-card">
+                        <div class="dt-card__body stack">
+                            <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='map-pin', tono='info', titulo='Camiones en camino',
+                                      subtitulo='Ubicación según la última entrega que cerró cada camión en su ruta de hoy.')}"/>
+                            <div id="mapa-seguimiento" style="height: 360px; border-radius: 12px;" role="region"
+                                 aria-label="Mapa con la ubicación de los camiones"></div>
+                            <p class="text-body-sm text-muted" data-mapa-sin-datos="true" hidden="hidden">
+                                Todavía no hay ubicación para estos camiones.
+                            </p>
+                        </div>
+                    </article>
+                </section>
 
-            <section class="section">
-                <article class="dt-card">
-                    <div class="dt-card__body stack">
-                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='map-pin', tono='info', titulo='Recorrido hacia tu entidad', subtitulo='Mapa esquemático con datos simulados.')}"/>
-                        <th:block th:replace="~{fragments/mapa-simulado :: mapa(origen='Depósito', ubicacion='Camión', destino='Hogar San José', descripcion=${'Recorrido simulado desde ' + seguimiento.origen + ', con el camión en ' + seguimiento.ubicacion + ', hacia ' + seguimiento.destino + '.'})}"/>
+                <section class="section stack" aria-labelledby="camiones-titulo">
+                    <h2 id="camiones-titulo">Entregas en camino</h2>
+                    <div class="grid grid-3">
+                        <article class="dt-card" th:each="s : ${seguimientos}">
+                            <div class="dt-card__body stack-sm">
+                                <span class="text-caption text-muted" th:text="${s.codigo}">D-1A2B3C4D</span>
+                                <h3 class="text-card-title" th:text="${s.donacion}">Alimentos secos</h3>
+                                <p class="text-body-sm" th:text="${'Camión: ' + (s.patente != null ? s.patente : 'sin asignar')}">Camión: AB123CD</p>
+                                <p class="text-body-sm" th:text="${'Última actualización: ' + s.ultimaActualizacion}">Última actualización: 2026-11-13 10:20</p>
+                                <p class="text-body-sm text-muted" th:if="${s.latitud == null}">Sin ubicación por ahora.</p>
+                                <div class="row wrap">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='Confirmar recepción', variante='primary', tamano='sm', icono='check',
+                                              href=@{/entidad/donaciones/{c}/recepcion(c=${s.codigo})})}"/>
+                                </div>
+                            </div>
+                        </article>
                     </div>
-                </article>
-            </section>
-
-            <section class="section stack" aria-labelledby="progreso-entrega-titulo">
-                <div>
-                    <h2 id="progreso-entrega-titulo">Progreso de la donación</h2>
-                    <p class="text-muted">Al recibir el envío, confirmá la entrega y adjuntá una foto.</p>
-                </div>
-                <th:block th:replace="~{fragments/stepper :: pasos(pasos=${pasosSeguimiento}, actual=4)}"/>
-            </section>
-
-            <div class="row section">
-                <th:block th:replace="~{fragments/button :: boton(texto='Confirmar recepción', variante='primary', icono='check', href=@{/entidad/donaciones/{codigo}/recepcion(codigo=${donacion.codigo})})}"/>
-                <th:block th:replace="~{fragments/button :: boton(texto='Volver a donaciones', variante='outline', icono='arrow-left', href=@{/entidad/donaciones})}"/>
-            </div>
+                </section>
+            </th:block>
         </div>
     </main>
 
     <th:block th:replace="~{areas/comunes :: pie}"/>
+
+    <script th:inline="javascript">
+        window.seguimientoCamiones = {
+            camiones: /*[[${seguimientos}]]*/ [],
+            entidad: /*[[${entidad}]]*/ {}
+        };
+    </script>
+    <script th:src="@{/vendor/leaflet/leaflet.js}" defer></script>
+    <script th:src="@{/js/seguimiento-camiones.js}" defer></script>
 </div>
 </body>
 </html>

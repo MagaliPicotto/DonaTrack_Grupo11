@@ -35,6 +35,7 @@ public class NavegacionAreas {
         return List.of(
                 new EnlaceNav("Inicio", PanelesPorRol.DONANTE, "inicio".equals(activa)),
                 new EnlaceNav("Mis donaciones", "/donante/donaciones", "donaciones".equals(activa)),
+                new EnlaceNav("Entidades", "/entidades", "entidades".equals(activa)),
                 new EnlaceNav("Incentivos", "/donante/incentivos", "incentivos".equals(activa)),
                 new EnlaceNav("Mi impacto", "/donante/impacto", "impacto".equals(activa)),
                 new EnlaceNav("Mi perfil", "/donante/perfil", "perfil".equals(activa)));

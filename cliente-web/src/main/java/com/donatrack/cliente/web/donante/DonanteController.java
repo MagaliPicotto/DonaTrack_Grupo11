@@ -1,6 +1,8 @@
 package com.donatrack.cliente.web.donante;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import org.springframework.http.HttpStatus;
@@ -13,47 +15,25 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.donatrack.cliente.ui.Ui.EnlaceNav;
-import com.donatrack.cliente.web.NavegacionAreas;
 import com.donatrack.cliente.ui.Ui.Opcion;
+import com.donatrack.cliente.web.NavegacionAreas;
+import com.donatrack.cliente.web.donante.DonanteApi.Donacion;
 
+/**
+ * Donaciones del donante (R5): listado con filtros por estado, categoría y subcategoría, detalle con historial y
+ * seguimiento en el mapa de las que están en camino (R9). Los datos salen de {@link DonanteApi}.
+ */
 @Controller
 @RequestMapping("/donante")
 public class DonanteController {
 
-    private static final Set<String> ESTADOS_EN_CURSO = Set.of("deposito", "asignada", "transito");
+    private static final Set<String> ESTADOS_EN_CURSO = Set.of("deposito", "asignada", "lista", "transito");
 
-    /** Donaciones de muestra del donante (también las usa el inicio del área). */
-    static final List<DonacionMock> DONACIONES = List.of(
-            new DonacionMock("DT-2026-041", "Alimentos secos para despensa", "Alimentos", "Arroz y legumbres",
-                    "04/11/2026", "deposito", "En depósito", "warning", "Esperando asignación", "10", "cajas",
-                    List.of(
-                            new EventoHistorial("04/11/2026", "Donación registrada", "Registramos tu aporte.", "info"),
-                            new EventoHistorial("05/11/2026", "Recibida en depósito", "La donación está esperando una entidad beneficiaria.", "warning"))),
-            new DonacionMock("DT-2026-038", "Abrigos de invierno", "Ropa y abrigo", "Camperas",
-                    "28/10/2026", "asignada", "Asignada", "info", "Comedor Los Pinos", "12", "unidades",
-                    List.of(
-                            new EventoHistorial("28/10/2026", "Donación registrada", "Registramos tu aporte.", "info"),
-                            new EventoHistorial("29/10/2026", "Recibida en depósito", "La donación quedó disponible para asignación.", "warning"),
-                            new EventoHistorial("01/11/2026", "Asignada", "El destino asignado es Comedor Los Pinos.", "info"))),
-            new DonacionMock("DT-2026-033", "Artículos de higiene personal", "Higiene", "Higiene personal",
-                    "11/11/2026", "transito", "En tránsito", "orange", "Hogar San José", "25", "kits",
-                    List.of(
-                            new EventoHistorial("11/11/2026", "Donación registrada", "Registramos tu aporte.", "info"),
-                            new EventoHistorial("11/11/2026", "Recibida en depósito", "La donación quedó disponible para asignación.", "warning"),
-                            new EventoHistorial("12/11/2026", "Asignada", "El destino asignado es Hogar San José.", "info"),
-                            new EventoHistorial("12/11/2026", "En tránsito", "La donación inició el recorrido hacia la entidad.", "orange"))),
-            new DonacionMock("DT-2026-021", "Frazadas", "Ropa y abrigo", "Ropa de cama",
-                    "12/10/2026", "entregada", "Entregada", "success", "Comedor Manos Abiertas", "8", "unidades",
-                    List.of(
-                            new EventoHistorial("12/10/2026", "Donación registrada", "Registramos tu aporte.", "info"),
-                            new EventoHistorial("13/10/2026", "Recibida en depósito", "La donación quedó disponible para asignación.", "warning"),
-                            new EventoHistorial("15/10/2026", "Asignada", "El destino asignado es Comedor Manos Abiertas.", "info"),
-                            new EventoHistorial("18/10/2026", "Entregada", "La entidad confirmó la recepción.", "success"))),
-            new DonacionMock("DT-2026-017", "Alimentos perecederos", "Alimentos", "Lácteos",
-                    "08/10/2026", "vencida", "Vencida", "danger", "Sin asignar", "6", "litros",
-                    List.of(
-                            new EventoHistorial("08/10/2026", "Donación registrada", "Registramos tu aporte.", "info"),
-                            new EventoHistorial("08/11/2026", "Vencida", "La donación superó su fecha de vencimiento.", "danger"))));
+    private final DonanteApi api;
+
+    public DonanteController(DonanteApi api) {
+        this.api = api;
+    }
 
     @GetMapping("/donaciones")
     public String misDonaciones(
@@ -62,29 +42,22 @@ public class DonanteController {
             @RequestParam(defaultValue = "todas") String subcategoria,
             Model model) {
         agregarNavegacion(model);
-
-        List<DonacionMock> donacionesFiltradas = DONACIONES.stream()
-                .filter(donacion -> "todas".equals(estado) || donacion.estado().equals(estado))
-                .filter(donacion -> "todas".equals(categoria) || donacion.categoria().equals(categoria))
-                .filter(donacion -> "todas".equals(subcategoria) || donacion.subcategoria().equals(subcategoria))
+        List<Donacion> todas = api.donaciones(null, null, null);
+        List<Donacion> filtradas = todas.stream()
+                .filter(d -> "todas".equals(estado) || d.estado().equals(estado))
+                .filter(d -> "todas".equals(categoria) || Objects.equals(d.categoria(), categoria))
+                .filter(d -> "todas".equals(subcategoria) || Objects.equals(d.subcategoria(), subcategoria))
                 .toList();
-
-        long enCurso = DONACIONES.stream()
-                .filter(donacion -> ESTADOS_EN_CURSO.contains(donacion.estado()))
-                .count();
-        long entregadas = DONACIONES.stream()
-                .filter(donacion -> "entregada".equals(donacion.estado()))
-                .count();
 
         model.addAttribute("migas", List.of(
                 new EnlaceNav("Inicio", "/donante", false),
                 new EnlaceNav("Mis donaciones", "/donante/donaciones", true)));
         model.addAttribute("resumen", List.of(
-                new Estadistica("package", DONACIONES.size(), "Donaciones registradas"),
-                new Estadistica("clock", enCurso, "En curso"),
-                new Estadistica("check-circle", entregadas, "Entregadas")));
-        model.addAttribute("donaciones", donacionesFiltradas);
-        model.addAttribute("cantidadResultados", donacionesFiltradas.size());
+                new Estadistica("package", todas.size(), "Donaciones registradas"),
+                new Estadistica("clock", todas.stream().filter(d -> ESTADOS_EN_CURSO.contains(d.estado())).count(), "En curso"),
+                new Estadistica("check-circle", todas.stream().filter(d -> "entregada".equals(d.estado())).count(), "Entregadas")));
+        model.addAttribute("donaciones", filtradas);
+        model.addAttribute("cantidadResultados", filtradas.size());
         model.addAttribute("estadoSeleccionado", estado);
         model.addAttribute("categoriaSeleccionada", categoria);
         model.addAttribute("subcategoriaSeleccionada", subcategoria);
@@ -92,31 +65,22 @@ public class DonanteController {
                 new Opcion("todas", "Todos los estados"),
                 new Opcion("deposito", "En depósito"),
                 new Opcion("asignada", "Asignada"),
+                new Opcion("lista", "Lista para entrega"),
                 new Opcion("transito", "En tránsito"),
                 new Opcion("entregada", "Entregada"),
+                new Opcion("fallida", "Entrega fallida"),
                 new Opcion("vencida", "Vencida")));
-        model.addAttribute("categorias", List.of(
-                new Opcion("todas", "Todas las categorías"),
-                new Opcion("Alimentos", "Alimentos"),
-                new Opcion("Ropa y abrigo", "Ropa y abrigo"),
-                new Opcion("Higiene", "Higiene")));
-        model.addAttribute("subcategorias", List.of(
-                new Opcion("todas", "Todas las subcategorías"),
-                new Opcion("Arroz y legumbres", "Arroz y legumbres"),
-                new Opcion("Camperas", "Camperas"),
-                new Opcion("Higiene personal", "Higiene personal"),
-                new Opcion("Ropa de cama", "Ropa de cama"),
-                new Opcion("Lácteos", "Lácteos")));
+        // Las categorías y subcategorías de los filtros son las de sus propias donaciones.
+        model.addAttribute("categorias", opciones("Todas las categorías",
+                todas.stream().map(Donacion::categoria).toList()));
+        model.addAttribute("subcategorias", opciones("Todas las subcategorías",
+                todas.stream().map(Donacion::subcategoria).toList()));
         return "donante/mis-donaciones";
     }
 
     @GetMapping("/donaciones/{codigo}")
     public String detalleDonacion(@PathVariable String codigo, Model model) {
-        DonacionMock donacion = DONACIONES.stream()
-                .filter(item -> item.codigo().equals(codigo))
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Donación no encontrada"));
-
+        Donacion donacion = api.donacion(codigo);
         agregarNavegacion(model);
         model.addAttribute("donacion", donacion);
         model.addAttribute("migas", List.of(
@@ -126,62 +90,49 @@ public class DonanteController {
         return "donante/detalle-donacion";
     }
 
+    /** Mapa con todas sus donaciones en camino. */
+    @GetMapping("/seguimiento")
+    public String seguimientos(Model model) {
+        List<Donacion> enCamino = api.donaciones(null, null, null).stream()
+                .filter(d -> "transito".equals(d.estado())).toList();
+        return seguimiento(model, enCamino, null);
+    }
+
     @GetMapping("/seguimiento/{codigo}")
     public String seguimientoDonacion(@PathVariable String codigo, Model model) {
-        DonacionMock donacion = DONACIONES.stream()
-                .filter(item -> item.codigo().equals(codigo))
-                .findFirst()
-                .filter(item -> "transito".equals(item.estado()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay un seguimiento activo para esta donación"));
+        Donacion donacion = api.donacion(codigo);
+        if (!"transito".equals(donacion.estado())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay un seguimiento activo para esta donación");
+        }
+        return seguimiento(model, List.of(donacion), donacion);
+    }
 
+    private String seguimiento(Model model, List<Donacion> enCamino, Donacion donacion) {
         agregarNavegacion(model);
         model.addAttribute("donacion", donacion);
-        model.addAttribute("seguimiento", new SeguimientoMock(
-                "AB 123 CD",
-                "Av. Cabildo y Juramento, Belgrano, CABA",
-                "12/11/2026 · 14:32",
-                "12/11/2026 · 15:10",
-                "Centro de distribución · Saavedra",
-                donacion.entidad()));
-        model.addAttribute("pasosSeguimiento", List.of(
-                "Registrada", "En depósito", "Asignada", "En tránsito", "Entregada"));
-        model.addAttribute("migas", List.of(
+        model.addAttribute("seguimientos", api.seguimientos(enCamino));
+        List<EnlaceNav> migas = new ArrayList<>(List.of(
                 new EnlaceNav("Inicio", "/donante", false),
-                new EnlaceNav("Mis donaciones", "/donante/donaciones", false),
-                new EnlaceNav("Detalle de donación", "/donante/donaciones/" + donacion.codigo(), false),
-                new EnlaceNav("Seguimiento", "/donante/seguimiento/" + donacion.codigo(), true)));
+                new EnlaceNav("Mis donaciones", "/donante/donaciones", false)));
+        if (donacion != null) {
+            migas.add(new EnlaceNav("Detalle de donación", "/donante/donaciones/" + donacion.codigo(), false));
+        }
+        migas.add(new EnlaceNav("Seguimiento", donacion == null ? "/donante/seguimiento"
+                : "/donante/seguimiento/" + donacion.codigo(), true));
+        model.addAttribute("migas", migas);
         return "donante/seguimiento";
+    }
+
+    private static List<Opcion> opciones(String todas, List<String> valores) {
+        List<Opcion> opciones = new ArrayList<>();
+        opciones.add(new Opcion("todas", todas));
+        valores.stream().filter(Objects::nonNull).distinct().sorted(String.CASE_INSENSITIVE_ORDER)
+                .forEach(v -> opciones.add(new Opcion(v, v)));
+        return opciones;
     }
 
     private void agregarNavegacion(Model model) {
         model.addAttribute("navEnlaces", NavegacionAreas.pestanasDonante("donaciones"));
-    }
-
-    public record DonacionMock(
-            String codigo,
-            String nombre,
-            String categoria,
-            String subcategoria,
-            String fecha,
-            String estado,
-            String estadoEtiqueta,
-            String tono,
-            String entidad,
-            String cantidad,
-            String unidad,
-            List<EventoHistorial> historial) {
-    }
-
-    public record EventoHistorial(String fecha, String titulo, String detalle, String tono) {
-    }
-
-    public record SeguimientoMock(
-            String patente,
-            String ubicacion,
-            String ultimaActualizacion,
-            String arriboEstimado,
-            String origen,
-            String destino) {
     }
 
     public record Estadistica(String icono, long valor, String etiqueta) {

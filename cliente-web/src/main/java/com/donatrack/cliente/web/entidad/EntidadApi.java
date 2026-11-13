@@ -1,0 +1,432 @@
+package com.donatrack.cliente.web.entidad;
+
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.donatrack.cliente.conexiones.ConexionBroker;
+import com.donatrack.cliente.conexiones.ConexionDonaciones;
+import com.donatrack.cliente.conexiones.errores.ConexionException;
+import com.donatrack.cliente.seguridad.UsuarioActual;
+import com.donatrack.cliente.seguridad.UsuarioWeb;
+import com.donatrack.cliente.ui.Ui.Opcion;
+import com.fasterxml.jackson.databind.JsonNode;
+
+/**
+ * Lo que ve y hace la entidad beneficiaria logueada (R10 a R14), contra los endpoints que ya existen:
+ * donaciones (necesidades, donaciones asignadas, historial, recepción) y el broker (seguimiento y ubicación del
+ * camión). Todas las llamadas van con el token del usuario; el "¿es tuyo?" lo controla cada servicio.
+ * <p>
+ * En las pantallas las necesidades y donaciones se identifican con un código corto (N-/D- y los primeros 8
+ * caracteres del id, como en el admin) y se resuelven buscando entre las de la entidad.
+ */
+@Component
+public class EntidadApi {
+
+    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    private final ConexionDonaciones donaciones;
+    private final ConexionBroker broker;
+    private final String urlFotos;
+
+    public EntidadApi(ConexionDonaciones donaciones, ConexionBroker broker,
+            @Value("${app.donaciones.public-url}") String urlPublicaDonaciones) {
+        this.donaciones = donaciones;
+        this.broker = broker;
+        this.urlFotos = urlPublicaDonaciones + "/fotos/recepcion/";
+    }
+
+    // ---------------------------------------------------------------- entidad logueada
+
+    /** Id de la entidad del usuario logueado (lo resolvió el login con GET /personas/yo). */
+    public UUID idEntidad() {
+        UsuarioWeb usuario = UsuarioActual.obtener();
+        if (usuario == null || usuario.getIdEntidad() == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tu usuario no está vinculado a una entidad.");
+        }
+        return usuario.getIdEntidad();
+    }
+
+    /** Razón social y dirección de la entidad (GET /entidades/{id}, público). */
+    public DatosEntidad datosEntidad() {
+        JsonNode e = donaciones.sinAviso().getRequest("/entidades/" + idEntidad(), null, JsonNode.class);
+        if (e == null) {
+            return new DatosEntidad("Tu entidad", null, null, null);
+        }
+        JsonNode dir = e.path("direccion");
+        String direccion = (dir.path("calle").asText("") + " " + dir.path("numero").asText("")).trim();
+        String ciudad = dir.path("ciudad").asText("");
+        if (!ciudad.isBlank()) {
+            direccion = direccion.isBlank() ? ciudad : direccion + ", " + ciudad;
+        }
+        return new DatosEntidad(texto(e, "razonSocial"), direccion.isBlank() ? null : direccion,
+                numero(dir, "latitud"), numero(dir, "longitud"));
+    }
+
+    // ---------------------------------------------------------------- necesidades (R10)
+
+    public List<Necesidad> necesidades(boolean activas) {
+        JsonNode lista = donaciones.getRequest("/entidades/" + idEntidad() + "/necesidades",
+                Map.of("activa", String.valueOf(activas)), JsonNode.class);
+        List<Necesidad> resultado = new ArrayList<>();
+        if (lista != null) {
+            lista.forEach(n -> resultado.add(necesidad(n)));
+        }
+        return resultado;
+    }
+
+    /** Necesidad de la entidad (vigente o dada de baja) por su código corto. */
+    public Necesidad necesidad(String codigo) {
+        return buscarPorCodigo(codigo, necesidades(true))
+                .or(() -> buscarPorCodigo(codigo, necesidades(false)))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la necesidad."));
+    }
+
+    public void crearRecurrente(String subcategoria, String descripcion, float cantidad, String tipoPeriodo) {
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("subcategoria", subcategoria);
+        cuerpo.put("descripcion", descripcion);
+        cuerpo.put("cantidadSolicitada", cantidad);
+        cuerpo.put("tipoPeriodo", tipoPeriodo);
+        donaciones.postRequest("/necesidades/recurrente/" + idEntidad(), null, cuerpo, JsonNode.class);
+    }
+
+    public void crearExtraordinaria(String subcategoria, String descripcion, float cantidad, String situacion) {
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("subcategoria", subcategoria);
+        cuerpo.put("descripcion", descripcion);
+        cuerpo.put("cantidadSolicitada", cantidad);
+        cuerpo.put("situacion", situacion);
+        donaciones.postRequest("/necesidades/extraordinaria/" + idEntidad(), null, cuerpo, JsonNode.class);
+    }
+
+    public void modificar(Necesidad necesidad, String descripcion, float cantidad, String tipoPeriodo) {
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("descripcion", descripcion);
+        cuerpo.put("cantidadSolicitada", cantidad);
+        if (necesidad.recurrente()) {
+            cuerpo.put("tipoPeriodo", tipoPeriodo);
+            donaciones.putRequest("/necesidades/recurrente/" + necesidad.id(), null, cuerpo, JsonNode.class);
+        } else {
+            donaciones.putRequest("/necesidades/extraordinaria/" + necesidad.id(), null, cuerpo, JsonNode.class);
+        }
+    }
+
+    /** Baja lógica (pasa a inactivas). */
+    public void darDeBaja(Necesidad necesidad) {
+        donaciones.deleteRequest("/necesidades/" + necesidad.id(), null, Void.class);
+    }
+
+    public void reactivar(Necesidad necesidad) {
+        donaciones.patchRequest("/necesidades/" + necesidad.id() + "/reactivar", null, null, JsonNode.class);
+    }
+
+    /** Período actual y hasta tres anteriores de una necesidad recurrente, del más nuevo al más viejo. */
+    public List<Periodo> periodos(Necesidad necesidad) {
+        JsonNode lista = donaciones.sinAviso().getRequest("/necesidades/recurrente/" + necesidad.id() + "/periodos",
+                null, JsonNode.class);
+        List<JsonNode> todos = new ArrayList<>();
+        if (lista != null) {
+            lista.forEach(todos::add);
+        }
+        todos.sort(Comparator.comparing((JsonNode p) -> p.path("inicioPeriodo").asText("")).reversed());
+        List<Periodo> resultado = new ArrayList<>();
+        for (int i = 0; i < Math.min(4, todos.size()); i++) {
+            JsonNode p = todos.get(i);
+            int solicitada = Math.round(p.path("cantidadSolicitada").floatValue());
+            int cubierta = Math.round(p.path("cantidadCubierta").floatValue());
+            String nombre = fecha(p, "inicioPeriodo") + " al " + fecha(p, "finPeriodo") + (i == 0 ? " (actual)" : "");
+            resultado.add(new Periodo(nombre, cubierta, solicitada,
+                    solicitada == 0 ? 0 : Math.min(100, cubierta * 100 / solicitada)));
+        }
+        return resultado;
+    }
+
+    /** Subcategorías para el alta de necesidades: valor = nombre, etiqueta = «Categoría › Subcategoría». */
+    public List<Opcion> subcategorias() {
+        List<Opcion> opciones = new ArrayList<>();
+        JsonNode categorias = donaciones.getRequest("/categorias", null, JsonNode.class);
+        if (categorias == null) {
+            return opciones;
+        }
+        for (JsonNode c : categorias) {
+            String categoria = c.path("nombre").asText();
+            JsonNode subs = donaciones.getRequest("/categorias/" + categoria + "/subcategorias", null, JsonNode.class);
+            if (subs != null) {
+                subs.forEach(s -> opciones.add(new Opcion(s.path("nombre").asText(),
+                        categoria + " › " + s.path("nombre").asText())));
+            }
+        }
+        opciones.sort(Comparator.comparing(Opcion::etiqueta, String.CASE_INSENSITIVE_ORDER));
+        return opciones;
+    }
+
+    private static Necesidad necesidad(JsonNode n) {
+        boolean recurrente = "RECURRENTE".equals(n.path("tipo").asText());
+        String tipoPeriodo = texto(n, "tipoPeriodo");
+        String periodo = recurrente ? etiquetaPeriodo(tipoPeriodo) : texto(n, "situacion");
+        String id = n.path("id").asText();
+        return new Necesidad(id, "N-" + corto(id), texto(n, "descripcion"), texto(n, "subcategoria"),
+                etiquetaUnidad(texto(n, "unidadMedida")), Math.round(n.path("cantidadSolicitada").floatValue()),
+                Math.round(n.path("cantidadCubierta").floatValue()), recurrente ? "Recurrente" : "Extraordinaria",
+                periodo == null ? "" : periodo, tipoPeriodo, recurrente ? "info" : "orange");
+    }
+
+    public static List<Opcion> opcionesPeriodo() {
+        return List.of("SEMANAL", "QUINCENAL", "MENSUAL", "TRIMESTRAL", "SEMESTRAL", "ANUAL").stream()
+                .map(p -> new Opcion(p, etiquetaPeriodo(p))).toList();
+    }
+
+    private static String etiquetaPeriodo(String tipo) {
+        if (tipo == null || tipo.isBlank()) {
+            return "";
+        }
+        return tipo.charAt(0) + tipo.substring(1).toLowerCase();
+    }
+
+    private static String etiquetaUnidad(String unidad) {
+        if (unidad == null) {
+            return "unidades";
+        }
+        return switch (unidad) {
+            case "KILOGRAMO" -> "kg";
+            case "GRAMO" -> "g";
+            case "LITRO" -> "litros";
+            case "MILILITRO" -> "ml";
+            case "METRO" -> "metros";
+            case "CENTIMETRO" -> "cm";
+            default -> "unidades";
+        };
+    }
+
+    // ---------------------------------------------------------------- donaciones asignadas (R11, R12)
+
+    public List<DonacionAsignada> donaciones() {
+        JsonNode lista = donaciones.getRequest("/entidades/" + idEntidad() + "/donaciones-asignadas", null,
+                JsonNode.class);
+        List<DonacionAsignada> resultado = new ArrayList<>();
+        if (lista != null) {
+            lista.forEach(d -> resultado.add(donacion(d)));
+        }
+        resultado.sort(Comparator.comparing(DonacionAsignada::fechaOrden, Comparator.nullsLast(Comparator.reverseOrder())));
+        return resultado;
+    }
+
+    public DonacionAsignada donacion(String codigo) {
+        return buscarPorCodigo(codigo, donaciones())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la donación."));
+    }
+
+    /** Cambios de estado de la donación, del más viejo al más nuevo. */
+    public List<Evento> historial(DonacionAsignada donacion) {
+        JsonNode lista = donaciones.sinAviso().getRequest("/donaciones-independientes/" + donacion.id() + "/historial",
+                null, JsonNode.class);
+        List<Evento> eventos = new ArrayList<>();
+        if (lista == null) {
+            return eventos;
+        }
+        for (JsonNode t : lista) {
+            Estado estado = Estado.de(t.path("estado").asText());
+            String detalle = texto(t, "justificacion");
+            if (detalle == null && texto(t, "patenteCamion") != null) {
+                detalle = "Camión " + texto(t, "patenteCamion");
+            }
+            String fecha = texto(t, "fecha");
+            eventos.add(new Evento(fecha == null ? "" : fecha.substring(0, Math.min(16, fecha.length())).replace('T', ' '),
+                    estado.etiqueta(), detalle == null ? estado.descripcion() : detalle));
+        }
+        eventos.sort(Comparator.comparing(Evento::fecha));
+        return eventos;
+    }
+
+    /** Confirma la recepción con la foto (parte "archivo"). */
+    public void confirmarRecepcion(DonacionAsignada donacion, MultipartFile foto) throws IOException {
+        byte[] bytes = foto.getBytes();
+        String nombre = foto.getOriginalFilename() == null ? "recepcion.jpg" : foto.getOriginalFilename();
+        MultiValueMap<String, Object> partes = new LinkedMultiValueMap<>();
+        partes.add("archivo", new ByteArrayResource(bytes) {
+            @Override
+            public String getFilename() {
+                return nombre;
+            }
+        });
+        donaciones.multipartRequest("/donaciones-independientes/" + donacion.id() + "/recepcion", partes, JsonNode.class);
+    }
+
+    public void informarNoRecibida(DonacionAsignada donacion, String justificacion) {
+        donaciones.postRequest("/donaciones-independientes/" + donacion.id() + "/no-recibida", null,
+                Map.of("justificacion", justificacion), JsonNode.class);
+    }
+
+    public String urlFoto(DonacionAsignada donacion) {
+        return donacion.fotoRecepcion() == null ? null : urlFotos + donacion.fotoRecepcion();
+    }
+
+    private static DonacionAsignada donacion(JsonNode d) {
+        String id = d.path("idDonacion").asText();
+        Estado estado = Estado.de(d.path("estado").asText());
+        JsonNode bien = d.path("bienes").path(0);
+        LocalDate asignada = fechaIso(d, "fechaAsignacion");
+        LocalDate registrada = fechaIso(d, "fecha");
+        LocalDate orden = asignada != null ? asignada : registrada;
+        Boolean usado = bien.path("usado").isBoolean() ? bien.path("usado").asBoolean() : null;
+        float cantidad = d.path("cantidadTotal").isNumber() ? d.path("cantidadTotal").floatValue()
+                : bien.path("cantidad").floatValue();
+        return new DonacionAsignada(id, "D-" + corto(id), texto(d, "descripcionDonacion"), texto(d, "categoria"),
+                texto(d, "subcategoria"), orden == null ? "" : orden.format(FECHA), estado.codigo(), estado.etiqueta(),
+                estado.tono(), cantidad == Math.rint(cantidad) ? String.valueOf((int) cantidad) : String.valueOf(cantidad),
+                etiquetaUnidad(texto(bien, "unidad")), usado == null ? "—" : (usado ? "Usado" : "Nuevo"),
+                texto(d, "fotoRecepcion"), orden);
+    }
+
+    // ---------------------------------------------------------------- seguimiento (R14)
+
+    /**
+     * Seguimiento de las donaciones en traslado: camión de la entrega (broker → logística) y su ubicación. La
+     * "última actualización" es el último cambio de estado de la donación (logística no informa otra).
+     */
+    public List<Seguimiento> seguimientos(List<DonacionAsignada> enTraslado) {
+        List<Seguimiento> resultado = new ArrayList<>();
+        for (DonacionAsignada d : enTraslado) {
+            String patente = null;
+            try {
+                JsonNode s = broker.sinAviso().getRequest("/entregas/donaciones/" + d.id() + "/seguimiento", null,
+                        JsonNode.class);
+                patente = s == null ? null : texto(s, "patenteCamion");
+            } catch (ConexionException e) {
+                // Sin entrega en logística todavía: se muestra sin camión.
+            }
+            Double latitud = null;
+            Double longitud = null;
+            if (patente != null) {
+                try {
+                    JsonNode u = broker.sinAviso().getRequest("/camiones/" + patente + "/ubicacion", null, JsonNode.class);
+                    latitud = u == null ? null : numero(u, "latitud");
+                    longitud = u == null ? null : numero(u, "longitud");
+                } catch (ConexionException e) {
+                    // Sin ubicación: el camión se lista igual, sin marcador.
+                }
+            }
+            List<Evento> historial = historial(d);
+            String ultima = historial.isEmpty() ? "—" : historial.get(historial.size() - 1).fecha();
+            resultado.add(new Seguimiento(d.codigo(), d.nombre(), patente, latitud, longitud, ultima));
+        }
+        return resultado;
+    }
+
+    // ---------------------------------------------------------------- utilidades
+
+    private static <T extends ConCodigo> Optional<T> buscarPorCodigo(String codigo, List<T> lista) {
+        return lista.stream().filter(x -> x.codigo().equalsIgnoreCase(codigo)).findFirst();
+    }
+
+    private static String corto(String id) {
+        return id.substring(0, Math.min(8, id.length())).toUpperCase();
+    }
+
+    private static String texto(JsonNode n, String campo) {
+        JsonNode v = n.path(campo);
+        return v.isNull() || v.isMissingNode() || v.asText().isBlank() ? null : v.asText();
+    }
+
+    private static Double numero(JsonNode n, String campo) {
+        JsonNode v = n.path(campo);
+        return v.isNumber() ? v.asDouble() : null;
+    }
+
+    private static LocalDate fechaIso(JsonNode n, String campo) {
+        String t = texto(n, campo);
+        return t == null ? null : LocalDate.parse(t.substring(0, 10));
+    }
+
+    private static String fecha(JsonNode n, String campo) {
+        LocalDate f = fechaIso(n, campo);
+        return f == null ? "—" : f.format(FECHA);
+    }
+
+    /** Estados de una donación como los muestran las pantallas de la entidad. */
+    enum Estado {
+        EN_DEPOSITO("deposito", "En depósito", "neutral", "Donación registrada en el depósito."),
+        ASIGNADO("asignada", "Asignada", "info", "Asignada a tu entidad."),
+        LISTO_PARA_ENTREGAR("lista", "Lista para entrega", "info", "Preparada y con camión asignado."),
+        EN_TRASLADO("transito", "En tránsito", "orange", "El camión salió hacia tu entidad."),
+        ENTREGADO("entregada", "Entregada", "success", "Recepción confirmada."),
+        ENTREGA_FALLIDA("fallida", "Entrega fallida", "danger", "La entrega no se concretó."),
+        VENCIDO("vencida", "Vencida", "danger", "La donación venció en el depósito.");
+
+        private final String codigo;
+        private final String etiqueta;
+        private final String tono;
+        private final String descripcion;
+
+        Estado(String codigo, String etiqueta, String tono, String descripcion) {
+            this.codigo = codigo;
+            this.etiqueta = etiqueta;
+            this.tono = tono;
+            this.descripcion = descripcion;
+        }
+
+        static Estado de(String nombre) {
+            try {
+                return valueOf(nombre);
+            } catch (IllegalArgumentException | NullPointerException e) {
+                return EN_DEPOSITO;
+            }
+        }
+
+        String codigo() { return codigo; }
+        String etiqueta() { return etiqueta; }
+        String tono() { return tono; }
+        String descripcion() { return descripcion; }
+    }
+
+    interface ConCodigo {
+        String codigo();
+    }
+
+    // ---------------------------------------------------------------- datos de las pantallas
+
+    public record DatosEntidad(String razonSocial, String direccion, Double latitud, Double longitud) {
+    }
+
+    /** periodo: frecuencia (recurrente) o situación (extraordinaria). tipoPeriodo: SEMANAL, MENSUAL... o null. */
+    public record Necesidad(String id, String codigo, String descripcion, String subcategoria, String unidad,
+            int solicitada, int cubierta, String tipo, String periodo, String tipoPeriodo, String tono)
+            implements ConCodigo {
+        public boolean recurrente() {
+            return "Recurrente".equals(tipo);
+        }
+    }
+
+    public record Periodo(String nombre, int cubierta, int solicitada, int porcentaje) {
+    }
+
+    /** estado: deposito, asignada, lista, transito, entregada, fallida o vencida. */
+    public record DonacionAsignada(String id, String codigo, String nombre, String categoria, String subcategoria,
+            String fecha, String estado, String estadoEtiqueta, String tono, String cantidad, String unidad,
+            String condicion, String fotoRecepcion, LocalDate fechaOrden) implements ConCodigo {
+    }
+
+    public record Evento(String fecha, String estado, String detalle) {
+    }
+
+    public record Seguimiento(String codigo, String donacion, String patente, Double latitud, Double longitud,
+            String ultimaActualizacion) {
+    }
+}
