@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
 import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 import com.donaciones.serviciodonacionesydonantes.donante.services.DonanteService;
-import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.notificaciones.NotificacionClient;
 
 @Component
 public class ValidadorInactividad {

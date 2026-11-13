@@ -5,7 +5,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
-import com.donaciones.serviciodonacionesydonantes.config.ServicioIncentivosProperties;
+import com.donaciones.serviciodonacionesydonantes.plugins.InterceptorTokenInterno;
 
 @Service
 public class HttpClienteServicioIncentivos implements ClienteServicioIncentivos {
@@ -14,8 +14,9 @@ public class HttpClienteServicioIncentivos implements ClienteServicioIncentivos 
 
     public HttpClienteServicioIncentivos(
             RestClient.Builder restClientBuilder,
-            ServicioIncentivosProperties properties) {
-        this.restClient = restClientBuilder.baseUrl(properties.getUrl()).build();
+            ServicioIncentivosProperties properties,
+            InterceptorTokenInterno tokenInterno) {
+        this.restClient = restClientBuilder.baseUrl(properties.getUrl()).requestInterceptor(tokenInterno).build();
     }
 
     @Override

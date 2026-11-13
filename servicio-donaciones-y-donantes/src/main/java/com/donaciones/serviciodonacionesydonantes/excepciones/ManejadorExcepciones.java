@@ -25,6 +25,16 @@ public class ManejadorExcepciones {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
+    @ExceptionHandler(NoAutenticadoException.class)
+    public ProblemDetail noAutenticado(NoAutenticadoException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
+    @ExceptionHandler(SinPermisoException.class)
+    public ProblemDetail sinPermiso(SinPermisoException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
     @ExceptionHandler(ServicioExternoException.class)
     public ProblemDetail servicioExterno(ServicioExternoException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, e.getMessage());

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Asignado;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
-import com.donaciones.serviciodonacionesydonantes.plugins.BrokerLogisticaClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.broker.BrokerLogisticaClient;
 
 @Component
 public class ConsultorRutasListas {

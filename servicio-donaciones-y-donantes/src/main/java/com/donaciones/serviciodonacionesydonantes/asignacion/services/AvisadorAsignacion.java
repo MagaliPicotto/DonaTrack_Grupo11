@@ -15,8 +15,8 @@ import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBenefici
 import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 import com.donaciones.serviciodonacionesydonantes.necesidad.repositories.NecesidadRepository;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
-import com.donaciones.serviciodonacionesydonantes.plugins.BrokerLogisticaClient;
-import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.broker.BrokerLogisticaClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.notificaciones.NotificacionClient;
 
 /** Al asignar avisa a donante y entidad y carga la logística; en la entrega solo avisa a la entidad. */
 @Service

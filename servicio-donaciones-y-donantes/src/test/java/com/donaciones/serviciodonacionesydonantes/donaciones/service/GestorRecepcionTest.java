@@ -26,8 +26,8 @@ import com.donaciones.serviciodonacionesydonantes.excepciones.ServicioExternoExc
 import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 import com.donaciones.serviciodonacionesydonantes.foto.FotoService;
 import com.donaciones.serviciodonacionesydonantes.foto.TipoFoto;
-import com.donaciones.serviciodonacionesydonantes.plugins.BrokerLogisticaClient;
-import com.donaciones.serviciodonacionesydonantes.plugins.dto.EntregaDeDonacionDTO;
+import com.donaciones.serviciodonacionesydonantes.plugins.broker.BrokerLogisticaClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.broker.dto.EntregaDeDonacionDTO;
 
 class GestorRecepcionTest {
 

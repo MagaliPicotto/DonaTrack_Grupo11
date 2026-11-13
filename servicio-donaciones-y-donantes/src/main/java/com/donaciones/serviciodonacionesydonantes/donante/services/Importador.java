@@ -3,6 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.donante.services;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.web.multipart.MultipartFile;
 
@@ -18,8 +19,8 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 
 public abstract class Importador {
 
-    
-    public abstract void importarArchivo(MultipartFile archivo) throws IOException;
+    /** Crea o actualiza los donantes del archivo. Devuelve los ids de los donantes procesados (nuevos o existentes). */
+    public abstract List<UUID> importarArchivo(MultipartFile archivo) throws IOException;
 
     protected CrearDonanteDTO construirDonante(String[] columnas) {
         String tipoPersona = columnas[0].replace("\"", "").trim().toUpperCase();

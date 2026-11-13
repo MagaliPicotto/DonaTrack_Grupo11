@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.foto;
 
+import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Publico;
 import java.time.Duration;
 
 import org.springframework.core.io.FileSystemResource;
@@ -19,6 +20,7 @@ import io.swagger.v3.oas.annotations.Operation;
  * (POST /donantes/{id}/donaciones) o la recepción (PUT /donaciones-independientes/{id}/foto-recepcion).
  */
 @RestController
+@Publico
 @RequestMapping("/fotos")
 public class FotoController {
 

@@ -1,7 +1,9 @@
 package com.donaciones.serviciodonacionesydonantes.donante.services;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -14,13 +16,16 @@ public class ImportacionDonantesService {
 
     private final DonanteService donanteService;
     private final Map<String, Importador> importadores;
+    private final AsignadorUsuariosImportados asignadorUsuarios;
 
     public ImportacionDonantesService(
             DonanteService donanteService,
             ImportadorCSV importadorCSV,
-            ImportadorXLSX importadorXLSX) {
+            ImportadorXLSX importadorXLSX,
+            AsignadorUsuariosImportados asignadorUsuarios) {
 
         this.donanteService = donanteService;
+        this.asignadorUsuarios = asignadorUsuarios;
 
         this.importadores = Map.of(
                 "csv", importadorCSV,
@@ -42,9 +47,13 @@ public class ImportacionDonantesService {
             );
         }
 
-        importador.importarArchivo(archivo);
+        List<UUID> procesados = importador.importarArchivo(archivo);
+        // Las personas ya quedaron guardadas; los usuarios (y sus mails con la contraseña temporal) se generan
+        // en segundo plano porque con miles de filas tarda minutos.
+        asignadorUsuarios.asignarEnSegundoPlano(procesados);
 
-        return "La importacion se realizo correctamente.";
+        return "La importacion se realizo correctamente: " + procesados.size() + " donantes procesados. "
+            + "Los usuarios de quienes no tenían se generan en segundo plano y les llega su contraseña por mail.";
 
     }
 

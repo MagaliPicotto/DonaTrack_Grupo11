@@ -5,7 +5,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
-import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.notificaciones.NotificacionClient;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

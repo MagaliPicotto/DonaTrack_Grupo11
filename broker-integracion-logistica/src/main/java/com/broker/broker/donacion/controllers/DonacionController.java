@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.broker.broker.autorizacion.anotaciones.Roles;
+import com.broker.broker.autorizacion.models.Rol;
 import com.broker.broker.donacion.dto.DonacionAsignada;
 import com.broker.broker.donacion.service.EnrutadorDonacion;
 
@@ -22,11 +24,13 @@ public class DonacionController {
         this.enrutadorDonacion = enrutadorDonacion;
     }
 
+    @Roles(Rol.SERVICIO)
     @PostMapping
     public ResponseEntity<String> agregarDonacion(@RequestBody DonacionAsignada donacion) {
         return enrutadorDonacion.enviarDonacion(donacion);
     }
 
+    @Roles(Rol.SERVICIO)
     @GetMapping("/listas-para-entrega")
     public ResponseEntity<List<UUID>> listasParaEntrega() {
         return ResponseEntity.ok(enrutadorDonacion.buscarDonacionesListasParaEntrega());

@@ -47,6 +47,22 @@ Instagram baja la imagen generada desde incentivos, así que incentivos tiene qu
 ngrok http 8082 --url=tu-dominio.ngrok-free.app
 ```
 
+### Autenticación (Keycloak)
+
+Keycloak y los secretos de los servicios tienen valores por defecto para desarrollo, así que no hace falta completar nada para probar en local. Fuera de local, definir en `.env` (ver `.env.example`):
+
+```env
+INTERNAL_API_TOKEN=un-valor-largo-y-aleatorio   # openssl rand -hex 32
+KC_SECRET_SERVICIO_AUTENTICACION=...
+KC_SECRET_DONATRACK_APP=...
+```
+
+El mismo `INTERNAL_API_TOKEN` hay que cargarlo como variable de entorno en el servicio de logística de Render: si no coincide, el broker no puede hablar con logística.
+
+Keycloak importa `keycloak/donatrack-realm.json` **solo si el realm todavía no existe**. Si ya lo levantaron antes de estos cambios (cliente `donatrack-app`, rol `CHOFER`, atributo de contraseña temporal), hay que borrar el volumen de la base y volver a levantar: `docker compose down -v` (borra también los datos de donaciones e incentivos).
+
+Usuario inicial: `admin@donatrack.com` / `admin123`. El diseño completo está en [SEGURIDAD_ENTREGA6.md](SEGURIDAD_ENTREGA6.md).
+
 Build y ejecución de todos los servicios:
 
 ```bash
@@ -69,8 +85,10 @@ docker compose down
 
 | Servicio | Puerto | Descripción |
 |---|---|---|
+| `keycloak` | 8180 | Servidor de identidad (consola de administración: admin / admin) |
+| `servicio-autenticacion` | 8086 | Login, validación de tokens y gestión de usuarios sobre Keycloak |
 | `servicio-donaciones` | 8080 | Donaciones y donantes |
-| `servicio-notificaciones` | 8081 | Envío de notificaciones |
+| `servicio-notificaciones` | 8081 | Envío de notificaciones (solo por la cola de RabbitMQ, sin endpoints REST) |
 | `servicio-incentivos` | 8082 | Misiones, ranking y estadísticas |
 | `servicio-logistica` | — | Gestión de entregas (desplegado en Render: https://donatrack-grupo11.onrender.com/api, no se levanta con Docker) |
 | `broker` | 8084 | Integración con el servicio de logística |
@@ -83,6 +101,7 @@ docker compose down
 Si necesitás reconstruir un solo servicio:
 
 ```bash
+docker compose build servicio-autenticacion
 docker compose build servicio-donaciones
 docker compose build servicio-notificaciones
 docker compose build servicio-incentivos
@@ -97,6 +116,7 @@ Hace falta un JDK 17. Cada módulo trae `./mvnw`, así que no hace falta instala
 Desde la raíz:
 
 ```bash
+(cd servicio-autenticacion && ./mvnw test) && \
 (cd servicio-donaciones-y-donantes && ./mvnw test) && \
 (cd servicio-notificaciones && ./mvnw test) && \
 (cd servicio-logistica && ./mvnw test) && \
@@ -122,3 +142,11 @@ DONATRACK_E2E=true ./mvnw test
 ```
 
 Por defecto usa donaciones en `http://localhost:8080/api`, incentivos en `http://localhost:8082/api`, el broker en `http://localhost:8084/api` y logística en Render (`https://donatrack-grupo11.onrender.com/api`). Esas URLs se pisan con `DONACIONES_URL`, `INCENTIVOS_URL`, `BROKER_URL` y `LOGISTICA_URL`.
+
+Los tests entran como la persona administradora (login en `AUTENTICACION_URL`, por defecto `http://localhost:8086/api`, con `ADMIN_EMAIL` / `ADMIN_CONTRASENA`) y usan el token interno (`INTERNAL_API_TOKEN`) en los endpoints que solo puede llamar otro servicio.
+
+## Probar los endpoints con token
+
+1. `POST http://localhost:8086/api/login` con `{"email":"admin@donatrack.com","contrasena":"admin123"}` → copiar `accessToken` (dura 5 minutos; `POST /api/refresh` con el `refreshToken` da uno nuevo).
+2. En Swagger, botón **Authorize** con ese token; en Postman, Authorization → Bearer Token.
+3. Para un endpoint interno (solo entre servicios), usar el valor de `INTERNAL_API_TOKEN` (por defecto `donatrack-token-interno-dev`).

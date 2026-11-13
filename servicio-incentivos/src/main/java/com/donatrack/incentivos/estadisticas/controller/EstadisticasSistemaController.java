@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.donatrack.incentivos.estadisticas.dto.EstadisticasSistemaResponse;
 import com.donatrack.incentivos.estadisticas.service.GestorEstadisticasDonantes;
 
+import com.donatrack.incentivos.autorizacion.anotaciones.Publico;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 
@@ -27,6 +29,7 @@ public class EstadisticasSistemaController {
 
     @Operation(summary = "Estadísticas del sistema",
         description = "Totales (donaciones, bienes, organizaciones ayudadas, donantes activos) y su evolución por período.")
+    @Publico
     @GetMapping
     public EstadisticasSistemaResponse getEstadisticasSistema(
         @Parameter(example = "2026-01-01") @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,

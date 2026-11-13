@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.persona.models;
 
+import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +25,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
-import com.donaciones.serviciodonacionesydonantes.plugins.NotificacionClient;
+import com.donaciones.serviciodonacionesydonantes.plugins.notificaciones.NotificacionClient;
 
 /**
  * Tabla {@code donaciones.persona}. Las subclases ({@link PersonaHumana} y
@@ -57,6 +58,11 @@ public abstract class Persona {
     @Column(name = "tipo_persona", nullable = false, updatable = false)
     private TipoPersona tipoPersona;
 
+    // Usuario de Keycloak (claim sub) con el que la persona ingresa. Null si todavía no tiene usuario
+    // (cargada antes del login o representante de una jurídica). Una persona jurídica tiene un único usuario.
+    @Column(name = "id_usuario", unique = true)
+    private String idUsuario;
+
     protected Persona() {}
 
     protected Persona(TipoPersona tipoPersona, List<Contacto> contactos, Direccion direccion, Documento documento) {
@@ -68,6 +74,26 @@ public abstract class Persona {
 
     public UUID getId() { return this.id; }
     public TipoPersona getTipoPersona() { return this.tipoPersona; }
+    public String getIdUsuario() { return this.idUsuario; }
+    public void setIdUsuario(String idUsuario) { this.idUsuario = idUsuario; }
+    public boolean tieneUsuario() { return this.idUsuario != null && !this.idUsuario.isBlank(); }
+
+    /** Email del contacto MAIL (el primero, si hubiera más de uno), o null si no tiene. Es su email de ingreso. */
+    public String emailDeContacto() {
+        return this.contactos.stream()
+            .filter(c -> c.getTipo() == TipoContacto.MAIL)
+            .map(Contacto::getDetalle)
+            .findFirst()
+            .orElse(null);
+    }
+    /** Toda persona (humana o jurídica) tiene que tener un contacto MAIL: es su email de bienvenida y de ingreso. */
+    public void exigirMail() {
+        String email = emailDeContacto();
+        if (email == null || email.isBlank()) {
+            throw new SolicitudInvalidaException("La persona tiene que tener un contacto MAIL.");
+        }
+    }
+
     public List<Contacto> getContactos() { return this.contactos; }
 
     public void setContactos(List<Contacto> contactos) {

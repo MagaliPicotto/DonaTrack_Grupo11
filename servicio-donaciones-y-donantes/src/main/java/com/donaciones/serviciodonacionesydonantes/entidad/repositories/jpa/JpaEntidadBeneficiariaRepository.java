@@ -94,6 +94,18 @@ public class JpaEntidadBeneficiariaRepository implements EntidadBeneficiariaRepo
     }
 
     @Override
+    public Optional<EntidadBeneficiaria> buscarPorIdPersona(UUID idPersona) {
+        if (idPersona == null) {
+            return Optional.empty();
+        }
+        return em.createQuery("select e from EntidadBeneficiaria e where e.personaJuridica.id = :id",
+                        EntidadBeneficiaria.class)
+                .setParameter("id", idPersona)
+                .setMaxResults(1)
+                .getResultList().stream().findFirst();
+    }
+
+    @Override
     public boolean existePorCuit(String cuit, UUID idExcluido) {
         if (cuit == null) {
             return false;

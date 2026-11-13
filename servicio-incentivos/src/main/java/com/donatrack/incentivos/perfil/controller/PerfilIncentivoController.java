@@ -1,5 +1,8 @@
 package com.donatrack.incentivos.perfil.controller;
 
+import com.donatrack.incentivos.autorizacion.anotaciones.Roles;
+import com.donatrack.incentivos.autorizacion.dominio.Rol;
+import com.donatrack.incentivos.autorizacion.service.VerificadorPropiedad;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,15 +29,19 @@ public class PerfilIncentivoController {
 
     private final GestorPerfilesIncentivoService gestorPerfilesIncentivoService;
     private final CatalogoMisiones catalogoMisiones;
+    private final VerificadorPropiedad verificadorPropiedad;
 
     public PerfilIncentivoController(
         GestorPerfilesIncentivoService gestorPerfilesIncentivoService,
-        CatalogoMisiones catalogoMisiones
+        CatalogoMisiones catalogoMisiones,
+        VerificadorPropiedad verificadorPropiedad
     ) {
         this.gestorPerfilesIncentivoService = gestorPerfilesIncentivoService;
         this.catalogoMisiones = catalogoMisiones;
+        this.verificadorPropiedad = verificadorPropiedad;
     }
 
+    @Roles(Rol.SERVICIO)
     @PostMapping("/{idPersona}")
     public PerfilIncentivoResponse crearPerfilIncentivo(
         @PathVariable UUID idPersona
@@ -49,6 +56,7 @@ public class PerfilIncentivoController {
         );
     }
 
+    @Roles(Rol.SERVICIO)
     @DeleteMapping("/{idPersona}")
     public void eliminarPerfilIncentivo(
         @PathVariable UUID idPersona
@@ -56,13 +64,16 @@ public class PerfilIncentivoController {
         gestorPerfilesIncentivoService.eliminarPerfilIncentivo(idPersona);
     }
 
+    @Roles({ Rol.ADMIN, Rol.DONANTE })
     @GetMapping("/{idPersona}")
     public PerfilIncentivoResponse getPerfilIncentivo(
         @PathVariable UUID idPersona
     ) {
+        verificadorPropiedad.exigirPersona(idPersona);
         return construirRespuestaPerfil(gestorPerfilesIncentivoService.getPerfilIncentivo(idPersona));
     }
 
+    @Roles(Rol.ADMIN)
     @GetMapping
     public List<PerfilIncentivoResponse> getPerfilesIncentivos() {
         return gestorPerfilesIncentivoService.getPerfilesIncentivos().stream()
@@ -70,20 +81,24 @@ public class PerfilIncentivoController {
             .toList();
     }
 
+    @Roles({ Rol.ADMIN, Rol.DONANTE })
     @PatchMapping("/{idPersona}/visibilidad-insignias")
     public PerfilIncentivoResponse configurarVisibilidadInsignias(
         @PathVariable UUID idPersona,
         @RequestBody ConfigurarVisibilidadInsigniasRequest request
     ) {
+        verificadorPropiedad.exigirPersona(idPersona);
         return construirRespuestaPerfil(
             gestorPerfilesIncentivoService.configurarVisibilidadInsignias(idPersona, request.visible())
         );
     }
 
+    @Roles({ Rol.ADMIN, Rol.DONANTE })
     @GetMapping("/{idPersona}/insignias")
     public List<String> getInsignias(
         @PathVariable UUID idPersona
     ) {
+        verificadorPropiedad.exigirPersona(idPersona);
         return gestorPerfilesIncentivoService.getInsignias(idPersona);
     }
 
