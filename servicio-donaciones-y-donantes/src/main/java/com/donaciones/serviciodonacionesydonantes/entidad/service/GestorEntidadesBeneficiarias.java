@@ -6,7 +6,15 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import com.donaciones.serviciodonacionesydonantes.donante.dto.DireccionDto;
+import com.donaciones.serviciodonacionesydonantes.entidad.dto.EntidadBeneficiariaDto;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Contacto;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Documento;
+import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
+import com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto;
+import com.donaciones.serviciodonacionesydonantes.persona.models.TipoDocumento;
 import com.donaciones.serviciodonacionesydonantes.entidad.repositories.EntidadBeneficiariaRepository;
 import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
 import com.donaciones.serviciodonacionesydonantes.excepciones.NoEncontradoException;
@@ -112,5 +120,31 @@ public class GestorEntidadesBeneficiarias {
 
     private String cuitDe(EntidadBeneficiaria entidad) {
         return entidad.getPersonaJuridica().getDocumento().getDetalle();
+    }
+
+    /** Arma la entidad (todavía sin guardar ni usuario) con los datos del alta. */
+    public EntidadBeneficiaria desde(EntidadBeneficiariaDto dto) {
+        List<Contacto> contactos = dto.contactos() == null ? List.of() : dto.contactos().stream()
+            .map(c -> new Contacto(TipoContacto.valueOf(c.tipo()), c.detalle(), c.esPredeterminado()))
+            .toList();
+        DireccionDto d = dto.direccion();
+        Direccion direccion = d == null
+            ? new Direccion(null, 0, null, null, null, null, null)
+            : new Direccion(d.calle(), d.numero() == null ? 0 : d.numero(), d.ciudad(), d.provincia(), d.pais(),
+                d.departamento(), d.codigoPostal());
+        Documento documento = new Documento(TipoDocumento.valueOf(dto.documento().tipo()), dto.documento().detalle());
+        PersonaJuridica personaJuridica = new PersonaJuridica(contactos, direccion, documento,
+            dto.razonSocial(), new ArrayList<>(), dto.tipoJuridico(), dto.rubro());
+        return new EntidadBeneficiaria(personaJuridica, null);
+    }
+
+    /** CUIT del alta, para validar antes de crear el usuario. */
+    public boolean existeCuit(String cuit) {
+        try {
+            validarDocumentoDisponible(cuit, null);
+            return false;
+        } catch (ConflictoException e) {
+            return true;
+        }
     }
 }

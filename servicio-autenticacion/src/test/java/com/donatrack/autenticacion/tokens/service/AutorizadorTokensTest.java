@@ -23,7 +23,7 @@ class AutorizadorTokensTest {
 
     private final ValidadorTokens validador = mock(ValidadorTokens.class);
     private final AutorizadorTokens autorizador =
-        new AutorizadorTokens(new ServiciosProperties("interno", "http://donaciones"), validador);
+        new AutorizadorTokens(new ServiciosProperties("interno"), validador);
 
     @Test
     void tokenInterno_esServicioSinPreguntarAKeycloak() {

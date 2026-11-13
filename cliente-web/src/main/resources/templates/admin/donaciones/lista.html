@@ -74,15 +74,15 @@
                         <td><th:block th:replace="~{admin/fragmentos :: estado(e=${d.estado})}"/></td>
                         <td>
                             <div class="row">
-                                <th:block th:replace="~{fragments/icon-button :: botonIcono(icono='eye', etiqueta=${'Ver detalle e historial de ' + d.codigo}, href=@{/admin/donaciones/{c}(c=${d.codigo})})}"/>
+                                <th:block th:replace="~{fragments/icon-button :: botonIcono(icono='eye', etiqueta=${'Ver detalle e historial de ' + d.codigo}, href=@{/admin/donaciones/{c}(c=${d.id})})}"/>
                                 <th:block th:if="${d.pendienteDeAsignar()}">
-                                    <th:block th:replace="~{fragments/button :: boton(texto='Asignar', variante='outline', tamano='sm', href=@{/admin/asignacion(donacion=${d.codigo})}, ariaLabel=${'Asignar ' + d.codigo})}"/>
+                                    <th:block th:replace="~{fragments/button :: boton(texto='Asignar', variante='outline', tamano='sm', href=@{/admin/asignacion(donacion=${d.id})}, ariaLabel=${'Asignar ' + d.codigo})}"/>
                                 </th:block>
                                 <th:block th:if="${d.admiteEntregaFallida()}">
                                     <th:block th:replace="~{fragments/button :: boton(texto='Entrega fallida', variante='outline', tamano='sm', icono='alert-circle',
-                                              href=@{/admin/donaciones/{c}(c=${d.codigo})} + '#entrega-fallida', ariaLabel=${'Registrar entrega fallida de ' + d.codigo})}"/>
+                                              href=@{/admin/donaciones/{c}(c=${d.id})} + '#entrega-fallida', ariaLabel=${'Registrar entrega fallida de ' + d.codigo})}"/>
                                 </th:block>
-                                <form th:if="${d.puedeMarcarVencida()}" method="post" th:action="@{/admin/donaciones/{c}/vencida(c=${d.codigo})}">
+                                <form th:if="${d.puedeMarcarVencida()}" method="post" th:action="@{/admin/donaciones/{c}/vencida(c=${d.id})}">
                                     <th:block th:replace="~{fragments/button :: boton(texto='Marcar vencida', variante='danger', tamano='sm', tipo='submit', ariaLabel=${'Marcar vencida ' + d.codigo})}"/>
                                 </form>
                             </div>

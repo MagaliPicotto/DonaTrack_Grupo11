@@ -26,15 +26,30 @@ import com.donatrack.cliente.web.admin.DonanteForm.RepresentanteForm;
 @Controller
 public class AdminEntidadesController {
 
-    private static final String AGREGAR_REPRESENTANTE = "agregar-representante";
+    private final AdminApi api;
+
+    public AdminEntidadesController(AdminApi api) {
+        this.api = api;
+    }
+
     private static final Pattern CUIT = Pattern.compile("\\d{2}-?\\d{8}-?\\d");
     private static final Pattern CORREO = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
 
     @GetMapping("/admin/entidades")
-    public String listado(Model model) {
+    public String listado(@RequestParam(required = false) String q, Model model) {
         AdminVista.preparar(model, AdminVista.ENTIDADES);
-        model.addAttribute("entidades", AdminDatos.entidades());
+        model.addAttribute("entidades", api.entidades(q));
+        model.addAttribute("busqueda", q);
         return "admin/entidades/lista";
+    }
+
+    // ------------------------------------------------------------ detalle
+
+    @GetMapping("/admin/entidades/{id}")
+    public String detalle(@PathVariable String id, Model model) {
+        AdminVista.preparar(model, AdminVista.ENTIDADES);
+        model.addAttribute("entidad", buscar(id));
+        return "admin/entidades/detalle";
     }
 
     // ------------------------------------------------------------ alta
@@ -45,16 +60,9 @@ public class AdminEntidadesController {
         return "admin/entidades/formulario";
     }
 
+    /** Alta por el admin: donaciones crea la entidad y le pide el usuario a autenticación (le llega por mail). */
     @PostMapping("/admin/entidades/nueva")
-    public String crear(@ModelAttribute("form") EntidadForm form,
-                        @RequestParam(required = false) String accion,
-                        Model model,
-                        RedirectAttributes redirect) {
-        if (AGREGAR_REPRESENTANTE.equals(accion)) {
-            form.getRepresentantes().add(new RepresentanteForm());
-            prepararFormulario(model, form, null);
-            return "admin/entidades/formulario";
-        }
+    public String crear(@ModelAttribute("form") EntidadForm form, Model model, RedirectAttributes redirect) {
         Map<String, String> errores = validar(form, null);
         if (!errores.isEmpty()) {
             prepararFormulario(model, form, null);
@@ -62,19 +70,10 @@ public class AdminEntidadesController {
             AdminVista.avisar(model, "danger", "No se pudo dar de alta la entidad.", "Revisá los campos marcados.");
             return "admin/entidades/formulario";
         }
-        AdminVista.avisar(redirect, "success", "Entidad dada de alta.",
-                form.getRazonSocial() + " ya puede recibir donaciones. Le enviamos a " + form.getCorreo()
-                        + " el usuario para ingresar.");
+        api.crearEntidad(form);
+        AdminVista.avisar(redirect, "success", form.getRazonSocial() + " quedó registrada.",
+                "Le enviamos a " + form.getCorreo().trim() + " el usuario y una contraseña temporal para ingresar.");
         return "redirect:/admin/entidades";
-    }
-
-    // ------------------------------------------------------------ detalle
-
-    @GetMapping("/admin/entidades/{id}")
-    public String detalle(@PathVariable String id, Model model) {
-        AdminVista.preparar(model, AdminVista.ENTIDADES);
-        model.addAttribute("entidad", buscar(id));
-        return "admin/entidades/detalle";
     }
 
     // ------------------------------------------------------------ edición
@@ -89,15 +88,9 @@ public class AdminEntidadesController {
     @PostMapping("/admin/entidades/{id}/editar")
     public String guardar(@PathVariable String id,
                           @ModelAttribute("form") EntidadForm form,
-                          @RequestParam(required = false) String accion,
                           Model model,
                           RedirectAttributes redirect) {
         Entidad entidad = buscar(id);
-        if (AGREGAR_REPRESENTANTE.equals(accion)) {
-            form.getRepresentantes().add(new RepresentanteForm());
-            prepararFormulario(model, form, entidad);
-            return "admin/entidades/formulario";
-        }
         Map<String, String> errores = validar(form, entidad);
         if (!errores.isEmpty()) {
             prepararFormulario(model, form, entidad);
@@ -105,6 +98,7 @@ public class AdminEntidadesController {
             AdminVista.avisar(model, "danger", "No se guardaron los cambios.", "Revisá los campos marcados.");
             return "admin/entidades/formulario";
         }
+        api.modificarEntidad(id, form);
         AdminVista.avisar(redirect, "success", "Cambios guardados.", "Los datos de " + form.getRazonSocial() + " quedaron actualizados.");
         return "redirect:/admin/entidades/" + id;
     }
@@ -121,6 +115,7 @@ public class AdminEntidadesController {
     @PostMapping("/admin/entidades/{id}/baja")
     public String darDeBaja(@PathVariable String id, RedirectAttributes redirect) {
         Entidad entidad = buscar(id);
+        api.darDeBajaEntidad(id);
         AdminVista.avisar(redirect, "success", entidad.razonSocial() + " fue dada de baja.",
                 "Sus necesidades dejan de recibir asignaciones; las donaciones recibidas siguen en el historial.");
         return "redirect:/admin/entidades";
@@ -129,7 +124,7 @@ public class AdminEntidadesController {
     // ------------------------------------------------------------ utilidades
 
     private Entidad buscar(String id) {
-        return AdminDatos.entidad(id).orElseThrow(() -> noEncontrado("No se encontró la entidad."));
+        return api.entidad(id).orElseThrow(() -> noEncontrado("No se encontró la entidad."));
     }
 
     private void prepararFormulario(Model model, EntidadForm form, Entidad editada) {
@@ -145,7 +140,7 @@ public class AdminEntidadesController {
         Map<String, String> errores = new LinkedHashMap<>();
         if (!tieneValor(f.getRazonSocial())) {
             errores.put("razonSocial", "Ingresá la razón social.");
-        } else if (AdminDatos.entidades().stream().anyMatch(e -> e.razonSocial().equalsIgnoreCase(f.getRazonSocial().trim())
+        } else if (api.entidades().stream().anyMatch(e -> e.razonSocial().equalsIgnoreCase(f.getRazonSocial().trim())
                 && (editada == null || !e.id().equals(editada.id())))) {
             errores.put("razonSocial", "Ya hay una entidad con ese nombre.");
         }
@@ -169,19 +164,6 @@ public class AdminEntidadesController {
         }
         if (!tieneValor(f.getCorreo()) || !CORREO.matcher(f.getCorreo().trim()).matches()) {
             errores.put("correo", "Ingresá un correo institucional válido: lo usamos para enviar el usuario.");
-        }
-        if (tieneValor(f.getCorreoAlternativo()) && !CORREO.matcher(f.getCorreoAlternativo().trim()).matches()) {
-            errores.put("correoAlternativo", "El correo alternativo no tiene un formato válido.");
-        }
-        if (f.getRepresentantes().isEmpty()) {
-            errores.put("representante0", "Cargá al menos un representante.");
-        }
-        for (int i = 0; i < f.getRepresentantes().size(); i++) {
-            RepresentanteForm r = f.getRepresentantes().get(i);
-            if (!tieneValor(r.getNombre()) || !tieneValor(r.getDocumento()) || !tieneValor(r.getCorreo())
-                    || !CORREO.matcher(r.getCorreo().trim()).matches()) {
-                errores.put("representante" + i, "Completá nombre, documento y un correo válido del representante.");
-            }
         }
         return errores;
     }

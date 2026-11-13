@@ -47,7 +47,7 @@ public class Usuario {
         return this.rol == rol;
     }
 
-    /** Se le dio una contraseña temporal (alta por admin, CSV o recuperación) y todavía no la cambió. */
+    /** Se le dio una contraseña temporal (alta por admin, CSV o chofer) y todavía no la cambió. */
     public boolean debeCambiarContrasena() {
         return this.debeCambiarContrasena;
     }

@@ -7,14 +7,21 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import com.donatrack.autenticacion.excepciones.ConflictoException;
 import com.donatrack.autenticacion.excepciones.NoEncontradoException;
 import com.donatrack.autenticacion.keycloak.client.KeycloakAdmin;
+import com.donatrack.autenticacion.keycloak.client.dto.NuevoUsuario;
 import com.donatrack.autenticacion.notificaciones.PublicadorNotificaciones;
 import com.donatrack.autenticacion.usuario.dominio.Usuario;
 import com.donatrack.autenticacion.usuario.dto.AltaUsuarioLote;
+import com.donatrack.autenticacion.usuario.dto.AltaUsuarioRequest;
+import com.donatrack.autenticacion.usuario.dto.AltaUsuarioResponse;
 import com.donatrack.autenticacion.usuario.dto.ResultadoAltaLote;
 
-/** Operaciones sobre usuarios que pide el servicio de donaciones cuando cambian sus personas. */
+/**
+ * Operaciones sobre usuarios que pide el servicio de donaciones: el alta (registro, alta por admin, importación CSV),
+ * y mantenerlos al día cuando cambian sus personas.
+ */
 @Service
 public class GestorUsuariosInternos {
 
@@ -60,6 +67,34 @@ public class GestorUsuariosInternos {
             log.warn("No se pudo dar usuario a la persona {}: {}", persona.idPersona(), e.getMessage());
             return error(persona, e.getMessage());
         }
+    }
+
+    /**
+     * Usuario para una persona que acaba de dar de alta donaciones (registro o alta por una persona administradora).
+     * Con contraseña: la eligió la persona. Sin ella: se genera una temporal y se le manda por mail. 409 si el email ya
+     * tiene usuario.
+     */
+    public AltaUsuarioResponse crear(AltaUsuarioRequest pedido) {
+        if (!pedido.rol().permiteRegistro()) {
+            throw new IllegalArgumentException("Solo se crean usuarios DONANTE o ENTIDAD_BENEFICIARIA por esta vía.");
+        }
+        if (keycloak.buscarPorEmail(pedido.email()).isPresent()) {
+            throw new ConflictoException("Ya existe un usuario con el email " + pedido.email());
+        }
+        String nombre = pedido.nombre() == null ? "" : pedido.nombre();
+        String apellido = pedido.apellido() == null ? "" : pedido.apellido();
+        if (pedido.contrasena() != null && !pedido.contrasena().isBlank()) {
+            return new AltaUsuarioResponse(gestorUsuarios.crear(
+                new NuevoUsuario(pedido.email(), nombre, apellido, pedido.contrasena()), pedido.rol()));
+        }
+        UsuarioCreado creado = gestorUsuarios.crearConContrasenaTemporal(pedido.email(), nombre, apellido, pedido.rol());
+        notificaciones.enviarBienvenida(creado.email(), creado.contrasenaTemporal());
+        return new AltaUsuarioResponse(creado.idUsuario());
+    }
+
+    /** Deshace un alta que quedó a medias en donaciones. Si el usuario no existe, no hace nada. */
+    public void eliminar(String idUsuario) {
+        gestorUsuarios.eliminarSinFallar(idUsuario);
     }
 
     /** Baja de la persona en donaciones: el usuario queda deshabilitado. Si ya lo estaba, no hace nada. */

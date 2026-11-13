@@ -31,9 +31,14 @@ import com.donatrack.cliente.web.admin.AdminDatos.Donante;
 @Controller
 public class AdminDonacionesController {
 
-    private static final int DIAS_MINIMOS_VENCIMIENTO = 7;
-    private static final int UNIDADES_POR_LOTE = 50;
+    private final AdminApi api;
 
+    public AdminDonacionesController(AdminApi api) {
+        this.api = api;
+    }
+
+    private static final int DIAS_MINIMOS_VENCIMIENTO = 7;
+    
     // ------------------------------------------------------------ listado
 
     @GetMapping("/admin/donaciones")
@@ -43,12 +48,13 @@ public class AdminDonacionesController {
                           Model model, HttpSession sesion) {
         AdminVista.preparar(model, AdminVista.DONACIONES);
         LocalDate hoy = LocalDate.now();
-        Stream<Donacion> filtradas = AdminDatos.donaciones().stream();
+        List<Donacion> todas = api.donaciones();
+        Stream<Donacion> filtradas = todas.stream();
         if (tieneValor(estado)) {
             filtradas = filtradas.filter(d -> d.estado().name().equals(estado));
         }
         if (tieneValor(categoria)) {
-            filtradas = filtradas.filter(d -> d.categoria().equals(categoria));
+            filtradas = filtradas.filter(d -> categoria.equals(d.categoria()));
         }
         if ("vencidas".equals(vencimiento)) {
             filtradas = filtradas.filter(Donacion::vencida);
@@ -62,13 +68,13 @@ public class AdminDonacionesController {
         List<Donacion> resultado = filtradas.toList();
 
         model.addAttribute("donaciones", resultado);
-        model.addAttribute("totalDonaciones", AdminDatos.donaciones().size());
+        model.addAttribute("totalDonaciones", todas.size());
         model.addAttribute("filtroEstado", estado);
         model.addAttribute("filtroCategoria", categoria);
         model.addAttribute("filtroVencimiento", vencimiento);
         model.addAttribute("hayFiltros", tieneValor(estado) || tieneValor(categoria) || tieneValor(vencimiento));
         model.addAttribute("opcionesEstado", AdminDatos.opcionesEstado());
-        model.addAttribute("opcionesCategoria", CategoriasDemo.de(sesion).opcionesCategoria());
+        model.addAttribute("opcionesCategoria", new CatalogoCategorias(api.categorias()).opcionesCategoria());
         model.addAttribute("opcionesVencimiento", List.of(
                 new Opcion("vencidas", "Vencidas"),
                 new Opcion("proximos-30", "Vencen en 30 días o menos"),
@@ -84,11 +90,11 @@ public class AdminDonacionesController {
         AdminVista.preparar(model, AdminVista.DONACIONES);
         if (!tieneValor(donante)) {
             model.addAttribute("paso", 1);
-            model.addAttribute("opcionesDonante", AdminDatos.opcionesDonante());
+            model.addAttribute("opcionesDonante", api.donantes().stream().map(d -> new Opcion(d.id(), d.nombre() + " · " + d.documento())).toList());
             return "admin/donaciones/nueva";
         }
-        Donante elegido = AdminDatos.donante(donante).orElseThrow(() -> noEncontrado("No se encontró el donante."));
-        prepararPasoBien(model, elegido, Map.of(), CategoriasDemo.de(sesion));
+        Donante elegido = api.donante(donante).orElseThrow(() -> noEncontrado("No se encontró el donante."));
+        prepararPasoBien(model, elegido, Map.of(), new CatalogoCategorias(api.categorias()));
         return "admin/donaciones/nueva";
     }
 
@@ -98,21 +104,34 @@ public class AdminDonacionesController {
                             Model model,
                             HttpSession sesion,
                             RedirectAttributes redirect) {
-        Donante elegido = AdminDatos.donante(donante).orElseThrow(() -> noEncontrado("No se encontró el donante."));
+        Donante elegido = api.donante(donante).orElseThrow(() -> noEncontrado("No se encontró el donante."));
         Map<String, String> errores = validarBien(datos, elegido);
         if (!errores.isEmpty()) {
             AdminVista.preparar(model, AdminVista.DONACIONES);
             model.addAttribute("errores", errores);
-            prepararPasoBien(model, elegido, datos, CategoriasDemo.de(sesion));
+            prepararPasoBien(model, elegido, datos, new CatalogoCategorias(api.categorias()));
             AdminVista.avisar(model, "danger", "No se pudo registrar la donación.", "Revisá los campos marcados.");
             return "admin/donaciones/nueva";
         }
         String[] sub = datos.get("subcategoria").split("\\|");
-        int cantidad = (int) Math.ceil(Double.parseDouble(datos.get("cantidad").replace(',', '.')));
-        redirect.addFlashAttribute("lotes", lotes(sub[0], sub[1], cantidad, datos.get("vencimiento")));
+        String unidad = tieneValor(datos.get("unidad")) ? datos.get("unidad") : "UNIDAD";
+        String vencimiento = tieneValor(datos.get("vencimiento")) ? datos.get("vencimiento") : null;
+        Boolean usado = tieneValor(datos.get("usado")) ? Boolean.valueOf(datos.get("usado")) : null;
+        float cantidad = Float.parseFloat(datos.get("cantidad").replace(',', '.'));
+        String documento = datos.get("representante");
+        List<Map<String, String>> generadas = api.registrarDonacion(elegido.id(), new AdminApi.NuevaDonacion(sub[0], sub[1],
+                unidad, datos.get("descripcion"), cantidad, vencimiento, usado, "DNI", documento));
+        List<Map<String, String>> lotes = new ArrayList<>();
+        for (Map<String, String> g : generadas) {
+            String id = g.get("id");
+            lotes.add(Map.of("id", id, "codigo", "D-" + id.substring(0, 8).toUpperCase(), "bien", sub[0] + " · " + sub[1],
+                    "detalle", cantidad + " " + unidad.toLowerCase() + (vencimiento != null ? " · Vence " + LocalDate.parse(vencimiento)
+                            .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "")));
+        }
+        redirect.addFlashAttribute("lotes", lotes);
         redirect.addFlashAttribute("donanteRegistrado", elegido.nombre());
         AdminVista.avisar(redirect, "success", "Donación registrada correctamente.",
-                "Se notificó a " + elegido.nombre() + " por " + elegido.contactoPredeterminado() + ".");
+                "Se notificó a " + elegido.nombre() + " por su medio de contacto predeterminado.");
         return "redirect:/admin/donaciones/nueva/resultado";
     }
 
@@ -127,12 +146,10 @@ public class AdminDonacionesController {
         return "admin/donaciones/nueva";
     }
 
-    private void prepararPasoBien(Model model, Donante elegido, Map<String, String> datos, CategoriasDemo catalogo) {
+    private void prepararPasoBien(Model model, Donante elegido, Map<String, String> datos, CatalogoCategorias catalogo) {
         model.addAttribute("paso", 2);
         model.addAttribute("donanteElegido", elegido);
         model.addAttribute("datos", datos);
-        model.addAttribute("opcionesRepresentante", elegido.representantes().stream()
-                .map(r -> new Opcion(r.documento(), r.nombre() + " · " + r.cargo())).toList());
         model.addAttribute("opcionesSubcategoria", catalogo.opcionesSubcategoria());
         model.addAttribute("opcionesUnidad", AdminDatos.opcionesUnidad());
         model.addAttribute("opcionesCondicion", List.of(new Opcion("false", "Nuevo"), new Opcion("true", "Usado")));
@@ -147,7 +164,7 @@ public class AdminDonacionesController {
             errores.put("subcategoria", "Elegí la subcategoría del bien.");
         }
         if (elegido.juridica() && !tieneValor(datos.get("representante"))) {
-            errores.put("representante", "Elegí el representante que entrega la donación.");
+            errores.put("representante", "Ingresá el DNI del representante que entrega la donación.");
         }
         String descripcion = datos.get("descripcion");
         if (!tieneValor(descripcion) || descripcion.length() > 50) {
@@ -179,27 +196,14 @@ public class AdminDonacionesController {
         return errores;
     }
 
-    /** Vista previa de la segmentación en lotes (en la API la devuelve POST /donantes/{id}/donaciones). */
-    private List<Map<String, String>> lotes(String categoria, String subcategoria, int cantidad, String vencimiento) {
-        List<Map<String, String>> lotes = new ArrayList<>();
-        int numero = 2049;
-        for (int restante = cantidad; restante > 0; restante -= UNIDADES_POR_LOTE) {
-            int enLote = Math.min(restante, UNIDADES_POR_LOTE);
-            String detalle = enLote + " unidades" + (tieneValor(vencimiento) ? " · Vence " + LocalDate.parse(vencimiento).format(
-                    java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "");
-            lotes.add(Map.of("codigo", "DON-" + numero++, "bien", categoria + " · " + subcategoria, "detalle", detalle));
-        }
-        return lotes;
-    }
-
     // ------------------------------------------------------------ detalle, entrega fallida y vencida
 
     @GetMapping("/admin/donaciones/{codigo}")
     public String detalle(@PathVariable String codigo, Model model) {
         AdminVista.preparar(model, AdminVista.DONACIONES);
-        Donacion donacion = AdminDatos.donacion(codigo).orElseThrow(() -> noEncontrado("No se encontró la donación."));
+        Donacion donacion = api.donacion(codigo).orElseThrow(() -> noEncontrado("No se encontró la donación."));
         model.addAttribute("donacion", donacion);
-        model.addAttribute("historial", AdminDatos.historial(donacion));
+        model.addAttribute("historial", api.historial(donacion.id()));
         return "admin/donaciones/detalle";
     }
 
@@ -208,23 +212,25 @@ public class AdminDonacionesController {
                                  @RequestParam(required = false) String justificacion,
                                  Model model,
                                  RedirectAttributes redirect) {
-        Donacion donacion = AdminDatos.donacion(codigo).orElseThrow(() -> noEncontrado("No se encontró la donación."));
+        Donacion donacion = api.donacion(codigo).orElseThrow(() -> noEncontrado("No se encontró la donación."));
         if (!tieneValor(justificacion) || justificacion.length() > 50) {
             AdminVista.preparar(model, AdminVista.DONACIONES);
             model.addAttribute("donacion", donacion);
-            model.addAttribute("historial", AdminDatos.historial(donacion));
+            model.addAttribute("historial", api.historial(donacion.id()));
             model.addAttribute("errores", Map.of("justificacion", "La justificación es obligatoria y puede tener hasta 50 caracteres."));
             AdminVista.avisar(model, "danger", "No se registró la entrega fallida.", "Contá brevemente qué pasó con la entrega.");
             return "admin/donaciones/detalle";
         }
+        api.registrarEntregaFallida(donacion.id(), justificacion.trim());
         AdminVista.avisar(redirect, "success", "Entrega fallida registrada en " + donacion.codigo() + ".",
                 "Se notificó al donante y a " + donacion.entidad() + ". El caso quedó en Entregas fallidas.");
-        return "redirect:/admin/donaciones/" + donacion.codigo();
+        return "redirect:/admin/donaciones/" + donacion.id();
     }
 
     @PostMapping("/admin/donaciones/{codigo}/vencida")
     public String marcarVencida(@PathVariable String codigo, RedirectAttributes redirect) {
-        Donacion donacion = AdminDatos.donacion(codigo).orElseThrow(() -> noEncontrado("No se encontró la donación."));
+        Donacion donacion = api.donacion(codigo).orElseThrow(() -> noEncontrado("No se encontró la donación."));
+        api.marcarVencida(donacion.id());
         AdminVista.avisar(redirect, "success", donacion.codigo() + " marcada como vencida.",
                 "Ya no aparece entre las donaciones pendientes de asignación.");
         return "redirect:/admin/donaciones";
@@ -235,13 +241,14 @@ public class AdminDonacionesController {
     @GetMapping("/admin/entregas-fallidas")
     public String entregasFallidas(Model model) {
         AdminVista.preparar(model, AdminVista.DONACIONES);
-        model.addAttribute("fallidas", AdminDatos.entregasFallidas());
+        model.addAttribute("fallidas", api.entregasFallidas());
         return "admin/donaciones/entregas-fallidas";
     }
 
     @PostMapping("/admin/entregas-fallidas/{codigo}/devolver")
     public String devolverAlDeposito(@PathVariable String codigo, RedirectAttributes redirect) {
-        Donacion donacion = AdminDatos.donacion(codigo).orElseThrow(() -> noEncontrado("No se encontró la donación."));
+        Donacion donacion = api.donacion(codigo).orElseThrow(() -> noEncontrado("No se encontró la donación."));
+        api.devolverAlDeposito(donacion.id());
         AdminVista.avisar(redirect, "success", donacion.codigo() + " volvió al depósito.",
                 "Ya podés asignarla de nuevo desde Asignación.");
         return "redirect:/admin/entregas-fallidas";

@@ -1,5 +1,9 @@
 package com.donatrack.cliente.web;
 
+import org.springframework.context.annotation.Import;
+import com.donatrack.cliente.publico.api.mock.DonacionesPublicasApiMock;
+import com.donatrack.cliente.publico.api.mock.EntidadesPublicasApiMock;
+import com.donatrack.cliente.publico.api.mock.RankingPublicoApiMock;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -20,6 +24,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /** Pantallas de los bocetos que se agregaron después de la primera integración. */
 @SpringBootTest
+@Import({DonacionesPublicasApiMock.class, RankingPublicoApiMock.class, EntidadesPublicasApiMock.class,
+        com.donatrack.cliente.web.admin.AdminApiDePrueba.class})
 @AutoConfigureMockMvc
 class BocetosFaltantesTest {
 
@@ -192,30 +198,23 @@ class BocetosFaltantesTest {
     @Test
     void adminRutasDelDia() throws Exception {
         pagina(get("/admin/rutas"))
-                .andExpect(content().string(containsString("RUT-119")))
-                .andExpect(content().string(containsString("Carla Méndez")))
+                .andExpect(content().string(containsString("AB123CD")))
                 .andExpect(content().string(not(containsString("/chofer"))));
         pagina(get("/admin/camiones")).andExpect(content().string(containsString("href=\"/admin/rutas\"")));
     }
 
     @Test
-    void adminCategoriasAltaBajaYDuplicados() throws Exception {
-        MockHttpSession sesion = new MockHttpSession();
-        pagina(get("/admin/categorias").session(sesion))
+    void adminCategoriasAltaYDuplicados() throws Exception {
+        pagina(get("/admin/categorias"))
                 .andExpect(content().string(containsString("Catálogo de categorías")))
-                .andExpect(content().string(containsString("Quitar la subcategoría Arroz")));
-        mockMvc.perform(post("/admin/categorias").session(sesion).param("categoria", "Útiles escolares").param("subcategoria", "Cuadernos"))
+                .andExpect(content().string(containsString("Arroz")))
+                .andExpect(content().string(not(containsString("Quitar la subcategoría"))));
+        mockMvc.perform(post("/admin/categorias").param("categoria", "Útiles escolares").param("subcategoria", "Cuadernos"))
                 .andExpect(flash().attribute("avisoTitulo", "Categoría «Útiles escolares» agregada."));
-        mockMvc.perform(post("/admin/categorias").session(sesion).param("categoria", "alimentos"))
+        mockMvc.perform(post("/admin/categorias").param("categoria", "alimentos"))
                 .andExpect(flash().attribute("avisoTono", "danger"));
-        mockMvc.perform(post("/admin/categorias/Alimentos/subcategorias").session(sesion).param("subcategoria", "Legumbres"))
+        mockMvc.perform(post("/admin/categorias/Alimentos/subcategorias").param("subcategoria", "Legumbres"))
                 .andExpect(flash().attribute("avisoTono", "success"));
-        mockMvc.perform(post("/admin/categorias/Higiene/eliminar").session(sesion))
-                .andExpect(redirectedUrl("/admin/categorias"));
-        pagina(get("/admin/donaciones/nueva").param("donante", "ana-perez").session(sesion))
-                .andExpect(content().string(containsString("Útiles escolares › Cuadernos")))
-                .andExpect(content().string(containsString("Alimentos › Legumbres")))
-                .andExpect(content().string(not(containsString("Higiene › Pañales"))));
     }
 
 }

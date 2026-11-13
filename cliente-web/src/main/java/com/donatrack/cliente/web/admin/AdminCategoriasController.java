@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import jakarta.servlet.http.HttpSession;
+import java.util.List;
 
 /**
  * Catálogo de categorías y subcategorías (boceto 58): alta de categorías, alta y baja de subcategorías
@@ -19,26 +19,36 @@ import jakarta.servlet.http.HttpSession;
 @Controller
 public class AdminCategoriasController {
 
+    private final AdminApi api;
+
+    public AdminCategoriasController(AdminApi api) {
+        this.api = api;
+    }
+
     private static final String CATALOGO = "redirect:/admin/categorias";
 
     @GetMapping("/admin/categorias")
-    public String catalogo(Model model, HttpSession sesion) {
+    public String catalogo(Model model) {
         AdminVista.preparar(model, AdminVista.DONACIONES);
-        model.addAttribute("categorias", CategoriasDemo.de(sesion).todas());
+        model.addAttribute("categorias", api.categorias());
+        model.addAttribute("opcionesUnidad", AdminDatos.opcionesUnidad());
         return "admin/categorias";
     }
 
     @PostMapping("/admin/categorias")
     public String agregarCategoria(@RequestParam(required = false) String categoria,
                                    @RequestParam(required = false) String subcategoria,
-                                   HttpSession sesion, RedirectAttributes redirect) {
-        CategoriasDemo catalogo = CategoriasDemo.de(sesion);
+                                   @RequestParam(required = false) String unidad,
+                                   RedirectAttributes redirect) {
         if (!tieneValor(categoria)) {
             AdminVista.avisar(redirect, "danger", "No se agregó la categoría.", "Escribí el nombre de la categoría.");
-        } else if (catalogo.existe(categoria)) {
+        } else if (api.categorias().keySet().stream().anyMatch(c -> c.equalsIgnoreCase(categoria.trim()))) {
             AdminVista.avisar(redirect, "danger", "La categoría «" + categoria.trim() + "» ya existe.", "Elegí otro nombre o agregale subcategorías.");
         } else {
-            catalogo.agregarCategoria(categoria, subcategoria);
+            api.crearCategoria(categoria.trim());
+            if (tieneValor(subcategoria)) {
+                api.crearSubcategoria(categoria.trim(), subcategoria.trim(), tieneValor(unidad) ? unidad : "UNIDAD");
+            }
             AdminVista.avisar(redirect, "success", "Categoría «" + categoria.trim() + "» agregada.",
                     "Ya aparece en el registro de donaciones.");
         }
@@ -47,32 +57,16 @@ public class AdminCategoriasController {
 
     @PostMapping("/admin/categorias/{categoria}/subcategorias")
     public String agregarSubcategoria(@PathVariable String categoria, @RequestParam(required = false) String subcategoria,
-                                      HttpSession sesion, RedirectAttributes redirect) {
+                                      @RequestParam(required = false) String unidad, RedirectAttributes redirect) {
+        List<String> existentes = api.categorias().getOrDefault(categoria, List.of());
         if (!tieneValor(subcategoria)) {
             AdminVista.avisar(redirect, "danger", "No se agregó la subcategoría.", "Escribí su nombre.");
-        } else if (CategoriasDemo.de(sesion).agregarSubcategoria(categoria, subcategoria)) {
-            AdminVista.avisar(redirect, "success", "Subcategoría «" + subcategoria.trim() + "» agregada a " + categoria + ".", null);
-        } else {
+        } else if (existentes.stream().anyMatch(s -> s.equalsIgnoreCase(subcategoria.trim()))) {
             AdminVista.avisar(redirect, "danger", "«" + subcategoria.trim() + "» ya está en " + categoria + ".", null);
+        } else {
+            api.crearSubcategoria(categoria, subcategoria.trim(), tieneValor(unidad) ? unidad : "UNIDAD");
+            AdminVista.avisar(redirect, "success", "Subcategoría «" + subcategoria.trim() + "» agregada a " + categoria + ".", null);
         }
         return CATALOGO;
     }
-
-    @PostMapping("/admin/categorias/{categoria}/subcategorias/eliminar")
-    public String quitarSubcategoria(@PathVariable String categoria, @RequestParam String subcategoria,
-                                     HttpSession sesion, RedirectAttributes redirect) {
-        CategoriasDemo.de(sesion).quitarSubcategoria(categoria, subcategoria);
-        AdminVista.avisar(redirect, "success", "Quitaste «" + subcategoria + "» de " + categoria + ".", null);
-        return CATALOGO;
-    }
-
-    @PostMapping("/admin/categorias/{categoria}/eliminar")
-    public String eliminarCategoria(@PathVariable String categoria, HttpSession sesion, RedirectAttributes redirect) {
-        if (CategoriasDemo.de(sesion).eliminarCategoria(categoria)) {
-            AdminVista.avisar(redirect, "success", "Categoría «" + categoria + "» eliminada.",
-                    "Las donaciones ya registradas conservan su categoría.");
-        }
-        return CATALOGO;
-    }
-
 }

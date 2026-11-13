@@ -18,11 +18,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 final class Credenciales {
 
     private static final String AUTENTICACION =
-        System.getenv().getOrDefault("AUTENTICACION_URL", "http://localhost:8086/api");
+        Entorno.url("AUTENTICACION_URL", "http://localhost:8086/api");
     private static final String TOKEN_INTERNO =
-        System.getenv().getOrDefault("INTERNAL_API_TOKEN", "donatrack-token-interno-dev");
-    private static final String ADMIN_EMAIL = System.getenv().getOrDefault("ADMIN_EMAIL", "admin@donatrack.com");
-    private static final String ADMIN_CONTRASENA = System.getenv().getOrDefault("ADMIN_CONTRASENA", "admin123");
+        Entorno.get("INTERNAL_API_TOKEN", "donatrack-token-interno-dev");
+    private static final String ADMIN_EMAIL = Entorno.get("ADMIN_EMAIL", "admin@donatrack.com");
+    private static final String ADMIN_CONTRASENA = Entorno.get("ADMIN_CONTRASENA", "admin123");
 
     private static final Pattern SOLO_SERVICIO = Pattern.compile(
         "^POST .*/api/(donantes|entidades)$"

@@ -23,7 +23,7 @@
                             <div class="grow">
                                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Donación pendiente', paraId='donacion', requerido=true,
                                           control=~{fragments/select :: seleccion(id='donacion', nombre='donacion', opciones=${opcionesPendientes},
-                                                    valor=${donacionElegida?.codigo}, obligatorio=true, placeholder='Elegí una donación en depósito')})}"/>
+                                                    valor=${donacionElegida?.id}, obligatorio=true, placeholder='Elegí una donación en depósito')})}"/>
                             </div>
                         </div>
                         <div>
@@ -47,83 +47,20 @@
 
                     <th:block th:unless="${recomendacion.tieneOpciones()}">
                         <th:block th:replace="~{fragments/callout :: aviso(tono='warning', titulo='Sin necesidades compatibles.',
-                                  texto=${'Ninguna entidad tiene necesidades abiertas de ' + donacionElegida.subcategoria + '. La donación sigue en depósito; podés asignarla a mano más abajo.'})}"/>
+                                  texto=${'Ninguna entidad tiene necesidades abiertas de ' + donacionElegida.subcategoria + '. La donación sigue en depósito.'})}"/>
                     </th:block>
 
                     <th:block th:if="${recomendacion.tieneOpciones()}">
-                        <div class="grid grid-2">
-                            <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/asignacion :: div#ranking-necesidad})}">
-                                <div id="ranking-necesidad" class="stack">
-                                    <h3>Ranking por necesidad insatisfecha</h3>
-                                    <ol class="stack-sm">
-                                        <li th:each="o, st : ${recomendacion.porNecesidad}">
-                                            <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${st.count + '. ' + o.entidad}, meta=${o.detalle}, accion=${null}, peligro=${null})}"/>
-                                        </li>
-                                    </ol>
-                                </div>
+                        <p class="text-body-sm text-muted">El servicio ordena las necesidades abiertas compatibles con la donación; la primera es la propuesta.</p>
+                        <div class="stack">
+                            <th:block th:each="o, st : ${recomendacion.opciones}">
+                                <form method="post" th:action="@{/admin/asignacion}">
+                                    <input type="hidden" name="donacion" th:value="${donacionElegida.id}"/>
+                                    <input type="hidden" name="necesidad" th:value="${o.idNecesidad}"/>
+                                    <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${st.count + '. ' + o.entidad}, meta=${o.necesidad + (o.detalle != null ? ' · ' + o.detalle : '')},
+                                              accion=~{fragments/button :: boton(texto=${st.first ? 'Asignar (propuesta)' : 'Asignar'}, variante=${st.first ? null : 'outline'}, tipo='submit')}, peligro=${null})}"/>
+                                </form>
                             </th:block>
-                            <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/asignacion :: div#ranking-cercania})}">
-                                <div id="ranking-cercania" class="stack">
-                                    <h3>Ranking por cercanía</h3>
-                                    <ol class="stack-sm">
-                                        <li th:each="o, st : ${recomendacion.porCercania}">
-                                            <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${st.count + '. ' + o.entidad}, meta=${o.detalle}, accion=${null}, peligro=${null})}"/>
-                                        </li>
-                                    </ol>
-                                </div>
-                            </th:block>
-                        </div>
-
-                        <p class="text-body-sm text-muted" th:if="${!#lists.isEmpty(recomendacion.enAmbos)}"
-                           th:text="${'Entidades presentes en ambos rankings: ' + #strings.listJoin(recomendacion.enAmbos, ', ') + '.'}">Entidades presentes en ambos rankings</p>
-
-                        <th:block th:if="${recomendacion.propuesta != null}">
-                            <th:block th:replace="~{fragments/card :: tarjeta(banner=~{admin/asignacion :: div#propuesta-banner}, cuerpo=~{admin/asignacion :: div#propuesta-cuerpo})}">
-                                <div id="propuesta-banner" class="row-between wrap">
-                                    <h3>Asignación propuesta</h3>
-                                    <th:block th:replace="~{fragments/badge :: insignia(texto='Propuesta', tono='success', estilo='solid', icono=${null}, punto=${null}, clase=${null})}"/>
-                                </div>
-                                <div id="propuesta-cuerpo">
-                                    <form method="post" th:action="@{/admin/asignacion}" class="stack">
-                                        <input type="hidden" name="donacion" th:value="${donacionElegida.codigo}"/>
-                                        <input type="hidden" name="entidad" th:value="${recomendacion.propuesta.entidad}"/>
-                                        <div class="grid grid-2">
-                                            <div class="stack-sm">
-                                                <p class="text-caption text-muted">Entidad destino</p>
-                                                <p class="text-label" th:text="${recomendacion.propuesta.entidad}">Merendero Los Pibes</p>
-                                            </div>
-                                            <div class="stack-sm">
-                                                <p class="text-caption text-muted">Necesidad cubierta</p>
-                                                <p class="text-label" th:text="${recomendacion.propuesta.necesidad}">Preparación de viandas</p>
-                                            </div>
-                                            <div class="stack-sm">
-                                                <p class="text-caption text-muted">Cantidad a asignar</p>
-                                                <p class="text-label" th:text="${recomendacion.propuesta.cantidad}">45 unidades</p>
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <th:block th:replace="~{fragments/button :: boton(texto='Confirmar asignación', tipo='submit', icono='check')}"/>
-                                        </div>
-                                    </form>
-                                </div>
-                            </th:block>
-                        </th:block>
-                    </th:block>
-                </section>
-
-                <section class="stack" aria-labelledby="titulo-manual">
-                    <h2 id="titulo-manual">Asignación manual</h2>
-                    <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/asignacion :: div#asignacion-manual})}">
-                        <div id="asignacion-manual">
-                            <form method="post" th:action="@{/admin/asignacion}" class="stack">
-                                <input type="hidden" name="donacion" th:value="${donacionElegida.codigo}"/>
-                                <p class="text-body-sm text-muted">Usala si preferís otra entidad distinta de la propuesta.</p>
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Entidad destino', paraId='entidad', requerido=true,
-                                          control=~{fragments/select :: seleccion(id='entidad', nombre='entidad', opciones=${opcionesEntidad}, obligatorio=true, placeholder='Elegí la entidad')})}"/>
-                                <div>
-                                    <th:block th:replace="~{fragments/button :: boton(texto='Asignar a esta entidad', variante='outline', tipo='submit')}"/>
-                                </div>
-                            </form>
                         </div>
                     </th:block>
                 </section>

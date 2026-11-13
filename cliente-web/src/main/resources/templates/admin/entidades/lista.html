@@ -12,10 +12,24 @@
         <th:block th:replace="~{admin/fragmentos :: aviso}"/>
 
         <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Entidades',
-                  subtitulo='Alta, baja y modificación de las entidades beneficiarias.',
-                  accion=~{fragments/button :: boton(texto='Agregar entidad', icono='plus', href=@{/admin/entidades/nueva})})}"/>
+                  subtitulo='Alta, baja y modificación de las entidades beneficiarias. También pueden registrarse solas desde el registro público.',
+                  accion=~{admin/entidades/lista :: div#acciones-entidades})}">
+            <div id="acciones-entidades" class="row wrap">
+                <th:block th:replace="~{fragments/button :: boton(texto='Agregar entidad', icono='plus', href=@{/admin/entidades/nueva})}"/>
+            </div>
+        </th:block>
 
         <div class="stack">
+            <form method="get" th:action="@{/admin/entidades}" class="row wrap" role="search">
+                <div class="grow">
+                    <label class="sr-only" for="buscar">Buscar entidad</label>
+                    <th:block th:replace="~{fragments/input :: entrada(id='buscar', nombre='q', valor=${busqueda}, icono='search', placeholder='Buscar entidad')}"/>
+                </div>
+                <th:block th:replace="~{fragments/button :: boton(texto='Buscar', tipo='submit', icono='search')}"/>
+                <th:block th:if="${busqueda != null and !#strings.isEmpty(busqueda)}">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Limpiar', variante='ghost', href=@{/admin/entidades})}"/>
+                </th:block>
+            </form>
             <h2 th:text="${'Entidades beneficiarias (' + #lists.size(entidades) + ')'}">Entidades beneficiarias (5)</h2>
 
             <div class="dt-tablewrap" th:unless="${#lists.isEmpty(entidades)}">
@@ -54,8 +68,8 @@
             </div>
 
             <th:block th:if="${#lists.isEmpty(entidades)}">
-                <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='building', titulo='Todavía no hay entidades', texto='Agregá la primera para poder asignarle donaciones.',
-                          accion=~{fragments/button :: boton(texto='Agregar entidad', icono='plus', href=@{/admin/entidades/nueva})})}"/>
+                <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='building', titulo=${busqueda != null and !#strings.isEmpty(busqueda) ? 'No hay entidades que coincidan con la búsqueda' : 'Todavía no hay entidades'}, texto='Aparecen cuando se registran desde el sitio público.',
+                          accion=${null})}"/>
             </th:block>
         </div>
     </main>

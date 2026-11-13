@@ -4,10 +4,12 @@ import java.net.URI;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -22,6 +24,7 @@ import com.donatrack.autenticacion.config.KeycloakProperties;
 import com.donatrack.autenticacion.excepciones.ConflictoException;
 import com.donatrack.autenticacion.excepciones.ServicioExternoException;
 import com.donatrack.autenticacion.keycloak.client.dto.NuevoUsuario;
+import com.donatrack.autenticacion.usuario.dominio.PedidoRecuperacion;
 import com.donatrack.autenticacion.usuario.dominio.Usuario;
 import com.donatrack.autenticacion.usuario.dominio.Rol;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -41,6 +44,9 @@ public class HttpKeycloakAdmin implements KeycloakAdmin {
     private static final int MAXIMO_POR_ROL = 1000;
     /** Atributo propio del usuario: tiene una contraseña temporal que debe cambiar en el primer ingreso. */
     static final String ATRIBUTO_CAMBIO_CONTRASENA = "debeCambiarContrasena";
+    /** Atributos propios del "olvidé mi contraseña" pendiente: hash del secreto del link y vencimiento (ISO-8601). */
+    static final String ATRIBUTO_RECUPERACION_HASH = "recuperacionHash";
+    static final String ATRIBUTO_RECUPERACION_VENCIMIENTO = "recuperacionVencimiento";
 
     private final RestClient restClient;
     private final KeycloakProperties propiedades;
@@ -239,9 +245,52 @@ public class HttpKeycloakAdmin implements KeycloakAdmin {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public void marcarCambioDeContrasena(String idUsuario, boolean debeCambiar) {
-        // Keycloak reemplaza todos los atributos en cada PUT: se parte de la representación completa.
+        modificarAtributos(idUsuario, atributos -> {
+            if (debeCambiar) {
+                atributos.put(ATRIBUTO_CAMBIO_CONTRASENA, List.of("true"));
+            } else {
+                atributos.remove(ATRIBUTO_CAMBIO_CONTRASENA);
+            }
+        });
+    }
+
+    @Override
+    public void guardarPedidoRecuperacion(String idUsuario, PedidoRecuperacion pedido) {
+        modificarAtributos(idUsuario, atributos -> {
+            atributos.put(ATRIBUTO_RECUPERACION_HASH, List.of(pedido.hashSecreto()));
+            atributos.put(ATRIBUTO_RECUPERACION_VENCIMIENTO, List.of(pedido.vencimiento().toString()));
+        });
+    }
+
+    @Override
+    public Optional<PedidoRecuperacion> pedidoRecuperacion(String idUsuario) {
+        RepresentacionUsuario usuario;
+        try {
+            usuario = restClient.get()
+                .uri("/admin/realms/{realm}/users/{id}", propiedades.realm(), idUsuario)
+                .headers(headers -> headers.setBearerAuth(token()))
+                .retrieve()
+                .body(RepresentacionUsuario.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            return Optional.empty();
+        } catch (RestClientException e) {
+            throw new ServicioExternoException("No se pudo consultar el usuario " + idUsuario + " en Keycloak", e);
+        }
+        return Optional.ofNullable(usuario).flatMap(RepresentacionUsuario::pedidoRecuperacion);
+    }
+
+    @Override
+    public void borrarPedidoRecuperacion(String idUsuario) {
+        modificarAtributos(idUsuario, atributos -> {
+            atributos.remove(ATRIBUTO_RECUPERACION_HASH);
+            atributos.remove(ATRIBUTO_RECUPERACION_VENCIMIENTO);
+        });
+    }
+
+    /** Keycloak reemplaza todos los atributos en cada PUT: se parte de la representación completa del usuario. */
+    @SuppressWarnings("unchecked")
+    private void modificarAtributos(String idUsuario, Consumer<Map<String, Object>> cambio) {
         Map<String, Object> representacion;
         try {
             representacion = restClient.get()
@@ -260,11 +309,7 @@ public class HttpKeycloakAdmin implements KeycloakAdmin {
         if (actuales instanceof Map<?, ?> mapa) {
             atributos.putAll((Map<String, Object>) mapa);
         }
-        if (debeCambiar) {
-            atributos.put(ATRIBUTO_CAMBIO_CONTRASENA, List.of("true"));
-        } else {
-            atributos.remove(ATRIBUTO_CAMBIO_CONTRASENA);
-        }
+        cambio.accept(atributos);
         representacion.put("attributes", atributos);
         actualizar(idUsuario, representacion, "No se pudo actualizar el usuario " + idUsuario);
     }
@@ -349,6 +394,27 @@ public class HttpKeycloakAdmin implements KeycloakAdmin {
                 && attributes.getOrDefault(ATRIBUTO_CAMBIO_CONTRASENA, List.of()).contains("true");
             return new Usuario(id, email, firstName, lastName, rol, !Boolean.FALSE.equals(enabled), fechaAlta,
                 debeCambiar);
+        }
+
+        Optional<PedidoRecuperacion> pedidoRecuperacion() {
+            String hash = atributo(ATRIBUTO_RECUPERACION_HASH);
+            String vencimiento = atributo(ATRIBUTO_RECUPERACION_VENCIMIENTO);
+            if (hash == null || vencimiento == null) {
+                return Optional.empty();
+            }
+            try {
+                return Optional.of(new PedidoRecuperacion(hash, Instant.parse(vencimiento)));
+            } catch (DateTimeParseException e) {
+                return Optional.empty();
+            }
+        }
+
+        private String atributo(String nombre) {
+            if (attributes == null) {
+                return null;
+            }
+            List<String> valores = attributes.getOrDefault(nombre, List.of());
+            return valores.isEmpty() ? null : valores.get(0);
         }
     }
 }

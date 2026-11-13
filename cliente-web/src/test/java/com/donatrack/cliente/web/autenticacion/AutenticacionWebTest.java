@@ -30,6 +30,9 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.donatrack.cliente.conexiones.Conexion;
+import com.donatrack.cliente.conexiones.ConexionDonaciones;
+import com.donatrack.cliente.conexiones.errores.ConexionException;
 import com.donatrack.cliente.seguridad.ClienteAutenticacion;
 import com.donatrack.cliente.seguridad.ErrorServicioException;
 import com.donatrack.cliente.seguridad.ProveedorAutenticacionDonaTrack;
@@ -54,6 +57,23 @@ class AutenticacionWebTest {
 
     @MockitoBean
     private RenovadorTokens renovadorTokens;
+
+    @MockitoBean
+    private ConexionDonaciones donaciones;
+
+    // Los pide InicioController (la landing a la que redirigen login y logout).
+    @MockitoBean
+    private com.donatrack.cliente.publico.api.DonacionesPublicasApi donacionesPublicas;
+
+    @MockitoBean
+    private com.donatrack.cliente.publico.api.RankingPublicoApi rankingPublico;
+
+    private final Conexion donacionesSinAviso = org.mockito.Mockito.mock(Conexion.class);
+
+    @org.junit.jupiter.api.BeforeEach
+    void conexionSinAviso() {
+        when(donaciones.sinAviso()).thenReturn(donacionesSinAviso);
+    }
 
     @Test
     void paginaDeLogin_esPublicaYTraeElTokenCsrf() throws Exception {
@@ -107,7 +127,7 @@ class AutenticacionWebTest {
     }
 
     @Test
-    void registroDonante_armaLosDatosYLlamaAAutenticacion() throws Exception {
+    void registroDonante_armaLosDatosYLlamaADonaciones() throws Exception {
         mvc.perform(post("/registro/donante").with(csrf())
                 .param("nombre", "Ana").param("apellido", "Pérez").param("genero", "FEMENINO")
                 .param("tipoDocumento", "DNI").param("documento", "40111222").param("email", "ana@mail.com")
@@ -115,24 +135,26 @@ class AutenticacionWebTest {
                 .param("contrasena", "UnaClave123").param("confirmacion", "UnaClave123"))
             .andExpect(redirectedUrl("/login"));
 
-        verify(clienteAutenticacion).registrar(eq("DONANTE"), eq("UnaClave123"),
-            argThat(datos -> "HUMANA".equals(datos.get("tipoPersona")) && datos.containsKey("personaGenerica")));
+        verify(donacionesSinAviso).postRequest(eq("/registro/donantes"), org.mockito.ArgumentMatchers.isNull(),
+            argThat(cuerpo -> cuerpo instanceof java.util.Map<?, ?> m && "UnaClave123".equals(m.get("contrasena"))
+                && m.get("datos") instanceof java.util.Map<?, ?> d && "HUMANA".equals(d.get("tipoPersona")) && d.containsKey("personaGenerica")),
+            eq(Object.class));
     }
 
     @Test
-    void registro_contrasenasDistintas_muestraElErrorSinLlamarAAutenticacion() throws Exception {
+    void registro_contrasenasDistintas_muestraElErrorSinLlamarAlServicio() throws Exception {
         mvc.perform(post("/registro/entidad").with(csrf()).param("razonSocial", "Comedor")
                 .param("contrasena", "UnaClave123").param("confirmacion", "OtraClave123"))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Las contraseñas no coinciden.")));
 
-        verify(clienteAutenticacion, never()).registrar(anyString(), anyString(), anyMap());
+        verify(donacionesSinAviso, never()).postRequest(anyString(), any(), any(), any(Class.class));
     }
 
     @Test
     void registro_errorDelServicio_seMuestraAlUsuario() throws Exception {
-        when(clienteAutenticacion.registrar(anyString(), anyString(), anyMap()))
-            .thenThrow(new ErrorServicioException(409, "Ya existe un usuario con el email ana@mail.com"));
+        when(donacionesSinAviso.postRequest(anyString(), any(), any(), any(Class.class)))
+            .thenThrow(new ConexionException("donaciones", 409, "Ya existe un usuario con el email ana@mail.com", null));
 
         mvc.perform(post("/registro/entidad").with(csrf()).param("razonSocial", "Comedor").param("email", "ana@mail.com")
                 .param("contrasena", "UnaClave123").param("confirmacion", "UnaClave123"))
@@ -148,6 +170,32 @@ class AutenticacionWebTest {
             .andExpect(redirectedUrl("/?salio"));
 
         verify(clienteAutenticacion).logout(usuario.getTokens());
+    }
+
+    @Test
+    void restablecer_conElLinkDelMail_muestraElFormularioConElToken() throws Exception {
+        mvc.perform(get("/restablecer-contrasena").param("token", "id.secreto"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("value=\"id.secreto\"")));
+    }
+
+    @Test
+    void restablecer_guardaLaContrasenaYVaAlLogin() throws Exception {
+        mvc.perform(post("/restablecer-contrasena").with(csrf()).param("token", "id.secreto")
+                .param("contrasenaNueva", "NuevaClave123").param("confirmacion", "NuevaClave123"))
+            .andExpect(redirectedUrl("/login"));
+
+        verify(clienteAutenticacion).restablecerContrasena("id.secreto", "NuevaClave123");
+    }
+
+    @Test
+    void restablecer_conContrasenasDistintas_noLlamaAAutenticacion() throws Exception {
+        mvc.perform(post("/restablecer-contrasena").with(csrf()).param("token", "id.secreto")
+                .param("contrasenaNueva", "NuevaClave123").param("confirmacion", "OtraClave123"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Las contraseñas no coinciden.")));
+
+        verify(clienteAutenticacion, never()).restablecerContrasena(anyString(), anyString());
     }
 
     @Test

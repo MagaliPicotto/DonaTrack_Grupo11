@@ -39,6 +39,13 @@ public class ClienteAutenticacion {
             .retrieve().body(SesionAutenticacion.class));
     }
 
+    /** GET /me: datos del usuario logueado (nombre y apellido, que /login no trae). */
+    public JsonNode me(String accessToken) {
+        return llamar(() -> restClient.get().uri("/me")
+            .headers(h -> h.setBearerAuth(accessToken))
+            .retrieve().body(JsonNode.class));
+    }
+
     public void logout(TokensSesion tokens) {
         llamar(() -> restClient.post().uri("/logout")
             .headers(h -> h.setBearerAuth(tokens.accessToken()))
@@ -62,12 +69,12 @@ public class ClienteAutenticacion {
             .retrieve().toBodilessEntity());
     }
 
-    /** Registro público: {@code tipo} DONANTE o ENTIDAD_BENEFICIARIA, {@code datos} con el formato de donaciones. */
-    public JsonNode registrar(String tipo, String contrasena, Map<String, Object> datos) {
-        return llamar(() -> restClient.post().uri("/registro")
+    /** Elige la contraseña nueva con el token del link que llegó por mail. 400 si el link no sirve. */
+    public void restablecerContrasena(String token, String nueva) {
+        llamar(() -> restClient.post().uri("/contrasena/restablecimiento")
             .contentType(MediaType.APPLICATION_JSON)
-            .body(Map.of("tipo", tipo, "contrasena", contrasena, "datos", datos))
-            .retrieve().body(JsonNode.class));
+            .body(Map.of("token", token, "contrasenaNueva", nueva))
+            .retrieve().toBodilessEntity());
     }
 
     private static <T> T llamar(Supplier<T> pedido) {

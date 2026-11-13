@@ -11,7 +11,7 @@
         <section class="dt-auth stack">
             <div>
                 <h1 class="text-page-title dt-auth__titulo">Recuperar contraseña</h1>
-                <p class="text-muted">Te enviamos por mail una contraseña temporal. Al ingresar vas a tener que elegir una nueva.</p>
+                <p class="text-muted">Te enviamos por mail un link para elegir una contraseña nueva. Hasta que la cambies, sigue valiendo la actual.</p>
             </div>
             <div th:if="${exito != null}">
                 <th:block th:replace="~{fragments/callout :: aviso(tono='success', titulo=${null}, texto=${exito})}"/>
@@ -21,7 +21,7 @@
             </div>
             <form th:action="@{/recuperar-contrasena}" method="post" class="stack" novalidate>
                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo electrónico', paraId='email', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='email', nombre='email', tipo='email', valor=${null}, icono='mail', placeholder='nombre@correo.com', autocomplete='email', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
-                <th:block th:replace="~{fragments/button :: boton(texto='Enviar contraseña temporal', variante='primary', tamano='lg', tipo='submit', href=${null}, bloque=true, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Enviar link', variante='primary', tamano='lg', tipo='submit', href=${null}, bloque=true, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
             </form>
             <p class="dt-auth__pie text-body-sm"><a th:href="@{/login}">Volver a iniciar sesión</a></p>
         </section>

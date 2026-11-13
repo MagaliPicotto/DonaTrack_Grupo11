@@ -31,8 +31,6 @@ class PaginasPublicasTest extends PublicoMvcTestBase {
             "/entidades                              | Entidades beneficiarias",
             "/entidades/" + ESCUELA_RURAL + "        | Escuela Rural N°10",
             "/legal                                  | Términos y privacidad",
-            "/login                                  | Bienvenido a DonaTrack",
-            "/recuperar-contrasena                   | Recuperar contraseña",
             "/sesion-expirada                        | Tu sesión expiró por inactividad"
     })
     void cadaPaginaRespondeConSuTituloYSinExpresionesSinResolver(String ruta, String h1) throws Exception {
@@ -158,15 +156,6 @@ class PaginasPublicasTest extends PublicoMvcTestBase {
                 .andExpect(content().string(containsString("WCAG 2.1")))
                 .andExpect(content().string(containsString("id=\"fotografias\"")))
                 .andExpect(content().string(containsString("Proyecto académico.")));
-    }
-
-    @Test
-    void googleMockVuelveAlLoginConAviso() throws Exception {
-        mockMvc.perform(get("/oauth2/authorization/keycloak"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/login"))
-                .andExpect(flash().attribute(Toast.ATRIBUTO,
-                        Toast.info("El inicio con Google se habilita cuando se integre el servicio de autenticación")));
     }
 
 }

@@ -13,7 +13,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import org.springframework.web.bind.annotation.DeleteMapping;
+
 import com.donatrack.autenticacion.usuario.dto.AltaUsuarioLote;
+import com.donatrack.autenticacion.usuario.dto.AltaUsuarioRequest;
+import com.donatrack.autenticacion.usuario.dto.AltaUsuarioResponse;
 import com.donatrack.autenticacion.usuario.dto.CambioEmailRequest;
 import com.donatrack.autenticacion.usuario.dto.ResultadoAltaLote;
 import com.donatrack.autenticacion.usuario.service.GestorUsuariosInternos;
@@ -33,6 +37,24 @@ public class UsuariosInternosController {
 
     public UsuariosInternosController(GestorUsuariosInternos gestor) {
         this.gestor = gestor;
+    }
+
+    @Operation(summary = "Crear el usuario de una persona (uso interno)",
+        description = "Lo usa donaciones al registrar una persona o al darla de alta una persona administradora. Con "
+            + "contraseña: la eligió la persona. Sin ella: se genera una temporal y le llega por mail. 409 si el email "
+            + "ya tiene usuario.")
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public AltaUsuarioResponse crear(@Valid @RequestBody AltaUsuarioRequest pedido) {
+        return gestor.crear(pedido);
+    }
+
+    @Operation(summary = "Borrar un usuario (uso interno)",
+        description = "Deshace un alta que quedó a medias (falló el alta de la persona en donaciones).")
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminar(@PathVariable String id) {
+        gestor.eliminar(id);
     }
 
     @Operation(summary = "Dar usuario a un lote de personas (uso interno)",

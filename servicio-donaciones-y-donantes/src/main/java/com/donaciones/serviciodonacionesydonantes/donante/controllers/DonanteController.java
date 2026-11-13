@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donante.controllers;
 
+import com.donaciones.serviciodonacionesydonantes.registro.services.GestorRegistro;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.services.VerificadorPropiedad;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.models.Rol;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Roles;
@@ -52,17 +53,20 @@ public class DonanteController {
     private final ValidadorInactividad validadorInactividad;
     private final GestorDonaciones gestorDonaciones;
     private final VerificadorPropiedad verificadorPropiedad;
+    private final GestorRegistro gestorRegistro;
 
     public DonanteController(DonanteService donanteService,
             ImportacionDonantesService importacionDonantesService,
             ValidadorInactividad validadorInactividad,
             GestorDonaciones gestorDonaciones,
-            VerificadorPropiedad verificadorPropiedad) {
+            VerificadorPropiedad verificadorPropiedad,
+            GestorRegistro gestorRegistro) {
         this.donanteService = donanteService;
         this.importacionDonantesService = importacionDonantesService;
         this.validadorInactividad = validadorInactividad;
         this.gestorDonaciones = gestorDonaciones;
         this.verificadorPropiedad = verificadorPropiedad;
+        this.gestorRegistro = gestorRegistro;
     }
 
     @Roles(Rol.ADMIN)
@@ -74,7 +78,7 @@ public class DonanteController {
 
     // — ABM básico —
 
-    @Roles(Rol.SERVICIO)
+    @Roles({Rol.ADMIN, Rol.SERVICIO})
     @PostMapping
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
@@ -84,9 +88,14 @@ public class DonanteController {
         }
     ))
     public ResponseEntity<UUID> crear(@RequestBody CrearDonanteDTO request,
-            @Parameter(description = "Usuario de Keycloak al que queda vinculada la persona (lo envía el servicio de autenticación).")
-            @RequestParam(required = false) String idUsuario) {
-        UUID id = donanteService.crear(request, idUsuario);
+            @Parameter(description = "true: alta en el depósito por una persona administradora (R15); se le crea el "
+                + "usuario con una contraseña temporal que le llega por mail. false (por defecto): el donante queda sin "
+                + "usuario (por ejemplo, el seed).")
+            @RequestParam(defaultValue = "false") boolean conUsuario) {
+        if (conUsuario) {
+            return ResponseEntity.status(201).body(gestorRegistro.registrarDonante(request, null));
+        }
+        UUID id = donanteService.crear(request, null);
         if (id == null) {
             return ResponseEntity.status(409).build();
         }

@@ -52,11 +52,23 @@ public class ProveedorAutenticacionDonaTrack implements AuthenticationProvider {
         }
 
         JsonNode persona = personaDe(sesion);
-        UsuarioWeb usuario = new UsuarioWeb(sesion.idUsuario(), sesion.email(), sesion.rol(),
+        UsuarioWeb usuario = new UsuarioWeb(sesion.idUsuario(), sesion.email(), nombreDe(sesion), sesion.rol(),
             uuid(persona, "idDonante"), uuid(persona, "idEntidad"), sesion.debeCambiarContrasena(),
             TokensSesion.de(sesion));
         return UsernamePasswordAuthenticationToken.authenticated(usuario, null,
             List.of(new SimpleGrantedAuthority("ROLE_" + sesion.rol())));
+    }
+
+    /** Nombre y apellido desde /me; si autenticación no responde, el login sigue y se muestra el email. */
+    private String nombreDe(SesionAutenticacion sesion) {
+        try {
+            JsonNode yo = autenticacion.me(sesion.accessToken());
+            String nombre = yo != null && yo.hasNonNull("nombre") ? yo.get("nombre").asText() : "";
+            String apellido = yo != null && yo.hasNonNull("apellido") ? yo.get("apellido").asText() : "";
+            return (nombre + " " + apellido).trim();
+        } catch (ErrorServicioException e) {
+            return null;
+        }
     }
 
     /** Persona del usuario en donaciones; null para admins y choferes (no tienen persona). */

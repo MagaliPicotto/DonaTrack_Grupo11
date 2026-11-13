@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.entidad.controller;
 
+import com.donaciones.serviciodonacionesydonantes.registro.services.GestorRegistro;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.services.VerificadorPropiedad;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Publico;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.models.Rol;
@@ -52,18 +53,21 @@ public class EntidadBeneficiariaController {
     private final GestorDonaciones gestorDonaciones;
     private final DonacionResponseMapper donacionResponseMapper;
     private final VerificadorPropiedad verificadorPropiedad;
+    private final GestorRegistro gestorRegistro;
 
     public EntidadBeneficiariaController(
             GestorEntidadesBeneficiarias gestorEntidadesBeneficiarias,
             GestorNecesidades gestorNecesidades,
             GestorDonaciones gestorDonaciones,
             DonacionResponseMapper donacionResponseMapper,
-            VerificadorPropiedad verificadorPropiedad) {
+            VerificadorPropiedad verificadorPropiedad,
+            GestorRegistro gestorRegistro) {
         this.gestorEntidadesBeneficiarias = gestorEntidadesBeneficiarias;
         this.gestorNecesidades = gestorNecesidades;
         this.gestorDonaciones = gestorDonaciones;
         this.donacionResponseMapper = donacionResponseMapper;
         this.verificadorPropiedad = verificadorPropiedad;
+        this.gestorRegistro = gestorRegistro;
     }
 
     @Publico
@@ -117,30 +121,20 @@ public class EntidadBeneficiariaController {
             .toList());
     }
 
-    @Roles(Rol.SERVICIO)
+    @Roles({Rol.ADMIN, Rol.SERVICIO})
     @PostMapping
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
         mediaType = "application/json",
         examples = @ExampleObject(name = "Entidad beneficiaria", value = SwaggerExamples.ENTIDAD_BENEFICIARIA)
     ))
     public ResponseEntity<EntidadResponse> crear(@RequestBody EntidadBeneficiariaDto dto,
-            @Parameter(description = "Usuario de Keycloak al que queda vinculada la entidad (lo envía el servicio de autenticación).")
-            @RequestParam(required = false) String idUsuario) {
-        List<Contacto> contactos = dto.contactos().stream()
-            .map(c -> new Contacto(TipoContacto.valueOf(c.tipo()), c.detalle(), c.esPredeterminado()))
-            .toList();
-
-        Direccion direccion = aDireccion(dto.direccion());
-
-        Documento documento = new Documento(TipoDocumento.valueOf(dto.documento().tipo()), dto.documento().detalle());
-
-        PersonaJuridica personaJuridica = new PersonaJuridica(contactos, direccion, documento,
-            dto.razonSocial(), new ArrayList<>(), dto.tipoJuridico(), dto.rubro());
-        personaJuridica.setIdUsuario(idUsuario);
-
-        EntidadBeneficiaria entidad = new EntidadBeneficiaria(personaJuridica, null);
-
-        return ResponseEntity.status(201).body(respuesta(gestorEntidadesBeneficiarias.crear(entidad)));
+            @Parameter(description = "true: alta por una persona administradora; se le crea el usuario con una "
+                + "contraseña temporal que le llega por mail. false (por defecto): la entidad queda sin usuario.")
+            @RequestParam(defaultValue = "false") boolean conUsuario) {
+        EntidadBeneficiaria creada = conUsuario
+            ? gestorRegistro.registrarEntidad(dto, null)
+            : gestorEntidadesBeneficiarias.crear(gestorEntidadesBeneficiarias.desde(dto));
+        return ResponseEntity.status(201).body(respuesta(creada));
     }
 
     @Roles({Rol.ADMIN, Rol.ENTIDAD_BENEFICIARIA})

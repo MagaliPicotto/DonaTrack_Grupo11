@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.donatrack.cliente.conexiones.ConexionDonaciones;
+import com.donatrack.cliente.conexiones.errores.ConexionException;
 import com.donatrack.cliente.seguridad.ClienteAutenticacion;
 import com.donatrack.cliente.seguridad.ErrorServicioException;
 import com.donatrack.cliente.seguridad.RenovadorTokens;
@@ -26,13 +28,18 @@ import com.donatrack.cliente.ui.Ui.Opcion;
 public class AutenticacionController {
 
     private static final int MINIMO_CONTRASENA = 8;
+    private static final String LINK_INVALIDO =
+        "El link para restablecer la contraseña es inválido, venció o ya se usó. Pedí uno nuevo.";
 
     private final ClienteAutenticacion autenticacion;
     private final RenovadorTokens renovadorTokens;
+    private final ConexionDonaciones donaciones;
 
-    public AutenticacionController(ClienteAutenticacion autenticacion, RenovadorTokens renovadorTokens) {
+    public AutenticacionController(ClienteAutenticacion autenticacion, RenovadorTokens renovadorTokens,
+            ConexionDonaciones donaciones) {
         this.autenticacion = autenticacion;
         this.renovadorTokens = renovadorTokens;
+        this.donaciones = donaciones;
     }
 
     @GetMapping("/login")
@@ -88,11 +95,13 @@ public class AutenticacionController {
             Model model, RedirectAttributes redireccion, java.util.function.Supplier<String> volverAlFormulario) {
         String problema = validarContrasena(contrasena, confirmacion);
         if (problema == null) {
+            // El registro lo hace donaciones (dueño de donantes y entidades), que le pide el usuario a autenticación.
+            String ruta = "DONANTE".equals(tipo) ? "/registro/donantes" : "/registro/entidades";
             try {
-                autenticacion.registrar(tipo, contrasena, datos);
+                donaciones.sinAviso().postRequest(ruta, null, Map.of("contrasena", contrasena, "datos", datos), Object.class);
                 redireccion.addFlashAttribute("exito", "¡Listo! Tu cuenta quedó creada. Ya podés iniciar sesión.");
                 return "redirect:/login";
-            } catch (ErrorServicioException e) {
+            } catch (ConexionException e) {
                 problema = e.getMessage();
             }
         }
@@ -110,11 +119,40 @@ public class AutenticacionController {
     public String pedirRecuperacion(@RequestParam String email, Model model) {
         try {
             autenticacion.recuperarContrasena(email);
-            model.addAttribute("exito", "Si el email tiene una cuenta, te enviamos una contraseña temporal. Revisá tu correo.");
+            model.addAttribute("exito", "Si el email tiene una cuenta, te enviamos un link para elegir una contraseña "
+                + "nueva. Revisá tu correo.");
         } catch (ErrorServicioException e) {
             model.addAttribute("error", e.getMessage());
         }
         return "autenticacion/recuperar-contrasena";
+    }
+
+    /** Página del link que llega por mail al pedir la recuperación. */
+    @GetMapping("/restablecer-contrasena")
+    public String restablecerContrasena(@RequestParam(required = false) String token, Model model) {
+        model.addAttribute("token", token);
+        if (token == null || token.isBlank()) {
+            model.addAttribute("error", LINK_INVALIDO);
+        }
+        return "autenticacion/restablecer-contrasena";
+    }
+
+    @PostMapping("/restablecer-contrasena")
+    public String restablecerContrasena(@RequestParam String token, @RequestParam String contrasenaNueva,
+            @RequestParam String confirmacion, Model model, RedirectAttributes redireccion) {
+        String problema = validarContrasena(contrasenaNueva, confirmacion);
+        if (problema == null) {
+            try {
+                autenticacion.restablecerContrasena(token, contrasenaNueva);
+                redireccion.addFlashAttribute("exito", "Tu contraseña se cambió. Ya podés iniciar sesión con la nueva.");
+                return "redirect:/login";
+            } catch (ErrorServicioException e) {
+                problema = e.getMessage();
+            }
+        }
+        model.addAttribute("token", token);
+        model.addAttribute("error", problema);
+        return "autenticacion/restablecer-contrasena";
     }
 
     @GetMapping("/cuenta/cambiar-contrasena")

@@ -8,10 +8,10 @@ import com.donatrack.cliente.publico.api.dto.EstadisticasSistema;
 import com.donatrack.cliente.publico.api.dto.FotoEntrega;
 import com.donatrack.cliente.publico.api.dto.PuntoMapa;
 
-/** Datos públicos de donaciones. Hoy lo implementa un mock; mañana, un cliente REST con @Profile("api"). */
+/** Datos públicos de donaciones. Cliente REST contra los servicios reales. */
 public interface DonacionesPublicasApi {
 
-    /** incentivos: GET /estadisticas/sistema */
+    /** incentivos: GET /estadisticas/sistema?desde&hasta (histórico: desde un piso configurable hasta hoy). */
     EstadisticasSistema estadisticas();
 
     /** donaciones: GET /donaciones-independientes?estado=ENTREGADO&entregadaDesde= (más recientes primero). */

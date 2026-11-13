@@ -5,9 +5,12 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
@@ -48,12 +51,15 @@ public class ApiLocal {
 
     /** Registra una donación sin fotos: el endpoint es multipart, con el JSON en la parte "datos". */
     public JsonNode postDonacion(String datos, UUID idDonante) {
-        MultipartBodyBuilder cuerpo = new MultipartBodyBuilder();
-        cuerpo.part("datos", datos, MediaType.APPLICATION_JSON);
+        // Sin MultipartBodyBuilder: necesita reactive-streams en el classpath y este servicio no es reactivo.
+        HttpHeaders cabecerasDatos = new HttpHeaders();
+        cabecerasDatos.setContentType(MediaType.APPLICATION_JSON);
+        MultiValueMap<String, Object> cuerpo = new LinkedMultiValueMap<>();
+        cuerpo.add("datos", new HttpEntity<>(datos, cabecerasDatos));
         return restClient.post()
             .uri("/donantes/{id}/donaciones", idDonante)
             .contentType(MediaType.MULTIPART_FORM_DATA)
-            .body(cuerpo.build())
+            .body(cuerpo)
             .retrieve()
             .body(JsonNode.class);
     }

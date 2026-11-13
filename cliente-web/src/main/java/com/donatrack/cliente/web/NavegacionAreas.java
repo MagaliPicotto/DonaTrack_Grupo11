@@ -6,19 +6,19 @@ import java.util.Map;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
-import com.donatrack.cliente.publico.api.dto.UsuarioDemo;
+import com.donatrack.cliente.publico.api.dto.UsuarioSesion;
 import com.donatrack.cliente.publico.vista.Etiquetas;
 import com.donatrack.cliente.publico.web.NavegacionPublica;
+import com.donatrack.cliente.seguridad.UsuarioActual;
 import com.donatrack.cliente.ui.Ui.Cuenta;
 import com.donatrack.cliente.ui.Ui.EnlaceNav;
 
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
 
 /**
  * Navegación común de las áreas privadas (donante, entidad, administración y chofer): pestañas de cada área,
  * usuario de la barra, inicio del área y pie de página. Así las tres áreas se ven y navegan igual.
- * Todavía no se controla el rol: cualquiera puede abrir las rutas (se hará con el servicio de autenticación).
+ * El rol de cada ruta lo controla SeguridadWebConfig; acá solo se muestra el usuario logueado.
  */
 @ControllerAdvice(basePackages = {
         "com.donatrack.cliente.web.donante",
@@ -26,13 +26,6 @@ import jakarta.servlet.http.HttpSession;
         "com.donatrack.cliente.web.admin",
         "com.donatrack.cliente.web.chofer"})
 public class NavegacionAreas {
-
-    /** Usuarios de demostración por rol (los mismos del login de demo y de los bocetos). */
-    private static final Map<String, UsuarioDemo> USUARIOS_DEMO = Map.of(
-            "DONANTE", new UsuarioDemo("ana.perez@mail.com", "Ana Pérez", "DONANTE"),
-            "ENTIDAD", new UsuarioDemo("direccion@escuelarural10.edu.ar", "Escuela Rural N°10", "ENTIDAD"),
-            "ADMIN", new UsuarioDemo("marcos.gil@donatrack.org", "Marcos Gil", "ADMIN"),
-            "CHOFER", new UsuarioDemo("julian.romero@donatrack.org", "Julián Romero", "CHOFER"));
 
     private static final Etiquetas ETIQUETAS = new Etiquetas();
 
@@ -86,7 +79,7 @@ public class NavegacionAreas {
         return PanelesPorRol.inicio(rolDeLaRuta(request));
     }
 
-    /** Nombre de la barra: el del usuario logueado si tiene el rol del área; si no, el usuario de demo del área. */
+    /** Nombre de la barra: el del usuario logueado. */
     @ModelAttribute("usuarioArea")
     public String usuarioArea(HttpServletRequest request) {
         return usuario(request).nombre();
@@ -95,25 +88,15 @@ public class NavegacionAreas {
     /** Datos del modal "Mi cuenta" (fragments/user-modal). */
     @ModelAttribute("cuentaUsuario")
     public Cuenta cuentaUsuario(HttpServletRequest request) {
-        UsuarioDemo usuario = usuario(request);
-        boolean logueado = usuarioLogueado(request) != null && usuarioLogueado(request).equals(usuario);
+        UsuarioSesion usuario = usuario(request);
         return new Cuenta(usuario.nombre(), usuario.email(), ETIQUETAS.rol(usuario.rol()),
-                PanelesPorRol.inicio(usuario.rol()), logueado);
+                PanelesPorRol.inicio(usuario.rol()), UsuarioActual.obtener() != null);
     }
 
-    private static UsuarioDemo usuario(HttpServletRequest request) {
-        String rol = rolDeLaRuta(request);
-        UsuarioDemo logueado = usuarioLogueado(request);
-        if (logueado != null && logueado.rol().equals(rol)) {
-            return logueado;
-        }
-        return USUARIOS_DEMO.get(rol);
-    }
-
-    private static UsuarioDemo usuarioLogueado(HttpServletRequest request) {
-        HttpSession sesion = request.getSession(false);
-        return sesion != null && sesion.getAttribute(NavegacionPublica.USUARIO_DEMO) instanceof UsuarioDemo usuario
-                ? usuario : null;
+    /** El usuario logueado; sin sesión (no pasa en producción: las rutas exigen login) queda un usuario genérico del rol de la ruta. */
+    private static UsuarioSesion usuario(HttpServletRequest request) {
+        UsuarioSesion logueado = NavegacionPublica.deSesion(UsuarioActual.obtener());
+        return logueado != null ? logueado : new UsuarioSesion("", "Usuario", rolDeLaRuta(request));
     }
 
     @ModelAttribute("footerEnlaces")

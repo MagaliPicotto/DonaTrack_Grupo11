@@ -32,7 +32,6 @@ final class AdminVista {
                 new EnlaceNav("Entidades", "/admin/entidades", ENTIDADES.equals(seccion)),
                 new EnlaceNav("Camiones", "/admin/camiones", CAMIONES.equals(seccion)),
                 new EnlaceNav("Ranking", "/admin/ranking", RANKING.equals(seccion))));
-        model.addAttribute("adminNotificaciones", AdminDatos.entregasFallidas().size());
         if (!model.containsAttribute("errores")) {
             model.addAttribute("errores", Map.of());
         }

@@ -46,11 +46,7 @@
                                   ayuda='Se usa para ubicar la entidad en el mapa y calcular la cercanía al asignar.',
                                   control=~{fragments/input :: entrada(id='calle', nombre='calle', valor=${form.calle}, obligatorio=true, autocomplete='address-line1',
                                             placeholder='Calle y número', icono='map-pin', invalido=${errores['calle'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Localidad o barrio', paraId='localidad', requerido=true, error=${errores['localidad']},
-                                  control=~{fragments/input :: entrada(id='localidad', nombre='localidad', valor=${form.localidad}, obligatorio=true, autocomplete='address-level2',
-                                            invalido=${errores['localidad'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Provincia', paraId='provincia',
-                                  control=~{fragments/input :: entrada(id='provincia', nombre='provincia', valor=${form.provincia}, autocomplete='address-level1')})}"/>
+                        <th:block th:replace="~{fragments/ubicacion :: provinciaCiudad(provincia=${form.provincia}, ciudad=${form.localidad}, nombreCiudad='localidad', etiquetaCiudad='Ciudad', error=${errores['localidad']})}"/>
                         <th:block th:replace="~{fragments/field :: campo(etiqueta='Teléfono', paraId='telefono', requerido=true, error=${errores['telefono']},
                                   control=~{fragments/input :: entrada(id='telefono', nombre='telefono', tipo='tel', valor=${form.telefono}, obligatorio=true, icono='phone',
                                             autocomplete='tel', placeholder='+54 11 4555-1234', invalido=${errores['telefono'] != null})})}"/>
@@ -58,15 +54,10 @@
                                   ayuda='Le enviamos el usuario para ingresar a DonaTrack.',
                                   control=~{fragments/input :: entrada(id='correo', nombre='correo', tipo='email', valor=${form.correo}, obligatorio=true, icono='mail',
                                             autocomplete='email', placeholder='contacto@entidad.org.ar', invalido=${errores['correo'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo alternativo', paraId='correoAlternativo', error=${errores['correoAlternativo']}, ayuda='Opcional.',
-                                  control=~{fragments/input :: entrada(id='correoAlternativo', nombre='correoAlternativo', tipo='email', valor=${form.correoAlternativo}, icono='mail',
-                                            invalido=${errores['correoAlternativo'] != null})})}"/>
                     </div>
                 </div>
             </th:block>
 
-            <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/fragmentos :: representantes(
-                      descripcion='Personas autorizadas a recibir las donaciones y confirmar las entregas. Les avisamos por correo.', correoRequerido=true)})}"/>
 
             <div class="row wrap">
                 <th:block th:replace="~{fragments/button :: boton(texto=${editando ? 'Guardar cambios' : 'Dar de alta'}, tipo='submit', tamano='lg', icono='check')}"/>

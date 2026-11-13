@@ -5,26 +5,27 @@ import java.util.List;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
-import com.donatrack.cliente.publico.api.dto.UsuarioDemo;
+import com.donatrack.cliente.publico.api.dto.UsuarioSesion;
 import com.donatrack.cliente.publico.vista.Etiquetas;
+import com.donatrack.cliente.seguridad.UsuarioActual;
+import com.donatrack.cliente.seguridad.UsuarioWeb;
 import com.donatrack.cliente.ui.Ui.Cuenta;
 import com.donatrack.cliente.ui.Ui.EnlaceNav;
 import com.donatrack.cliente.web.InicioController;
 import com.donatrack.cliente.web.PanelesPorRol;
 
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
 
 /**
  * Datos comunes de las páginas públicas: enlaces de la navbar de visitante (con el activo marcado),
- * el usuario de la sesión de demostración y el helper de etiquetas.
+ * el usuario logueado y el helper de etiquetas.
  * Se limita a los controllers del paquete publico y a la landing; no depende de otros beans.
  */
 @ControllerAdvice(basePackages = "com.donatrack.cliente.publico", assignableTypes = InicioController.class)
 public class NavegacionPublica {
 
-    /** Atributo de sesión del login de demostración (se reemplaza por la sesión de Keycloak). */
-    public static final String USUARIO_DEMO = "usuarioDemo";
+    /** Nombre del atributo del modelo con el usuario logueado (null si es visitante). */
+    public static final String USUARIO_SESION = "usuarioSesion";
 
     private static final Etiquetas ETIQUETAS = new Etiquetas();
 
@@ -38,23 +39,27 @@ public class NavegacionPublica {
                 new EnlaceNav("Entidades", contexto + "/entidades", ruta.startsWith("/entidades")));
     }
 
-    @ModelAttribute(USUARIO_DEMO)
-    public UsuarioDemo usuarioDemo(HttpServletRequest request) {
-        HttpSession sesion = request.getSession(false);
-        return sesion == null ? null : (UsuarioDemo) sesion.getAttribute(USUARIO_DEMO);
+    @ModelAttribute(USUARIO_SESION)
+    public UsuarioSesion usuarioSesion() {
+        return deSesion(UsuarioActual.obtener());
+    }
+
+    /** El usuario logueado tal como lo muestra la cabecera; null si es visitante. */
+    public static UsuarioSesion deSesion(UsuarioWeb usuario) {
+        return usuario == null ? null : new UsuarioSesion(usuario.getEmail(), usuario.getNombre(), usuario.getRol());
     }
 
     /** Panel del usuario logueado (destino de «Ir a mi panel»); null si no hay sesión. */
     @ModelAttribute("panelUsuario")
-    public String panelUsuario(HttpServletRequest request) {
-        UsuarioDemo usuario = usuarioDemo(request);
+    public String panelUsuario() {
+        UsuarioSesion usuario = usuarioSesion();
         return usuario == null ? null : PanelesPorRol.inicio(usuario.rol());
     }
 
     /** Datos del modal "Mi cuenta" de la barra; null si no hay sesión. */
     @ModelAttribute("cuentaUsuario")
-    public Cuenta cuentaUsuario(HttpServletRequest request) {
-        UsuarioDemo usuario = usuarioDemo(request);
+    public Cuenta cuentaUsuario() {
+        UsuarioSesion usuario = usuarioSesion();
         return usuario == null ? null : new Cuenta(usuario.nombre(), usuario.email(), ETIQUETAS.rol(usuario.rol()),
                 PanelesPorRol.inicio(usuario.rol()), true);
     }
