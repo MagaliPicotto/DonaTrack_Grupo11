@@ -2,6 +2,7 @@ package com.logistica.servicio_logistica.camion.models;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.annotation.Id;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Document(collection = "camiones")
 public class Camion {
@@ -44,6 +45,8 @@ public class Camion {
     public float getPeso() { return peso; }
     public void setPeso(float peso) { this.peso = peso; }
 
+    // Jackson solo reconoce getters get…/is…: sin esto "disponible" no viajaba en las respuestas (GET /camiones).
+    @JsonProperty("disponible")
     public boolean estaDisponible() { return disponible; }
     public void setDisponible(boolean disponible) { this.disponible = disponible; }
 }
