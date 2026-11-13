@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Dar de baja donante · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main>
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Dar de baja donante', subtitulo=${donante.nombre}, volverHref=@{/admin/donantes})}"/>
+
+        <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donantes/baja :: div#confirmar-baja})}">
+            <div id="confirmar-baja">
+                <form method="post" th:action="@{/admin/donantes/{id}/baja(id=${donante.id})}" class="stack">
+                    <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='alert-circle', tono='danger',
+                              titulo=${'¿Dar de baja a ' + donante.nombre + '?'}, subtitulo='No va a poder ingresar ni registrar nuevas donaciones.', contador=${null})}"/>
+                    <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo='Se conserva el historial.',
+                              texto=${'Las ' + donante.donaciones + ' donaciones registradas siguen visibles para la trazabilidad.'})}"/>
+                    <div class="row wrap">
+                        <th:block th:replace="~{fragments/button :: boton(texto='Confirmar baja', variante='danger', tipo='submit', icono='trash')}"/>
+                        <th:block th:replace="~{fragments/button :: boton(texto='Cancelar', variante='ghost', href=@{/admin/donantes})}"/>
+                    </div>
+                </form>
+            </div>
+        </th:block>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!--
+  Piezas propias del área de administración (no son componentes comunes).
+  Reutilizan los fragments de templates/fragments.
+
+    encabezado   Barra de navegación del administrador. Usa navEnlaces, adminUsuario y adminNotificaciones (AdminVista).
+    aviso        Banner con el resultado de la última acción (avisoTono, avisoTitulo, avisoTexto).
+    vacio        Estado vacío: vacio(simbolo='search', titulo='Sin resultados', texto='Probá con otros filtros.', accion=~{...})
+    estado       Badge de estado de donación: estado(e=${d.estado})
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<th:block th:fragment="encabezado">
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, loginHref=${null}, registroHref=${null},
+              notificaciones=${adminNotificaciones}, notificacionesHref=@{/admin/entregas-fallidas},
+              usuario=${adminUsuario}, iconoUsuario='shield', usuarioHref=@{/admin}, inicioHref=@{/admin})}"/>
+</th:block>
+
+<th:block th:fragment="aviso">
+    <div class="mb-6" role="status" aria-live="polite" th:if="${avisoTitulo != null or avisoTexto != null}">
+        <th:block th:replace="~{fragments/callout :: aviso(tono=${avisoTono}, titulo=${avisoTitulo}, texto=${avisoTexto ?: ''})}"/>
+    </div>
+</th:block>
+
+<div th:fragment="vacio" class="dt-card">
+    <div class="dt-card__body stack-sm text-center">
+        <p class="text-muted">
+            <th:block th:replace="~{fragments/icon :: icono(nombre=${simbolo ?: 'search'}, tamano=40, grosor=1.75, titulo=${null}, clase=${null})}"/>
+        </p>
+        <h3 th:text="${titulo}">Sin resultados</h3>
+        <p class="text-muted text-body-sm" th:if="${texto != null}" th:text="${texto}">Probá con otros filtros.</p>
+        <div class="mt-2" th:if="${accion != null}">
+            <th:block th:insert="${accion}"/>
+        </div>
+    </div>
+</div>
+
+<th:block th:fragment="estado">
+    <th:block th:replace="~{fragments/badge :: insignia(texto=${e.etiqueta}, tono=${e.tono}, estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+</th:block>
+
+</body>
+</html>

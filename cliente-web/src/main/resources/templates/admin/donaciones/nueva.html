@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Registrar donación · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main>
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Registrar donación', subtitulo='Cargá lo que ingresó al depósito.', volverHref=@{/admin/donaciones})}"/>
+
+        <div class="stack-lg">
+            <th:block th:replace="~{fragments/stepper :: pasos(pasos=${ {'Donante', 'Bien', 'Confirmación'} }, actual=${paso})}"/>
+
+            <th:block th:replace="~{admin/fragmentos :: aviso}"/>
+
+            <!-- Paso 1: elegir el donante -->
+            <th:block th:if="${paso == 1}">
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donaciones/nueva :: div#paso-donante})}">
+                    <div id="paso-donante">
+                        <form method="get" th:action="@{/admin/donaciones/nueva}" class="stack">
+                            <h2>¿Quién dona?</h2>
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Donante', paraId='donante', requerido=true,
+                                      ayuda='Si es una persona jurídica, en el paso siguiente elegís el representante que la entrega.',
+                                      control=~{fragments/select :: seleccion(id='donante', nombre='donante', opciones=${opcionesDonante}, obligatorio=true, placeholder='Elegí un donante registrado')})}"/>
+                            <div class="row-between wrap">
+                                <th:block th:replace="~{fragments/button :: boton(texto='¿No está registrado? Agregar donante', variante='link', href=@{/admin/donantes/nuevo})}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Continuar', tipo='submit', iconoDer='arrow-right')}"/>
+                            </div>
+                        </form>
+                    </div>
+                </th:block>
+            </th:block>
+
+            <!-- Paso 2: datos del bien -->
+            <th:block th:if="${paso == 2}">
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donaciones/nueva :: div#paso-bien})}">
+                    <div id="paso-bien">
+                        <form method="post" th:action="@{/admin/donaciones/nueva}" enctype="multipart/form-data" class="stack-lg">
+                            <input type="hidden" name="donante" th:value="${donanteElegido.id}"/>
+
+                            <div class="row-between wrap">
+                                <div>
+                                    <p class="text-caption text-muted">Donante</p>
+                                    <p class="text-item-title" th:text="${donanteElegido.nombre}">Arcos Plateados S.A.</p>
+                                    <p class="text-body-sm text-muted" th:text="${donanteElegido.tipo + ' · ' + donanteElegido.documento}">Empresa · CUIT</p>
+                                </div>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Cambiar donante', variante='outline', href=@{/admin/donaciones/nueva})}"/>
+                            </div>
+
+                            <th:block th:if="${donanteElegido.juridica}">
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Representante que entrega', paraId='representante', requerido=true, error=${errores['representante']},
+                                          control=~{fragments/select :: seleccion(id='representante', nombre='representante', opciones=${opcionesRepresentante}, valor=${datos['representante']},
+                                                    obligatorio=true, invalido=${errores['representante'] != null}, placeholder='Elegí el representante')})}"/>
+                            </th:block>
+
+                            <div class="grid grid-2">
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Categoría y subcategoría', paraId='subcategoria', requerido=true, error=${errores['subcategoria']},
+                                          control=~{fragments/select :: seleccion(id='subcategoria', nombre='subcategoria', opciones=${opcionesSubcategoria}, valor=${datos['subcategoria']},
+                                                    obligatorio=true, invalido=${errores['subcategoria'] != null}, placeholder='Elegí qué se dona')})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Descripción', paraId='descripcion', requerido=true, error=${errores['descripcion']},
+                                          ayuda='Hasta 50 caracteres. Ej.: Arroz largo fino en paquetes de 1 kg.',
+                                          control=~{fragments/input :: entrada(id='descripcion', nombre='descripcion', valor=${datos['descripcion']}, obligatorio=true,
+                                                    invalido=${errores['descripcion'] != null}, placeholder='Qué es y cómo viene')})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Cantidad', paraId='cantidad', requerido=true, error=${errores['cantidad']},
+                                          ayuda='Se divide en lotes de hasta 50 unidades.',
+                                          control=~{fragments/input :: entrada(id='cantidad', nombre='cantidad', tipo='text', valor=${datos['cantidad']}, obligatorio=true,
+                                                    invalido=${errores['cantidad'] != null}, placeholder='Ej.: 120')})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Unidad de medida', paraId='unidad', requerido=true,
+                                          control=~{fragments/select :: seleccion(id='unidad', nombre='unidad', opciones=${opcionesUnidad}, valor=${datos['unidad'] ?: 'UNIDAD'}, obligatorio=true)})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Fecha de vencimiento', paraId='vencimiento', error=${errores['vencimiento']},
+                                          ayuda=${'Obligatoria para alimentos: tienen que vencer el ' + #temporals.format(vencimientoMinimo, 'dd/MM/yyyy') + ' o después.'},
+                                          control=~{fragments/input :: entrada(id='vencimiento', nombre='vencimiento', tipo='date', valor=${datos['vencimiento']},
+                                                    invalido=${errores['vencimiento'] != null})})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Estado del bien', paraId='usado', error=${errores['usado']},
+                                          ayuda='Obligatorio para bienes que no son alimentos.',
+                                          control=~{fragments/select :: seleccion(id='usado', nombre='usado', opciones=${opcionesCondicion}, valor=${datos['usado']},
+                                                    invalido=${errores['usado'] != null}, placeholder='Nuevo o usado')})}"/>
+                            </div>
+
+                            <div class="stack-sm">
+                                <p class="text-label">Foto del bien <span class="text-muted">(opcional)</span></p>
+                                <th:block th:replace="~{fragments/dropzone :: zonaCarga(variante='thumb', nombre='foto', id='foto', aceptar='image/*', textoBoton='Subir foto')}"/>
+                            </div>
+
+                            <div class="row wrap">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Registrar donación', tipo='submit', icono='check')}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Cancelar', variante='ghost', href=@{/admin/donaciones})}"/>
+                            </div>
+                        </form>
+                    </div>
+                </th:block>
+            </th:block>
+
+            <!-- Paso 3: resultado de la segmentación -->
+            <th:block th:if="${paso == 3}">
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donaciones/nueva :: div#paso-resultado})}">
+                    <div id="paso-resultado" class="stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='check-circle', tono='success', titulo='Donaciones independientes generadas',
+                                  subtitulo=${'Donación de ' + donanteRegistrado + ', dividida en lotes de hasta 50 unidades.'}, contador=${#lists.size(lotes)}, tonoContador='success')}"/>
+                        <th:block th:each="l : ${lotes}">
+                            <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${l['codigo'] + ' · ' + l['bien']}, meta=${l['detalle']},
+                                      accion=~{admin/fragmentos :: estado(e=${estadoInicial})})}"/>
+                        </th:block>
+                        <div class="row wrap">
+                            <th:block th:replace="~{fragments/button :: boton(texto='Ver donaciones', href=@{/admin/donaciones})}"/>
+                            <th:block th:replace="~{fragments/button :: boton(texto='Registrar otra', variante='outline', href=@{/admin/donaciones/nueva}, icono='plus')}"/>
+                        </div>
+                    </div>
+                </th:block>
+            </th:block>
+        </div>
+    </main>
+</div>
+</body>
+</html>

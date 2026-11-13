@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Entregas fallidas · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main>
+        <th:block th:replace="~{admin/fragmentos :: aviso}"/>
+
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Entregas fallidas',
+                  subtitulo='Donaciones que la entidad no recibió. Si se pueden reasignar, devolvelas al depósito.', volverHref=@{/admin/donaciones})}"/>
+
+        <div class="stack">
+            <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo='¿Qué pasa al devolverla?',
+                      texto='La donación vuelve a En depósito y aparece de nuevo en Asignación. Los alimentos que ya vencieron no se pueden reasignar y quedan en el historial.')}"/>
+
+            <th:block th:each="d : ${fallidas}">
+                <th:block th:replace="~{fragments/card :: tarjeta(relleno='sm', cuerpo=~{admin/donaciones/entregas-fallidas :: div#caso-fallido})}">
+                    <div id="caso-fallido" th:id="${'caso-' + d.codigo}" class="row-between wrap">
+                        <div class="stack-sm grow">
+                            <div class="row wrap">
+                                <h2 class="text-item-title" th:text="${d.codigo + ' · ' + d.descripcion}">DON-2031 · 24 unidades · Camperas de abrigo</h2>
+                                <th:block th:replace="~{admin/fragmentos :: estado(e=${d.estado})}"/>
+                            </div>
+                            <p class="text-body-sm text-muted"
+                               th:text="${d.entidad + ' · Camión ' + d.camion + (d.vencimiento != null ? ' · Vence ' + d.vencimientoTexto() : '')}">Hogar de Niños Gandulfo · Camión EF 456 GH</p>
+                            <p class="text-body-sm" th:text="${'Motivo: «' + d.justificacion + '»'}">Motivo: «Tocamos timbre pero nadie respondió.»</p>
+                        </div>
+                        <div class="row wrap">
+                            <th:block th:replace="~{fragments/button :: boton(texto='Ver historial', variante='ghost', href=@{/admin/donaciones/{c}(c=${d.codigo})}, ariaLabel=${'Ver historial de ' + d.codigo})}"/>
+                            <form th:if="${d.reasignable()}" method="post" th:action="@{/admin/entregas-fallidas/{c}/devolver(c=${d.codigo})}">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Devolver al depósito', variante='outline', tipo='submit', icono='package', ariaLabel=${'Devolver al depósito ' + d.codigo})}"/>
+                            </form>
+                            <th:block th:unless="${d.reasignable()}">
+                                <th:block th:replace="~{fragments/badge :: insignia(texto='No reasignable: alimento vencido', tono='danger', estilo='soft', icono='x', punto=${null}, clase=${null})}"/>
+                            </th:block>
+                        </div>
+                    </div>
+                </th:block>
+            </th:block>
+
+            <th:block th:if="${#lists.isEmpty(fallidas)}">
+                <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='check-circle', titulo='No hay entregas fallidas', texto='Todas las entregas se confirmaron.', accion=${null})}"/>
+            </th:block>
+        </div>
+    </main>
+</div>
+</body>
+</html>
