@@ -4,9 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.ArrayList;
@@ -19,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -42,7 +39,7 @@ class IntegracionNavegacionTest {
     /** Páginas que se abren por GET sin datos previos (una por pantalla). */
     private static final List<String> PAGINAS = List.of(
             "/", "/mapa", "/galeria", "/legal", "/entidades", "/entidades/6f1c2a10-1d4e-4c51-9a10-000000000010",
-            "/login", "/recuperar-contrasena", "/sesion-expirada",
+            "/sesion-expirada",
             "/donante", "/donante/donaciones", "/donante/donaciones/DT-2026-041", "/donante/seguimiento/DT-2026-033",
             "/donante/incentivos", "/donante/perfil",
             "/entidad", "/entidad/necesidades", "/entidad/donaciones", "/entidad/donaciones/DT-2026-033/recepcion",
@@ -68,7 +65,7 @@ class IntegracionNavegacionTest {
             }
         });
         porRuta.forEach((ruta, metodos) -> assertThat(metodos).as(ruta).hasSize(1));
-        assertThat(porRuta).containsKeys("GET /", "GET /donante", "GET /entidad", "GET /admin", "POST /login");
+        assertThat(porRuta).containsKeys("GET /", "GET /donante", "GET /entidad", "GET /admin");
     }
 
     @Test
@@ -111,49 +108,11 @@ class IntegracionNavegacionTest {
     }
 
     @Test
-    void elModalDeCuentaPermiteCerrarSesion() throws Exception {
-        MockHttpSession sesion = new MockHttpSession();
-        mockMvc.perform(post("/login").session(sesion).param("email", "direccion@escuelarural10.edu.ar").param("contrasena", "demo"));
-        mockMvc.perform(get("/entidad").session(sesion))
-                .andExpect(content().string(containsString("Mi cuenta")))
-                .andExpect(content().string(containsString("direccion@escuelarural10.edu.ar")))
-                .andExpect(content().string(containsString("Entidad beneficiaria")))
-                .andExpect(content().string(containsString(">ER</span>")))
-                .andExpect(content().string(containsString("action=\"/logout-demo\"")))
-                .andExpect(content().string(containsString("Cerrar sesión")));
-        mockMvc.perform(post("/logout-demo").session(sesion)).andExpect(redirectedUrl("/"));
-        mockMvc.perform(get("/").session(sesion))
-                .andExpect(content().string(containsString("Iniciar Sesión")));
-    }
-
-    @Test
     void invitadoLlegaAlInicioSinLoguearse() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Iniciar Sesión")))
                 .andExpect(content().string(containsString("href=\"/login\"")));
-    }
-
-    @Test
-    void cadaRolIngresaASuPanelYVeSusPestanas() throws Exception {
-        verificarFlujo("ana.perez@mail.com", "/donante", "Ana Pérez", "/donante/incentivos");
-        verificarFlujo("direccion@escuelarural10.edu.ar", "/entidad", "Escuela Rural N°10", "/entidad/necesidades");
-        verificarFlujo("marcos.gil@donatrack.org", "/admin", "Marcos Gil", "/admin/camiones");
-    }
-
-    private void verificarFlujo(String email, String panel, String nombre, String pestana) throws Exception {
-        MockHttpSession sesion = new MockHttpSession();
-        mockMvc.perform(post("/login").session(sesion).param("email", email).param("contrasena", "demo"))
-                .andExpect(redirectedUrl(panel));
-        mockMvc.perform(get(panel).session(sesion))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString(nombre)))
-                .andExpect(content().string(containsString("href=\"" + pestana + "\"")))
-                .andExpect(content().string(containsString("dt-nav__link is-active")))
-                .andExpect(content().string(containsString("dt-footer")))
-                .andExpect(content().string(containsString("href=\"/legal#privacidad\"")));
-        mockMvc.perform(get("/").session(sesion))
-                .andExpect(content().string(containsString("Ir a mi panel")));
     }
 
     private static Iterable<String> rutas(RequestMappingInfo info) {

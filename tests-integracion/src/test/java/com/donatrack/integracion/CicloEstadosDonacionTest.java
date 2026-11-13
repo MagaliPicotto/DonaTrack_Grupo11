@@ -29,10 +29,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class CicloEstadosDonacionTest {
-    private static final String DONACIONES = System.getenv().getOrDefault("DONACIONES_URL", "http://localhost:8080/api");
-    private static final String LOGISTICA = System.getenv().getOrDefault("LOGISTICA_URL", "https://donatrack-grupo11.onrender.com/api");
-    private static final String BROKER = System.getenv().getOrDefault("BROKER_URL", "http://localhost:8084/api");
-    private static final String MAIL_NOTIFICACIONES = "danmedina@frba.utn.edu.ar";
+    private static final String DONACIONES = Entorno.url("DONACIONES_URL", "http://localhost:8080/api");
+    private static final String LOGISTICA = Entorno.url("LOGISTICA_URL", "https://donatrack-grupo11.onrender.com/api");
+    private static final String BROKER = Entorno.url("BROKER_URL", "http://localhost:8084/api");
+    private static final String MAIL_NOTIFICACIONES = Entorno.get("E2E_MAIL_NOTIFICACIONES", "danmedina@frba.utn.edu.ar");
 
     private final HttpClient http = HttpClient.newHttpClient();
     private final ObjectMapper json = new ObjectMapper();

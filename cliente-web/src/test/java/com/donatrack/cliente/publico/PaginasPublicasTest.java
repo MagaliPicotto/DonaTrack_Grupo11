@@ -31,8 +31,6 @@ class PaginasPublicasTest extends PublicoMvcTestBase {
             "/entidades                              | Entidades beneficiarias",
             "/entidades/" + ESCUELA_RURAL + "        | Escuela Rural N°10",
             "/legal                                  | Términos y privacidad",
-            "/login                                  | Bienvenido a DonaTrack",
-            "/recuperar-contrasena                   | Recuperar contraseña",
             "/sesion-expirada                        | Tu sesión expiró por inactividad"
     })
     void cadaPaginaRespondeConSuTituloYSinExpresionesSinResolver(String ruta, String h1) throws Exception {

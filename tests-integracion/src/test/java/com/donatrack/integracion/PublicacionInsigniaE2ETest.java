@@ -20,9 +20,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 // incentivos completa la misión "Primer gran aporte", le da la insignia y publica el hito en n8n.
 @EnabledIfEnvironmentVariable(named = "DONATRACK_E2E", matches = "true")
 class PublicacionInsigniaE2ETest {
-    private static final String DONACIONES = System.getenv().getOrDefault("DONACIONES_URL", "http://localhost:8080/api");
-    private static final String INCENTIVOS = System.getenv().getOrDefault("INCENTIVOS_URL", "http://localhost:8082/api");
-    private static final String MAIL_NOTIFICACIONES = "danmedina@frba.utn.edu.ar";
+    private static final String DONACIONES = Entorno.url("DONACIONES_URL", "http://localhost:8080/api");
+    private static final String INCENTIVOS = Entorno.url("INCENTIVOS_URL", "http://localhost:8082/api");
+    private static final String MAIL_NOTIFICACIONES = Entorno.get("E2E_MAIL_NOTIFICACIONES", "danmedina@frba.utn.edu.ar");
     private static final String INSIGNIA = "Manos generosas";
 
     private final HttpClient http = HttpClient.newHttpClient();
