@@ -1,9 +1,9 @@
 package com.donatrack.cliente.web.entidad;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,33 +11,44 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.donatrack.cliente.conexiones.errores.ConexionException;
 import com.donatrack.cliente.ui.Ui.EnlaceNav;
 import com.donatrack.cliente.web.Avisos;
 import com.donatrack.cliente.web.NavegacionAreas;
-import com.donatrack.cliente.web.entidad.EntidadController.DonacionEntidadMock;
+import com.donatrack.cliente.web.entidad.EntidadApi.DonacionAsignada;
+import com.donatrack.cliente.web.entidad.EntidadApi.Evento;
+import com.donatrack.cliente.web.entidad.EntidadApi.Seguimiento;
 
 /**
- * Donaciones asignadas a la entidad: detalle con historial (boceto 29), confirmación de recepción con foto
- * (boceto 31, R12) y registro de entrega no recibida (boceto 32). Las acciones no guardan nada: avisan el resultado.
+ * Donaciones asignadas a la entidad: detalle con historial (R11), confirmación de recepción con foto (R12) y
+ * entrega no recibida. La recepción y la no recepción las registra donaciones, que avisa a logística y al donante.
  */
 @Controller
 public class EntidadDonacionesController {
 
+    private static final List<String> RECORRIDO = List.of("asignada", "lista", "transito");
+
+    private final EntidadApi api;
+
+    public EntidadDonacionesController(EntidadApi api) {
+        this.api = api;
+    }
+
     @GetMapping("/entidad/donaciones/{codigo}")
     public String detalle(@PathVariable String codigo, Model model) {
-        DonacionEntidadMock donacion = buscar(codigo);
+        DonacionAsignada donacion = api.donacion(codigo);
+        List<Evento> historial = api.historial(donacion);
         model.addAttribute("navEnlaces", NavegacionAreas.pestanasEntidad("donaciones"));
         model.addAttribute("migas", List.of(
                 new EnlaceNav("Inicio", "/entidad", false),
                 new EnlaceNav("Donaciones asignadas", "/entidad/donaciones", false),
                 new EnlaceNav(donacion.codigo(), "/entidad/donaciones/" + donacion.codigo(), true)));
         model.addAttribute("donacion", donacion);
-        model.addAttribute("entrega", entrega(donacion));
+        model.addAttribute("entrega", entrega(donacion, historial));
         model.addAttribute("pasos", pasos(donacion));
-        model.addAttribute("historial", historial(donacion));
+        model.addAttribute("historial", historial);
         return "entidad/donacion-detalle";
     }
 
@@ -45,9 +56,18 @@ public class EntidadDonacionesController {
     public String confirmarRecepcion(@PathVariable String codigo,
                                      @RequestParam(name = "archivo", required = false) MultipartFile foto,
                                      RedirectAttributes redirect) {
-        DonacionEntidadMock donacion = buscar(codigo);
         if (foto == null || foto.isEmpty()) {
             Avisos.avisar(redirect, "danger", "Falta la foto de recepción.", "Adjuntá una foto de los bienes recibidos para confirmar.");
+            return "redirect:/entidad/donaciones/" + codigo + "/recepcion";
+        }
+        DonacionAsignada donacion = api.donacion(codigo);
+        try {
+            api.confirmarRecepcion(donacion, foto);
+        } catch (IOException e) {
+            Avisos.avisar(redirect, "danger", "No se pudo leer la foto.", "Probá de nuevo.");
+            return "redirect:/entidad/donaciones/" + codigo + "/recepcion";
+        } catch (ConexionException e) {
+            Avisos.avisar(redirect, "danger", "No se confirmó la recepción.", e.getMessage());
             return "redirect:/entidad/donaciones/" + codigo + "/recepcion";
         }
         Avisos.avisar(redirect, "success", "Recepción de " + donacion.codigo() + " confirmada.",
@@ -59,9 +79,15 @@ public class EntidadDonacionesController {
     public String informarNoRecibida(@PathVariable String codigo,
                                      @RequestParam(required = false) String justificacion,
                                      RedirectAttributes redirect) {
-        DonacionEntidadMock donacion = buscar(codigo);
         if (justificacion == null || justificacion.isBlank()) {
             Avisos.avisar(redirect, "danger", "Falta la justificación.", "Contanos qué pasó con la entrega.");
+            return "redirect:/entidad/donaciones/" + codigo + "/recepcion?modo=no-recibida";
+        }
+        DonacionAsignada donacion = api.donacion(codigo);
+        try {
+            api.informarNoRecibida(donacion, justificacion.trim());
+        } catch (ConexionException e) {
+            Avisos.avisar(redirect, "danger", "No se registró la entrega no recibida.", e.getMessage());
             return "redirect:/entidad/donaciones/" + codigo + "/recepcion?modo=no-recibida";
         }
         Avisos.avisar(redirect, "warning", donacion.codigo() + ": registramos que no fue recibida.",
@@ -70,34 +96,38 @@ public class EntidadDonacionesController {
         return "redirect:/entidad/donaciones";
     }
 
-    // ------------------------------------------------------------ datos de muestra del detalle
+    // ------------------------------------------------------------ armado del detalle
 
-    private static DonacionEntidadMock buscar(String codigo) {
-        return EntidadController.DONACIONES.stream().filter(d -> d.codigo().equals(codigo)).findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la donación."));
-    }
-
-    private static Entrega entrega(DonacionEntidadMock d) {
+    private Entrega entrega(DonacionAsignada d, List<Evento> historial) {
         boolean entregada = "entregada".equals(d.estado());
         boolean fallida = "fallida".equals(d.estado());
-        String camion = "asignada".equals(d.estado()) ? null : "AB 123 CD · Iveco Daily 55";
-        return new Entrega("Ana Pérez", "Usado", camion, "Ruta 6 km 82, Zárate",
-                entregada || fallida ? null : "Hace 2 min",
-                entregada ? "/img/publico/sillas.svg" : null,
-                entregada ? "El 26/10/2026, con la foto recepcion-" + d.codigo() + ".jpg como constancia." : null,
-                fallida ? "El camión llegó fuera del horario acordado y la escuela estaba cerrada." : null);
+        String camion = null;
+        String ultimaSenal = null;
+        if ("transito".equals(d.estado())) {
+            Seguimiento s = api.seguimientos(List.of(d)).get(0);
+            camion = s.patente();
+            ultimaSenal = s.ultimaActualizacion();
+        } else {
+            // Entregada o fallida: el camión figura en el historial ("Camión AB123CD").
+            camion = historial.stream().map(Evento::detalle)
+                    .filter(x -> x != null && x.startsWith("Camión ")).map(x -> x.substring(7)).reduce((a, b) -> b)
+                    .orElse(null);
+        }
+        String justificacion = fallida
+                ? historial.stream().filter(e -> "Entrega fallida".equals(e.estado())).map(Evento::detalle)
+                        .reduce((a, b) -> b).orElse(null)
+                : null;
+        return new Entrega(d.fecha(), d.condicion(), camion, api.datosEntidad().direccion(), ultimaSenal,
+                entregada ? api.urlFoto(d) : null,
+                entregada ? "La entidad confirmó la recepción" + (d.fotoRecepcion() != null ? " con una foto como constancia." : ".") : null,
+                justificacion);
     }
 
     /** Recorrido de estados para la línea de tiempo (completados hasta el estado actual). */
-    private static List<Paso> pasos(DonacionEntidadMock d) {
-        List<String> nombres = new ArrayList<>(List.of("En depósito", "Asignada", "Lista para entregar", "En traslado"));
+    private static List<Paso> pasos(DonacionAsignada d) {
+        List<String> nombres = new ArrayList<>(List.of("Asignada", "Lista para entrega", "En tránsito"));
         nombres.add("fallida".equals(d.estado()) ? "Entrega fallida" : "Entregada");
-        int actual = switch (d.estado()) {
-            case "asignada" -> 1;
-            case "lista" -> 2;
-            case "transito" -> 3;
-            default -> 4;
-        };
+        int actual = RECORRIDO.contains(d.estado()) ? RECORRIDO.indexOf(d.estado()) : 3;
         List<Paso> pasos = new ArrayList<>();
         for (int i = 0; i < nombres.size(); i++) {
             pasos.add(new Paso(nombres.get(i), i <= actual, i == actual));
@@ -105,34 +135,11 @@ public class EntidadDonacionesController {
         return pasos;
     }
 
-    private static List<Evento> historial(DonacionEntidadMock d) {
-        List<Evento> eventos = new ArrayList<>(List.of(
-                new Evento("2026-10-20", "En depósito", "Donación registrada y recibida en el depósito."),
-                new Evento("2026-10-22", "Asignada", "Asignada a tu entidad.")));
-        if (List.of("lista", "transito", "entregada", "fallida").contains(d.estado())) {
-            eventos.add(new Evento("2026-10-24", "Lista para entregar", "Mercadería preparada y camión asignado."));
-        }
-        if (List.of("transito", "entregada", "fallida").contains(d.estado())) {
-            eventos.add(new Evento("2026-10-25", "En traslado", "Camión AB 123 CD en camino a la entidad."));
-        }
-        if ("entregada".equals(d.estado())) {
-            eventos.add(new Evento("2026-10-26", "Entregada", "Recepción confirmada por la entidad con fotografía."));
-        }
-        if ("fallida".equals(d.estado())) {
-            eventos.add(new Evento("2026-10-26", "Entrega fallida", "La entidad informó que no recibió la donación."));
-            eventos.add(new Evento("2026-10-27", "Revisión administrativa", "El equipo revisa el caso y define la devolución al depósito."));
-        }
-        return eventos;
-    }
-
-    public record Entrega(String donante, String condicion, String camion, String direccion, String ultimaSenal,
+    /** asignada: fecha de asignación (el donante no se muestra: la entidad no tiene acceso a sus datos). */
+    public record Entrega(String asignada, String condicion, String camion, String direccion, String ultimaSenal,
                           String foto, String comprobante, String justificacion) {
     }
 
     public record Paso(String nombre, boolean completo, boolean actual) {
     }
-
-    public record Evento(String fecha, String estado, String detalle) {
-    }
-
 }
