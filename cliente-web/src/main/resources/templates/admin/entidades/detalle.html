@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Detalle de entidad · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main>
+        <th:block th:replace="~{admin/fragmentos :: aviso}"/>
+
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo=${entidad.razonSocial}, subtitulo=${entidad.rubro + ' · ' + entidad.localidad},
+                  volverHref=@{/admin/entidades}, accion=~{admin/entidades/detalle :: div#acciones-entidad})}">
+            <div id="acciones-entidad" class="row wrap">
+                <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='outline', icono='edit', href=@{/admin/entidades/{id}/editar(id=${entidad.id})})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Dar de baja', variante='danger', icono='trash', href=@{/admin/entidades/{id}/baja(id=${entidad.id})})}"/>
+            </div>
+        </th:block>
+
+        <div class="stack-lg">
+            <div class="grid grid-3">
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='map-pin', tono='success', valor=${entidad.localidad}, etiqueta=${entidad.calle})}"/>
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='phone', tono='info', valor=${entidad.telefono}, etiqueta='Teléfono')}"/>
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='package', tono='orange', valor=${entidad.recibidas}, etiqueta='Donaciones recibidas')}"/>
+            </div>
+
+            <div class="grid grid-2">
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/entidades/detalle :: div#datos-entidad})}">
+                    <div id="datos-entidad" class="stack">
+                        <h2>Datos y contactos</h2>
+                        <div class="grid grid-2">
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">CUIT</p>
+                                <p class="text-label" th:text="${entidad.cuit}">30-71234567-1</p>
+                            </div>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Tipo de organización</p>
+                                <p class="text-label" th:text="${entidad.tipoJuridicoEtiqueta()}">Institución</p>
+                            </div>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Correo institucional</p>
+                                <p class="text-label"><a th:href="${'mailto:' + entidad.correo}" th:text="${entidad.correo}">contacto@entidad.org</a></p>
+                            </div>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Correo alternativo</p>
+                                <p class="text-label" th:text="${entidad.correoAlternativo ?: '—'}">—</p>
+                            </div>
+                        </div>
+                    </div>
+                </th:block>
+
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/entidades/detalle :: div#representantes-entidad})}">
+                    <div id="representantes-entidad" class="stack">
+                        <h2>Representantes</h2>
+                        <th:block th:each="r : ${entidad.representantes}">
+                            <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${r.nombre + ' · ' + r.cargo}, meta=${r.documento + ' · ' + r.correo}, accion=${null}, peligro=${null})}"/>
+                        </th:block>
+                    </div>
+                </th:block>
+            </div>
+
+            <section class="stack" aria-labelledby="titulo-necesidades-entidad">
+                <h2 id="titulo-necesidades-entidad" th:text="${'Necesidades vigentes (' + #lists.size(entidad.necesidades) + ')'}">Necesidades vigentes</h2>
+                <div class="grid grid-2" th:unless="${#lists.isEmpty(entidad.necesidades)}">
+                    <article class="dt-card" th:each="n : ${entidad.necesidades}">
+                        <div class="dt-card__body stack-sm">
+                            <div class="row-between">
+                                <h3 th:text="${n.descripcion}">Bancos escolares</h3>
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${n.tipo}, tono=${n.tipo == 'Extraordinaria' ? 'orange' : 'info'}, estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                            </div>
+                            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta=${n.detalle}, valor=${n.cubierta}, maximo=${n.solicitada},
+                                      textoValor=${n.cubierta + ' de ' + n.solicitada + ' ' + n.unidad + ' (' + n.porcentaje() + '%)'}, textoCompleto='Necesidad satisfecha')}"/>
+                        </div>
+                    </article>
+                </div>
+                <th:block th:if="${#lists.isEmpty(entidad.necesidades)}">
+                    <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='check-circle', titulo='Sin necesidades vigentes',
+                              texto='Esta entidad no tiene pedidos abiertos por ahora.', accion=${null})}"/>
+                </th:block>
+            </section>
+        </div>
+    </main>
+    <th:block th:replace="~{admin/fragmentos :: pie}"/>
+</div>
+</body>
+</html>

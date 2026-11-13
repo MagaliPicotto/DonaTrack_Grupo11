@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-hidden="true">
+  <!-- Ilustración propia: abrigo en una percha. Colores = tokens de donatrack.css (orange-soft, orange, orange-text, surface, border, ink-muted). -->
+  <rect width="400" height="300" fill="#fdece0"/>
+  <line x1="40" y1="56" x2="360" y2="56" stroke="#a84a00" stroke-width="5" stroke-linecap="round"/>
+  <path d="M200 56c-10 0-14 10-8 16l8 8" fill="none" stroke="#5b6270" stroke-width="4" stroke-linecap="round"/>
+  <path d="M200 80l-70 34h140z" fill="none" stroke="#5b6270" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M164 100l-58 26-22 60 30 10 14-34v102h144V162l14 34 30-10-22-60-58-26c-6 14-20 22-36 22s-30-8-36-22z"
+        fill="#d9600a" stroke="#a84a00" stroke-width="3" stroke-linejoin="round"/>
+  <line x1="200" y1="124" x2="200" y2="264" stroke="#a84a00" stroke-width="3"/>
+  <g fill="#ffffff">
+    <circle cx="212" cy="150" r="5"/>
+    <circle cx="212" cy="184" r="5"/>
+    <circle cx="212" cy="218" r="5"/>
+  </g>
+  <rect x="146" y="200" width="36" height="8" rx="4" fill="#a84a00"/>
+  <rect x="218" y="200" width="36" height="8" rx="4" fill="#a84a00"/>
+  <circle cx="330" cy="240" r="9" fill="#e4e0d8"/>
+  <circle cx="64" cy="232" r="6" fill="#d9600a" opacity="0.4"/>
+</svg>

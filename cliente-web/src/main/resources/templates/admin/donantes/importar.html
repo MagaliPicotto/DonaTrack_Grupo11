@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Importar donantes · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main>
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Importar donantes',
+                  subtitulo='Carga masiva desde un archivo CSV, con validación fila por fila.', volverHref=@{/admin/donantes})}"/>
+
+        <th:block th:replace="~{admin/fragmentos :: aviso}"/>
+
+        <div class="stack-lg">
+            <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donantes/importar :: div#form-importar})}">
+                <div id="form-importar">
+                    <form method="post" th:action="@{/admin/importar}" enctype="multipart/form-data" class="stack" data-importar="true">
+                        <th:block th:replace="~{fragments/dropzone :: zonaCarga(nombre='archivo', id='archivo', aceptar='.csv,text/csv',
+                                  titulo='Elegí el archivo CSV de donantes', ayuda='Puede tener más de 10.000 filas. Una fila por donante.', textoBoton='Seleccionar archivo')}"/>
+                        <p class="text-body-sm" aria-live="polite" data-importar-nombre="true"
+                           th:text="${archivoProcesado != null ? 'Último archivo procesado: ' + archivoProcesado : 'Todavía no elegiste ningún archivo.'}">Todavía no elegiste ningún archivo.</p>
+                        <p class="text-body-sm text-danger" role="alert" th:if="${errores['archivo'] != null}" th:text="${errores['archivo']}">Elegí un archivo .csv</p>
+                        <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo='Columnas esperadas:',
+                                  texto='TipoPersona (HUMANA o JURIDICA), Nombre o RazonSocial, TipoDocumento, Documento, Correo, Telefono. Si el documento ya existe se actualizan sus datos; las filas con errores no se importan.')}"/>
+                        <div class="stack-sm hidden" role="status" data-importar-progreso="true">
+                            <p class="text-label">Procesando archivo… con archivos grandes puede tardar unos minutos.</p>
+                            <progress class="w-full">Procesando</progress>
+                        </div>
+                        <div>
+                            <th:block th:replace="~{fragments/button :: boton(texto='Procesar archivo', tipo='submit', icono='upload', id='btn-procesar')}"/>
+                        </div>
+                    </form>
+                </div>
+            </th:block>
+
+            <section class="stack" th:if="${filasImportacion != null}" aria-labelledby="titulo-resultado">
+                <h2 id="titulo-resultado">Resultado de la importación</h2>
+                <div class="grid grid-4">
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='file-text', tono='neutral', valor=${resumenImportacion['procesadas']}, etiqueta='Filas procesadas')}"/>
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='check-circle', tono='success', valor=${resumenImportacion['creados']}, etiqueta='Donantes creados')}"/>
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='edit', tono='warning', valor=${resumenImportacion['actualizados']}, etiqueta='Donantes actualizados')}"/>
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='x', tono='danger', valor=${resumenImportacion['rechazados']}, etiqueta='Filas rechazadas')}"/>
+                </div>
+
+                <h3>Detalle por fila</h3>
+                <p class="text-body-sm text-muted">Filas con observaciones. Las rechazadas no se importaron: corregilas en el archivo y volvé a procesarlo.</p>
+                <div class="dt-tablewrap">
+                    <table class="dt-table">
+                        <caption class="sr-only">Filas con observaciones</caption>
+                        <thead>
+                        <tr>
+                            <th scope="col">Fila</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Documento</th>
+                            <th scope="col">Correo</th>
+                            <th scope="col">Motivo</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="f : ${filasImportacion}">
+                            <td th:text="${f.fila}">12</td>
+                            <td>
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${f.estado}, tono=${f.rechazada() ? 'danger' : 'warning'}, estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                            </td>
+                            <td th:text="${f.documento}">27123456</td>
+                            <td th:text="${f.correo}">sofia@mail.com</td>
+                            <td th:classappend="${f.rechazada()} ? 'text-danger'" th:text="${f.motivo}">Motivo</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+    <th:block th:replace="~{admin/fragmentos :: pie}"/>
+
+    <script>
+        /* Importación CSV: muestra el archivo elegido y el indicador de carga mientras se procesa. */
+        (function () {
+            var form = document.querySelector('[data-importar]');
+            if (!form) return;
+            var input = form.querySelector('input[type="file"]');
+            var nombre = form.querySelector('[data-importar-nombre]');
+            var progreso = form.querySelector('[data-importar-progreso]');
+            var boton = document.getElementById('btn-procesar');
+            input.addEventListener('change', function () {
+                nombre.textContent = input.files.length ? 'Archivo elegido: ' + input.files[0].name : 'Todavía no elegiste ningún archivo.';
+            });
+            form.addEventListener('submit', function () {
+                progreso.classList.remove('hidden');
+                boton.disabled = true;
+                boton.setAttribute('aria-busy', 'true');
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Historial de rankings · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main>
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Historial de rankings', subtitulo='Consultá el ranking de cualquier mes anterior.',
+                  volverHref=@{/admin/ranking})}"/>
+
+        <th:block th:replace="~{admin/fragmentos :: aviso}"/>
+
+        <div class="stack-lg">
+            <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/ranking/historial :: div#elegir-periodo})}">
+                <div id="elegir-periodo">
+                    <form method="get" th:action="@{/admin/ranking/historial}" class="stack" aria-label="Elegir período">
+                        <div class="grid grid-2">
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Mes', paraId='mes', requerido=true,
+                                      control=~{fragments/select :: seleccion(id='mes', nombre='mes', opciones=${opcionesMes}, valor=${mesElegido}, obligatorio=true)})}"/>
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Año', paraId='anio', requerido=true,
+                                      control=~{fragments/select :: seleccion(id='anio', nombre='anio', opciones=${opcionesAnio}, valor=${anioElegido}, obligatorio=true)})}"/>
+                        </div>
+                        <div>
+                            <th:block th:replace="~{fragments/button :: boton(texto='Consultar', tipo='submit', variante='secondary', icono='search')}"/>
+                        </div>
+                    </form>
+                </div>
+            </th:block>
+
+            <section class="stack" aria-labelledby="titulo-periodo">
+                <h2 id="titulo-periodo" th:text="${'Ranking de ' + periodo}">Ranking de Agosto 2026</h2>
+                <th:block th:replace="~{admin/ranking/actual :: tablaRanking}"/>
+            </section>
+        </div>
+    </main>
+    <th:block th:replace="~{admin/fragmentos :: pie}"/>
+</div>
+</body>
+</html>

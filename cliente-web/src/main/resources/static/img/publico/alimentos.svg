@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-hidden="true">
+  <!-- Ilustración propia: bolsa de alimentos. Colores = tokens de donatrack.css (warning-soft, warning, warning-strong, primary, orange, surface). -->
+  <rect width="400" height="300" fill="#fdf3dc"/>
+  <ellipse cx="200" cy="252" rx="140" ry="14" fill="#e8a020" opacity="0.25"/>
+  <rect x="150" y="70" width="44" height="120" rx="10" fill="#ffffff" stroke="#b97d08" stroke-width="3"/>
+  <rect x="160" y="52" width="24" height="22" rx="4" fill="#00874f"/>
+  <rect x="158" y="110" width="28" height="36" rx="4" fill="#dcefe5"/>
+  <rect x="200" y="96" width="70" height="96" rx="8" fill="#e8a020" stroke="#b97d08" stroke-width="3"/>
+  <path d="M212 120h46M212 136h46M212 152h30" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+  <path d="M110 150h180l-18 100H128z" fill="#ffffff" stroke="#b97d08" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M150 150c0-24 22-40 50-40s50 16 50 40" fill="none" stroke="#b97d08" stroke-width="5" stroke-linecap="round"/>
+  <path d="M188 192c5-5 13-5 16 2 3-7 11-7 16-2 6 6 2 14-3 19l-13 11-13-11c-5-5-9-13-3-19z" fill="#d9600a"/>
+  <circle cx="60" cy="70" r="9" fill="#e8a020" opacity="0.6"/>
+  <circle cx="340" cy="60" r="6" fill="#00874f" opacity="0.5"/>
+</svg>

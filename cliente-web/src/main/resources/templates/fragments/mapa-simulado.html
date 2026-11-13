@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!-- Mapa esquemático local para prototipos; no consume cartografía ni ubicación en tiempo real. -->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<figure th:fragment="mapa(origen, ubicacion, destino, descripcion)" class="dt-map"
+        th:with="mapId=${#ids.seq('dt-map')}">
+    <svg viewBox="0 0 800 420" width="100%" role="img"
+         th:attr="aria-labelledby=${mapId + '-titulo ' + mapId + '-descripcion'}">
+        <title th:id="${mapId + '-titulo'}">Mapa esquemático del recorrido</title>
+        <desc th:id="${mapId + '-descripcion'}" th:text="${descripcion}">Recorrido y ubicación de ejemplo.</desc>
+        <rect x="0" y="0" width="800" height="420" rx="16" fill="var(--surface-tint)"/>
+        <g fill="none" stroke="var(--surface)" stroke-width="24" stroke-linecap="round">
+            <path d="M-20 80H820M-20 170H820M-20 270H820M-20 360H820"/>
+            <path d="M100-20V440M250-20V440M420-20V440M590-20V440M730-20V440"/>
+        </g>
+        <g fill="none" stroke="var(--border)" stroke-width="2">
+            <path d="M-20 80H820M-20 170H820M-20 270H820M-20 360H820"/>
+            <path d="M100-20V440M250-20V440M420-20V440M590-20V440M730-20V440"/>
+        </g>
+        <path d="M100 360H250V270H420V170H590V80H730"
+              fill="none" stroke="var(--primary)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="12 10"/>
+        <g>
+            <circle cx="100" cy="360" r="13" fill="var(--surface)" stroke="var(--primary)" stroke-width="5"/>
+            <text x="116" y="392" fill="var(--ink)" font-size="15" font-weight="600" th:text="${origen}">Depósito</text>
+        </g>
+        <g>
+            <circle cx="420" cy="170" r="19" fill="var(--surface)" stroke="var(--info)" stroke-width="5"/>
+            <path d="M411 165h10v9h-10zM421 168h4l3 3v3h-7z" fill="var(--info)"/>
+            <circle cx="414" cy="176" r="1.5" fill="var(--surface)"/>
+            <circle cx="425" cy="176" r="1.5" fill="var(--surface)"/>
+            <text x="440" y="155" fill="var(--ink)" font-size="15" font-weight="600" th:text="${ubicacion}">Camión</text>
+        </g>
+        <g>
+            <circle cx="730" cy="80" r="13" fill="var(--surface)" stroke="var(--danger)" stroke-width="5"/>
+            <text x="610" y="48" fill="var(--ink)" font-size="15" font-weight="600" th:text="${destino}">Destino</text>
+        </g>
+        <text x="30" y="34" fill="var(--ink-muted)" font-size="13">RECORRIDO SIMULADO · CABA</text>
+    </svg>
+    <figcaption class="text-body-sm text-muted mt-2">La ubicación y el recorrido son datos de ejemplo; no representan una posición en tiempo real.</figcaption>
+</figure>
+
+</body>
+</html>

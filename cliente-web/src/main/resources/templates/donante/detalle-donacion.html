@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Detalle de donación · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{areas/comunes :: barra}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Detalle de donación', subtitulo=${donacion.codigo}, volverHref=@{/donante/donaciones})}"/>
+
+            <section class="section">
+                <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo=${'Estado actual: ' + donacion.estadoEtiqueta}, texto=${'Destino: ' + donacion.entidad})}"/>
+            </section>
+
+            <section class="grid grid-2 section" aria-label="Información de la donación">
+                <article class="dt-card">
+                    <div class="dt-card__body stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='package', tono='info', titulo='Datos de la donación')}"/>
+                        <div class="stack-sm">
+                            <h2 class="text-card-title" th:text="${donacion.nombre}">Alimentos secos para despensa</h2>
+                            <p><strong>Categoría:</strong> <span th:text="${donacion.categoria}">Alimentos</span></p>
+                            <p><strong>Subcategoría:</strong> <span th:text="${donacion.subcategoria}">Arroz y legumbres</span></p>
+                            <p><strong>Cantidad:</strong> <span th:text="${donacion.cantidad + ' ' + donacion.unidad}">10 cajas</span></p>
+                            <p><strong>Fecha de donación:</strong> <span th:text="${donacion.fecha}">04/11/2026</span></p>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="dt-card">
+                    <div class="dt-card__body stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='building', tono='success', titulo='Destino')}"/>
+                        <div class="stack-sm">
+                            <p class="text-item-title" th:text="${donacion.entidad}">Esperando asignación</p>
+                            <p class="text-muted" th:if="${donacion.estado == 'deposito'}">Todavía no se asignó una entidad beneficiaria.</p>
+                            <p class="text-muted" th:if="${donacion.estado != 'deposito' and donacion.estado != 'vencida'}">La entidad fue seleccionada para recibir este aporte.</p>
+                            <p class="text-muted" th:if="${donacion.estado == 'vencida'}">Esta donación no llegó a asignarse antes de su vencimiento.</p>
+                        </div>
+                        <div class="row">
+                            <th:block th:replace="~{fragments/badge :: insignia(texto=${donacion.estadoEtiqueta}, tono=${donacion.tono}, estilo='status', punto=true)}"/>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section class="section stack" aria-labelledby="historial-titulo">
+                <div>
+                    <h2 id="historial-titulo">Historial de estados</h2>
+                    <p class="text-muted">Seguimiento de los cambios registrados para esta donación.</p>
+                </div>
+                <div class="dt-tablewrap">
+                    <table class="dt-table">
+                        <caption class="sr-only">Fechas y estados de la donación</caption>
+                        <thead>
+                        <tr>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Detalle</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="evento : ${donacion.historial}">
+                            <td th:text="${evento.fecha}">04/11/2026</td>
+                            <td>
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${evento.titulo}, tono=${evento.tono}, estilo='status', punto=true)}"/>
+                            </td>
+                            <td th:text="${evento.detalle}">Registramos tu aporte.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="row section">
+                <th:block th:if="${donacion.estado == 'transito'}"
+                          th:replace="~{fragments/button :: boton(texto='Ver seguimiento', variante='primary', icono='map-pin', href=@{/donante/seguimiento/{codigo}(codigo=${donacion.codigo})})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Volver a mis donaciones', variante='outline', icono='arrow-left', href=@{/donante/donaciones})}"/>
+            </div>
+        </div>
+    </main>
+
+    <th:block th:replace="~{areas/comunes :: pie}"/>
+</div>
+</body>
+</html>

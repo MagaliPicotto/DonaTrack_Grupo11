@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Ranking mensual · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main>
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Ranking de donantes', subtitulo=${'Período: ' + periodo},
+                  accion=~{fragments/button :: boton(texto='Ver historial', variante='outline', icono='clock', href=@{/admin/ranking/historial})})}"/>
+
+        <div class="stack-lg">
+            <section class="stack" th:unless="${#lists.isEmpty(posiciones)}" aria-labelledby="titulo-top3">
+                <h2 id="titulo-top3">Top 3 del mes</h2>
+                <div class="grid grid-3">
+                    <th:block th:each="p : ${posiciones}" th:if="${p.puesto <= 3}">
+                        <th:block th:replace="~{fragments/stat-card :: estadistica(icono='trending-up', tono='success', disposicion='centrada',
+                                  valor=${'#' + p.puesto}, etiqueta=${p.donante + ' · ' + p.donaciones + ' donaciones'})}"/>
+                    </th:block>
+                </div>
+            </section>
+
+            <th:block th:replace="~{admin/ranking/actual :: tablaRanking}"/>
+        </div>
+    </main>
+    <th:block th:replace="~{admin/fragmentos :: pie}"/>
+</div>
+
+<!--
+  Tabla del ranking, compartida con el historial. Usa ${posiciones} y ${periodo}.
+-->
+<th:block th:fragment="tablaRanking">
+    <div class="dt-tablewrap" th:unless="${#lists.isEmpty(posiciones)}">
+        <table class="dt-table">
+            <caption class="sr-only" th:text="${'Ranking de donantes de ' + periodo}">Ranking</caption>
+            <thead>
+            <tr>
+                <th scope="col">Puesto</th>
+                <th scope="col">Donante</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Donaciones</th>
+                <th scope="col">Kilos donados</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="p : ${posiciones}">
+                <td class="text-label" th:text="${'#' + p.puesto}">#1</td>
+                <td>
+                    <div class="row wrap">
+                        <span th:text="${p.donante}">Arcos Plateados S.A.</span>
+                        <th:block th:if="${p.puesto <= 3}">
+                            <th:block th:replace="~{fragments/badge :: insignia(texto='Top 3', tono='success', estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                        </th:block>
+                    </div>
+                </td>
+                <td th:text="${p.tipo}">Empresa</td>
+                <td th:text="${p.donaciones}">18</td>
+                <td th:text="${#numbers.formatInteger(p.kilos, 1, 'POINT') + ' kg'}">1.240 kg</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <th:block th:if="${#lists.isEmpty(posiciones)}">
+        <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='clock', titulo=${'No hay datos para ' + periodo},
+                  texto='En ese período no se registraron donaciones. Probá con otro mes.', accion=${null})}"/>
+    </th:block>
+</th:block>
+
+</body>
+</html>

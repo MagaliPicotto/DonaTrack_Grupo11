@@ -9,7 +9,7 @@
     titulo       (area) default 'Arrastrá tu archivo aquí'.   ayuda   (area) default 'o hacé clic para seleccionar'.
     textoBoton   default 'Seleccionar Archivo' (area) / 'Subir Foto' (thumb).
     activa       true = estilo de arrastre activo.
-    nombre, id (default 'archivo'), aceptar (atributo accept).
+    nombre, id (default 'archivo'), aceptar (atributo accept), obligatorio.
   El formulario que lo contiene debe tener enctype="multipart/form-data".
 -->
 <html xmlns:th="http://www.thymeleaf.org">
@@ -25,12 +25,12 @@
         <label class="dt-btn dt-btn--primary dt-btn--md">
             <th:block th:replace="~{fragments/icon :: icono(nombre='upload', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
             <th:block th:text="${textoBoton ?: 'Seleccionar Archivo'}"/>
-            <input type="file" class="sr-only" th:id="${fid}" th:name="${nombre}" th:accept="${aceptar}"/>
+            <input type="file" class="sr-only" th:id="${fid}" th:name="${nombre}" th:accept="${aceptar}" th:required="${obligatorio == true}"/>
         </label>
     </div>
 
     <div th:if="${thumb}" class="dt-thumb">
-        <input type="file" class="sr-only" th:id="${fid}" th:name="${nombre}" th:accept="${aceptar}"/>
+        <input type="file" class="sr-only" th:id="${fid}" th:name="${nombre}" th:accept="${aceptar}" th:required="${obligatorio == true}"/>
         <label class="dt-thumb__box" th:for="${fid}" th:attr="aria-label=${textoBoton ?: 'Subir Foto'}">
             <th:block th:replace="~{fragments/icon :: icono(nombre='upload', tamano=24, grosor=${null}, titulo=${null}, clase=${null})}"/>
         </label>

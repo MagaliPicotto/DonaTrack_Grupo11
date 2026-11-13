@@ -22,6 +22,13 @@ public class ComponentesController {
                 new EnlaceNav("Inicio", "/", false),
                 new EnlaceNav("Mis Donaciones", "/componentes", true),
                 new EnlaceNav("Ranking", "/componentes", false)));
+        model.addAttribute("migas", List.of(
+                new EnlaceNav("Inicio", "/", false),
+                new EnlaceNav("Componentes", "/componentes", true)));
+        model.addAttribute("footerEnlaces", List.of(
+                new EnlaceNav("Privacidad", "#", false),
+                new EnlaceNav("Accesibilidad", "#", false),
+                new EnlaceNav("Contacto", "#", false)));
         model.addAttribute("tabs", List.of(
                 new ItemTab("lista", "Lista", "filter", "#lista"),
                 new ItemTab("tarjetas", "Tarjetas", "package", "#tarjetas")));

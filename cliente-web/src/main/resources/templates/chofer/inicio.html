@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Rutas del día · Chofer · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{areas/comunes :: barra}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Rutas del día', subtitulo=${'Hola, ' + usuarioArea + '. Estas son las rutas que tenés asignadas para hoy.'})}"/>
+            <th:block th:replace="~{areas/comunes :: aviso}"/>
+
+            <article class="dt-card">
+                <div class="dt-card__body stack">
+                    <div class="row-between wrap">
+                        <div class="row wrap">
+                            <h2 th:text="${'Ruta ' + ruta.codigo}">Ruta RUT-118</h2>
+                            <th:block th:replace="~{fragments/badge :: insignia(texto=${estado.etiqueta}, tono=${estado.tono}, estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                        </div>
+                        <th:block th:replace="~{fragments/button :: boton(texto='Ver hoja de ruta', icono='map-pin', href=@{/chofer/hoja-de-ruta})}"/>
+                    </div>
+                    <div class="grid grid-3">
+                        <th:block th:replace="~{fragments/stat-card :: estadistica(icono='truck', tono='info', valor=${ruta.camion}, etiqueta='Camión')}"/>
+                        <th:block th:replace="~{fragments/stat-card :: estadistica(icono='clock', tono='warning', valor=${ruta.salida}, etiqueta='Salida del depósito')}"/>
+                        <th:block th:replace="~{fragments/stat-card :: estadistica(icono='package', tono='success', valor=${#lists.size(ruta.paradas)}, etiqueta='Entregas')}"/>
+                    </div>
+                    <p class="text-body-sm text-muted" th:text="${'Recorrido: ' + ruta.recorrido()}">Recorrido</p>
+                </div>
+            </article>
+        </div>
+    </main>
+
+    <th:block th:replace="~{areas/comunes :: pie}"/>
+</div>
+</body>
+</html>

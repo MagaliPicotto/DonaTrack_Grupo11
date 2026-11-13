@@ -4,11 +4,12 @@
   Los slots (cuerpo de tarjeta) se pasan con ~{componentes/index :: div#id}.
 -->
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::main})}">
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
 <head>
     <title>Componentes</title>
 </head>
 <body>
+<div id="contenido">
 <main>
 
     <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Componentes', subtitulo='Catálogo de componentes comunes de DonaTrack', accion=~{fragments/button :: boton(texto='Ver botones', variante='outline', href=@{/componentes/botones}, iconoDer='arrow-right')})}"/>
@@ -28,6 +29,7 @@
                 <th:block th:replace="~{fragments/filter-chips :: filtros(items=${chips}, activo='pendientes')}"/>
             </div>
             <th:block th:replace="~{fragments/stepper :: pasos(pasos=${listaPasos}, actual=2)}"/>
+            <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
         </section>
 
         <section class="stack">
@@ -81,6 +83,8 @@
             <th:block th:replace="~{fragments/callout :: aviso(tono='warning', texto='La donación vence en 3 días.')}"/>
             <th:block th:replace="~{fragments/callout :: aviso(tono='danger', texto='No se pudo registrar la donación.')}"/>
             <th:block th:replace="~{fragments/callout :: aviso(tono='info', texto='Las asignaciones se generan todos los días a las 11:50.')}"/>
+            <th:block th:replace="~{fragments/toast :: avisoToast(texto='Los cambios se guardaron correctamente.', tono='success', titulo='Listo')}"/>
+            <th:block th:replace="~{fragments/empty-state :: vacio(icono='package', titulo='Todavía no hay donaciones', texto='Cuando registres una donación, va a aparecer en esta lista.', accion=~{fragments/button :: boton(texto='Registrar Donación', icono='plus')})}"/>
         </section>
 
         <section class="stack">
@@ -106,5 +110,7 @@
 
     </div>
 </main>
+<th:block th:replace="~{fragments/footer :: pie(enlaces=${footerEnlaces}, texto='Conectamos donaciones con quienes más las necesitan.')}"/>
+</div>
 </body>
 </html>

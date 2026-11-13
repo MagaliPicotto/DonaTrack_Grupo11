@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Detalle de donación · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main>
+        <th:block th:replace="~{admin/fragmentos :: aviso}"/>
+
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo=${donacion.codigo}, subtitulo=${donacion.descripcion},
+                  volverHref=@{/admin/donaciones}, accion=~{admin/fragmentos :: estado(e=${donacion.estado})})}"/>
+
+        <div class="stack-lg">
+            <div class="grid grid-2">
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donaciones/detalle :: div#datos-donacion})}">
+                    <div id="datos-donacion" class="stack">
+                        <h2>Datos de la donación</h2>
+                        <div class="grid grid-2">
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Categoría</p>
+                                <p class="text-label" th:text="${donacion.categoria + ' › ' + donacion.subcategoria}">Alimentos › Fideos</p>
+                            </div>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Donante</p>
+                                <p class="text-label"><a th:href="@{/admin/donantes/{id}(id=${donacion.idDonante})}" th:text="${donacion.donante}">Ana Pérez</a></p>
+                            </div>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Ingreso al depósito</p>
+                                <p class="text-label" th:text="${donacion.ingresoTexto()}">01/11/2026</p>
+                            </div>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Vencimiento</p>
+                                <p class="text-label" th:classappend="${donacion.vencida()} ? 'text-danger'"
+                                   th:text="${donacion.vencimientoTexto() + (donacion.vencida() ? ' (vencida)' : '')}">01/01/2027</p>
+                            </div>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Entidad destino</p>
+                                <p class="text-label" th:text="${donacion.entidad ?: 'Sin asignar'}">Comedor Escolar Sonrisas</p>
+                            </div>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Camión</p>
+                                <p class="text-label" th:text="${donacion.camion ?: '—'}">AB 123 CD</p>
+                            </div>
+                        </div>
+                        <div class="row wrap" th:if="${donacion.pendienteDeAsignar() or donacion.puedeMarcarVencida()}">
+                            <th:block th:if="${donacion.pendienteDeAsignar()}">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Asignar a una entidad', href=@{/admin/asignacion(donacion=${donacion.codigo})}, iconoDer='arrow-right')}"/>
+                            </th:block>
+                            <form th:if="${donacion.puedeMarcarVencida()}" method="post" th:action="@{/admin/donaciones/{c}/vencida(c=${donacion.codigo})}">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Marcar vencida', variante='danger', tipo='submit')}"/>
+                            </form>
+                        </div>
+                    </div>
+                </th:block>
+
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donaciones/detalle :: div#historial-donacion})}">
+                    <div id="historial-donacion" class="stack">
+                        <h2>Historial de estados</h2>
+                        <ol class="stack">
+                            <li th:each="t : ${historial}" class="stack-sm">
+                                <div class="row wrap">
+                                    <th:block th:replace="~{fragments/badge :: insignia(texto=${t.estado}, tono=${t.tono}, estilo='status', punto=true, icono=${null}, clase=${null})}"/>
+                                    <span class="text-caption text-muted" th:text="${t.fecha}">20/10/2026</span>
+                                </div>
+                                <p class="text-body-sm" th:text="${t.detalle}">Donación registrada y recibida en el depósito.</p>
+                            </li>
+                        </ol>
+                        <th:block th:if="${donacion.estado.name() == 'ENTREGA_FALLIDA'}">
+                            <th:block th:replace="~{fragments/callout :: aviso(tono='warning', titulo='Requiere revisión.', texto='Definí si la donación vuelve al depósito desde Entregas fallidas.')}"/>
+                        </th:block>
+                    </div>
+                </th:block>
+            </div>
+
+            <section id="entrega-fallida" th:if="${donacion.admiteEntregaFallida()}">
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donaciones/detalle :: div#form-entrega-fallida})}">
+                    <div id="form-entrega-fallida">
+                        <form method="post" th:action="@{/admin/donaciones/{c}/entrega-fallida(c=${donacion.codigo})}" class="stack">
+                            <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='alert-circle', tono='danger', titulo='Registrar entrega fallida',
+                                      subtitulo=${'Usalo si el camión no pudo entregar la donación a ' + donacion.entidad + '. Se notifica al donante y a la entidad.'}, contador=${null})}"/>
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Justificación', paraId='justificacion', requerido=true, error=${errores['justificacion']},
+                                      ayuda='Hasta 50 caracteres. Queda registrada en el historial.',
+                                      control=~{fragments/textarea :: areaTexto(id='justificacion', nombre='justificacion', filas=3, obligatorio=true,
+                                                invalido=${errores['justificacion'] != null}, placeholder='Ej.: Tocamos timbre pero nadie respondió.')})}"/>
+                            <div class="row wrap">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Confirmar entrega fallida', variante='danger', tipo='submit')}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Cancelar', variante='ghost', href=@{/admin/donaciones})}"/>
+                            </div>
+                        </form>
+                    </div>
+                </th:block>
+            </section>
+        </div>
+    </main>
+    <th:block th:replace="~{admin/fragmentos :: pie}"/>
+</div>
+</body>
+</html>

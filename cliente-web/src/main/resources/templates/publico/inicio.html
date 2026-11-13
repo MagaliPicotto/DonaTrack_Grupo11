@@ -5,28 +5,27 @@
     <title>DonaTrack</title>
 </head>
 <body>
-<div id="cuerpo">
-    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=${usuarioActual == null}, usuario=${usuarioActual?.email}, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/})}"/>
+<div id="cuerpo" class="pub-pagina" lang="es">
+    <link rel="stylesheet" th:href="@{/css/publico.css}">
+    <th:block th:replace="~{publico/parciales/cabecera :: cabecera}"/>
 
-    <main>
+    <main id="contenido" class="pub-main" tabindex="-1">
     <div class="container">
-        <div class="mt-4" th:if="${exito != null}">
-            <th:block th:replace="~{fragments/callout :: aviso(tono='success', titulo=${null}, texto=${exito})}"/>
-        </div>
-        <div class="mt-4" th:if="${param.salio != null}">
-            <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo=${null}, texto='Cerraste sesión.')}"/>
-        </div>
-        <section class="dt-hero">
+        <section class="dt-hero" aria-labelledby="titulo-inicio">
             <div class="dt-hero__copy">
                 <th:block th:replace="~{fragments/badge :: insignia(texto='UTN Solidaria', tono='success', estilo='soft', icono='heart', punto=${null}, clase=${null})}"/>
-                <h1 class="text-display">Conectamos donaciones con quienes más las necesitan</h1>
+                <h1 id="titulo-inicio" class="text-display">Conectamos donaciones con quienes más las necesitan</h1>
                 <p class="text-muted">DonaTrack es la plataforma digital que organiza, registra y monitorea donaciones desde su recepción hasta su entrega a entidades beneficiarias, garantizando transparencia y trazabilidad.</p>
                 <div class="row wrap">
-                    <th:block th:replace="~{fragments/button :: boton(texto='Quiero Donar', variante='primary', href=@{/registro/donante}, iconoDer='arrow-right')}"/>
-                    <th:block th:replace="~{fragments/button :: boton(texto='Soy Entidad Beneficiaria', variante='outline', href=@{/registro/entidad})}"/>
+                    <th:block th:replace="~{fragments/button :: boton(texto='Ver mapa de donaciones', variante='primary', tamano='lg', href=@{/mapa}, iconoDer='arrow-right')}"/>
+                    <th:block th:replace="~{fragments/button :: boton(texto='Conocer entidades', variante='outline', tamano='lg', href=@{/entidades})}"/>
                 </div>
+                <p class="pub-hero__registro text-body-sm">
+                    ¿Querés donar o recibir donaciones? El equipo de DonaTrack registra tu cuenta cuando acercás tu primera donación o tu pedido como entidad.
+                </p>
             </div>
             <div class="dt-hero__panel">
+                <h2 class="sr-only">DonaTrack en números</h2>
                 <div class="grid grid-2">
                     <th:block th:each="item : ${estadisticas}">
                         <th:block th:replace="~{fragments/stat-card :: estadistica(icono=${item.icono}, tono='success', valor=${item.valor}, etiqueta=${item.etiqueta}, disposicion='centrada')}"/>
@@ -34,8 +33,128 @@
                 </div>
             </div>
         </section>
+
+        <section class="pub-seccion" aria-labelledby="titulo-proposito">
+            <div class="pub-seccion__cabecera">
+                <div>
+                    <h2 id="titulo-proposito">Nuestro propósito</h2>
+                    <p class="pub-seccion__sub text-muted">Que cada bien donado llegue a quien lo necesita, y que todas las personas puedan comprobarlo.</p>
+                </div>
+            </div>
+            <ul class="grid grid-3">
+                <li>
+                    <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{publico/inicio :: div#objetivo-transparencia}, banner=${null}, relleno=${null})}">
+                        <div id="objetivo-transparencia" class="pub-tarjeta">
+                            <span class="pub-icono-circulo"><th:block th:replace="~{fragments/icon :: icono(nombre='eye', tamano=24, grosor=${null}, titulo=${null}, clase=${null})}"/></span>
+                            <h3>Transparencia</h3>
+                            <p class="text-body-sm text-muted">Publicamos las donaciones entregadas, el mapa de entidades y las fotos de cada recepción, sin necesidad de crear una cuenta.</p>
+                        </div>
+                    </th:block>
+                </li>
+                <li>
+                    <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{publico/inicio :: div#objetivo-trazabilidad}, banner=${null}, relleno=${null})}">
+                        <div id="objetivo-trazabilidad" class="pub-tarjeta">
+                            <span class="pub-icono-circulo"><th:block th:replace="~{fragments/icon :: icono(nombre='truck', tamano=24, grosor=${null}, titulo=${null}, clase=${null})}"/></span>
+                            <h3>Trazabilidad</h3>
+                            <p class="text-body-sm text-muted">Registramos cada cambio de estado de una donación: desde que ingresa al depósito hasta que la entidad confirma que la recibió.</p>
+                        </div>
+                    </th:block>
+                </li>
+                <li>
+                    <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{publico/inicio :: div#objetivo-impacto}, banner=${null}, relleno=${null})}">
+                        <div id="objetivo-impacto" class="pub-tarjeta">
+                            <span class="pub-icono-circulo"><th:block th:replace="~{fragments/icon :: icono(nombre='heart', tamano=24, grosor=${null}, titulo=${null}, clase=${null})}"/></span>
+                            <h3>Impacto</h3>
+                            <p class="text-body-sm text-muted">Priorizamos las necesidades vigentes de escuelas, comedores y hogares, y reconocemos a quienes donan con misiones e insignias.</p>
+                        </div>
+                    </th:block>
+                </li>
+            </ul>
+        </section>
+
+        <section class="pub-seccion" aria-labelledby="titulo-destacadas">
+            <div class="pub-seccion__cabecera">
+                <div>
+                    <h2 id="titulo-destacadas">Donaciones destacadas del último mes</h2>
+                    <p class="pub-seccion__sub text-muted">Últimas donaciones entregadas a entidades beneficiarias.</p>
+                </div>
+                <th:block th:replace="~{fragments/button :: boton(texto='Ver en el mapa', variante='outline', href=@{/mapa}, iconoDer='map-pin')}"/>
+            </div>
+            <ul class="grid grid-3" th:if="${!#lists.isEmpty(destacadas)}">
+                <li th:each="d : ${destacadas}">
+                    <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{publico/inicio :: div#cuerpo-destacada}, banner=${null}, relleno=${null})}">
+                        <div id="cuerpo-destacada" class="pub-tarjeta">
+                            <div class="pub-fila">
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${d.categoria}, tono='success', estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                                <time class="text-body-sm text-muted" th:datetime="${d.fechaEntrega}" th:text="${etiquetas.fecha(d.fechaEntrega)}">10/11/2026</time>
+                            </div>
+                            <h3 th:text="${etiquetas.cantidadBien(d.cantidadTotal, d.unidad, d.descripcionDonacion)}">30 sillas escolares</h3>
+                            <p class="pub-meta text-body-sm">
+                                <th:block th:replace="~{fragments/icon :: icono(nombre='building', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                <a class="pub-cortar" th:href="@{/entidades/{id}(id=${d.idEntidad})}" th:text="${d.razonSocialEntidad}">Escuela Rural N°10</a>
+                            </p>
+                            <div class="pub-tarjeta__pie">
+                                <a class="pub-enlace" th:href="@{/galeria}">
+                                    Ver fotos<span class="sr-only" th:text="${' de la entrega a ' + d.razonSocialEntidad}"></span>
+                                    <th:block th:replace="~{fragments/icon :: icono(nombre='arrow-right', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                </a>
+                            </div>
+                        </div>
+                    </th:block>
+                </li>
+            </ul>
+            <th:block th:if="${#lists.isEmpty(destacadas)}">
+                <th:block th:replace="~{publico/parciales/vacio :: vacio(icono='package', titulo='Todavía no hay entregas este mes', texto='Cuando una entidad confirme la recepción de una donación, la vas a ver acá.', accion=${null})}"/>
+            </th:block>
+        </section>
+
+        <section class="pub-seccion" aria-labelledby="titulo-top3">
+            <div class="pub-seccion__cabecera">
+                <div>
+                    <h2 id="titulo-top3">Top 3 del mes</h2>
+                    <p class="pub-seccion__sub text-muted">Personas donantes que más misiones completaron este mes.</p>
+                </div>
+            </div>
+            <ol class="pub-lista-limpia" th:if="${!#lists.isEmpty(top3)}">
+                <li th:each="p : ${top3}">
+                    <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${'#' + p.posicion + ' · ' + p.nombre}, meta=${p.misionesCompletadas + (p.misionesCompletadas == 1 ? ' misión completada' : ' misiones completadas') + ' este mes'}, peligro=${null}, accion=~{fragments/badge :: insignia(texto=${p.categoria}, tono=${etiquetas.tonoCategoriaIncentivo(p.categoria)}, estilo='soft', icono=${null}, punto=${null}, clase=${null})})}"/>
+                </li>
+            </ol>
+            <th:block th:if="${#lists.isEmpty(top3)}">
+                <th:block th:replace="~{publico/parciales/vacio :: vacio(icono='trending-up', titulo='El ranking del mes todavía está vacío', texto='Se completa a medida que las personas donantes cumplen misiones.', accion=${null})}"/>
+            </th:block>
+        </section>
+
+        <section class="pub-seccion" aria-labelledby="titulo-fotos">
+            <div class="pub-seccion__cabecera">
+                <div>
+                    <h2 id="titulo-fotos">Fotos de las entregas</h2>
+                    <p class="pub-seccion__sub text-muted">Las suben las entidades al confirmar cada recepción.</p>
+                </div>
+                <th:block th:replace="~{fragments/button :: boton(texto='Ver galería completa', variante='outline', href=@{/galeria}, iconoDer='arrow-right')}"/>
+            </div>
+            <ul class="grid grid-4" th:if="${!#lists.isEmpty(fotos)}">
+                <li th:each="f : ${fotos}">
+                    <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{publico/inicio :: figure#foto-previa}, banner=${null}, relleno='none')}">
+                        <figure id="foto-previa" class="pub-foto">
+                            <img class="pub-foto__img" th:src="@{${f.urlFoto}}" th:alt="${f.textoAlternativo}" width="400" height="300" loading="lazy">
+                            <figcaption class="pub-foto__pie">
+                                <span class="text-label" th:text="${etiquetas.cantidadBien(f.cantidad, f.unidad, f.bien)}">30 sillas escolares</span>
+                                <span class="text-body-sm text-muted pub-cortar" th:text="${f.razonSocialEntidad}">Escuela Rural N°10</span>
+                            </figcaption>
+                        </figure>
+                    </th:block>
+                </li>
+            </ul>
+            <th:block th:if="${#lists.isEmpty(fotos)}">
+                <th:block th:replace="~{publico/parciales/vacio :: vacio(icono='upload', titulo='Todavía no hay fotos', texto='Las fotos aparecen cuando las entidades confirman la recepción.', accion=${null})}"/>
+            </th:block>
+        </section>
     </div>
     </main>
+
+    <th:block th:replace="~{publico/parciales/pie :: pie}"/>
+    <script th:src="@{/js/publico/avisos.js}" defer></script>
 </div>
 </body>
 </html>

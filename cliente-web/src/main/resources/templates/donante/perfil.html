@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Mi perfil · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{areas/comunes :: barra}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Mi perfil y estadísticas', subtitulo='Un resumen del impacto de tus donaciones.')}"/>
+
+            <section class="grid grid-4 section" aria-label="Resumen de impacto">
+                <th:block th:each="item : ${resumen}">
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono=${item.icono}, tono='success', valor=${item.valor}, etiqueta=${item.etiqueta}, disposicion='centrada')}"/>
+                </th:block>
+            </section>
+
+            <section class="grid grid-2 section">
+                <article class="dt-card">
+                    <div class="dt-card__body stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='trending-up', tono='success', titulo='Evolución de donaciones', subtitulo='Donaciones por mes')}"/>
+                        <th:block th:each="mes : ${evolucion}">
+                            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta=${mes.mes}, valor=${mes.donaciones}, maximo=3, textoValor=${mes.donaciones + ' donaciones'})}"/>
+                        </th:block>
+                    </div>
+                </article>
+
+                <article class="dt-card">
+                    <div class="dt-card__body stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='clock', tono='info', titulo='Comparación mensual', subtitulo='Noviembre respecto de octubre')}"/>
+                        <div class="dt-item" th:each="dato : ${comparacion}">
+                            <div class="dt-item__text">
+                                <div class="dt-item__title" th:text="${dato.etiqueta}">Donaciones</div>
+                                <div class="dt-item__meta">
+                                    <span th:text="${dato.actual}">3</span> este mes ·
+                                    <span th:text="${dato.anterior}">2</span> el mes pasado
+                                </div>
+                            </div>
+                            <th:block th:if="${dato.actual > dato.anterior}">
+                                <th:block th:replace="~{fragments/badge :: insignia(texto='En crecimiento', tono='success', estilo='soft', icono='trending-up')}"/>
+                            </th:block>
+                            <th:block th:if="${dato.actual == dato.anterior}">
+                                <th:block th:replace="~{fragments/badge :: insignia(texto='Sin cambios', tono='neutral', estilo='soft')}"/>
+                            </th:block>
+                            <th:block th:if="${dato.actual < dato.anterior}">
+                                <th:block th:replace="~{fragments/badge :: insignia(texto='En descenso', tono='warning', estilo='soft')}"/>
+                            </th:block>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section class="grid grid-2 section">
+                <article class="dt-card">
+                    <div class="dt-card__body stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='building', tono='info', titulo='Organizaciones ayudadas')}"/>
+                        <th:block th:each="organizacion : ${organizaciones}">
+                            <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${organizacion.nombre}, meta=${organizacion.ubicacion + ' · ' + organizacion.donaciones + ' donaciones'})}"/>
+                        </th:block>
+                        <p class="text-body-sm text-muted">Se muestran algunas de las 7 organizaciones que recibieron tus aportes.</p>
+                    </div>
+                </article>
+
+                <article class="dt-card">
+                    <div class="dt-card__body stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='trending-up', tono='warning', titulo='Tu posición en el ranking', subtitulo='Ranking mensual de donantes')}"/>
+                        <p><strong class="text-stat">#24</strong> <span class="text-muted">en noviembre</span></p>
+                        <div class="row wrap">
+                            <th:block th:each="insignia : ${insignias}">
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${insignia}, tono='success', estilo='soft', icono='shield')}"/>
+                            </th:block>
+                        </div>
+                        <th:block th:replace="~{fragments/button :: boton(texto='Ver mis incentivos', variante='outline', href=@{/donante/incentivos})}"/>
+                    </div>
+                </article>
+            </section>
+        </div>
+    </main>
+
+    <th:block th:replace="~{areas/comunes :: pie}"/>
+</div>
+</body>
+</html>

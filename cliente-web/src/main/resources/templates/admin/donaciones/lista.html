@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Donaciones · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main>
+        <th:block th:replace="~{admin/fragmentos :: aviso}"/>
+
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Donaciones', subtitulo='Todas las donaciones registradas en el depósito.',
+                  accion=~{admin/donaciones/lista :: div#acciones-encabezado})}">
+            <div id="acciones-encabezado" class="row wrap">
+                <th:block th:replace="~{fragments/button :: boton(texto='Categorías', variante='outline', icono='filter', href=@{/admin/categorias})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Entregas fallidas', variante='outline', icono='alert-circle', href=@{/admin/entregas-fallidas})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Registrar donación', icono='plus', href=@{/admin/donaciones/nueva})}"/>
+            </div>
+        </th:block>
+
+        <div class="stack-lg">
+            <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donaciones/lista :: div#filtros})}">
+                <div id="filtros">
+                    <form method="get" th:action="@{/admin/donaciones}" class="stack" aria-label="Filtrar donaciones">
+                        <div class="grid grid-3">
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Estado', paraId='filtro-estado',
+                                      control=~{fragments/select :: seleccion(id='filtro-estado', nombre='estado', opciones=${opcionesEstado}, valor=${filtroEstado}, placeholder='Todos los estados')})}"/>
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Categoría', paraId='filtro-categoria',
+                                      control=~{fragments/select :: seleccion(id='filtro-categoria', nombre='categoria', opciones=${opcionesCategoria}, valor=${filtroCategoria}, placeholder='Todas las categorías')})}"/>
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Vencimiento', paraId='filtro-vencimiento', ayuda='Sólo aplica a alimentos.',
+                                      control=~{fragments/select :: seleccion(id='filtro-vencimiento', nombre='vencimiento', opciones=${opcionesVencimiento}, valor=${filtroVencimiento}, placeholder='Cualquier vencimiento')})}"/>
+                        </div>
+                        <div class="row-between wrap">
+                            <p class="text-body-sm text-muted" aria-live="polite"
+                               th:text="${'Mostrando ' + #lists.size(donaciones) + ' de ' + totalDonaciones + ' donaciones'}">Mostrando 8 de 8 donaciones</p>
+                            <div class="row wrap">
+                                <th:block th:if="${hayFiltros}">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='Limpiar filtros', variante='ghost', href=@{/admin/donaciones}, icono='x')}"/>
+                                </th:block>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Filtrar', variante='secondary', tipo='submit', icono='filter')}"/>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </th:block>
+
+            <div class="dt-tablewrap" th:unless="${#lists.isEmpty(donaciones)}">
+                <table class="dt-table">
+                    <caption class="sr-only">Donaciones registradas</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col">Código</th>
+                        <th scope="col">Descripción</th>
+                        <th scope="col">Donante</th>
+                        <th scope="col">Vencimiento</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col"><span class="sr-only">Acciones</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="d : ${donaciones}">
+                        <td class="text-label" th:text="${d.codigo}">DON-2041</td>
+                        <td>
+                            <span th:text="${d.descripcion}">100 paquetes · Fideos secos</span>
+                            <span class="text-caption text-muted" th:text="${' · ' + d.categoria}"> · Alimentos</span>
+                        </td>
+                        <td th:text="${d.donante}">Ana Pérez</td>
+                        <td th:classappend="${d.vencida()} ? 'text-danger'">
+                            <span th:text="${d.vencimientoTexto()}">01/01/2027</span>
+                            <span class="sr-only" th:if="${d.vencida()}"> (vencida)</span>
+                        </td>
+                        <td><th:block th:replace="~{admin/fragmentos :: estado(e=${d.estado})}"/></td>
+                        <td>
+                            <div class="row">
+                                <th:block th:replace="~{fragments/icon-button :: botonIcono(icono='eye', etiqueta=${'Ver detalle e historial de ' + d.codigo}, href=@{/admin/donaciones/{c}(c=${d.codigo})})}"/>
+                                <th:block th:if="${d.pendienteDeAsignar()}">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='Asignar', variante='outline', tamano='sm', href=@{/admin/asignacion(donacion=${d.codigo})}, ariaLabel=${'Asignar ' + d.codigo})}"/>
+                                </th:block>
+                                <th:block th:if="${d.admiteEntregaFallida()}">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='Entrega fallida', variante='outline', tamano='sm', icono='alert-circle',
+                                              href=@{/admin/donaciones/{c}(c=${d.codigo})} + '#entrega-fallida', ariaLabel=${'Registrar entrega fallida de ' + d.codigo})}"/>
+                                </th:block>
+                                <form th:if="${d.puedeMarcarVencida()}" method="post" th:action="@{/admin/donaciones/{c}/vencida(c=${d.codigo})}">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='Marcar vencida', variante='danger', tamano='sm', tipo='submit', ariaLabel=${'Marcar vencida ' + d.codigo})}"/>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <th:block th:if="${#lists.isEmpty(donaciones)}">
+                <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='search', titulo='No hay donaciones con esos filtros',
+                          texto='Probá con otra combinación de estado, categoría o vencimiento.',
+                          accion=~{fragments/button :: boton(texto='Limpiar filtros', variante='outline', href=@{/admin/donaciones}, icono=${null})})}"/>
+            </th:block>
+        </div>
+    </main>
+    <th:block th:replace="~{admin/fragmentos :: pie}"/>
+</div>
+</body>
+</html>

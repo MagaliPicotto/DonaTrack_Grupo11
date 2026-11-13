@@ -1,0 +1,203 @@
+/* ==========================================================================
+   DonaTrack · Área "Público y acceso"
+   - Todas las clases llevan el prefijo pub-; no hay estilos globales sobre etiquetas.
+   - Solo variables de donatrack.css (colores, espaciados, radios, sombras).
+   - Los ajustes sobre clases dt-* van acotados con .pub-pagina (ver PENDIENTES_PUBLICO.md).
+   ========================================================================== */
+
+/* 1. PÁGINA ================================================================ */
+.pub-pagina { display: flex; flex-direction: column; min-height: 100vh; }
+.pub-main { flex: 1; width: 100%; }
+.pub-main:focus { outline: none; }
+
+.pub-saltar {
+  position: absolute; left: var(--space-4); top: calc(var(--space-12) * -2); z-index: 1200;
+  display: inline-flex; align-items: center; min-height: var(--space-12); padding: 0 var(--space-4);
+  background: var(--surface); color: var(--primary-strong); border: 2px solid var(--focus); border-radius: var(--radius-md);
+}
+.pub-saltar:focus { top: var(--space-2); }
+
+.pub-cortar { overflow-wrap: anywhere; }
+
+/* Áreas táctiles de 48x48 en componentes compartidos (solo dentro del área pública) */
+.pub-pagina .dt-btn, .pub-pagina .dt-chip, .pub-pagina .dt-tab, .pub-pagina .dt-bell,
+.pub-pagina .dt-input, .pub-pagina .dt-nav__brand { min-height: var(--space-12); }
+.pub-pagina .dt-iconbtn, .pub-pagina .dt-bell, .pub-pagina .dt-inputwrap__toggle { min-width: var(--space-12); min-height: var(--space-12); }
+.pub-pagina .dt-nav__link { display: inline-flex; align-items: center; min-height: var(--space-12); }
+.pub-pagina .dt-nav__brand { align-items: center; }
+.pub-pagina .dt-inputwrap__icon, .pub-pagina .dt-selectwrap__chev { top: var(--space-4); }
+.pub-pagina .dt-inputwrap.has-suffix .dt-input { padding-right: calc(var(--space-12) + var(--space-2)); }
+.pub-pagina .dt-inputwrap__suffix { right: 0; }
+.pub-pagina .dt-select-card { min-height: 100%; }
+
+/* Navbar en celular y tablet: sin scroll horizontal */
+@media (max-width: 768px) {
+  .pub-pagina .dt-nav__inner { flex-wrap: wrap; height: auto; padding: var(--space-2) var(--space-4); gap: var(--space-2) var(--space-3); }
+  .pub-pagina .dt-nav__links { order: 3; width: 100%; flex-wrap: wrap; gap: 0 var(--space-4); }
+  .pub-pagina .dt-nav__actions { gap: var(--space-2); }
+}
+@media (max-width: 480px) {
+  .pub-pagina .dt-nav__brand .dt-logo__name { display: none; }
+}
+
+@media (max-width: 640px) {
+  .pub-pagina .pub-main { padding: var(--space-6) var(--space-4); }
+  .pub-pagina .text-display { font-size: calc(var(--space-8) + var(--space-2)); line-height: var(--space-12); }
+  .pub-pagina .dt-pagehead { flex-wrap: wrap; }
+  .pub-pagina .dt-pagehead__title { font-size: calc(var(--space-6) + var(--space-1)); line-height: var(--space-8); }
+}
+
+/* 2. CABECERA, BARRA DE DEMOSTRACIÓN Y PIE ================================= */
+.pub-demo { background: var(--surface-tint); border-bottom: 1px solid var(--primary-border); }
+.pub-demo__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); padding-block: var(--space-2); }
+
+.pub-pie { margin-top: var(--space-12); background: var(--surface); border-top: 1px solid var(--border); }
+.pub-pie__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-6); padding-block: var(--space-4); }
+.pub-pie__marca { display: inline-flex; align-items: center; min-height: var(--space-12); }
+.pub-pie__marca:hover { text-decoration: none; }
+.pub-pie__enlaces { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); }
+
+.pub-enlace { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--space-12); color: var(--primary-strong); }
+
+/* 3. TOASTS ================================================================= */
+.pub-toasts {
+  position: fixed; z-index: 1100; right: var(--space-4); bottom: var(--space-4); left: var(--space-4);
+  display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); pointer-events: none;
+}
+.pub-toast {
+  pointer-events: auto; display: flex; align-items: flex-start; gap: var(--space-3);
+  width: 100%; max-width: calc(var(--space-12) * 9); padding: 0 0 0 var(--space-4);
+  background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-left: var(--space-1) solid var(--primary);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-card); transition: opacity .2s, transform .2s;
+}
+.pub-toast--info { border-left-color: var(--info); }
+.pub-toast--error { border-left-color: var(--danger); background: var(--danger-soft); }
+.pub-toast__icono { margin-top: var(--space-4); color: var(--primary-strong); }
+.pub-toast--info .pub-toast__icono { color: var(--info-text); }
+.pub-toast--error .pub-toast__icono { color: var(--danger-text); }
+.pub-toast__texto { flex: 1; padding-block: var(--space-3); }
+.pub-toast__cerrar {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: var(--space-12); height: var(--space-12); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink-muted);
+}
+.pub-toast__cerrar:hover { background: var(--surface-muted); color: var(--ink); }
+.pub-toast.is-saliendo { opacity: 0; transform: translateY(var(--space-2)); }
+
+/* 4. BLOQUES COMUNES ======================================================== */
+.pub-seccion { margin-top: var(--space-12); }
+.pub-seccion__cabecera { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-6); }
+.pub-seccion__sub { margin-top: var(--space-1); }
+.pub-tarjeta { display: flex; flex-direction: column; gap: var(--space-3); height: 100%; }
+.pub-tarjeta__pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: auto; padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.pub-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.pub-meta { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--ink-muted); }
+.pub-meta .dt-icon { margin-top: calc(var(--space-1) / 2); }
+.pub-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.pub-lista-limpia { display: grid; gap: var(--space-3); }
+
+.pub-icono-circulo {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: var(--space-12); height: var(--space-12); border-radius: var(--radius-pill);
+  background: var(--primary-soft); color: var(--primary-strong);
+}
+
+.pub-vacio {
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center;
+  padding: var(--space-12) var(--space-6); background: var(--surface); border: 2px dashed var(--border); border-radius: var(--radius-xl);
+}
+.pub-vacio__icono { color: var(--ink-muted); }
+
+.pub-cta {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4);
+  padding: var(--space-6); background: var(--surface-tint); border: 1px solid var(--primary-border); border-radius: var(--radius-xl);
+}
+
+/* 5. LANDING ================================================================ */
+.pub-hero__registro { margin-top: calc(var(--space-2) * -1); }
+
+/* 6. GALERÍA ================================================================ */
+.pub-foto { display: flex; flex-direction: column; height: 100%; }
+.pub-foto__img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: var(--surface-muted); }
+.pub-foto__pie { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4); }
+
+/* 7. MAPA =================================================================== */
+.pub-mapa {
+  position: relative; overflow: hidden; background: var(--surface-muted);
+  border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-card);
+}
+.pub-mapa__lienzo { height: calc(var(--space-8) * 13); }
+@media (max-width: 640px) { .pub-mapa__lienzo { height: calc(var(--space-8) * 10); } }
+.pub-mapa__cargando {
+  position: absolute; inset: 0; z-index: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3);
+  color: var(--ink-muted); background: linear-gradient(90deg, var(--surface-muted) 0%, var(--surface) 50%, var(--surface-muted) 100%);
+  background-size: 200% 100%; animation: pub-brillo 1.4s ease-in-out infinite;
+}
+.pub-mapa__cargando[hidden] { display: none; }
+.pub-mapa__aviso { position: absolute; inset: 0; z-index: 600; display: flex; align-items: center; justify-content: center; padding: var(--space-6); text-align: center; background: var(--surface); }
+.pub-mapa__aviso[hidden] { display: none; }
+.pub-pagina .leaflet-container { font: inherit; }
+.pub-pagina .leaflet-touch .leaflet-bar a { width: var(--space-12); height: var(--space-12); line-height: var(--space-12); }
+.pub-pagina .leaflet-container a.leaflet-popup-close-button { width: var(--space-12); height: var(--space-12); line-height: var(--space-12); }
+.pub-popup { display: flex; flex-direction: column; gap: var(--space-1); padding-right: var(--space-8); color: var(--ink); }
+.pub-popup__titulo { margin: 0; }
+.pub-popup p { margin: 0; }
+
+@keyframes pub-brillo { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+/* 8. ENTIDADES ============================================================== */
+.pub-buscador { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); margin-bottom: var(--space-4); }
+.pub-buscador > .dt-field { flex: 1 1 calc(var(--space-12) * 6); }
+.pub-detalle { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-6); align-items: start; }
+@media (max-width: 1024px) { .pub-detalle { grid-template-columns: minmax(0, 1fr); } }
+.pub-entidad__necesidades { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--primary-strong); }
+.pub-datos { display: grid; gap: var(--space-4); }
+.pub-datos__valor { margin: var(--space-1) 0 0; }
+.pub-datos__contactos { display: grid; }
+
+/* 9. TEXTO LEGAL ============================================================ */
+.pub-legal { display: grid; gap: var(--space-8); max-width: calc(var(--space-12) * 16); }
+.pub-legal__seccion { display: grid; gap: var(--space-3); scroll-margin-top: var(--space-6); }
+.pub-indice { padding: var(--space-4) var(--space-6); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.pub-indice__lista { list-style: decimal; padding-left: var(--space-6); }
+.pub-vinetas { list-style: disc; padding-left: var(--space-6); display: grid; gap: var(--space-1); }
+
+/* 10. ACCESO Y ESTADOS ====================================================== */
+.pub-acceso { width: 100%; max-width: calc(var(--space-12) * 10); margin-inline: auto; display: flex; flex-direction: column; gap: var(--space-6); }
+.pub-acceso__marca { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
+.pub-separador { display: flex; align-items: center; gap: var(--space-3); color: var(--ink-muted); }
+.pub-separador::before, .pub-separador::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
+.pub-google__icono { color: var(--info); }
+.pub-desplegable__resumen { display: flex; align-items: center; min-height: var(--space-12); cursor: pointer; }
+.pub-desplegable .pub-vinetas { margin-top: var(--space-2); }
+
+.pub-estado { max-width: calc(var(--space-12) * 12); margin: var(--space-8) auto 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-4); text-align: center; }
+.pub-estado__icono {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: calc(var(--space-12) + var(--space-6)); height: calc(var(--space-12) + var(--space-6)); border-radius: var(--radius-pill);
+  background: var(--warning-soft); color: var(--warning-text);
+}
+.pub-estado__icono--peligro { background: var(--danger-soft); color: var(--danger-text); }
+.pub-estado__icono--info { background: var(--info-soft); color: var(--info-text); }
+.pub-estado .pub-acciones { justify-content: center; }
+
+/* 11. FORMULARIOS =========================================================== */
+.pub-form { display: flex; flex-direction: column; gap: var(--space-8); }
+.pub-campo--ancho { grid-column: 1 / -1; }
+
+
+
+.pub-resumen:focus, .pub-alerta:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pub-resumen__lista { list-style: disc; padding-left: var(--space-6); margin-top: var(--space-2); }
+.pub-resumen__lista a { display: inline-flex; align-items: center; min-height: var(--space-12); color: var(--danger-text); text-decoration: underline; }
+
+.pub-spinner {
+  display: inline-block; flex: none; width: var(--space-4); height: var(--space-4);
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: var(--radius-pill);
+  animation: pub-giro .7s linear infinite;
+}
+@keyframes pub-giro { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pub-mapa__cargando, .pub-spinner { animation: none; }
+  .pub-toast { transition: none; }
+}
