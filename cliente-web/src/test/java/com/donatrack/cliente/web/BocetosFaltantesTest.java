@@ -1,5 +1,9 @@
 package com.donatrack.cliente.web;
 
+import org.springframework.context.annotation.Import;
+import com.donatrack.cliente.publico.api.mock.DonacionesPublicasApiMock;
+import com.donatrack.cliente.publico.api.mock.EntidadesPublicasApiMock;
+import com.donatrack.cliente.publico.api.mock.RankingPublicoApiMock;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -20,6 +24,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /** Pantallas de los bocetos que se agregaron después de la primera integración. */
 @SpringBootTest
+@Import({DonacionesPublicasApiMock.class, RankingPublicoApiMock.class, EntidadesPublicasApiMock.class})
 @AutoConfigureMockMvc
 class BocetosFaltantesTest {
 

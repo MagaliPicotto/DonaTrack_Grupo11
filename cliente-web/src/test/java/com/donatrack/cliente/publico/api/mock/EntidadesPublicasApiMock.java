@@ -1,21 +1,19 @@
 package com.donatrack.cliente.publico.api.mock;
 
+import org.springframework.context.annotation.Primary;
 import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
 
 import com.donatrack.cliente.publico.api.EntidadesPublicasApi;
 import com.donatrack.cliente.publico.api.dto.Entidad;
 import com.donatrack.cliente.publico.api.dto.Necesidad;
 
 /** Mock de EntidadesPublicasApi. El filtro por texto simula el que haría el backend. */
-@Component
-@Profile("!api")
+@Primary
 public class EntidadesPublicasApiMock implements EntidadesPublicasApi {
 
     @Override

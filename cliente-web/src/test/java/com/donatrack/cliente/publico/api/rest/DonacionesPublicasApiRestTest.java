@@ -1,6 +1,7 @@
 package com.donatrack.cliente.publico.api.rest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -24,6 +25,7 @@ import com.donatrack.cliente.conexiones.errores.ConexionException;
 import com.donatrack.cliente.publico.api.dto.DonacionEntregada;
 import com.donatrack.cliente.publico.api.dto.EstadisticasSistema;
 import com.donatrack.cliente.publico.api.dto.FotoEntrega;
+import com.donatrack.cliente.publico.api.dto.PuntoMapa;
 
 class DonacionesPublicasApiRestTest {
 
@@ -115,8 +117,29 @@ class DonacionesPublicasApiRestTest {
     }
 
     @Test
-    void puntosMapaNoTieneBackendTodavia() {
-        assertTrue(api.puntosMapa().isEmpty());
+    void puntosMapaUbicaPorCiudadLasEntidadesConDonacionesRecibidas() {
+        String entidades = """
+                {"contenido":[
+                 {"id":"b0000000-0000-4000-8000-000000000001","razonSocial":"Comedor Sol","tipoJuridico":"ONG","rubro":"Comedor",
+                  "direccion":{"ciudad":"Córdoba"},"necesidadesVigentes":1,"donacionesRecibidas":2},
+                 {"id":"b0000000-0000-4000-8000-000000000002","razonSocial":"Hogar Luz","tipoJuridico":"ONG","rubro":"Hogar",
+                  "direccion":{"ciudad":"cordoba"},"necesidadesVigentes":0,"donacionesRecibidas":1},
+                 {"id":"b0000000-0000-4000-8000-000000000003","razonSocial":"Sin entregas","tipoJuridico":"ONG","rubro":"Otro",
+                  "direccion":{"ciudad":"Rosario"},"necesidadesVigentes":0,"donacionesRecibidas":0},
+                 {"id":"b0000000-0000-4000-8000-000000000004","razonSocial":"Ciudad desconocida","tipoJuridico":"ONG","rubro":"Otro",
+                  "direccion":{"ciudad":"Ushuaia"},"necesidadesVigentes":0,"donacionesRecibidas":4}
+                ],"pagina":0,"tamanio":100,"totalElementos":4,"totalPaginas":1}""";
+        servidor.responder("GET", "/api/entidades", 200, JSON, entidades);
+
+        List<PuntoMapa> puntos = api.puntosMapa();
+
+        assertEquals(2, puntos.size());
+        assertEquals("Comedor Sol", puntos.get(0).razonSocial());
+        assertEquals(-31.4201, puntos.get(0).latitud(), 0.0001);
+        assertEquals("2026-10-20", puntos.get(0).ultimaEntrega());
+        assertEquals("Hogar Luz", puntos.get(1).razonSocial());
+        // misma ciudad: el segundo marcador se corre para no taparse con el primero
+        assertNotEquals(puntos.get(0).latitud(), puntos.get(1).latitud());
     }
 
     @Test

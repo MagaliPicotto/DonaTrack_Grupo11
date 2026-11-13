@@ -32,12 +32,14 @@ public class SeguridadWebConfig {
                     ruta.matcher("/recuperar-contrasena"),
                     ruta.matcher("/entidades/**"),
                     ruta.matcher("/mapa/**"),
+                    ruta.matcher("/galeria/**"),
                     ruta.matcher("/ranking/**"),
                     ruta.matcher("/legal/**"),
                     ruta.matcher("/componentes/**"),
                     ruta.matcher("/css/**"),
                     ruta.matcher("/js/**"),
                     ruta.matcher("/img/**"),
+                    ruta.matcher("/vendor/**"),
                     ruta.matcher("/error")).permitAll()
                 .requestMatchers(ruta.matcher("/donante/**")).hasRole("DONANTE")
                 .requestMatchers(ruta.matcher("/entidad/**")).hasRole("ENTIDAD_BENEFICIARIA")

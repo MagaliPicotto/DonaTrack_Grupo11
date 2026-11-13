@@ -8,7 +8,7 @@ import com.donatrack.cliente.publico.api.dto.EstadisticasSistema;
 import com.donatrack.cliente.publico.api.dto.FotoEntrega;
 import com.donatrack.cliente.publico.api.dto.PuntoMapa;
 
-/** Datos públicos de donaciones. Mock por defecto; cliente REST con app.publico.donaciones=rest. */
+/** Datos públicos de donaciones. Cliente REST contra los servicios reales. */
 public interface DonacionesPublicasApi {
 
     /** incentivos: GET /estadisticas/sistema?desde&hasta (histórico: desde un piso configurable hasta hoy). */

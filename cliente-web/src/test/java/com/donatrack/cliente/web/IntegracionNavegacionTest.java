@@ -1,5 +1,9 @@
 package com.donatrack.cliente.web;
 
+import org.springframework.context.annotation.Import;
+import com.donatrack.cliente.publico.api.mock.DonacionesPublicasApiMock;
+import com.donatrack.cliente.publico.api.mock.EntidadesPublicasApiMock;
+import com.donatrack.cliente.publico.api.mock.RankingPublicoApiMock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -26,6 +30,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * Si dos controllers declararan el mismo endpoint, el contexto no levantaría y este test fallaría.
  */
 @SpringBootTest
+@Import({DonacionesPublicasApiMock.class, RankingPublicoApiMock.class, EntidadesPublicasApiMock.class})
 @AutoConfigureMockMvc
 class IntegracionNavegacionTest {
 

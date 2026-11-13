@@ -2,7 +2,9 @@ package com.donatrack.cliente.publico.api.rest;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,27 +12,26 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import com.donatrack.cliente.conexiones.ConexionDonaciones;
 import com.donatrack.cliente.conexiones.ConexionIncentivos;
 import com.donatrack.cliente.publico.api.DonacionesPublicasApi;
 import com.donatrack.cliente.publico.api.dto.DonacionEntregada;
+import com.donatrack.cliente.publico.api.dto.Entidad;
 import com.donatrack.cliente.publico.api.dto.EstadisticasSistema;
 import com.donatrack.cliente.publico.api.dto.FotoEntrega;
 import com.donatrack.cliente.publico.api.dto.PuntoMapa;
 
 /**
- * DonacionesPublicasApi contra los servicios reales (app.publico.donaciones=rest): estadísticas en incentivos,
+ * DonacionesPublicasApi contra los servicios reales: estadísticas en incentivos,
  * entregadas y fotos en donaciones. Las fallas salen como ConexionException (ya dejaron su aviso); decide el controller.
  * <p>
  * Pendiente de backend: DonacionResponse no trae fechaEntrega, así que {@code fechaEntrega} es la fecha de asignación
- * (aproximación); y no hay endpoint de fotos ni de puntos del mapa, por eso las fotos salen de las entregadas y
- * {@link #puntosMapa()} devuelve vacío.
+ * (aproximación); no hay endpoint de fotos, por eso salen de las entregadas; y las entidades no tienen coordenadas,
+ * por eso el mapa las ubica por ciudad con {@link CoordenadasCiudades} (parche hasta el refactor).
  */
 @Component
-@ConditionalOnProperty(name = "app.publico.donaciones", havingValue = "rest")
 public class DonacionesPublicasApiRest implements DonacionesPublicasApi {
 
     static final int TAMANIO_PAGINA = 100;
@@ -97,9 +98,36 @@ public class DonacionesPublicasApiRest implements DonacionesPublicasApi {
                 .toList();
     }
 
+    /**
+     * Entidades con al menos una donación entregada, ubicadas por ciudad (ver {@link CoordenadasCiudades}). La última
+     * entrega sale de las donaciones entregadas (fecha de asignación, igual que {@link #entregadasDesde}).
+     * Las entidades de una ciudad sin coordenadas conocidas no se muestran.
+     */
     @Override
     public List<PuntoMapa> puntosMapa() {
-        return List.of();
+        Map<UUID, LocalDate> ultimaEntrega = new HashMap<>();
+        for (DonacionEntregada d : entregadasDesde(null)) {
+            if (d.idEntidad() != null && d.fechaEntrega() != null) {
+                ultimaEntrega.merge(d.idEntidad(), d.fechaEntrega(), (a, b) -> a.isAfter(b) ? a : b);
+            }
+        }
+        Map<String, Integer> porCiudad = new HashMap<>();
+        List<PuntoMapa> puntos = new ArrayList<>();
+        for (Entidad e : new EntidadesPublicasApiRest(donaciones).listar(null)) {
+            if (e.donacionesRecibidas() <= 0 || e.direccion() == null) {
+                continue;
+            }
+            var centro = CoordenadasCiudades.de(e.direccion().ciudad());
+            if (centro.isEmpty()) {
+                continue;
+            }
+            int k = porCiudad.merge(e.direccion().ciudad().trim().toLowerCase(), 1, Integer::sum) - 1;
+            var c = CoordenadasCiudades.desplazada(centro.get(), k);
+            LocalDate ultima = ultimaEntrega.get(e.id());
+            puntos.add(new PuntoMapa(e.id(), e.razonSocial(), e.tipoJuridico(), e.rubro(), e.direccion().ciudad(),
+                    c.latitud(), c.longitud(), e.donacionesRecibidas(), ultima == null ? null : ultima.toString()));
+        }
+        return puntos;
     }
 
     /** Página de donaciones-independientes (solo lo que usa el front). */
