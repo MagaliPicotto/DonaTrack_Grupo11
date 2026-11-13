@@ -36,9 +36,10 @@ public class AdminEntidadesController {
     private static final Pattern CORREO = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
 
     @GetMapping("/admin/entidades")
-    public String listado(Model model) {
+    public String listado(@RequestParam(required = false) String q, Model model) {
         AdminVista.preparar(model, AdminVista.ENTIDADES);
-        model.addAttribute("entidades", api.entidades());
+        model.addAttribute("entidades", api.entidades(q));
+        model.addAttribute("busqueda", q);
         return "admin/entidades/lista";
     }
 

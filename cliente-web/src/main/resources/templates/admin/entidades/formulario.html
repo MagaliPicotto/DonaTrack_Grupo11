@@ -46,11 +46,7 @@
                                   ayuda='Se usa para ubicar la entidad en el mapa y calcular la cercanía al asignar.',
                                   control=~{fragments/input :: entrada(id='calle', nombre='calle', valor=${form.calle}, obligatorio=true, autocomplete='address-line1',
                                             placeholder='Calle y número', icono='map-pin', invalido=${errores['calle'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Localidad o barrio', paraId='localidad', requerido=true, error=${errores['localidad']},
-                                  control=~{fragments/input :: entrada(id='localidad', nombre='localidad', valor=${form.localidad}, obligatorio=true, autocomplete='address-level2',
-                                            invalido=${errores['localidad'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Provincia', paraId='provincia',
-                                  control=~{fragments/input :: entrada(id='provincia', nombre='provincia', valor=${form.provincia}, autocomplete='address-level1')})}"/>
+                        <th:block th:replace="~{fragments/ubicacion :: provinciaCiudad(provincia=${form.provincia}, ciudad=${form.localidad}, nombreCiudad='localidad', etiquetaCiudad='Ciudad', error=${errores['localidad']})}"/>
                         <th:block th:replace="~{fragments/field :: campo(etiqueta='Teléfono', paraId='telefono', requerido=true, error=${errores['telefono']},
                                   control=~{fragments/input :: entrada(id='telefono', nombre='telefono', tipo='tel', valor=${form.telefono}, obligatorio=true, icono='phone',
                                             autocomplete='tel', placeholder='+54 11 4555-1234', invalido=${errores['telefono'] != null})})}"/>

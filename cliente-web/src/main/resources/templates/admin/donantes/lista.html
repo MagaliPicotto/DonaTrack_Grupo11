@@ -21,9 +21,20 @@
         </th:block>
 
         <div class="stack">
+            <form method="get" th:action="@{/admin/donantes}" class="row wrap" role="search">
+                <div class="grow">
+                    <label class="sr-only" for="buscar">Buscar por nombre, razón social o documento</label>
+                    <th:block th:replace="~{fragments/input :: entrada(id='buscar', nombre='q', valor=${busqueda}, icono='search', placeholder='Buscar por nombre, razón social o documento')}"/>
+                </div>
+                <th:block th:replace="~{fragments/button :: boton(texto='Buscar', tipo='submit', icono='search')}"/>
+                <th:block th:if="${busqueda != null and !#strings.isEmpty(busqueda)}">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Limpiar', variante='ghost', href=@{/admin/donantes})}"/>
+                </th:block>
+            </form>
             <h2 th:text="${'Donantes registrados (' + #lists.size(donantes) + ')'}">Donantes registrados (6)</h2>
 
-            <div class="dt-tablewrap">
+            <p class="text-body-sm text-muted" th:if="${#lists.isEmpty(donantes)}">No hay donantes que coincidan con la búsqueda.</p>
+            <div class="dt-tablewrap" th:unless="${#lists.isEmpty(donantes)}">
                 <table class="dt-table">
                     <caption class="sr-only">Donantes registrados</caption>
                     <thead>

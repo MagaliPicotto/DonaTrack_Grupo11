@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!--
+  Provincia y ciudad como selects dependientes (catálogo del servicio de donaciones).
+  Uso: <th:block th:replace="~{fragments/ubicacion :: provinciaCiudad(provincia=${form.provincia}, ciudad=${form.ciudad}, nombreCiudad='ciudad', etiquetaCiudad='Ciudad', error=${errores['ciudad']})}"/>
+  El controller aporta opcionesProvincia y ubicacionesJson (UbicacionesAvisos).
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<th:block th:fragment="provinciaCiudad">
+    <div class="stack-sm">
+        <label class="text-label" for="provincia">Provincia <span aria-hidden="true">*</span></label>
+        <div class="dt-selectwrap">
+            <select id="provincia" name="provincia" required="required" data-provincia="data-provincia" class="dt-input dt-select">
+                <option value="" disabled="disabled" th:selected="${provincia == null or provincia == ''}">Elegí la provincia</option>
+                <option th:each="op : ${opcionesProvincia}" th:value="${op.valor}" th:selected="${op.valor == provincia}" th:text="${op.etiqueta}">Provincia</option>
+            </select>
+            <th:block th:replace="~{fragments/icon :: icono(nombre='chevron-down', tamano=16, grosor=${null}, titulo=${null}, clase='dt-selectwrap__chev')}"/>
+        </div>
+    </div>
+    <div class="stack-sm">
+        <label class="text-label" th:for="${nombreCiudad}" th:text="${etiquetaCiudad}">Ciudad</label>
+        <div class="dt-selectwrap">
+            <select th:id="${nombreCiudad}" th:name="${nombreCiudad}" required="required" data-ciudad="data-ciudad" th:attr="data-valor=${ciudad}"
+                    th:class="${'dt-input dt-select' + (error != null ? ' is-invalid' : '')}">
+                <option value="" disabled="disabled" selected="selected">Elegí la ciudad</option>
+                <option th:if="${ciudad != null and ciudad != ''}" th:value="${ciudad}" th:text="${ciudad}" selected="selected">Ciudad</option>
+            </select>
+            <th:block th:replace="~{fragments/icon :: icono(nombre='chevron-down', tamano=16, grosor=${null}, titulo=${null}, clase='dt-selectwrap__chev')}"/>
+        </div>
+        <p class="text-body-sm text-danger" th:if="${error != null}" th:text="${error}">Error</p>
+    </div>
+    <script type="application/json" id="ubicaciones-datos" th:utext="${ubicacionesJson}">{}</script>
+    <script th:src="@{/js/ubicaciones.js}" defer="defer"></script>
+</th:block>
+
+</body>
+</html>

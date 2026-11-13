@@ -36,9 +36,10 @@ public class AdminDonantesController {
     private static final String AGREGAR_REPRESENTANTE = "agregar-representante";
 
     @GetMapping("/admin/donantes")
-    public String listado(Model model) {
+    public String listado(@RequestParam(required = false) String q, Model model) {
         AdminVista.preparar(model, AdminVista.DONANTES);
-        model.addAttribute("donantes", api.donantes());
+        model.addAttribute("donantes", api.donantes(q));
+        model.addAttribute("busqueda", q);
         return "admin/donantes/lista";
     }
 

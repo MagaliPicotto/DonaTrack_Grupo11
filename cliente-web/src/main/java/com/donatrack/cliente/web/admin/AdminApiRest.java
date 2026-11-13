@@ -82,6 +82,10 @@ public class AdminApiRest implements AdminApi {
         return todos;
     }
 
+    private static Map<String, String> filtroTexto(String q) {
+        return q == null || q.isBlank() ? Map.of() : Map.of("q", q.trim());
+    }
+
     private Optional<JsonNode> buscar(String url) {
         try {
             return Optional.ofNullable(donaciones.sinAviso().getRequest(url, null, JsonNode.class));
@@ -334,8 +338,8 @@ public class AdminApiRest implements AdminApi {
     }
 
     @Override
-    public List<Donante> donantes() {
-        return paginas("/donantes", Map.of()).stream().map(n -> donante(n, 0)).toList();
+    public List<Donante> donantes(String q) {
+        return paginas("/donantes", filtroTexto(q)).stream().map(n -> donante(n, 0)).toList();
     }
 
     @Override
@@ -484,8 +488,8 @@ public class AdminApiRest implements AdminApi {
     }
 
     @Override
-    public List<Entidad> entidades() {
-        return paginas("/entidades", Map.of()).stream().map(n -> entidad(n, List.of())).toList();
+    public List<Entidad> entidades(String q) {
+        return paginas("/entidades", filtroTexto(q)).stream().map(n -> entidad(n, List.of())).toList();
     }
 
     @Override

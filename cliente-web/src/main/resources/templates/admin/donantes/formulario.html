@@ -71,10 +71,7 @@
                                   control=~{fragments/input :: entrada(id='calle', nombre='calle', valor=${form.calle}, obligatorio=true, autocomplete='address-line1', invalido=${errores['calle'] != null})})}"/>
                         <th:block th:replace="~{fragments/field :: campo(etiqueta='Altura', paraId='altura', requerido=true, error=${errores['altura']},
                                   control=~{fragments/input :: entrada(id='altura', nombre='altura', valor=${form.altura}, obligatorio=true, invalido=${errores['altura'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Ciudad', paraId='ciudad', requerido=true, error=${errores['ciudad']},
-                                  control=~{fragments/input :: entrada(id='ciudad', nombre='ciudad', valor=${form.ciudad}, obligatorio=true, autocomplete='address-level2', invalido=${errores['ciudad'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Provincia', paraId='provincia',
-                                  control=~{fragments/input :: entrada(id='provincia', nombre='provincia', valor=${form.provincia}, autocomplete='address-level1')})}"/>
+                        <th:block th:replace="~{fragments/ubicacion :: provinciaCiudad(provincia=${form.provincia}, ciudad=${form.ciudad}, nombreCiudad='ciudad', etiquetaCiudad='Ciudad', error=${errores['ciudad']})}"/>
                     </div>
                 </div>
             </th:block>

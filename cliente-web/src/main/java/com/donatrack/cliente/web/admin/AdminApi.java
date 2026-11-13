@@ -74,7 +74,12 @@ public interface AdminApi {
     // ---------------------------------------------------------------- donantes
 
     /** donaciones: GET /donantes (todas las páginas). */
-    List<Donante> donantes();
+    default List<Donante> donantes() {
+        return donantes(null);
+    }
+
+    /** Busca por nombre, apellido, razón social o documento (parámetro q del servicio); sin texto trae todos. */
+    List<Donante> donantes(String q);
 
     /** donaciones: GET /donantes/{id}; vacío si no existe. */
     Optional<Donante> donante(String id);
@@ -101,7 +106,12 @@ public interface AdminApi {
     // ---------------------------------------------------------------- entidades
 
     /** donaciones: GET /entidades (todas las páginas). */
-    List<Entidad> entidades();
+    default List<Entidad> entidades() {
+        return entidades(null);
+    }
+
+    /** Busca por texto (parámetro q del servicio); sin texto trae todas. */
+    List<Entidad> entidades(String q);
 
     /** donaciones: GET /entidades/{id} y sus necesidades; vacío si no existe. */
     Optional<Entidad> entidad(String id);

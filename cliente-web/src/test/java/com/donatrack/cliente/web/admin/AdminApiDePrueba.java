@@ -114,8 +114,8 @@ public class AdminApiDePrueba implements AdminApi {
     }
 
     @Override
-    public List<Donante> donantes() {
-        return List.of(UN_DONANTE);
+    public List<Donante> donantes(String q) {
+        return q == null || UN_DONANTE.nombre().toLowerCase().contains(q.toLowerCase()) ? List.of(UN_DONANTE) : List.of();
     }
 
     @Override
@@ -155,8 +155,8 @@ public class AdminApiDePrueba implements AdminApi {
     }
 
     @Override
-    public List<Entidad> entidades() {
-        return List.of(UNA_ENTIDAD);
+    public List<Entidad> entidades(String q) {
+        return q == null || UNA_ENTIDAD.razonSocial().toLowerCase().contains(q.toLowerCase()) ? List.of(UNA_ENTIDAD) : List.of();
     }
 
     @Override
