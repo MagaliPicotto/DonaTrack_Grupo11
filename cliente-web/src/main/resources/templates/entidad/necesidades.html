@@ -6,12 +6,13 @@
 </head>
 <body>
 <div id="contenido">
-    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, usuario=${usuarioArea}, cuenta=${cuentaUsuario}, usuarioHref=@{/entidad}, notificaciones=0, inicioHref=@{/entidad})}"/>
+    <th:block th:replace="~{areas/comunes :: barra}"/>
 
     <main>
         <div class="container">
             <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
-            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Mis necesidades', subtitulo='Administrá los pedidos de tu entidad.', accion=~{fragments/button :: boton(texto='Nueva necesidad', variante='primary', icono='plus', href='#nueva-necesidad')})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Mis necesidades', subtitulo='Registrá, editá o da de baja lo que necesitás para que el equipo pueda asignarte donaciones.', accion=~{fragments/button :: boton(texto='Cargar necesidad', variante='primary', icono='plus', href='#nueva-necesidad')})}"/>
+            <th:block th:replace="~{areas/comunes :: aviso}"/>
 
             <section class="grid grid-3 section" aria-label="Resumen de necesidades">
                 <th:block th:each="item : ${resumen}">
@@ -21,10 +22,10 @@
 
             <section class="section stack" aria-labelledby="necesidades-titulo">
                 <div>
-                    <h2 id="necesidades-titulo">Necesidades de Hogar San José</h2>
+                    <h2 id="necesidades-titulo">Necesidades vigentes</h2>
                     <p class="text-muted">El progreso indica cuánto se cubrió de cada pedido.</p>
                 </div>
-                <div class="grid grid-2">
+                <div class="grid grid-2" th:unless="${#lists.isEmpty(necesidades)}">
                     <article class="dt-card" th:each="necesidad : ${necesidades}">
                         <div class="dt-card__body stack">
                             <div class="row-between">
@@ -38,13 +39,83 @@
                             <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta=${necesidad.subcategoria}, valor=${necesidad.cubierta}, maximo=${necesidad.solicitada}, textoValor=${necesidad.cubierta + ' de ' + necesidad.solicitada + ' ' + necesidad.unidad}, textoCompleto=${necesidad.cubierta >= necesidad.solicitada ? 'Necesidad satisfecha' : null})}"/>
                             <div class="row-between wrap text-body-sm">
                                 <span class="text-muted" th:if="${necesidad.tipo == 'Recurrente'}" th:text="${'Frecuencia: ' + necesidad.periodo}">Frecuencia: Mensual</span>
-                                <span class="text-muted" th:if="${necesidad.tipo == 'Extraordinaria'}" th:text="${'Campaña: ' + necesidad.periodo}">Campaña: Invierno</span>
+                                <span class="text-muted" th:if="${necesidad.tipo == 'Extraordinaria'}" th:text="${necesidad.periodo}">Hasta 15/12/2026</span>
                                 <th:block th:replace="~{fragments/badge :: insignia(texto=${necesidad.cubierta >= necesidad.solicitada ? 'Satisfecha' : 'Activa'}, tono=${necesidad.cubierta >= necesidad.solicitada ? 'success' : 'warning'}, estilo='status', punto=true)}"/>
                             </div>
-                            <div class="row">
-                                <th:block th:replace="~{fragments/icon-button :: botonIcono(icono='edit', etiqueta=${'Editar ' + necesidad.descripcion})}"/>
-                                <th:block th:replace="~{fragments/icon-button :: botonIcono(icono='trash', etiqueta=${'Dar de baja ' + necesidad.descripcion}, tono='danger')}"/>
+                            <div class="row wrap">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='ghost', tamano='sm', icono='edit', href=@{/entidad/necesidades/{c}/editar(c=${necesidad.codigo})}, ariaLabel=${'Editar ' + necesidad.descripcion})}"/>
+                                <button th:if="${necesidad.tipo == 'Recurrente'}" type="button" class="dt-btn dt-btn--ghost dt-btn--sm" aria-haspopup="dialog"
+                                        th:attr="data-dt-dialog-open=${'periodos-' + necesidad.codigo},aria-label=${'Ver períodos de ' + necesidad.descripcion}">
+                                    <th:block th:replace="~{fragments/icon :: icono(nombre='clock', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                    Períodos
+                                </button>
+                                <button type="button" class="dt-btn dt-btn--ghost dt-btn--sm" aria-haspopup="dialog"
+                                        th:attr="data-dt-dialog-open=${'baja-' + necesidad.codigo},aria-label=${'Eliminar ' + necesidad.descripcion}">
+                                    <th:block th:replace="~{fragments/icon :: icono(nombre='trash', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                    Eliminar
+                                </button>
                             </div>
+                        </div>
+
+                        <!-- Boceto 25: confirmación de la baja (lógica) -->
+                        <dialog class="dt-modal" th:id="${'baja-' + necesidad.codigo}" th:attr="aria-labelledby=${'baja-' + necesidad.codigo + '-titulo'}">
+                            <div class="dt-modal__head">
+                                <h2 class="dt-modal__title" th:id="${'baja-' + necesidad.codigo + '-titulo'}">Eliminar necesidad</h2>
+                                <form method="dialog"><button type="submit" class="dt-iconbtn dt-modal__close" aria-label="Cerrar">
+                                    <th:block th:replace="~{fragments/icon :: icono(nombre='x', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                </button></form>
+                            </div>
+                            <div class="dt-modal__body">
+                                <p th:text="${'¿Eliminar «' + necesidad.descripcion + '»? Va a pasar a necesidades inactivas y deja de recibir asignaciones. Podés reactivarla después.'}">¿Eliminar?</p>
+                            </div>
+                            <div class="dt-modal__foot">
+                                <form method="dialog"><button type="submit" class="dt-btn dt-btn--outline dt-btn--md">Cancelar</button></form>
+                                <form method="post" th:action="@{/entidad/necesidades/{c}/baja(c=${necesidad.codigo})}">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='Eliminar', variante='danger', tipo='submit', icono='trash')}"/>
+                                </form>
+                            </div>
+                        </dialog>
+
+                        <!-- Boceto 27: historial de períodos de una necesidad recurrente -->
+                        <dialog th:if="${necesidad.tipo == 'Recurrente'}" class="dt-modal" th:id="${'periodos-' + necesidad.codigo}"
+                                th:attr="aria-labelledby=${'periodos-' + necesidad.codigo + '-titulo'}">
+                            <div class="dt-modal__head">
+                                <h2 class="dt-modal__title" th:id="${'periodos-' + necesidad.codigo + '-titulo'}" th:text="${'Historial de períodos · ' + necesidad.descripcion}">Historial de períodos</h2>
+                                <form method="dialog"><button type="submit" class="dt-iconbtn dt-modal__close" aria-label="Cerrar">
+                                    <th:block th:replace="~{fragments/icon :: icono(nombre='x', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                </button></form>
+                            </div>
+                            <div class="dt-modal__body stack">
+                                <p class="text-body-sm text-muted" th:text="${'Necesidad ' + #strings.toLowerCase(necesidad.periodo) + ' de ' + necesidad.solicitada + ' ' + necesidad.unidad + '.'}">Necesidad mensual de 40 unidades.</p>
+                                <th:block th:each="per : ${periodosNecesidad[necesidad.codigo]}">
+                                    <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta=${per.nombre}, valor=${per.cubierta}, maximo=${per.solicitada},
+                                              textoValor=${per.cubierta + '/' + per.solicitada + ' (' + per.porcentaje + '%)'}, textoCompleto=${null})}"/>
+                                </th:block>
+                            </div>
+                        </dialog>
+                    </article>
+                </div>
+                <th:block th:if="${#lists.isEmpty(necesidades)}">
+                    <th:block th:replace="~{fragments/empty-state :: vacio(icono='heart', titulo='No tenés necesidades vigentes', texto='Cargá una para que el equipo pueda asignarte donaciones.', accion=${null})}"/>
+                </th:block>
+            </section>
+
+            <section class="section stack" th:unless="${#lists.isEmpty(necesidadesInactivas)}" aria-labelledby="inactivas-titulo">
+                <div>
+                    <h2 id="inactivas-titulo">Necesidades inactivas</h2>
+                    <p class="text-muted">Las dadas de baja no reciben asignaciones. Reactivalas cuando las vuelvas a necesitar.</p>
+                </div>
+                <div class="grid grid-2">
+                    <article class="dt-card" th:each="necesidad : ${necesidadesInactivas}">
+                        <div class="dt-card__body stack text-muted">
+                            <div class="row-between">
+                                <h3 class="text-card-title" th:text="${necesidad.descripcion}">Camperas de abrigo</h3>
+                                <th:block th:replace="~{fragments/badge :: insignia(texto='Inactiva', tono='neutral', estilo='soft')}"/>
+                            </div>
+                            <p class="text-body-sm" th:text="${necesidad.cubierta + ' de ' + necesidad.solicitada + ' ' + necesidad.unidad + ' cubiertas · ' + necesidad.tipo}">25 de 25 unidades</p>
+                            <form method="post" th:action="@{/entidad/necesidades/{c}/reactivar(c=${necesidad.codigo})}">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Reactivar', variante='outline', tamano='sm', tipo='submit', icono='clock', ariaLabel=${'Reactivar ' + necesidad.descripcion})}"/>
+                            </form>
                         </div>
                     </article>
                 </div>
@@ -53,20 +124,20 @@
             <section id="nueva-necesidad" class="section">
                 <div class="dt-card">
                     <div class="dt-card__body stack">
-                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='plus', tono='success', titulo='Crear una necesidad')}"/>
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='plus', tono='success', titulo='Nueva necesidad')}"/>
                         <p class="text-muted">Completá los datos del pedido para que pueda ser considerado en futuras asignaciones.</p>
-                        <form class="stack">
+                        <form method="post" th:action="@{/entidad/necesidades}" class="stack">
                             <div class="grid grid-2">
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de necesidad', paraId='tipo-necesidad', requerido=true, control=~{fragments/select :: seleccion(id='tipo-necesidad', nombre='tipo', opciones=${tiposNecesidad}, obligatorio=true)})}"/>
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Subcategoría', paraId='subcategoria-necesidad', requerido=true, control=~{fragments/select :: seleccion(id='subcategoria-necesidad', nombre='subcategoria', opciones=${subcategorias}, obligatorio=true)})}"/>
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Cantidad solicitada', paraId='cantidad-necesidad', requerido=true, control=~{fragments/input :: entrada(id='cantidad-necesidad', nombre='cantidad', tipo='number', placeholder='Ej.: 20', obligatorio=true)})}"/>
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Frecuencia (si es recurrente)', paraId='periodo-necesidad', control=~{fragments/select :: seleccion(id='periodo-necesidad', nombre='periodo', opciones=${periodos}, placeholder='Seleccioná una frecuencia')})}"/>
-                                <div class="grid grid-2">
-                                    <th:block th:replace="~{fragments/field :: campo(etiqueta='Descripción', paraId='descripcion-necesidad', requerido=true, control=~{fragments/textarea :: areaTexto(id='descripcion-necesidad', nombre='descripcion', filas=3, placeholder='Describí para qué se necesita', obligatorio=true)})}"/>
-                                </div>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de necesidad', paraId='tipo-necesidad', requerido=true, ayuda='Recurrente: se repite cada cierto tiempo. Extraordinaria: tiene fecha límite.', control=~{fragments/select :: seleccion(id='tipo-necesidad', nombre='tipo', opciones=${tiposNecesidad}, obligatorio=true, placeholder='Elegí el tipo')})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Subcategoría', paraId='subcategoria-necesidad', requerido=true, control=~{fragments/select :: seleccion(id='subcategoria-necesidad', nombre='subcategoria', opciones=${subcategorias}, obligatorio=true, placeholder='Elegí la subcategoría')})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Cantidad objetivo', paraId='cantidad-necesidad', requerido=true, control=~{fragments/input :: entrada(id='cantidad-necesidad', nombre='cantidad', tipo='number', placeholder='Ej.: 20', obligatorio=true)})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Unidad', paraId='unidad-necesidad', control=~{fragments/input :: entrada(id='unidad-necesidad', nombre='unidad', placeholder='unidades, kg, paquetes…')})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Frecuencia', paraId='periodo-necesidad', ayuda='Solo para necesidades recurrentes.', control=~{fragments/select :: seleccion(id='periodo-necesidad', nombre='periodo', opciones=${periodos}, placeholder='Seleccioná una frecuencia')})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Fecha límite', paraId='fecha-necesidad', ayuda='Solo para necesidades extraordinarias.', control=~{fragments/input :: entrada(id='fecha-necesidad', nombre='fechaLimite', tipo='date')})}"/>
                             </div>
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Descripción', paraId='descripcion-necesidad', requerido=true, control=~{fragments/textarea :: areaTexto(id='descripcion-necesidad', nombre='descripcion', filas=3, placeholder='Describí para qué se necesita', obligatorio=true)})}"/>
                             <div class="row wrap">
-                                <th:block th:replace="~{fragments/button :: boton(texto='Crear necesidad', variante='primary', tipo='button')}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Guardar necesidad', variante='primary', tipo='submit', icono='check')}"/>
                                 <th:block th:replace="~{fragments/button :: boton(texto='Cancelar', variante='outline', href=@{/entidad/necesidades})}"/>
                             </div>
                         </form>
@@ -76,7 +147,7 @@
         </div>
     </main>
 
-    <th:block th:replace="~{fragments/footer :: pie(enlaces=${footerEnlaces}, texto='Conectamos donaciones con quienes más las necesitan.')}"/>
+    <th:block th:replace="~{areas/comunes :: pie}"/>
 </div>
 </body>
 </html>

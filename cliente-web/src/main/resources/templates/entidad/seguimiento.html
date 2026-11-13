@@ -6,7 +6,7 @@
 </head>
 <body>
 <div id="contenido">
-    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, usuario=${usuarioArea}, cuenta=${cuentaUsuario}, usuarioHref=@{/entidad}, notificaciones=0, inicioHref=@{/entidad})}"/>
+    <th:block th:replace="~{areas/comunes :: barra}"/>
 
     <main>
         <div class="container">
@@ -47,7 +47,7 @@
         </div>
     </main>
 
-    <th:block th:replace="~{fragments/footer :: pie(enlaces=${footerEnlaces}, texto='Conectamos donaciones con quienes más las necesitan.')}"/>
+    <th:block th:replace="~{areas/comunes :: pie}"/>
 </div>
 </body>
 </html>

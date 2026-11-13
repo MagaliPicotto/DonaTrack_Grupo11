@@ -25,6 +25,10 @@ public final class Ui {
     public record Columna(String clave, String etiqueta, String ancho) {
     }
 
+    /** Aviso de la sección Notificaciones (bocetos 15 y 33). {@code nueva} = todavía no leída. */
+    public record Notificacion(String icono, String titulo, String detalle, String antiguedad, boolean nueva, String href) {
+    }
+
     /**
      * Datos básicos del usuario para el modal "Mi cuenta" (fragments/user-modal).
      * {@code sesionIniciada} = false cuando se navega un panel sin haber iniciado sesión (modo demostración).

@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import jakarta.servlet.http.HttpSession;
+
 import com.donatrack.cliente.ui.Ui.Opcion;
 import com.donatrack.cliente.web.admin.AdminDatos.Donacion;
 import com.donatrack.cliente.web.admin.AdminDatos.Donante;
@@ -38,7 +40,7 @@ public class AdminDonacionesController {
     public String listado(@RequestParam(required = false) String estado,
                           @RequestParam(required = false) String categoria,
                           @RequestParam(required = false) String vencimiento,
-                          Model model) {
+                          Model model, HttpSession sesion) {
         AdminVista.preparar(model, AdminVista.DONACIONES);
         LocalDate hoy = LocalDate.now();
         Stream<Donacion> filtradas = AdminDatos.donaciones().stream();
@@ -66,7 +68,7 @@ public class AdminDonacionesController {
         model.addAttribute("filtroVencimiento", vencimiento);
         model.addAttribute("hayFiltros", tieneValor(estado) || tieneValor(categoria) || tieneValor(vencimiento));
         model.addAttribute("opcionesEstado", AdminDatos.opcionesEstado());
-        model.addAttribute("opcionesCategoria", AdminDatos.opcionesCategoria());
+        model.addAttribute("opcionesCategoria", CategoriasDemo.de(sesion).opcionesCategoria());
         model.addAttribute("opcionesVencimiento", List.of(
                 new Opcion("vencidas", "Vencidas"),
                 new Opcion("proximos-30", "Vencen en 30 días o menos"),
@@ -78,7 +80,7 @@ public class AdminDonacionesController {
     // ------------------------------------------------------------ registro manual (R15)
 
     @GetMapping("/admin/donaciones/nueva")
-    public String nueva(@RequestParam(required = false) String donante, Model model) {
+    public String nueva(@RequestParam(required = false) String donante, Model model, HttpSession sesion) {
         AdminVista.preparar(model, AdminVista.DONACIONES);
         if (!tieneValor(donante)) {
             model.addAttribute("paso", 1);
@@ -86,7 +88,7 @@ public class AdminDonacionesController {
             return "admin/donaciones/nueva";
         }
         Donante elegido = AdminDatos.donante(donante).orElseThrow(() -> noEncontrado("No se encontró el donante."));
-        prepararPasoBien(model, elegido, Map.of(), Map.of());
+        prepararPasoBien(model, elegido, Map.of(), CategoriasDemo.de(sesion));
         return "admin/donaciones/nueva";
     }
 
@@ -94,13 +96,14 @@ public class AdminDonacionesController {
     public String registrar(@RequestParam String donante,
                             @RequestParam Map<String, String> datos,
                             Model model,
+                            HttpSession sesion,
                             RedirectAttributes redirect) {
         Donante elegido = AdminDatos.donante(donante).orElseThrow(() -> noEncontrado("No se encontró el donante."));
         Map<String, String> errores = validarBien(datos, elegido);
         if (!errores.isEmpty()) {
             AdminVista.preparar(model, AdminVista.DONACIONES);
             model.addAttribute("errores", errores);
-            prepararPasoBien(model, elegido, datos, errores);
+            prepararPasoBien(model, elegido, datos, CategoriasDemo.de(sesion));
             AdminVista.avisar(model, "danger", "No se pudo registrar la donación.", "Revisá los campos marcados.");
             return "admin/donaciones/nueva";
         }
@@ -124,13 +127,13 @@ public class AdminDonacionesController {
         return "admin/donaciones/nueva";
     }
 
-    private void prepararPasoBien(Model model, Donante elegido, Map<String, String> datos, Map<String, String> errores) {
+    private void prepararPasoBien(Model model, Donante elegido, Map<String, String> datos, CategoriasDemo catalogo) {
         model.addAttribute("paso", 2);
         model.addAttribute("donanteElegido", elegido);
         model.addAttribute("datos", datos);
         model.addAttribute("opcionesRepresentante", elegido.representantes().stream()
                 .map(r -> new Opcion(r.documento(), r.nombre() + " · " + r.cargo())).toList());
-        model.addAttribute("opcionesSubcategoria", AdminDatos.opcionesSubcategoria());
+        model.addAttribute("opcionesSubcategoria", catalogo.opcionesSubcategoria());
         model.addAttribute("opcionesUnidad", AdminDatos.opcionesUnidad());
         model.addAttribute("opcionesCondicion", List.of(new Opcion("false", "Nuevo"), new Opcion("true", "Usado")));
         model.addAttribute("vencimientoMinimo", LocalDate.now().plusDays(DIAS_MINIMOS_VENCIMIENTO));

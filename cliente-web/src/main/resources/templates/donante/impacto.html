@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Mi impacto · Donante · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{areas/comunes :: barra}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Mi impacto', subtitulo='Cuánto aportaste en los últimos seis meses.')}"/>
+
+            <section class="grid grid-3" aria-label="Totales de los últimos seis meses">
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='package', tono='success', valor=${kilosTotales + ' kg'}, etiqueta='Kilos donados')}"/>
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='heart', tono='success', valor=${donacionesTotales}, etiqueta='Donaciones')}"/>
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='building', tono='info', valor=${entidadesAyudadas}, etiqueta='Entidades ayudadas')}"/>
+            </section>
+
+            <section class="section">
+                <div class="dt-card">
+                    <div class="dt-card__body stack">
+                        <div class="row-between wrap">
+                            <h2 th:text="${vista == 'semana' ? 'Kilos donados por semana' : 'Kilos donados por mes'}">Kilos donados por mes</h2>
+                            <th:block th:replace="~{fragments/tabs :: pestanas(items=${vistas}, activo=${vista}, bloque=${null})}"/>
+                        </div>
+                        <th:block th:each="p : ${periodos}">
+                            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta=${p.nombre}, valor=${p.kilos}, maximo=${maximoKilos},
+                                      textoValor=${p.kilos + ' kg · ' + p.donaciones + (p.donaciones == 1 ? ' donación' : ' donaciones')}, textoCompleto=${null})}"/>
+                        </th:block>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section" th:if="${vista == 'semana'}" aria-labelledby="comparar-titulo">
+                <div class="dt-card">
+                    <div class="dt-card__body stack">
+                        <h2 id="comparar-titulo">Comparar semanas</h2>
+                        <form method="get" th:action="@{/donante/impacto}" class="stack">
+                            <input type="hidden" name="vista" value="semana"/>
+                            <div class="grid grid-2">
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Semana base', paraId='base',
+                                          control=~{fragments/select :: seleccion(id='base', nombre='base', opciones=${opcionesSemana}, valor=${semanaBase.clave})})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Comparar con', paraId='comparar',
+                                          control=~{fragments/select :: seleccion(id='comparar', nombre='comparar', opciones=${opcionesSemana}, valor=${semanaComparada.clave})})}"/>
+                            </div>
+                            <div>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Comparar', variante='secondary', tipo='submit', icono='trending-up')}"/>
+                            </div>
+                        </form>
+                        <div class="grid grid-2" aria-live="polite">
+                            <div class="dt-card">
+                                <div class="dt-card__body stack-sm">
+                                    <p class="text-caption text-muted">Kilos</p>
+                                    <p class="text-item-title" th:text="${variacionKilos.desde + ' kg → ' + variacionKilos.hasta + ' kg'}">80 kg → 28 kg</p>
+                                    <p class="text-label" th:classappend="${variacionKilos.subio} ? 'text-primary' : 'text-danger'" th:text="${variacionKilos.texto}">−52 kg (−65%)</p>
+                                </div>
+                            </div>
+                            <div class="dt-card">
+                                <div class="dt-card__body stack-sm">
+                                    <p class="text-caption text-muted">Donaciones</p>
+                                    <p class="text-item-title" th:text="${variacionDonaciones.desde + ' → ' + variacionDonaciones.hasta}">2 → 1</p>
+                                    <p class="text-label" th:classappend="${variacionDonaciones.subio} ? 'text-primary' : 'text-danger'" th:text="${variacionDonaciones.texto}">−1 don. (−50%)</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <th:block th:replace="~{areas/comunes :: pie}"/>
+</div>
+</body>
+</html>

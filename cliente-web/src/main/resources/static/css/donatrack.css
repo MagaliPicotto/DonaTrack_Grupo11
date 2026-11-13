@@ -431,6 +431,12 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 /* Layout de página: ancho del contenido (reemplaza el main de 40rem de estilos.css) */
 main { max-width: 1200px; margin: 0 auto; padding: var(--space-8) var(--space-6); }
 
+/* Pie de página siempre abajo: el contenedor que arma cada vista (div#cuerpo o div#contenido, ver layout.html)
+   ocupa al menos el alto de la ventana y el main crece para empujar el footer. Las páginas públicas ya lo
+   hacían con .pub-pagina; esta regla lo extiende a administración, donante, entidad y chofer. */
+body > div#cuerpo, body > div#contenido { display: flex; flex-direction: column; min-height: 100vh; }
+body > div#cuerpo > main, body > div#contenido > main { flex: 1 0 auto; width: 100%; }
+
 /* Compatibilidad con estilos.css (header / nav / th / td globales) */
 .dt-nav { display: block; padding: 0; }
 .dt-nav__brand { display: inline-flex; border-radius: var(--radius-md); }

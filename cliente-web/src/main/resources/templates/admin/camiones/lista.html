@@ -12,7 +12,12 @@
         <th:block th:replace="~{admin/fragmentos :: aviso}"/>
 
         <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Camiones', subtitulo='Flota disponible para las entregas a las entidades.',
-                  accion=~{fragments/button :: boton(texto='Agregar camión', icono='plus', href=@{/admin/camiones/nuevo})})}"/>
+                  accion=~{admin/camiones/lista :: div#acciones-camiones})}">
+            <div id="acciones-camiones" class="row wrap">
+                <th:block th:replace="~{fragments/button :: boton(texto='Rutas del día', variante='outline', icono='map-pin', href=@{/admin/rutas})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Agregar camión', icono='plus', href=@{/admin/camiones/nuevo})}"/>
+            </div>
+        </th:block>
 
         <div class="stack">
             <h2 th:text="${'Flota (' + #lists.size(camiones) + ' camiones)'}">Flota</h2>

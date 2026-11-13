@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.servlet.http.HttpSession;
+
 import com.donatrack.cliente.ui.Ui.EnlaceNav;
 import com.donatrack.cliente.web.NavegacionAreas;
 import com.donatrack.cliente.ui.Ui.Opcion;
@@ -34,31 +36,45 @@ public class EntidadController {
             new DonacionEntidadMock("DT-2026-040", "Alimentos secos para despensa", "Alimentos", "Arroz y legumbres",
                     "10/11/2026", "lista", "Lista para entrega", "info", "10", "cajas"),
             new DonacionEntidadMock("DT-2026-029", "Elementos de higiene", "Higiene", "Higiene personal",
-                    "07/11/2026", "asignada", "Asignada", "info", "8", "kits"));
+                    "07/11/2026", "asignada", "Asignada", "info", "8", "kits"),
+            new DonacionEntidadMock("DT-2026-025", "Sillas de oficina en buen estado", "Mobiliario", "Sillas",
+                    "28/10/2026", "entregada", "Entregada", "success", "6", "unidades"),
+            new DonacionEntidadMock("DT-2026-019", "Camperas de abrigo", "Ropa y abrigo", "Camperas",
+                    "22/10/2026", "fallida", "Entrega fallida", "danger", "24", "unidades"));
 
     @GetMapping("/necesidades")
-    public String necesidades(Model model) {
+    public String necesidades(Model model, HttpSession sesion) {
+        NecesidadesDemo demo = NecesidadesDemo.de(sesion);
+        List<NecesidadMock> vigentes = demo.vigentes();
         agregarNavegacion(model, "necesidades");
         model.addAttribute("migas", List.of(
                 new EnlaceNav("Inicio", "/entidad", false),
                 new EnlaceNav("Mis necesidades", "/entidad/necesidades", true)));
-        model.addAttribute("necesidades", NECESIDADES);
+        int satisfechas = (int) vigentes.stream().filter(n -> n.cubierta() >= n.solicitada()).count();
+        model.addAttribute("necesidades", vigentes);
+        model.addAttribute("necesidadesInactivas", demo.inactivas());
+        model.addAttribute("periodosNecesidad", vigentes.stream()
+                .filter(n -> "Recurrente".equals(n.tipo()))
+                .collect(java.util.stream.Collectors.toMap(NecesidadMock::codigo, NecesidadesDemo::periodos)));
         model.addAttribute("resumen", List.of(
-                new Estadistica("package", NECESIDADES.size(), "Necesidades registradas"),
-                new Estadistica("clock", 2, "Necesidades en progreso"),
-                new Estadistica("check-circle", 1, "Necesidades satisfechas")));
+                new Estadistica("package", vigentes.size(), "Necesidades vigentes"),
+                new Estadistica("clock", vigentes.size() - satisfechas, "Necesidades en progreso"),
+                new Estadistica("check-circle", satisfechas, "Necesidades satisfechas")));
         model.addAttribute("tiposNecesidad", List.of(
                 new Opcion("RECURRENTE", "Recurrente"),
                 new Opcion("EXTRAORDINARIA", "Extraordinaria")));
         model.addAttribute("subcategorias", List.of(
                 new Opcion("Arroz y legumbres", "Arroz y legumbres"),
                 new Opcion("Higiene personal", "Higiene personal"),
-                new Opcion("Ropa de cama", "Ropa de cama")));
+                new Opcion("Ropa de cama", "Ropa de cama"),
+                new Opcion("Ropa de abrigo", "Ropa de abrigo"),
+                new Opcion("Mobiliario", "Mobiliario"),
+                new Opcion("Útiles escolares", "Útiles escolares")));
         model.addAttribute("periodos", List.of(
-                new Opcion("SEMANAL", "Semanal"),
-                new Opcion("QUINCENAL", "Quincenal"),
-                new Opcion("MENSUAL", "Mensual"),
-                new Opcion("TRIMESTRAL", "Trimestral")));
+                new Opcion("Semanal", "Semanal"),
+                new Opcion("Quincenal", "Quincenal"),
+                new Opcion("Mensual", "Mensual"),
+                new Opcion("Trimestral", "Trimestral")));
         return "entidad/necesidades";
     }
 
@@ -74,8 +90,14 @@ public class EntidadController {
     }
 
     @GetMapping("/donaciones/{codigo}/recepcion")
-    public String confirmarRecepcion(@PathVariable String codigo, Model model) {
+    public String confirmarRecepcion(@PathVariable String codigo,
+                                     @org.springframework.web.bind.annotation.RequestParam(defaultValue = "recibida") String modo,
+                                     Model model) {
         DonacionEntidadMock donacion = buscarDonacionEnTraslado(codigo);
+        model.addAttribute("modo", "no-recibida".equals(modo) ? "no-recibida" : "recibida");
+        model.addAttribute("tabsRecepcion", List.of(
+                new com.donatrack.cliente.ui.Ui.ItemTab("recibida", "La recibimos", "check", "/entidad/donaciones/" + codigo + "/recepcion"),
+                new com.donatrack.cliente.ui.Ui.ItemTab("no-recibida", "No la recibimos", "x", "/entidad/donaciones/" + codigo + "/recepcion?modo=no-recibida")));
         agregarNavegacion(model, "donaciones");
         model.addAttribute("donacion", donacion);
         model.addAttribute("migas", List.of(
@@ -127,7 +149,7 @@ public class EntidadController {
             int cubierta,
             String tipo,
             String periodo,
-            String tono) {
+            String tono) implements java.io.Serializable {
     }
 
     public record DonacionEntidadMock(

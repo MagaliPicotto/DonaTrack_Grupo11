@@ -10,6 +10,8 @@ import com.donatrack.cliente.web.NavegacionAreas;
 import com.donatrack.cliente.web.entidad.EntidadController.DonacionEntidadMock;
 import com.donatrack.cliente.web.entidad.EntidadController.NecesidadMock;
 
+import jakarta.servlet.http.HttpSession;
+
 /**
  * Inicio de la entidad beneficiaria: resumen de necesidades y donaciones asignadas, entregas en camino
  * (con seguimiento y confirmación de recepción) y accesos al resto de sus pantallas. Es el destino del login.
@@ -18,8 +20,8 @@ import com.donatrack.cliente.web.entidad.EntidadController.NecesidadMock;
 public class EntidadInicioController {
 
     @GetMapping("/entidad")
-    public String inicio(Model model) {
-        List<NecesidadMock> necesidades = EntidadController.NECESIDADES;
+    public String inicio(Model model, HttpSession sesion) {
+        List<NecesidadMock> necesidades = NecesidadesDemo.de(sesion).vigentes();
         List<DonacionEntidadMock> donaciones = EntidadController.DONACIONES;
         long satisfechas = necesidades.stream().filter(n -> n.cubierta() >= n.solicitada()).count();
         List<DonacionEntidadMock> enCamino = donaciones.stream().filter(d -> "transito".equals(d.estado())).toList();

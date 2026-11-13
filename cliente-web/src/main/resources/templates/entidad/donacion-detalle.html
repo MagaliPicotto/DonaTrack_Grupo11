@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Detalle de donación · Entidad · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{areas/comunes :: barra}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo=${donacion.codigo}, subtitulo=${donacion.nombre}, volverHref=@{/entidad/donaciones},
+                      accion=~{fragments/badge :: insignia(texto=${donacion.estadoEtiqueta}, tono=${donacion.tono}, estilo='solid', icono=${null}, punto=${null}, clase=${null})})}"/>
+
+            <div class="grid grid-2">
+                <div class="stack-lg">
+                    <section class="dt-card" aria-labelledby="bienes-titulo">
+                        <div class="dt-card__body stack">
+                            <h2 id="bienes-titulo">Bienes y cantidades</h2>
+                            <div class="grid grid-2">
+                                <div class="stack-sm"><p class="text-caption text-muted">Categoría</p><p class="text-label" th:text="${donacion.categoria + ' · ' + donacion.subcategoria}">Mobiliario · Sillas</p></div>
+                                <div class="stack-sm"><p class="text-caption text-muted">Cantidad</p><p class="text-label" th:text="${donacion.cantidad + ' ' + donacion.unidad}">6 unidades</p></div>
+                                <div class="stack-sm"><p class="text-caption text-muted">Fecha de registro</p><p class="text-label" th:text="${donacion.fecha}">28/10/2026</p></div>
+                                <div class="stack-sm"><p class="text-caption text-muted">Condición</p><p class="text-label" th:text="${entrega.condicion}">Usado</p></div>
+                                <div class="stack-sm"><p class="text-caption text-muted">Donante</p><p class="text-label" th:text="${entrega.donante}">Ana Pérez</p></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="dt-card" th:if="${entrega.foto != null}" aria-labelledby="fotos-titulo">
+                        <div class="dt-card__body stack">
+                            <h2 id="fotos-titulo">Fotografías</h2>
+                            <img th:src="@{${entrega.foto}}" th:alt="${'Foto de recepción de ' + donacion.nombre}" width="640" height="360"/>
+                        </div>
+                    </section>
+
+                    <section class="dt-card" th:if="${entrega.camion != null}" aria-labelledby="camion-titulo">
+                        <div class="dt-card__body stack">
+                            <h2 id="camion-titulo">Camión y datos de entrega</h2>
+                            <div class="grid grid-2">
+                                <div class="stack-sm"><p class="text-caption text-muted">Camión</p><p class="text-label" th:text="${entrega.camion}">AB 123 CD</p></div>
+                                <div class="stack-sm"><p class="text-caption text-muted">Dirección de entrega</p><p class="text-label" th:text="${entrega.direccion}">Ruta 6 km 82, Zárate</p></div>
+                                <div class="stack-sm" th:if="${entrega.ultimaSenal != null}"><p class="text-caption text-muted">Última señal del camión</p><p class="text-label" th:text="${entrega.ultimaSenal}">Hace 2 min</p></div>
+                            </div>
+                            <div class="row wrap" th:if="${donacion.estado == 'transito'}">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Ver seguimiento', variante='outline', icono='map-pin', href=@{/entidad/seguimiento/{c}(c=${donacion.codigo})})}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Confirmar recepción', icono='check', href=@{/entidad/donaciones/{c}/recepcion(c=${donacion.codigo})})}"/>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="dt-card" th:if="${entrega.comprobante != null}" aria-labelledby="comprobante-titulo">
+                        <div class="dt-card__body stack">
+                            <h2 id="comprobante-titulo">Comprobante de recepción</h2>
+                            <th:block th:replace="~{fragments/callout :: aviso(tono='success', titulo='Recepción confirmada.', texto=${entrega.comprobante})}"/>
+                        </div>
+                    </section>
+
+                    <section class="dt-card" th:if="${entrega.justificacion != null}" aria-labelledby="incidencia-titulo">
+                        <div class="dt-card__body stack">
+                            <h2 id="incidencia-titulo">Entrega no recibida</h2>
+                            <th:block th:replace="~{fragments/callout :: aviso(tono='danger', titulo='Motivo informado:', texto=${entrega.justificacion})}"/>
+                            <p class="text-label">Circuito de la incidencia</p>
+                            <ol class="row wrap text-body-sm" aria-label="Circuito de la incidencia">
+                                <li>En traslado →</li>
+                                <li><strong class="text-danger">Entrega fallida</strong> →</li>
+                                <li><strong>Revisión administrativa</strong> →</li>
+                                <li class="text-muted">Devolución al depósito o resolución</li>
+                            </ol>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="stack-lg">
+                    <section class="dt-card" aria-labelledby="estado-titulo">
+                        <div class="dt-card__body stack">
+                            <h2 id="estado-titulo">Estado</h2>
+                            <ol class="stack">
+                                <li th:each="p : ${pasos}" class="row" th:attr="aria-current=${p.actual ? 'step' : null}">
+                                    <span th:class="${p.completo ? (p.nombre == 'Entrega fallida' ? 'text-danger' : 'text-primary') : 'text-muted'}">
+                                        <th:block th:replace="~{fragments/icon :: icono(nombre=${p.completo ? (p.nombre == 'Entrega fallida' ? 'x' : 'check-circle') : 'clock'}, tamano=22, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                    </span>
+                                    <span th:class="${p.actual ? 'text-label' : (p.completo ? 'text-body-sm' : 'text-body-sm text-muted')}" th:text="${p.nombre}">En depósito</span>
+                                    <span class="sr-only" th:text="${p.completo ? '(completado)' : '(pendiente)'}">(completado)</span>
+                                </li>
+                            </ol>
+                        </div>
+                    </section>
+
+                    <section class="dt-card" aria-labelledby="historial-titulo">
+                        <div class="dt-card__body stack">
+                            <h2 id="historial-titulo">Historial de estados</h2>
+                            <ol class="stack">
+                                <li th:each="e : ${historial}" class="stack-sm">
+                                    <p class="text-caption text-muted" th:text="${e.fecha}">2026-10-20</p>
+                                    <p class="text-label" th:text="${e.estado}">En depósito</p>
+                                    <p class="text-body-sm text-muted" th:text="${e.detalle}">Donación registrada.</p>
+                                </li>
+                            </ol>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <th:block th:replace="~{areas/comunes :: pie}"/>
+</div>
+</body>
+</html>

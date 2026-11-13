@@ -6,28 +6,37 @@
 </head>
 <body>
 <div id="contenido">
-    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, usuario=${usuarioArea}, cuenta=${cuentaUsuario}, usuarioHref=@{/entidad}, notificaciones=0, inicioHref=@{/entidad})}"/>
+    <th:block th:replace="~{areas/comunes :: barra}"/>
 
     <main>
         <div class="container">
             <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
-            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Donaciones asignadas', subtitulo='Revisá los aportes que tienen como destino a tu entidad.')}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Donaciones asignadas', subtitulo='Cuando llegue una entrega, confirmá la recepción con una foto.')}"/>
 
-            <section class="section">
-                <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo='Recepción de donaciones', texto='Cuando una entrega esté en tránsito, vas a poder consultar su recorrido y confirmar la recepción con una foto.')}"/>
-            </section>
+            <th:block th:replace="~{areas/comunes :: aviso}"/>
+            <th:block th:if="${noRecibida != null}">
+                <div class="dt-callout dt-callout--warning mb-6" role="status">
+                    <p><strong th:text="${noRecibida + ': registramos que no fue recibida.'}">DON-2041</strong> El equipo revisará el caso.</p>
+                    <ol class="row wrap text-body-sm mt-2" aria-label="Circuito de la incidencia">
+                        <li>En traslado →</li>
+                        <li><strong>Entrega fallida</strong> →</li>
+                        <li>Revisión administrativa →</li>
+                        <li>Devolución al depósito o resolución</li>
+                    </ol>
+                </div>
+            </th:block>
 
-            <section class="section stack" aria-labelledby="donaciones-entidad-titulo">
+            <section class="section stack" aria-labelledby="por-confirmar-titulo"
+                     th:with="porConfirmar=${donaciones.?[estado == 'transito']}, historial=${donaciones.?[estado != 'transito']}">
                 <div class="row-between wrap">
                     <div>
-                        <h2 id="donaciones-entidad-titulo">Aportes para <span th:text="${nombreEntidad}">Hogar San José</span></h2>
-                        <p class="text-muted">Los estados reflejan el avance de cada entrega.</p>
+                        <h2 id="por-confirmar-titulo">Por confirmar</h2>
+                        <p class="text-muted">Donaciones en camino. Cuando lleguen, confirmá la recepción con una foto.</p>
                     </div>
-                    <span class="dt-badge dt-badge--soft dt-badge--neutral" th:text="${#lists.size(donaciones) + ' donaciones'}">3 donaciones</span>
+                    <span class="dt-badge dt-badge--soft dt-badge--neutral" th:text="${#lists.size(donaciones) + ' donaciones asignadas'}">5 donaciones</span>
                 </div>
-
-                <div class="grid grid-2">
-                    <article class="dt-card" th:each="donacion : ${donaciones}">
+                <div class="grid grid-2" th:unless="${#lists.isEmpty(porConfirmar)}">
+                    <article class="dt-card" th:each="donacion : ${porConfirmar}">
                         <div class="dt-card__body stack">
                             <div class="row-between">
                                 <span class="text-caption text-muted" th:text="${donacion.codigo}">DT-2026-033</span>
@@ -35,24 +44,33 @@
                             </div>
                             <div class="stack-sm">
                                 <h3 class="text-card-title" th:text="${donacion.nombre}">Artículos de higiene personal</h3>
-                                <p class="text-muted" th:text="${donacion.categoria + ' · ' + donacion.subcategoria}">Higiene · Higiene personal</p>
                                 <p class="text-body-sm"><strong>Cantidad:</strong> <span th:text="${donacion.cantidad + ' ' + donacion.unidad}">25 kits</span></p>
-                                <p class="text-body-sm"><strong>Fecha:</strong> <span th:text="${donacion.fecha}">11/11/2026</span></p>
                             </div>
                             <div class="row wrap">
-                                <th:block th:if="${donacion.estado == 'transito'}">
-                                    <th:block th:replace="~{fragments/button :: boton(texto='Ver seguimiento', variante='outline', tamano='sm', icono='map-pin', href=@{/entidad/seguimiento/{codigo}(codigo=${donacion.codigo})})}"/>
-                                    <th:block th:replace="~{fragments/button :: boton(texto='Confirmar recepción', variante='primary', tamano='sm', icono='check', href=@{/entidad/donaciones/{codigo}/recepcion(codigo=${donacion.codigo})})}"/>
-                                </th:block>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Ver seguimiento', variante='outline', tamano='sm', icono='map-pin', href=@{/entidad/seguimiento/{codigo}(codigo=${donacion.codigo})})}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='La recibimos', variante='primary', tamano='sm', icono='check', href=@{/entidad/donaciones/{codigo}/recepcion(codigo=${donacion.codigo})})}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='No la recibimos', variante='ghost', tamano='sm', href=@{/entidad/donaciones/{codigo}/recepcion(codigo=${donacion.codigo}, modo='no-recibida')})}"/>
                             </div>
                         </div>
                     </article>
                 </div>
+                <th:block th:if="${#lists.isEmpty(porConfirmar)}">
+                    <th:block th:replace="~{fragments/empty-state :: vacio(icono='truck', titulo='No hay entregas en camino', texto='Te avisamos cuando salga un camión hacia tu entidad.', accion=${null})}"/>
+                </th:block>
+
+                <h2 class="mt-6">Historial</h2>
+                <ul class="stack" aria-label="Historial de donaciones asignadas">
+                    <li th:each="donacion : ${historial}">
+                        <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${donacion.codigo + ' · ' + donacion.cantidad + ' ' + donacion.unidad + ' ' + donacion.nombre},
+                                  meta=${donacion.fecha + ' · ' + donacion.estadoEtiqueta}, peligro=${donacion.estado == 'fallida'},
+                                  accion=~{fragments/button :: boton(texto='Ver detalle', variante='outline', tamano='sm', href=@{/entidad/donaciones/{c}(c=${donacion.codigo})}, ariaLabel=${'Ver detalle de ' + donacion.codigo})})}"/>
+                    </li>
+                </ul>
             </section>
         </div>
     </main>
 
-    <th:block th:replace="~{fragments/footer :: pie(enlaces=${footerEnlaces}, texto='Conectamos donaciones con quienes más las necesitan.')}"/>
+    <th:block th:replace="~{areas/comunes :: pie}"/>
 </div>
 </body>
 </html>

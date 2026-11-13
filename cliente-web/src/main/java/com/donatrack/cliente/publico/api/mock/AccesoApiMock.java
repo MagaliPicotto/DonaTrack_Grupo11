@@ -21,7 +21,8 @@ public class AccesoApiMock implements AccesoApi {
     static final List<UsuarioDemo> USUARIOS = List.of(
             new UsuarioDemo("ana.perez@mail.com", "Ana Pérez", "DONANTE"),
             new UsuarioDemo("direccion@escuelarural10.edu.ar", "Escuela Rural N°10", "ENTIDAD"),
-            new UsuarioDemo("marcos.gil@donatrack.org", "Marcos Gil", "ADMIN"));
+            new UsuarioDemo("marcos.gil@donatrack.org", "Marcos Gil", "ADMIN"),
+            new UsuarioDemo("julian.romero@donatrack.org", "Julián Romero", "CHOFER"));
 
     @Override
     public Optional<UsuarioDemo> autenticar(String email, String contrasena) {

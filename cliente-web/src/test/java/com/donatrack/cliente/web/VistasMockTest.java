@@ -50,7 +50,7 @@ class VistasMockTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Abastecimiento de la despensa")))
                 .andExpect(content().string(containsString("32 de 50 kg")))
-                .andExpect(content().string(containsString("Crear una necesidad")));
+                .andExpect(content().string(containsString("Nueva necesidad")));
     }
 
     @Test
@@ -59,7 +59,7 @@ class VistasMockTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Artículos de higiene personal")))
                 .andExpect(content().string(containsString("Ver seguimiento")))
-                .andExpect(content().string(containsString("Confirmar recepción")))
+                .andExpect(content().string(containsString("La recibimos")))
                 .andExpect(content().string(not(containsString("DT-2026-040/recepcion"))));
     }
 

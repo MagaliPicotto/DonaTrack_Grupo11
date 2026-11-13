@@ -52,6 +52,9 @@ class IntegracionNavegacionTest {
             "/admin/donantes/arcos-plateados", "/admin/importar",
             "/admin/entidades", "/admin/entidades/nueva", "/admin/entidades/escuela-rural-10", "/admin/entidades/escuela-rural-10/editar", "/admin/camiones", "/admin/camiones/nuevo",
             "/admin/ranking", "/admin/ranking/historial",
+            "/admin/rutas", "/admin/categorias",
+            "/donante/notificaciones", "/donante/impacto", "/entidad/notificaciones", "/entidad/donaciones/DT-2026-025",
+            "/entidad/necesidades/NEC-001/editar", "/chofer", "/chofer/hoja-de-ruta",
             "/componentes");
 
     @Test

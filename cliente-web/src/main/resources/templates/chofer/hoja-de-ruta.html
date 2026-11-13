@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Hoja de ruta · Chofer · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{areas/comunes :: barra}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Hoja de ruta', subtitulo='Entregas asignadas para hoy, en el orden en que debés realizarlas.', volverHref=@{/chofer})}"/>
+            <th:block th:replace="~{areas/comunes :: aviso}"/>
+
+            <article class="dt-card">
+                <div class="dt-card__body stack">
+                    <div class="row-between wrap">
+                        <div class="stack-sm">
+                            <div class="row wrap">
+                                <h2 th:text="${'Ruta ' + ruta.codigo}">Ruta RUT-118</h2>
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${estado.etiqueta}, tono=${estado.tono}, estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                            </div>
+                            <p class="text-body-sm text-muted" th:text="${'Camión ' + ruta.camion + ' · Salida ' + ruta.salida + ' · ' + #lists.size(ruta.paradas) + ' entregas'}">Camión AB 123 CD</p>
+                        </div>
+                        <form th:if="${estado.name() == 'PROGRAMADA'}" method="post" th:action="@{/chofer/hoja-de-ruta/iniciar}">
+                            <th:block th:replace="~{fragments/button :: boton(texto='Iniciar ruta', tipo='submit', icono='truck')}"/>
+                        </form>
+                        <form th:if="${estado.name() == 'EN_CURSO' and todasEntregadas}" method="post" th:action="@{/chofer/hoja-de-ruta/finalizar}">
+                            <th:block th:replace="~{fragments/button :: boton(texto='Finalizar ruta', tipo='submit', icono='check')}"/>
+                        </form>
+                    </div>
+
+                    <th:block th:if="${estado.name() == 'FINALIZADA'}">
+                        <th:block th:replace="~{fragments/callout :: aviso(tono='success', titulo='Ruta finalizada.', texto='Entregaste todas las donaciones de hoy.')}"/>
+                    </th:block>
+
+                    <ol class="stack" aria-label="Paradas en orden de entrega">
+                        <li th:each="p : ${ruta.paradas}" class="dt-item" th:with="entregada=${#sets.contains(entregadas, p.orden)}">
+                            <div class="row">
+                                <span class="dt-stat__icon dt-stat__icon--success text-label" aria-hidden="true" th:text="${p.orden}">1</span>
+                                <div class="dt-item__text">
+                                    <div class="dt-item__title" th:text="${p.entidad}">Comedor Escolar Sonrisas</div>
+                                    <div class="dt-item__meta" th:text="${p.direccion}">Av. Sarmiento 1450</div>
+                                    <div class="dt-item__meta" th:text="${p.codigoDonacion + ' · ' + p.carga}">DON-2041 · 100 paquetes</div>
+                                </div>
+                            </div>
+                            <div class="dt-item__action">
+                                <th:block th:if="${entregada}">
+                                    <th:block th:replace="~{fragments/badge :: insignia(texto='Entregada', tono='success', estilo='status', punto=true, icono=${null}, clase=${null})}"/>
+                                </th:block>
+                                <form th:unless="${entregada}" method="post" th:action="@{/chofer/hoja-de-ruta/paradas/{n}/entregada(n=${p.orden})}">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='Marcar entregada', variante='outline', tipo='submit',
+                                              deshabilitado=${estado.name() != 'EN_CURSO'}, ariaLabel=${'Marcar entregada la parada ' + p.orden + ', ' + p.entidad})}"/>
+                                </form>
+                            </div>
+                        </li>
+                    </ol>
+                    <p class="text-body-sm text-muted" th:if="${estado.name() == 'PROGRAMADA'}">Iniciá la ruta para habilitar «Marcar entregada».</p>
+                </div>
+            </article>
+        </div>
+    </main>
+
+    <th:block th:replace="~{areas/comunes :: pie}"/>
+</div>
+</body>
+</html>

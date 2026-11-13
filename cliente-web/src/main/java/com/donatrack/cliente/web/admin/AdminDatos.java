@@ -222,24 +222,12 @@ public final class AdminDatos {
 
     // ---------------------------------------------------------------- catálogo
 
-    /** Subcategorías con su categoría. La API las devuelve en GET /categorias y /categorias/{nombre}/subcategorias. */
+    /** Catálogo inicial (CategoriasDemo lo copia a la sesión). En la API: GET /categorias y /categorias/{nombre}/subcategorias. */
     static final Map<String, List<String>> CATEGORIAS = Map.of(
             "Alimentos", List.of("Arroz", "Fideos", "Conservas", "Aceite", "Lácteos"),
             "Ropa", List.of("Abrigo", "Calzado"),
             "Mobiliario", List.of("Sillas", "Bancos", "Mesas"),
             "Higiene", List.of("Kits de higiene", "Pañales"));
-
-    static List<Opcion> opcionesCategoria() {
-        return CATEGORIAS.keySet().stream().sorted().map(c -> new Opcion(c, c)).toList();
-    }
-
-    /** Opciones "Categoría › Subcategoría" con valor "Categoría|Subcategoría". */
-    static List<Opcion> opcionesSubcategoria() {
-        return CATEGORIAS.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
-                .flatMap(e -> e.getValue().stream().map(s -> new Opcion(e.getKey() + "|" + s, e.getKey() + " › " + s)))
-                .toList();
-    }
 
     static List<Opcion> opcionesEstado() {
         return java.util.Arrays.stream(EstadoDonacion.values()).map(e -> new Opcion(e.name(), e.getEtiqueta())).toList();
