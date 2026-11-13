@@ -3,7 +3,7 @@ package com.donatrack.cliente.publico.api.mock;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import com.donatrack.cliente.publico.api.RankingPublicoApi;
@@ -11,7 +11,7 @@ import com.donatrack.cliente.publico.api.dto.PosicionRanking;
 
 /** Mock de RankingPublicoApi. Categorías reales de incentivos: Colaborador, Sostenedor, Transformador. */
 @Component
-@Profile("!api")
+@ConditionalOnProperty(name = "app.publico.ranking", havingValue = "mock", matchIfMissing = true)
 public class RankingPublicoApiMock implements RankingPublicoApi {
 
     @Override

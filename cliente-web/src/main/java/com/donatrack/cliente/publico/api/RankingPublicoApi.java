@@ -7,7 +7,7 @@ import com.donatrack.cliente.publico.api.dto.PosicionRanking;
 /** Ranking público de donantes. */
 public interface RankingPublicoApi {
 
-    /** incentivos: GET /ranking (sin parámetros = mes actual), primeras 3 posiciones. */
+    /** incentivos: GET /ranking?mes&anio&cantidadPosiciones=3 (mes actual). */
     List<PosicionRanking> top3DelMes();
 
 }

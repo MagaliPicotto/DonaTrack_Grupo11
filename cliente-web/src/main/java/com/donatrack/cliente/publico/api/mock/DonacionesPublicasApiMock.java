@@ -9,7 +9,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import com.donatrack.cliente.publico.api.DonacionesPublicasApi;
@@ -18,9 +18,9 @@ import com.donatrack.cliente.publico.api.dto.EstadisticasSistema;
 import com.donatrack.cliente.publico.api.dto.FotoEntrega;
 import com.donatrack.cliente.publico.api.dto.PuntoMapa;
 
-/** Mock de DonacionesPublicasApi. Se reemplaza por la versión REST con @Profile("api"). */
+/** Mock de DonacionesPublicasApi. Es el valor por defecto; con app.publico.donaciones=rest lo reemplaza la versión REST. */
 @Component
-@Profile("!api")
+@ConditionalOnProperty(name = "app.publico.donaciones", havingValue = "mock", matchIfMissing = true)
 public class DonacionesPublicasApiMock implements DonacionesPublicasApi {
 
     private static final String RUTA_FOTOS = "/img/publico/";

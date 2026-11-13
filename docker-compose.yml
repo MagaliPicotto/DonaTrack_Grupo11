@@ -151,6 +151,9 @@ services:
       INCENTIVOS_URL: ${INCENTIVOS_URL:-http://servicio-incentivos:8082/api}
       BROKER_URL: ${BROKER_URL:-http://broker:8084/api}
       AUTH_URL: ${AUTH_URL:-}
+      PUBLICO_DONACIONES: ${PUBLICO_DONACIONES:-mock}
+      PUBLICO_RANKING: ${PUBLICO_RANKING:-mock}
+      DONACIONES_PUBLIC_URL: ${DONACIONES_PUBLIC_URL:-http://localhost:8080/api}
     networks:
       - donatrack
 
