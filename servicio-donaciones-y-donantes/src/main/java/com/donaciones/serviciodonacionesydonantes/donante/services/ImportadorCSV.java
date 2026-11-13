@@ -65,7 +65,7 @@ public class ImportadorCSV extends Importador {
         Donante existente = donanteService.buscarPorEmail(email);
 
         if (existente != null) {
-            donanteService.modificar(existente.getId(), dto);
+            donanteService.modificar(existente.getId(), conDireccionDe(dto, existente));
             return existente.getId();
         }
         return donanteService.crear(dto);
