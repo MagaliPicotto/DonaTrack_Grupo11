@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Mapa de donaciones entregadas · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo" class="pub-pagina" lang="es">
+    <link rel="stylesheet" th:href="@{/css/publico.css}">
+    <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}">
+    <th:block th:replace="~{publico/parciales/cabecera :: cabecera}"/>
+
+    <main id="contenido" class="pub-main" tabindex="-1">
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Mapa de donaciones entregadas', subtitulo='Explorá las entidades que ya recibieron donaciones. Elegí un marcador para ver el detalle.', accion=~{fragments/button :: boton(texto='Ver como lista', variante='outline', tamano='md', tipo=${null}, href='#titulo-lista-mapa', bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer='arrow-right')}, volverHref=${null})}"/>
+
+        <div class="pub-mapa">
+            <div id="mapa" class="pub-mapa__lienzo" role="region" aria-label="Mapa de donaciones entregadas" aria-busy="true"></div>
+            <div class="pub-mapa__cargando" data-pub-mapa-cargando="true" role="status">
+                <span class="pub-spinner" aria-hidden="true"></span>
+                <span class="text-body-sm">Cargando mapa…</span>
+            </div>
+            <div class="pub-mapa__aviso" data-pub-mapa-error="true" role="alert" hidden="hidden">
+                <p class="text-body-sm">No pudimos cargar el mapa. Abajo tenés la lista con las mismas entidades.</p>
+            </div>
+            <noscript>
+                <div class="pub-mapa__aviso">
+                    <p class="text-body-sm">Para ver el mapa necesitás JavaScript. Abajo tenés la lista con las mismas entidades.</p>
+                </div>
+            </noscript>
+        </div>
+
+        <section class="pub-seccion" aria-labelledby="titulo-lista-mapa">
+            <div class="pub-seccion__cabecera">
+                <div>
+                    <h2 id="titulo-lista-mapa" tabindex="-1">Entidades que recibieron donaciones</h2>
+                    <p class="pub-seccion__sub text-muted">Los mismos datos del mapa, en formato de lista.</p>
+                </div>
+            </div>
+            <ul class="pub-lista-limpia" th:if="${!#lists.isEmpty(puntos)}">
+                <li th:each="p : ${puntos}">
+                    <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${p.razonSocial}, meta=${etiquetas.tipoJuridico(p.tipoJuridico) + ' · ' + p.rubro + ' · ' + p.ciudad + ' · ' + p.donacionesRecibidas + ' donaciones recibidas' + (p.ultimaEntrega != null ? ' · Última entrega: ' + etiquetas.fechaIso(p.ultimaEntrega) : '')}, peligro=${null}, accion=~{fragments/button :: boton(texto='Ver entidad', variante='outline', tamano='md', tipo=${null}, href=@{/entidades/{id}(id=${p.idEntidad})}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${'Ver entidad ' + p.razonSocial}, icono=${null}, iconoDer=${null})})}"/>
+                </li>
+            </ul>
+            <th:block th:if="${#lists.isEmpty(puntos)}">
+                <th:block th:replace="~{publico/parciales/vacio :: vacio(icono='map-pin', titulo='Todavía no hay entregas para mostrar', texto='Cuando una entidad reciba una donación, va a aparecer en el mapa.', accion=${null})}"/>
+            </th:block>
+        </section>
+    </main>
+
+    <th:block th:replace="~{publico/parciales/pie :: pie}"/>
+    <script th:inline="javascript">
+        window.pubMapa = {
+            puntos: /*[[${puntos}]]*/ [],
+            tiposJuridicos: /*[[${etiquetas.tiposJuridicos()}]]*/ {},
+            urlEntidad: /*[[@{/entidades/}]]*/ '/entidades/'
+        };
+    </script>
+    <script th:src="@{/vendor/leaflet/leaflet.js}" defer></script>
+    <script th:src="@{/js/publico/mapa.js}" defer></script>
+    <script th:src="@{/js/publico/avisos.js}" defer></script>
+</div>
+</body>
+</html>

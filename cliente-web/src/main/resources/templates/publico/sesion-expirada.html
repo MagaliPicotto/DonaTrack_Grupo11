@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Sesión expirada · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo" class="pub-pagina" lang="es">
+    <link rel="stylesheet" th:href="@{/css/publico.css}">
+    <th:block th:replace="~{publico/parciales/cabecera :: cabecera}"/>
+
+    <main id="contenido" class="pub-main" tabindex="-1">
+        <div class="pub-estado">
+            <span class="pub-estado__icono">
+                <th:block th:replace="~{fragments/icon :: icono(nombre='clock', tamano=32, grosor=${null}, titulo=${null}, clase=${null})}"/>
+            </span>
+            <h1>Tu sesión expiró por inactividad</h1>
+            <p class="text-muted">Por seguridad, cerramos la sesión después de un rato sin actividad. Volvé a iniciar sesión para seguir donde estabas.</p>
+            <div class="pub-acciones">
+                <th:block th:replace="~{fragments/button :: boton(texto='Volver a iniciar sesión', variante='primary', tamano='lg', tipo=${null}, href=@{/login}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Ir al inicio', variante='ghost', tamano='lg', tipo=${null}, href=@{/}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+            </div>
+        </div>
+    </main>
+
+    <th:block th:replace="~{publico/parciales/pie :: pie}"/>
+    <script th:src="@{/js/publico/avisos.js}" defer></script>
+</div>
+</body>
+</html>

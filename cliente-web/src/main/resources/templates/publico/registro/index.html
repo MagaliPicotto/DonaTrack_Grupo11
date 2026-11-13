@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Creá tu cuenta · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo" class="pub-pagina" lang="es">
+    <link rel="stylesheet" th:href="@{/css/publico.css}">
+    <th:block th:replace="~{publico/parciales/cabecera :: cabecera}"/>
+
+    <main id="contenido" class="pub-main" tabindex="-1">
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Creá tu cuenta', subtitulo='Elegí cómo querés participar en DonaTrack. Te lleva unos 5 minutos.', accion=${null}, volverHref=${null})}"/>
+
+        <section aria-labelledby="titulo-tipo-cuenta">
+            <h2 id="titulo-tipo-cuenta" class="sr-only">Tipo de cuenta</h2>
+            <ul class="grid grid-3">
+                <li>
+                    <th:block th:replace="~{fragments/selectable-card :: tarjetaSeleccionable(icono='user', titulo='Persona humana', descripcion='Quiero donar', href=@{/registro/donante-humano}, seleccionada=${null}, nombre=${null}, valor=${null}, obligatorio=${null})}"/>
+                </li>
+                <li>
+                    <th:block th:replace="~{fragments/selectable-card :: tarjetaSeleccionable(icono='building', titulo='Organización', descripcion='Quiero donar en nombre de una empresa, ONG o institución', href=@{/registro/donante-juridico}, seleccionada=${null}, nombre=${null}, valor=${null}, obligatorio=${null})}"/>
+                </li>
+                <li>
+                    <th:block th:replace="~{fragments/selectable-card :: tarjetaSeleccionable(icono='heart', titulo='Entidad beneficiaria', descripcion='Queremos recibir donaciones', href=@{/registro/entidad}, seleccionada=${null}, nombre=${null}, valor=${null}, obligatorio=${null})}"/>
+                </li>
+            </ul>
+        </section>
+
+        <div class="pub-acceso mt-8">
+            <p class="pub-separador text-body-sm">o</p>
+            <div class="stack-sm">
+                <th:block th:replace="~{publico/parciales/sso :: botonGoogle(texto='Registrarme con Google')}"/>
+                <p class="text-body-sm text-muted text-center">Con inicio de sesión único (SSO), una sola cuenta te sirve para todo DonaTrack.</p>
+            </div>
+            <p class="text-body-sm text-center">¿Ya tenés cuenta? <a class="pub-enlace" th:href="@{/login}">Iniciá sesión</a></p>
+        </div>
+    </main>
+
+    <th:block th:replace="~{publico/parciales/pie :: pie}"/>
+    <script th:src="@{/js/publico/avisos.js}" defer></script>
+</div>
+</body>
+</html>

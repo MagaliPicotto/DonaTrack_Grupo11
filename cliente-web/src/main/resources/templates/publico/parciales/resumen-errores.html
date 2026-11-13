@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!--
+  Resumen de errores arriba del formulario: role="alert", enlaces a cada campo y foco al cargar
+  (lo hace /js/publico/formularios.js con data-pub-foco). Usa las clases de fragments/callout porque
+  ese fragment todavía no admite contenido propio ni role="alert" (ver PENDIENTES_PUBLICO.md).
+  Uso: <th:block th:replace="~{publico/parciales/resumen-errores :: resumen}"/>
+  Lee ${resumenErrores}: lista de com.donatrack.cliente.publico.vista.ErrorCampo (id, mensaje).
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="resumen" th:if="${resumenErrores != null and !#lists.isEmpty(resumenErrores)}"
+     id="resumen-errores" class="dt-callout dt-callout--danger pub-resumen" role="alert" tabindex="-1"
+     aria-labelledby="resumen-errores-titulo" data-pub-foco="true">
+    <h2 id="resumen-errores-titulo" class="text-label"
+        th:text="${#lists.size(resumenErrores) == 1 ? 'Revisá este dato para continuar:' : 'Revisá estos ' + #lists.size(resumenErrores) + ' datos para continuar:'}">Revisá estos datos para continuar:</h2>
+    <ul class="pub-resumen__lista">
+        <li th:each="e : ${resumenErrores}"><a th:href="${'#' + e.id}" th:text="${e.mensaje}" data-pub-ir-a-campo="true">Mensaje</a></li>
+    </ul>
+</div>
+
+</body>
+</html>

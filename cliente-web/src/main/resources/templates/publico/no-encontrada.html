@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!-- 404 amigable del área pública (no reemplaza la página de error global). La devuelve EntidadesController. -->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>No encontramos esa página · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo" class="pub-pagina" lang="es">
+    <link rel="stylesheet" th:href="@{/css/publico.css}">
+    <th:block th:replace="~{publico/parciales/cabecera :: cabecera}"/>
+
+    <main id="contenido" class="pub-main" tabindex="-1">
+        <div class="pub-estado">
+            <span class="pub-estado__icono pub-estado__icono--info">
+                <th:block th:replace="~{fragments/icon :: icono(nombre='search', tamano=32, grosor=${null}, titulo=${null}, clase=${null})}"/>
+            </span>
+            <h1>No encontramos esa entidad</h1>
+            <p class="text-muted">Puede que el enlace esté mal escrito o que la entidad ya no esté disponible en DonaTrack.</p>
+            <div class="pub-acciones">
+                <th:block th:replace="~{fragments/button :: boton(texto='Ver todas las entidades', variante='primary', tamano='lg', tipo=${null}, href=@{/entidades}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Ir al inicio', variante='outline', tamano='lg', tipo=${null}, href=@{/}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+            </div>
+        </div>
+    </main>
+
+    <th:block th:replace="~{publico/parciales/pie :: pie}"/>
+    <script th:src="@{/js/publico/avisos.js}" defer></script>
+</div>
+</body>
+</html>

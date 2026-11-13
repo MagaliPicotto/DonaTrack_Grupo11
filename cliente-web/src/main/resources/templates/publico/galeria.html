@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Galería de entregas · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo" class="pub-pagina" lang="es">
+    <link rel="stylesheet" th:href="@{/css/publico.css}">
+    <th:block th:replace="~{publico/parciales/cabecera :: cabecera}"/>
+
+    <main id="contenido" class="pub-main" tabindex="-1">
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Galería de entregas', subtitulo='Fotos que suben las entidades al confirmar la recepción de cada donación. No hace falta iniciar sesión para verlas.', accion=${null}, volverHref=${null})}"/>
+
+        <ul class="grid grid-4" th:if="${!#lists.isEmpty(fotos)}" aria-label="Fotos de entregas">
+            <li th:each="f : ${fotos}">
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{publico/galeria :: figure#foto-entrega}, banner=${null}, relleno='none')}">
+                    <figure id="foto-entrega" class="pub-foto">
+                        <img class="pub-foto__img" th:src="@{${f.urlFoto}}" th:alt="${f.textoAlternativo}" width="400" height="300" loading="lazy">
+                        <figcaption class="pub-foto__pie">
+                            <span class="text-item-title" th:text="${etiquetas.cantidadBien(f.cantidad, f.unidad, f.bien)}">30 sillas escolares</span>
+                            <span class="pub-meta text-body-sm">
+                                <th:block th:replace="~{fragments/icon :: icono(nombre='building', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                <span class="pub-cortar" th:text="${f.razonSocialEntidad}">Escuela Rural N°10</span>
+                            </span>
+                            <span class="pub-meta text-body-sm">
+                                <th:block th:replace="~{fragments/icon :: icono(nombre='clock', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                <span>Entregada el <time th:datetime="${f.fecha}" th:text="${etiquetas.fecha(f.fecha)}">10/11/2026</time></span>
+                            </span>
+                        </figcaption>
+                    </figure>
+                </th:block>
+            </li>
+        </ul>
+
+        <th:block th:if="${#lists.isEmpty(fotos)}">
+            <th:block th:replace="~{publico/parciales/vacio :: vacio(icono='upload', titulo='Todavía no hay fotos de entregas', texto='Las fotos aparecen cuando las entidades confirman la recepción de una donación.', accion=~{fragments/button :: boton(texto='Ver el mapa de donaciones', variante='outline', tamano='md', tipo=${null}, href=@{/mapa}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})})}"/>
+        </th:block>
+    </main>
+
+    <th:block th:replace="~{publico/parciales/pie :: pie}"/>
+    <script th:src="@{/js/publico/avisos.js}" defer></script>
+</div>
+</body>
+</html>

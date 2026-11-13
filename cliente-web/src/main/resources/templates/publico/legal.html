@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Términos y privacidad · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo" class="pub-pagina" lang="es">
+    <link rel="stylesheet" th:href="@{/css/publico.css}">
+    <th:block th:replace="~{publico/parciales/cabecera :: cabecera}"/>
+
+    <main id="contenido" class="pub-main" tabindex="-1">
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Términos y privacidad', subtitulo='Cómo funciona DonaTrack, qué datos usamos y cómo los cuidamos.', accion=${null}, volverHref=${null})}"/>
+
+        <div class="pub-legal">
+            <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo='Proyecto académico.', texto='DonaTrack es un trabajo práctico de la materia Diseño de Sistemas (UTN FRBA, Grupo 11). Este texto explica cómo funcionaría el servicio real; no constituye asesoramiento legal.')}"/>
+
+            <nav class="pub-indice" aria-labelledby="titulo-indice">
+                <h2 id="titulo-indice" class="text-label">En esta página</h2>
+                <ol class="pub-indice__lista">
+                    <li><a class="pub-enlace" href="#terminos">Términos y condiciones de uso</a></li>
+                    <li><a class="pub-enlace" href="#privacidad">Política de privacidad</a></li>
+                    <li><a class="pub-enlace" href="#fotografias">Uso de fotografías como evidencia de entrega</a></li>
+                    <li><a class="pub-enlace" href="#accesibilidad">Accesibilidad</a></li>
+                    <li><a class="pub-enlace" href="#contacto">Contacto</a></li>
+                </ol>
+            </nav>
+
+            <section id="terminos" class="pub-legal__seccion" aria-labelledby="titulo-terminos">
+                <h2 id="titulo-terminos">1. Términos y condiciones de uso</h2>
+                <p>DonaTrack organiza y registra donaciones de bienes desde que ingresan al depósito hasta que se entregan a una entidad beneficiaria. Al crear una cuenta o usar el sitio aceptás estas condiciones.</p>
+                <ul class="pub-vinetas">
+                    <li>La información pública (mapa, galería, entidades y necesidades) se puede consultar sin cuenta.</li>
+                    <li>Para donar o recibir donaciones necesitás registrarte con datos verdaderos. Las entidades beneficiarias quedan pendientes hasta que una persona administradora las valida.</li>
+                    <li>Las donaciones son voluntarias y gratuitas. DonaTrack decide la asignación según las necesidades vigentes y la disponibilidad logística.</li>
+                    <li>No está permitido cargar información falsa, de terceros sin su consentimiento o contenido ofensivo. Podemos suspender las cuentas que lo hagan.</li>
+                    <li>Las misiones, insignias y categorías (Colaborador, Sostenedor, Transformador) son reconocimientos simbólicos: no tienen valor económico.</li>
+                </ul>
+            </section>
+
+            <section id="privacidad" class="pub-legal__seccion" aria-labelledby="titulo-privacidad">
+                <h2 id="titulo-privacidad">2. Política de privacidad</h2>
+                <h3>Qué datos recolectamos</h3>
+                <ul class="pub-vinetas">
+                    <li><strong>Identificación:</strong> nombre y apellido o razón social, fecha de nacimiento y género (personas humanas), tipo jurídico y rubro (organizaciones).</li>
+                    <li><strong>Documento:</strong> DNI, pasaporte o CUIT.</li>
+                    <li><strong>Dirección:</strong> calle, número, ciudad, provincia, código postal y país.</li>
+                    <li><strong>Contactos:</strong> correo electrónico, teléfono y WhatsApp, y cuál preferís.</li>
+                </ul>
+                <h3>Para qué los usamos</h3>
+                <p>Solo para gestionar las donaciones y su trazabilidad (registro, asignación, logística y entrega) y para enviarte notificaciones sobre ellas. Te pedimos el documento para identificarte en el depósito. No vendemos ni cedemos tus datos con fines comerciales.</p>
+                <h3>Base legal y tus derechos</h3>
+                <p>Tratamos los datos según la <strong>Ley 25.326 de Protección de Datos Personales</strong>. Podés pedir en cualquier momento el <strong>acceso</strong> a tus datos, su <strong>rectificación</strong> si son incorrectos y su <strong>supresión</strong> cuando ya no sean necesarios. El acceso es gratuito en intervalos no menores a seis meses, salvo interés legítimo. La Agencia de Acceso a la Información Pública es el órgano de control de esta ley.</p>
+            </section>
+
+            <section id="fotografias" class="pub-legal__seccion" aria-labelledby="titulo-fotografias">
+                <h2 id="titulo-fotografias">3. Uso de fotografías como evidencia de entrega</h2>
+                <p>Cuando una entidad beneficiaria confirma que recibió una donación, sube fotos de los bienes como evidencia. Esas fotos son <strong>públicas</strong> y se muestran en la galería y en la página de inicio para transparentar el impacto.</p>
+                <ul class="pub-vinetas">
+                    <li>Las fotos muestran los bienes entregados, sin datos personales.</li>
+                    <li>La entidad se compromete a no subir imágenes en las que se reconozca a personas, en especial a niñas, niños y adolescentes.</li>
+                    <li>Si encontrás una foto que no cumple estas reglas, escribinos y la retiramos.</li>
+                </ul>
+            </section>
+
+            <section id="accesibilidad" class="pub-legal__seccion" aria-labelledby="titulo-accesibilidad">
+                <h2 id="titulo-accesibilidad">4. Accesibilidad</h2>
+                <p>Diseñamos DonaTrack para que lo pueda usar cualquier persona. Nos comprometemos a cumplir las pautas <strong>WCAG 2.1 nivel AA</strong> y la <strong>Ley 26.653 de Accesibilidad de la Información en las Páginas Web</strong>: estructura semántica, textos alternativos en las imágenes, navegación con teclado, foco visible, contraste suficiente y áreas táctiles de al menos 48×48 px.</p>
+                <p>El mapa de donaciones tiene una lista equivalente con los mismos datos para quien no pueda usarlo.</p>
+            </section>
+
+            <section id="contacto" class="pub-legal__seccion" aria-labelledby="titulo-contacto">
+                <h2 id="titulo-contacto">5. Contacto</h2>
+                <p>Para ejercer tus derechos, reportar un problema de accesibilidad o pedir que retiremos una foto, escribinos a <a class="pub-enlace" href="mailto:privacidad@donatrack.org">privacidad@donatrack.org</a>. Respondemos los pedidos de acceso dentro de los 10 días corridos, como establece la ley.</p>
+            </section>
+        </div>
+    </main>
+
+    <th:block th:replace="~{publico/parciales/pie :: pie}"/>
+    <script th:src="@{/js/publico/avisos.js}" defer></script>
+</div>
+</body>
+</html>
