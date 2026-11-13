@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import com.donatrack.cliente.ui.Ui.EnlaceNav;
+import com.donatrack.cliente.web.NavegacionAreas;
 
 @Controller
 @RequestMapping("/donante")
@@ -15,16 +16,9 @@ public class DonantePerfilController {
 
     @GetMapping("/perfil")
     public String perfil(Model model) {
-        model.addAttribute("navEnlaces", List.of(
-                new EnlaceNav("Mis donaciones", "/donante/donaciones", false),
-                new EnlaceNav("Incentivos", "/donante/incentivos", false),
-                new EnlaceNav("Mi perfil", "/donante/perfil", true)));
-        model.addAttribute("footerEnlaces", List.of(
-                new EnlaceNav("Privacidad", "#", false),
-                new EnlaceNav("Accesibilidad", "#", false),
-                new EnlaceNav("Contacto", "#", false)));
+        model.addAttribute("navEnlaces", NavegacionAreas.pestanasDonante("perfil"));
         model.addAttribute("migas", List.of(
-                new EnlaceNav("Inicio", "/", false),
+                new EnlaceNav("Inicio", "/donante", false),
                 new EnlaceNav("Mi perfil", "/donante/perfil", true)));
         model.addAttribute("resumen", List.of(
                 new Estadistica("package", 12, "Donaciones realizadas"),

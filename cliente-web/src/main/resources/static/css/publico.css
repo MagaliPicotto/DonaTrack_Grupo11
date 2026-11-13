@@ -18,8 +18,6 @@
 .pub-saltar:focus { top: var(--space-2); }
 
 .pub-cortar { overflow-wrap: anywhere; }
-.pub-solo-js { display: none; }
-.pub-js .pub-solo-js { display: block; }
 
 /* Áreas táctiles de 48x48 en componentes compartidos (solo dentro del área pública) */
 .pub-pagina .dt-btn, .pub-pagina .dt-chip, .pub-pagina .dt-tab, .pub-pagina .dt-bell,
@@ -184,25 +182,9 @@
 
 /* 11. FORMULARIOS =========================================================== */
 .pub-form { display: flex; flex-direction: column; gap: var(--space-8); }
-.pub-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
-.pub-fieldset + .pub-fieldset { padding-top: var(--space-8); border-top: 1px solid var(--border); }
-/* La legend flota para comportarse como un título común (y no quedar montada sobre el borde superior). */
-.pub-fieldset__titulo { float: left; width: 100%; padding: 0; margin-bottom: var(--space-4); }
-.pub-fieldset__titulo + * { clear: both; }
 .pub-campo--ancho { grid-column: 1 / -1; }
-.pub-grid-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-@media (max-width: 640px) { .pub-grid-campos { grid-template-columns: 1fr; } }
 
-.pub-opciones { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); }
-.pub-opcion, .pub-casilla { display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--space-12); cursor: pointer; }
-.pub-opcion input, .pub-casilla input { flex: none; width: var(--space-6); height: var(--space-6); margin: 0; accent-color: var(--primary); cursor: pointer; }
-.pub-grupo { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-.pub-grupo .dt-field__label { padding: 0; }
 
-.pub-representante { margin: 0; min-width: 0; padding: var(--space-4); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); }
-.pub-representante__titulo { padding: 0 var(--space-2); }
-.pub-representante__acciones { display: flex; justify-content: flex-end; margin-top: var(--space-2); }
-.pub-representante .dt-iconbtn[hidden] { display: none; }
 
 .pub-resumen:focus, .pub-alerta:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pub-resumen__lista { list-style: disc; padding-left: var(--space-6); margin-top: var(--space-2); }

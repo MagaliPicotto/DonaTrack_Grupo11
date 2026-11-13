@@ -11,15 +11,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.donatrack.cliente.ui.Ui.EnlaceNav;
+import com.donatrack.cliente.web.NavegacionAreas;
 import com.donatrack.cliente.ui.Ui.Opcion;
 
 @Controller
 @RequestMapping("/entidad")
 public class EntidadController {
 
-    private static final String NOMBRE_ENTIDAD = "Hogar San José";
+    static final String NOMBRE_ENTIDAD = "Hogar San José";
 
-    private static final List<NecesidadMock> NECESIDADES = List.of(
+    static final List<NecesidadMock> NECESIDADES = List.of(
             new NecesidadMock("NEC-001", "Abastecimiento de la despensa", "Arroz y legumbres", "kg",
                     50, 32, "Recurrente", "Mensual", "success"),
             new NecesidadMock("NEC-002", "Kits para higiene personal", "Higiene personal", "kits",
@@ -27,7 +28,7 @@ public class EntidadController {
             new NecesidadMock("NEC-003", "Ropa de cama para camas nuevas", "Ropa de cama", "unidades",
                     12, 12, "Recurrente", "Trimestral", "success"));
 
-    private static final List<DonacionEntidadMock> DONACIONES = List.of(
+    static final List<DonacionEntidadMock> DONACIONES = List.of(
             new DonacionEntidadMock("DT-2026-033", "Artículos de higiene personal", "Higiene", "Higiene personal",
                     "11/11/2026", "transito", "En tránsito", "orange", "25", "kits"),
             new DonacionEntidadMock("DT-2026-040", "Alimentos secos para despensa", "Alimentos", "Arroz y legumbres",
@@ -39,7 +40,7 @@ public class EntidadController {
     public String necesidades(Model model) {
         agregarNavegacion(model, "necesidades");
         model.addAttribute("migas", List.of(
-                new EnlaceNav("Inicio", "/", false),
+                new EnlaceNav("Inicio", "/entidad", false),
                 new EnlaceNav("Mis necesidades", "/entidad/necesidades", true)));
         model.addAttribute("necesidades", NECESIDADES);
         model.addAttribute("resumen", List.of(
@@ -65,7 +66,7 @@ public class EntidadController {
     public String donacionesAsignadas(Model model) {
         agregarNavegacion(model, "donaciones");
         model.addAttribute("migas", List.of(
-                new EnlaceNav("Inicio", "/", false),
+                new EnlaceNav("Inicio", "/entidad", false),
                 new EnlaceNav("Donaciones asignadas", "/entidad/donaciones", true)));
         model.addAttribute("donaciones", DONACIONES);
         model.addAttribute("nombreEntidad", NOMBRE_ENTIDAD);
@@ -78,7 +79,7 @@ public class EntidadController {
         agregarNavegacion(model, "donaciones");
         model.addAttribute("donacion", donacion);
         model.addAttribute("migas", List.of(
-                new EnlaceNav("Inicio", "/", false),
+                new EnlaceNav("Inicio", "/entidad", false),
                 new EnlaceNav("Donaciones asignadas", "/entidad/donaciones", false),
                 new EnlaceNav("Confirmar recepción", "/entidad/donaciones/" + codigo + "/recepcion", true)));
         return "entidad/confirmar-recepcion";
@@ -99,7 +100,7 @@ public class EntidadController {
         model.addAttribute("pasosSeguimiento", List.of(
                 "Registrada", "En depósito", "Asignada", "En tránsito", "Entregada"));
         model.addAttribute("migas", List.of(
-                new EnlaceNav("Inicio", "/", false),
+                new EnlaceNav("Inicio", "/entidad", false),
                 new EnlaceNav("Donaciones asignadas", "/entidad/donaciones", false),
                 new EnlaceNav("Seguimiento", "/entidad/seguimiento/" + codigo, true)));
         return "entidad/seguimiento";
@@ -114,13 +115,7 @@ public class EntidadController {
     }
 
     private void agregarNavegacion(Model model, String activo) {
-        model.addAttribute("navEnlaces", List.of(
-                new EnlaceNav("Mis necesidades", "/entidad/necesidades", "necesidades".equals(activo)),
-                new EnlaceNav("Donaciones asignadas", "/entidad/donaciones", "donaciones".equals(activo))));
-        model.addAttribute("footerEnlaces", List.of(
-                new EnlaceNav("Privacidad", "#", false),
-                new EnlaceNav("Accesibilidad", "#", false),
-                new EnlaceNav("Contacto", "#", false)));
+        model.addAttribute("navEnlaces", NavegacionAreas.pestanasEntidad(activo));
     }
 
     public record NecesidadMock(

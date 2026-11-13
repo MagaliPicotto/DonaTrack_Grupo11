@@ -103,34 +103,7 @@
 
             <!-- Representantes (persona jurídica) -->
             <th:block th:if="${juridica}">
-                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donantes/formulario :: div#seccion-representantes})}">
-                    <div id="seccion-representantes" class="stack">
-                        <h2>Representantes designados</h2>
-                        <p class="text-body-sm text-muted">Son las personas que pueden entregar donaciones en nombre de la organización.</p>
-                        <div th:each="r, st : ${form.representantes}" class="stack" role="group"
-                             th:attr="aria-labelledby=${'rep-titulo-' + st.index}">
-                            <h3 th:id="${'rep-titulo-' + st.index}" th:text="${'Representante ' + st.count}">Representante 1</h3>
-                            <p class="text-body-sm text-danger" role="alert" th:if="${errores['representante' + st.index] != null}"
-                               th:text="${errores['representante' + st.index]}">Completá nombre y documento del representante.</p>
-                            <div class="grid grid-2">
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Nombre y apellido', paraId=${'rep-nombre-' + st.index}, requerido=true,
-                                          control=~{fragments/input :: entrada(id=${'rep-nombre-' + st.index}, nombre=${'representantes[' + st.index + '].nombre'}, valor=${r.nombre}, obligatorio=true)})}"/>
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Documento', paraId=${'rep-documento-' + st.index}, requerido=true,
-                                          control=~{fragments/input :: entrada(id=${'rep-documento-' + st.index}, nombre=${'representantes[' + st.index + '].documento'}, valor=${r.documento}, obligatorio=true)})}"/>
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Cargo', paraId=${'rep-cargo-' + st.index},
-                                          control=~{fragments/input :: entrada(id=${'rep-cargo-' + st.index}, nombre=${'representantes[' + st.index + '].cargo'}, valor=${r.cargo}, placeholder='Ej.: Responsable de donaciones')})}"/>
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo electrónico', paraId=${'rep-correo-' + st.index},
-                                          control=~{fragments/input :: entrada(id=${'rep-correo-' + st.index}, nombre=${'representantes[' + st.index + '].correo'}, tipo='email', valor=${r.correo})})}"/>
-                            </div>
-                        </div>
-                        <div>
-                            <!-- Botón propio: el fragmento de botón no admite name/value/formnovalidate. Mismas clases que boton(variante='outline'). -->
-                            <button type="submit" name="accion" value="agregar-representante" formnovalidate="formnovalidate" class="dt-btn dt-btn--outline dt-btn--md">
-                                <th:block th:replace="~{fragments/icon :: icono(nombre='plus', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
-                                Agregar representante
-                            </button>
-                        </div>
-                    </div>
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/fragmentos :: representantes(descripcion='Son las personas que pueden entregar donaciones en nombre de la organización.', correoRequerido=false)})}">
                 </th:block>
             </th:block>
 
@@ -140,6 +113,7 @@
             </div>
         </form>
     </main>
+    <th:block th:replace="~{admin/fragmentos :: pie}"/>
 </div>
 </body>
 </html>

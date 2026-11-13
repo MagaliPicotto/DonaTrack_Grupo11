@@ -465,3 +465,14 @@ label.dt-btn { cursor: pointer; }
 .dt-select-card { position: relative; color: var(--ink); cursor: pointer; }
 .dt-select-card:has(input:checked) { border-color: var(--primary); }
 .dt-select-card:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Modal (dialog nativo, fragments/user-modal) */
+.dt-modal { width: min(calc(100% - 32px), 440px); max-height: calc(100% - 32px); padding: 0; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); color: var(--ink); box-shadow: 0 16px 40px rgba(20, 24, 31, 0.18); }
+.dt-modal::backdrop { background: rgba(20, 24, 31, 0.45); }
+.dt-modal__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 12px 0 24px; }
+.dt-modal__title { font: 600 20px/28px var(--font-sans); letter-spacing: -0.01em; }
+.dt-modal__close { width: 48px; height: 48px; }
+.dt-modal__body { padding: 16px 24px 24px; }
+.dt-modal__foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; padding: 16px 24px 24px; border-top: 1px solid var(--border); }
+.dt-modal__avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-strong); font: 600 16px/1 var(--font-sans); }
+

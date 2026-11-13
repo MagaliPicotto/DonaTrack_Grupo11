@@ -25,4 +25,22 @@ public final class Ui {
     public record Columna(String clave, String etiqueta, String ancho) {
     }
 
+    /**
+     * Datos básicos del usuario para el modal "Mi cuenta" (fragments/user-modal).
+     * {@code sesionIniciada} = false cuando se navega un panel sin haber iniciado sesión (modo demostración).
+     */
+    public record Cuenta(String nombre, String email, String rolEtiqueta, String panel, boolean sesionIniciada) {
+
+        /** Iniciales para el avatar (hasta dos letras). */
+        public String iniciales() {
+            StringBuilder iniciales = new StringBuilder();
+            for (String parte : nombre.trim().split("\\s+")) {
+                if (!parte.isEmpty() && Character.isLetter(parte.charAt(0)) && iniciales.length() < 2) {
+                    iniciales.append(Character.toUpperCase(parte.charAt(0)));
+                }
+            }
+            return iniciales.toString();
+        }
+    }
+
 }

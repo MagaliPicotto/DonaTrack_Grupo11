@@ -13,18 +13,18 @@
     <a class="pub-saltar" href="#contenido">Saltar al contenido</a>
 
     <th:block th:if="${usuarioDemo == null}">
-        <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=true, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/}, notificaciones=${null}, notificacionesHref=${null}, usuario=${null}, iconoUsuario=${null}, usuarioHref=${null})}"/>
+        <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=true, loginHref=@{/login}, registroHref=${null}, inicioHref=@{/}, notificaciones=${null}, notificacionesHref=${null}, usuario=${null}, iconoUsuario=${null}, usuarioHref=${null})}"/>
     </th:block>
 
     <th:block th:if="${usuarioDemo != null}">
-        <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, loginHref=${null}, registroHref=${null}, inicioHref=@{/}, notificaciones=0, notificacionesHref=@{/}, usuario=${usuarioDemo.nombre}, iconoUsuario='user', usuarioHref=@{/})}"/>
+        <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, loginHref=${null}, registroHref=${null}, inicioHref=@{/}, notificaciones=0, notificacionesHref=${panelUsuario}, usuario=${usuarioDemo.nombre}, cuenta=${cuentaUsuario}, iconoUsuario='user', usuarioHref=${panelUsuario})}"/>
         <div class="pub-demo">
             <div class="container pub-demo__inner">
                 <p class="text-body-sm">
                     Ingresaste como <strong th:text="${usuarioDemo.nombre}">Ana Pérez</strong>
                     (<th:block th:text="${etiquetas.rol(usuarioDemo.rol)}">Donante</th:block>).
-                    Modo demostración: los paneles se habilitan en la integración.
                 </p>
+                <th:block th:replace="~{fragments/button :: boton(texto='Ir a mi panel', variante='primary', tamano='md', tipo=${null}, href=${panelUsuario}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer='arrow-right')}"/>
                 <form method="post" th:action="@{/logout-demo}">
                     <th:block th:replace="~{fragments/button :: boton(texto='Salir', variante='outline', tamano='md', tipo='submit', href=${null}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel='Salir de la sesión de demostración', icono=${null}, iconoDer=${null})}"/>
                 </form>

@@ -8,12 +8,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.donatrack.cliente.ui.Ui.EnlaceNav;
 
-/** Datos comunes de las vistas de administración: navegación, usuario y avisos de resultado. */
+/** Datos comunes de las vistas de administración: navegación y avisos de resultado (el usuario lo agrega NavegacionAreas). */
 final class AdminVista {
 
     static final String DONACIONES = "donaciones";
     static final String ASIGNACION = "asignacion";
     static final String DONANTES = "donantes";
+    static final String ENTIDADES = "entidades";
     static final String CAMIONES = "camiones";
     static final String RANKING = "ranking";
     static final String PANEL = "panel";
@@ -21,16 +22,16 @@ final class AdminVista {
     private AdminVista() {
     }
 
-    /** Agrega la barra de navegación (con la sección activa) y el usuario de la sesión de muestra. */
+    /** Agrega la barra de navegación con la sección activa. */
     static void preparar(Model model, String seccion) {
         model.addAttribute("navEnlaces", List.of(
                 new EnlaceNav("Panel", "/admin", PANEL.equals(seccion)),
                 new EnlaceNav("Donaciones", "/admin/donaciones", DONACIONES.equals(seccion)),
                 new EnlaceNav("Asignación", "/admin/asignacion", ASIGNACION.equals(seccion)),
                 new EnlaceNav("Donantes", "/admin/donantes", DONANTES.equals(seccion)),
+                new EnlaceNav("Entidades", "/admin/entidades", ENTIDADES.equals(seccion)),
                 new EnlaceNav("Camiones", "/admin/camiones", CAMIONES.equals(seccion)),
                 new EnlaceNav("Ranking", "/admin/ranking", RANKING.equals(seccion))));
-        model.addAttribute("adminUsuario", "Marcos Gil");
         model.addAttribute("adminNotificaciones", AdminDatos.entregasFallidas().size());
         if (!model.containsAttribute("errores")) {
             model.addAttribute("errores", Map.of());

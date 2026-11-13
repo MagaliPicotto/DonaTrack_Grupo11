@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Inicio · Entidad · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, usuario=${usuarioArea}, cuenta=${cuentaUsuario}, usuarioHref=@{/entidad}, notificaciones=0, inicioHref=@{/entidad})}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo=${'Hola, ' + usuarioArea},
+                      subtitulo='Seguí tus pedidos y las donaciones que te asignaron.',
+                      accion=~{fragments/button :: boton(texto='Nueva necesidad', icono='plus', href=@{/entidad/necesidades} + '#nueva-necesidad')})}"/>
+
+            <section class="grid grid-4" aria-label="Resumen de la entidad">
+                <th:block th:each="ind : ${indicadores}">
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono=${ind.icono}, tono=${ind.tono}, valor=${ind.valor}, etiqueta=${ind.etiqueta})}"/>
+                </th:block>
+            </section>
+
+            <div class="grid grid-2 section">
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{entidad/inicio :: div#inicio-entregas})}">
+                    <div id="inicio-entregas" class="stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='truck', tono='warning', titulo='Entregas en camino',
+                                  subtitulo='Cuando llegue, confirmá la recepción con una foto.', contador=${#lists.size(entregasEnCamino)}, tonoContador='orange')}"/>
+                        <div th:each="d : ${entregasEnCamino}" class="dt-item">
+                            <div class="dt-item__text">
+                                <div class="dt-item__title" th:text="${d.cantidad + ' ' + d.unidad + ' · ' + d.nombre}">25 kits · Artículos de higiene</div>
+                                <div class="dt-item__meta" th:text="${d.codigo + ' • ' + d.fecha}">DT-2026-033 • 11/11/2026</div>
+                            </div>
+                            <div class="dt-item__action row wrap">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Seguimiento', variante='outline', icono='map-pin',
+                                          href=@{/entidad/seguimiento/{c}(c=${d.codigo})}, ariaLabel=${'Ver seguimiento de ' + d.codigo})}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='La recibimos', icono='check',
+                                          href=@{/entidad/donaciones/{c}/recepcion(c=${d.codigo})}, ariaLabel=${'Confirmar recepción de ' + d.codigo})}"/>
+                            </div>
+                        </div>
+                        <th:block th:if="${#lists.isEmpty(entregasEnCamino)}">
+                            <th:block th:replace="~{fragments/empty-state :: vacio(icono='truck', titulo='No hay entregas en camino',
+                                      texto='Te avisamos cuando un camión salga hacia tu entidad.', accion=${null})}"/>
+                        </th:block>
+                        <th:block th:replace="~{fragments/button :: boton(texto='Ver donaciones asignadas', variante='link', href=@{/entidad/donaciones}, iconoDer='arrow-right')}"/>
+                    </div>
+                </th:block>
+
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{entidad/inicio :: div#inicio-necesidades})}">
+                    <div id="inicio-necesidades" class="stack">
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='heart', tono='success', titulo='Necesidades activas',
+                                  subtitulo='Cuánto se cubrió de cada pedido.', contador=${#lists.size(necesidadesActivas)}, tonoContador='success')}"/>
+                        <th:block th:each="n : ${necesidadesActivas}">
+                            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta=${n.descripcion}, valor=${n.cubierta}, maximo=${n.solicitada},
+                                      textoValor=${n.cubierta + ' de ' + n.solicitada + ' ' + n.unidad}, textoCompleto=${null})}"/>
+                        </th:block>
+                        <th:block th:if="${#lists.isEmpty(necesidadesActivas)}">
+                            <th:block th:replace="~{fragments/empty-state :: vacio(icono='check-circle', titulo='Todas tus necesidades están cubiertas',
+                                      texto='Cargá una nueva cuando lo necesites.', accion=${null})}"/>
+                        </th:block>
+                        <th:block th:replace="~{fragments/button :: boton(texto='Gestionar necesidades', variante='link', href=@{/entidad/necesidades}, iconoDer='arrow-right')}"/>
+                    </div>
+                </th:block>
+            </div>
+
+            <section class="section stack" aria-labelledby="atajos-entidad">
+                <h2 id="atajos-entidad">Accesos rápidos</h2>
+                <div class="grid grid-3">
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='heart', texto='Mis necesidades', href=@{/entidad/necesidades})}"/>
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='plus', texto='Cargar una necesidad', href=@{/entidad/necesidades} + '#nueva-necesidad')}"/>
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='package', texto='Donaciones asignadas', href=@{/entidad/donaciones})}"/>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <th:block th:replace="~{fragments/footer :: pie(enlaces=${footerEnlaces}, texto='Conectamos donaciones con quienes más las necesitan.')}"/>
+</div>
+</body>
+</html>

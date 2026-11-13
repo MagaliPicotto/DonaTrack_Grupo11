@@ -19,6 +19,7 @@ import com.donatrack.cliente.publico.formularios.RecuperarForm;
 import com.donatrack.cliente.publico.validacion.ValidadorFormularios;
 import com.donatrack.cliente.publico.vista.Etiquetas;
 import com.donatrack.cliente.publico.vista.Toast;
+import com.donatrack.cliente.web.PanelesPorRol;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -72,8 +73,9 @@ public class AccesoController {
         request.changeSessionId();
         sesion.setAttribute(NavegacionPublica.USUARIO_DEMO, usuario.get());
         redirect.addFlashAttribute(Toast.ATRIBUTO, Toast.exito("Ingresaste como " + usuario.get().nombre()
-                + " (" + ETIQUETAS.rol(usuario.get().rol()) + "). Modo demostración: los paneles se habilitan en la integración"));
-        return "redirect:/";
+                + " (" + ETIQUETAS.rol(usuario.get().rol()) + ")"));
+        // Al ingresar se abre directamente el panel del rol (boceto 7).
+        return "redirect:" + PanelesPorRol.inicio(usuario.get().rol());
     }
 
     @PostMapping("/logout-demo")

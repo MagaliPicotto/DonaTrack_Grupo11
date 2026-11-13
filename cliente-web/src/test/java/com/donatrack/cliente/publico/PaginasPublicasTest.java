@@ -33,10 +33,6 @@ class PaginasPublicasTest extends PublicoMvcTestBase {
             "/legal                                  | Términos y privacidad",
             "/login                                  | Bienvenido a DonaTrack",
             "/recuperar-contrasena                   | Recuperar contraseña",
-            "/registro                               | Creá tu cuenta",
-            "/registro/donante-humano                | Registro de donante: persona humana",
-            "/registro/donante-juridico              | Registro de donante: organización",
-            "/registro/entidad                       | Registro de entidad beneficiaria",
             "/sesion-expirada                        | Tu sesión expiró por inactividad"
     })
     void cadaPaginaRespondeConSuTituloYSinExpresionesSinResolver(String ruta, String h1) throws Exception {
@@ -64,7 +60,7 @@ class PaginasPublicasTest extends PublicoMvcTestBase {
                 .andExpect(content().string(containsString("#1 · Lucía Fernández")))
                 .andExpect(content().string(containsString("Transformador")))
                 .andExpect(content().string(containsString("Ver galería completa")))
-                .andExpect(content().string(containsString("href=\"/registro\"")))
+                .andExpect(content().string(not(containsString("/registro"))))
                 .andExpect(content().string(containsString("href=\"/mapa\"")))
                 .andExpect(content().string(not(containsString("href=\"#\""))));
     }
@@ -76,7 +72,7 @@ class PaginasPublicasTest extends PublicoMvcTestBase {
                         "(?s).*class=\"dt-nav__link is-active\"\\s+href=\"/entidades\"\\s+aria-current=\"page\".*")))
                 .andExpect(content().string(matchesRegex("(?s).*class=\"dt-nav__link\"\\s+href=\"/mapa\"\\s*>.*")))
                 .andExpect(content().string(containsString("href=\"/login\"")))
-                .andExpect(content().string(containsString("href=\"/registro\"")));
+                .andExpect(content().string(not(containsString("Registrarse"))));
     }
 
     @Test
@@ -132,7 +128,7 @@ class PaginasPublicasTest extends PublicoMvcTestBase {
                 .andExpect(content().string(containsString("Recurrente · Mensual")))
                 .andExpect(content().string(containsString("8 de 30 unidades")))
                 .andExpect(content().string(containsString("role=\"progressbar\"")))
-                .andExpect(content().string(containsString("Registrate como donante")))
+                .andExpect(content().string(containsString("el equipo de DonaTrack la registra")))
                 .andExpect(content().string(containsString("aria-label=\"Volver\"")));
     }
 

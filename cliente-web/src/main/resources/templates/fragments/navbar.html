@@ -3,19 +3,22 @@
   Barra de navegación principal.
   Uso:
     <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, notificaciones=3, usuario='Ana Pérez')}"/>
-    <th:block th:replace="~{fragments/navbar :: navbar(invitado=true, loginHref=@{/login}, registroHref=@{/registro})}"/>
+    <th:block th:replace="~{fragments/navbar :: navbar(invitado=true, loginHref=@{/login})}"/>
   Props:
     enlaces           Lista de com.donatrack.cliente.ui.Ui.EnlaceNav (etiqueta, href, activo).
-    invitado          true = muestra "Iniciar Sesión" y "Registrarse" en vez de campana y usuario.
-    loginHref, registroHref   Destinos de los botones de invitado.
+    invitado          true = muestra "Iniciar Sesión" (y "Registrarse" si viene registroHref) en vez de campana y usuario.
+    loginHref, registroHref   Destinos de los botones de invitado. Sin registroHref no se muestra "Registrarse"
+                      (en DonaTrack las cuentas las crea la persona administradora).
     notificaciones    Cantidad para la campana.  notificacionesHref: destino de la campana.
     usuario           Texto del botón de usuario.  iconoUsuario (default 'user').  usuarioHref: destino.
+    cuenta            Opcional: com.donatrack.cliente.ui.Ui.Cuenta. Si viene, el botón de usuario abre el modal
+                      "Mi cuenta" (fragments/user-modal) en vez de navegar a usuarioHref.
     inicioHref        Destino del logo (default '/').
 -->
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<header th:fragment="navbar" class="dt-nav" th:with="menuId=${#ids.seq('dt-nav-links')}">
+<header th:fragment="navbar" class="dt-nav" th:with="menuId=${#ids.seq('dt-nav-links')}, cuentaId=${#ids.seq('dt-cuenta')}">
     <div class="dt-nav__inner">
         <a th:href="${inicioHref ?: '/'}" aria-label="DonaTrack, ir al inicio" class="dt-nav__brand">
             <th:block th:replace="~{fragments/logo :: logo(tamano='md', mostrarNombre=true)}"/>
@@ -35,11 +38,23 @@
         <div class="dt-nav__actions">
             <th:block th:if="${invitado == true}">
                 <th:block th:replace="~{fragments/button :: boton(texto='Iniciar Sesión', variante='ghost', tamano='md', tipo=${null}, href=${loginHref ?: '#'}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
-                <th:block th:replace="~{fragments/button :: boton(texto='Registrarse', variante='primary', tamano='md', tipo=${null}, href=${registroHref ?: '#'}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+                <th:block th:if="${registroHref != null}">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Registrarse', variante='primary', tamano='md', tipo=${null}, href=${registroHref ?: '#'}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+                </th:block>
             </th:block>
             <th:block th:if="${invitado != true}">
                 <th:block th:replace="~{fragments/notification-bell :: campana(cantidad=${notificaciones}, href=${notificacionesHref})}"/>
-                <th:block th:replace="~{fragments/button :: boton(texto=${usuario ?: 'Usuario'}, variante='secondary', tamano='md', tipo=${null}, href=${usuarioHref ?: '#'}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${iconoUsuario ?: 'user'}, iconoDer=${null})}"/>
+                <th:block th:if="${cuenta == null}">
+                    <th:block th:replace="~{fragments/button :: boton(texto=${usuario ?: 'Usuario'}, variante='secondary', tamano='md', tipo=${null}, href=${usuarioHref ?: '#'}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${iconoUsuario ?: 'user'}, iconoDer=${null})}"/>
+                </th:block>
+                <th:block th:if="${cuenta != null}">
+                    <button type="button" class="dt-btn dt-btn--secondary dt-btn--md" aria-haspopup="dialog"
+                            th:attr="data-dt-dialog-open=${cuentaId},aria-controls=${cuentaId},aria-label=${'Mi cuenta: ' + (usuario ?: cuenta.nombre)}">
+                        <th:block th:replace="~{fragments/icon :: icono(nombre=${iconoUsuario ?: 'user'}, tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                        <th:block th:text="${usuario ?: cuenta.nombre}">Usuario</th:block>
+                    </button>
+                    <th:block th:replace="~{fragments/user-modal :: modalCuenta(cuenta=${cuenta}, idModal=${cuentaId})}"/>
+                </th:block>
             </th:block>
         </div>
     </div>

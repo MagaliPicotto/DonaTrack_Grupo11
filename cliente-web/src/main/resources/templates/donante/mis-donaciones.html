@@ -6,7 +6,7 @@
 </head>
 <body>
 <div id="contenido">
-    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, usuario='María Belén', usuarioHref='#', notificaciones=0, inicioHref=@{/})}"/>
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, usuario=${usuarioArea}, cuenta=${cuentaUsuario}, usuarioHref=@{/donante/perfil}, notificaciones=0, inicioHref=@{/donante})}"/>
 
     <main>
         <div class="container">

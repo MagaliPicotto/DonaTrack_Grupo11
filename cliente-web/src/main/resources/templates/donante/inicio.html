@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Inicio · Donante · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, usuario=${usuarioArea}, cuenta=${cuentaUsuario}, usuarioHref=@{/donante/perfil}, notificaciones=0, inicioHref=@{/donante})}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo=${'Hola, ' + #strings.arraySplit(usuarioArea, ' ')[0]},
+                      subtitulo='Acá ves todas tus donaciones y en qué etapa están.',
+                      accion=(${enCamino != null} ? ~{fragments/button :: boton(texto='Seguir entregas', icono='truck', href=@{/donante/seguimiento/{c}(c=${enCamino.codigo})})} : ${null}))}"/>
+
+            <section class="grid grid-4" aria-label="Resumen de tus donaciones">
+                <th:block th:each="ind : ${indicadores}">
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono=${ind.icono}, tono=${ind.tono}, valor=${ind.valor}, etiqueta=${ind.etiqueta})}"/>
+                </th:block>
+            </section>
+
+            <section class="section stack" aria-labelledby="historial-titulo">
+                <div class="row-between wrap">
+                    <h2 id="historial-titulo">Últimas donaciones</h2>
+                    <th:block th:replace="~{fragments/button :: boton(texto='Ver todas', variante='link', href=@{/donante/donaciones}, iconoDer='arrow-right')}"/>
+                </div>
+
+                <div class="dt-tablewrap" th:unless="${#lists.isEmpty(ultimasDonaciones)}">
+                    <table class="dt-table">
+                        <caption class="sr-only">Últimas donaciones registradas</caption>
+                        <thead>
+                        <tr>
+                            <th scope="col">Código</th>
+                            <th scope="col">Descripción</th>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Estado</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="donacion : ${ultimasDonaciones}">
+                            <td><a th:href="@{/donante/donaciones/{c}(c=${donacion.codigo})}" th:text="${donacion.codigo}">DT-2026-041</a></td>
+                            <td th:text="${donacion.cantidad + ' ' + donacion.unidad + ' · ' + donacion.nombre}">10 cajas · Alimentos secos</td>
+                            <td th:text="${donacion.fecha}">04/11/2026</td>
+                            <td>
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${donacion.estadoEtiqueta}, tono=${donacion.tono}, estilo='status', punto=true, icono=${null}, clase=${null})}"/>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <th:block th:if="${#lists.isEmpty(ultimasDonaciones)}">
+                    <th:block th:replace="~{fragments/empty-state :: vacio(icono='package', titulo='Todavía no registraste donaciones',
+                              texto='Cuando el depósito reciba tu primera donación la vas a ver acá.', accion=${null})}"/>
+                </th:block>
+            </section>
+
+            <section class="section stack" aria-labelledby="atajos-titulo">
+                <h2 id="atajos-titulo">Accesos rápidos</h2>
+                <div class="grid grid-3">
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='package', texto='Mis donaciones', href=@{/donante/donaciones})}"/>
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='trending-up', texto='Incentivos y ranking', href=@{/donante/incentivos})}"/>
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='building', texto='Entidades beneficiarias', href=@{/entidades})}"/>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <th:block th:replace="~{fragments/footer :: pie(enlaces=${footerEnlaces}, texto='Conectamos donaciones con quienes más las necesitan.')}"/>
+</div>
+</body>
+</html>

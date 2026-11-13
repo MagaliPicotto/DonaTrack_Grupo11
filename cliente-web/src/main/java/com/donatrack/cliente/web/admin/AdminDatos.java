@@ -74,6 +74,31 @@ public final class AdminDatos {
                    String contactoPredeterminado, List<Representante> representantes) {
     }
 
+    public record NecesidadEntidad(String descripcion, String detalle, String tipo, int cubierta, int solicitada, String unidad) {
+
+        public int porcentaje() {
+            return solicitada == 0 ? 100 : Math.min(100, cubierta * 100 / solicitada);
+        }
+    }
+
+    public record Entidad(String id, String razonSocial, String cuit, String tipoJuridico, String rubro, String calle,
+                          String localidad, String provincia, String telefono, String correo, String correoAlternativo,
+                          int recibidas, List<Representante> representantes, List<NecesidadEntidad> necesidades) {
+
+        public String direccion() {
+            return calle + ", " + localidad;
+        }
+
+        public String tipoJuridicoEtiqueta() {
+            return switch (tipoJuridico) {
+                case "INSTITUCION" -> "Institución";
+                case "GUBERNAMENTAL" -> "Gubernamental";
+                case "EMPRESA" -> "Empresa";
+                default -> "ONG";
+            };
+        }
+    }
+
     public record Camion(String patente, double volumen, double altura, double peso, boolean disponible) {
     }
 
@@ -290,11 +315,45 @@ public final class AdminDatos {
     // ---------------------------------------------------------------- asignación
 
     static List<Opcion> opcionesEntidad() {
-        return List.of(new Opcion("merendero-los-pibes", "Merendero Los Pibes"),
-                new Opcion("escuela-rural-10", "Escuela Rural N°10"),
-                new Opcion("comedor-sonrisas", "Comedor Escolar Sonrisas"),
-                new Opcion("hogar-gandulfo", "Hogar de Niños Gandulfo"),
-                new Opcion("comedor-norte", "Comedor Norte"));
+        return entidades().stream().map(e -> new Opcion(e.id(), e.razonSocial())).toList();
+    }
+
+    // ---------------------------------------------------------------- entidades beneficiarias
+
+    static List<Entidad> entidades() {
+        return List.of(
+                new Entidad("comedor-sonrisas", "Comedor Escolar Sonrisas", "30-70987654-3", "ONG", "Comedor infantil",
+                        "Av. Sarmiento 1450", "Belén de Escobar", "Buenos Aires", "+54 348 442-1100",
+                        "contacto@comedorsonrisas.org.ar", null, 42,
+                        List.of(new Representante("Marta Giménez", "DNI 23.456.789", "Coordinadora", "marta@comedorsonrisas.org.ar")),
+                        List.of(new NecesidadEntidad("Leche en polvo", "Desayunos del comedor", "Recurrente", 120, 200, "kg"),
+                                new NecesidadEntidad("Fideos secos", "Almuerzos de la semana", "Recurrente", 80, 100, "paquetes"))),
+                new Entidad("escuela-rural-10", "Escuela Rural N°10", "30-71234567-1", "INSTITUCION", "Escuela rural",
+                        "Ruta 6 km 82", "Zárate", "Buenos Aires", "+54 3487 42-1188",
+                        "direccion@escuelarural10.edu.ar", "cooperadora@escuelarural10.edu.ar", 17,
+                        List.of(new Representante("Laura Domínguez", "DNI 28.450.112", "Directora", "laura.dominguez@escuelarural10.edu.ar")),
+                        List.of(new NecesidadEntidad("Bancos escolares", "Reposición tras inundación en un aula", "Extraordinaria", 20, 30, "unidades"),
+                                new NecesidadEntidad("Sillas", "Reposición tras inundación en un aula", "Extraordinaria", 8, 30, "unidades"),
+                                new NecesidadEntidad("Aceite vegetal", "Cocina del comedor escolar", "Recurrente", 12, 40, "unidades"))),
+                new Entidad("hogar-gandulfo", "Hogar de Niños Gandulfo", "30-68123456-9", "ONG", "Hogar",
+                        "Gandulfo 2350", "Lomas de Zamora", "Buenos Aires", "+54 11 4244-5566",
+                        "hogar@gandulfo.org.ar", null, 9,
+                        List.of(new Representante("Ramón Ibáñez", "DNI 20.111.222", "Presidente", "ramon@gandulfo.org.ar")),
+                        List.of(new NecesidadEntidad("Abrigo para el invierno", "Camperas y frazadas", "Extraordinaria", 10, 40, "unidades"))),
+                new Entidad("merendero-los-pibes", "Merendero Los Pibes", "30-71555444-2", "ONG", "Merendero",
+                        "Perú 788", "San Telmo, CABA", "Ciudad Autónoma de Buenos Aires", "+54 11 4300-7788",
+                        "merenderolospibes@gmail.com", null, 31,
+                        List.of(new Representante("Gabriela Ruiz", "DNI 30.987.654", "Referente", "gabi.ruiz@gmail.com")),
+                        List.of(new NecesidadEntidad("Preparación de viandas", "Aceite y conservas", "Recurrente", 5, 50, "unidades"))),
+                new Entidad("comedor-norte", "Comedor Norte", "30-70111222-5", "ONG", "Comedor comunitario",
+                        "Mitre 320", "Quilmes", "Buenos Aires", "+54 11 4253-9090",
+                        "comedornorte@gmail.com", null, 5,
+                        List.of(new Representante("Jorge Paz", "DNI 25.333.444", "Coordinador", "jorge.paz@gmail.com")),
+                        List.of()));
+    }
+
+    static Optional<Entidad> entidad(String id) {
+        return entidades().stream().filter(e -> e.id().equals(id)).findFirst();
     }
 
     /** Resultado de los dos algoritmos (en la API: GET /asignaciones/posibles/{idDonacion}). */

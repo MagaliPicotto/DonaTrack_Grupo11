@@ -26,7 +26,7 @@ class AccesoTest extends PublicoMvcTestBase {
     private MockMvc mockMvc;
 
     @Test
-    void loginTieneSsoRecuperacionYRegistroSinSelectorDeRol() throws Exception {
+    void loginTieneSsoYRecuperacionSinRegistroNiSelectorDeRol() throws Exception {
         mockMvc.perform(get("/login"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("autocomplete=\"username\"")))
@@ -36,7 +36,8 @@ class AccesoTest extends PublicoMvcTestBase {
                 .andExpect(content().string(containsString("inicio de sesión único (SSO)")))
                 .andExpect(content().string(containsString("href=\"/recuperar-contrasena\"")))
                 .andExpect(content().string(containsString("Usuarios de demostración")))
-                .andExpect(content().string(not(containsString("name=\"rol\""))));
+                .andExpect(content().string(not(containsString("name=\"rol\""))))
+                .andExpect(content().string(not(containsString("href=\"/registro\""))));
     }
 
     @Test
@@ -61,12 +62,11 @@ class AccesoTest extends PublicoMvcTestBase {
     }
 
     @Test
-    void loginConUsuarioDemoGuardaLaSesionYRedirigeAlInicio() throws Exception {
+    void loginConUsuarioDemoGuardaLaSesionYRedirigeAlPanelDelRol() throws Exception {
         MvcResult resultado = mockMvc.perform(post("/login").param("email", "ana.perez@mail.com").param("contrasena", "cualquiera"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/"))
-                .andExpect(flash().attribute(Toast.ATRIBUTO, Toast.exito(
-                        "Ingresaste como Ana Pérez (Donante). Modo demostración: los paneles se habilitan en la integración")))
+                .andExpect(redirectedUrl("/donante"))
+                .andExpect(flash().attribute(Toast.ATRIBUTO, Toast.exito("Ingresaste como Ana Pérez (Donante)")))
                 .andReturn();
         MockHttpSession sesion = (MockHttpSession) resultado.getRequest().getSession(false);
         assertThat(sesion).isNotNull();
@@ -76,14 +76,20 @@ class AccesoTest extends PublicoMvcTestBase {
         mockMvc.perform(get("/").session(sesion))
                 .andExpect(content().string(containsString("Ingresaste como <strong>Ana Pérez</strong>")))
                 .andExpect(content().string(containsString("action=\"/logout-demo\"")))
+                .andExpect(content().string(containsString("Ir a mi panel")))
+                .andExpect(content().string(containsString("href=\"/donante\"")))
                 .andExpect(content().string(containsString("Salir")));
     }
 
     @Test
     void losTresUsuariosDemoIngresan() throws Exception {
-        for (String email : new String[] {"ana.perez@mail.com", "direccion@escuelarural10.edu.ar", "marcos.gil@donatrack.org"}) {
-            mockMvc.perform(post("/login").param("email", email).param("contrasena", "x"))
-                    .andExpect(redirectedUrl("/"));
+        String[][] casos = {
+                {"ana.perez@mail.com", "/donante"},
+                {"direccion@escuelarural10.edu.ar", "/entidad"},
+                {"marcos.gil@donatrack.org", "/admin"}};
+        for (String[] caso : casos) {
+            mockMvc.perform(post("/login").param("email", caso[0]).param("contrasena", "x"))
+                    .andExpect(redirectedUrl(caso[1]));
         }
     }
 
@@ -112,7 +118,7 @@ class AccesoTest extends PublicoMvcTestBase {
                 .andExpect(content().string(containsString("Ingresá un correo válido")))
                 .andExpect(content().string(containsString("aria-invalid=\"true\"")));
         mockMvc.perform(post("/recuperar-contrasena").param("email", ""))
-                .andExpect(content().string(containsString("Ingresá el correo con el que te registraste.")));
+                .andExpect(content().string(containsString("Ingresá el correo de tu cuenta.")));
         mockMvc.perform(post("/recuperar-contrasena").param("email", "quien.sea@mail.com"))
                 .andExpect(redirectedUrl("/recuperar-contrasena"))
                 .andExpect(flash().attribute("enviado", true))

@@ -47,3 +47,21 @@ document.addEventListener('keydown', function (e) {
     button.focus();
   }
 });
+
+// Modal con <dialog> nativo (fragmento fragments/user-modal): abrir, y cerrar al hacer clic en el fondo.
+// Esc y los <form method="dialog"> ya lo cierran sin JavaScript.
+document.addEventListener('click', function (e) {
+  var opener = e.target.closest('[data-dt-dialog-open]');
+  if (opener) {
+    var dialog = document.getElementById(opener.getAttribute('data-dt-dialog-open'));
+    if (dialog && typeof dialog.showModal === 'function' && !dialog.open) {
+      dialog.showModal();
+    }
+    return;
+  }
+  if (e.target instanceof HTMLDialogElement && e.target.classList.contains('dt-modal') && e.target.open) {
+    var r = e.target.getBoundingClientRect();
+    var fuera = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    if (fuera) e.target.close();
+  }
+});

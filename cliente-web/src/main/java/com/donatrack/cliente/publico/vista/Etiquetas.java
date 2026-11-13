@@ -12,7 +12,6 @@ import java.util.Map;
 import java.util.Objects;
 
 import com.donatrack.cliente.publico.api.dto.Direccion;
-import com.donatrack.cliente.ui.Ui.Opcion;
 
 /**
  * Textos legibles para los enums del backend y formatos es-AR. Solo presentación: se usa desde las vistas
@@ -25,8 +24,6 @@ public class Etiquetas {
 
     private static final Map<String, String> TIPOS_JURIDICOS = Map.of(
             "GUBERNAMENTAL", "Gubernamental", "ONG", "ONG", "EMPRESA", "Empresa", "INSTITUCION", "Institución");
-    private static final Map<String, String> GENEROS = Map.of(
-            "FEMENINO", "Femenino", "MASCULINO", "Masculino", "OTRO", "Otro");
     private static final Map<String, String> DOCUMENTOS = Map.of(
             "DNI", "DNI", "CUIT", "CUIT", "PASAPORTE", "Pasaporte");
     private static final Map<String, String> CONTACTOS = Map.of(
@@ -46,7 +43,6 @@ public class Etiquetas {
             "Colaborador", "neutral", "Sostenedor", "info", "Transformador", "success");
 
     public String tipoJuridico(String valor) { return etiqueta(TIPOS_JURIDICOS, valor); }
-    public String genero(String valor) { return etiqueta(GENEROS, valor); }
     public String tipoDocumento(String valor) { return etiqueta(DOCUMENTOS, valor); }
     public String tipoContacto(String valor) { return etiqueta(CONTACTOS, valor); }
     public String unidad(String valor) { return etiqueta(UNIDADES, valor); }
@@ -133,21 +129,8 @@ public class Etiquetas {
         return String.join(", ", partes.stream().filter(p -> p != null && !p.isBlank()).toList());
     }
 
-    public List<Opcion> opcionesGenero() { return opciones(GENEROS, "FEMENINO", "MASCULINO", "OTRO"); }
-    public List<Opcion> opcionesTipoJuridico() { return opciones(TIPOS_JURIDICOS, "ONG", "EMPRESA", "INSTITUCION", "GUBERNAMENTAL"); }
-    public List<Opcion> opcionesDocumentoPersona() { return opciones(DOCUMENTOS, "DNI", "PASAPORTE"); }
-    public List<Opcion> opcionesContacto() { return opciones(CONTACTOS, "MAIL", "SMS", "WHATSAPP"); }
-
     /** Etiquetas de tipo jurídico para el popup del mapa (se pasan como JSON a /js/publico/mapa.js). */
     public Map<String, String> tiposJuridicos() { return TIPOS_JURIDICOS; }
-
-    private static List<Opcion> opciones(Map<String, String> etiquetas, String... orden) {
-        List<Opcion> lista = new ArrayList<>();
-        for (String valor : orden) {
-            lista.add(new Opcion(valor, etiquetas.get(valor)));
-        }
-        return lista;
-    }
 
     private static String etiqueta(Map<String, String> etiquetas, String valor) {
         return valor == null ? "" : etiquetas.getOrDefault(valor, valor);

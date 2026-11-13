@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.donatrack.cliente.ui.Ui.EnlaceNav;
+import com.donatrack.cliente.web.NavegacionAreas;
 import com.donatrack.cliente.ui.Ui.Opcion;
 
 @Controller
@@ -21,7 +22,8 @@ public class DonanteController {
 
     private static final Set<String> ESTADOS_EN_CURSO = Set.of("deposito", "asignada", "transito");
 
-    private static final List<DonacionMock> DONACIONES = List.of(
+    /** Donaciones de muestra del donante (también las usa el inicio del área). */
+    static final List<DonacionMock> DONACIONES = List.of(
             new DonacionMock("DT-2026-041", "Alimentos secos para despensa", "Alimentos", "Arroz y legumbres",
                     "04/11/2026", "deposito", "En depósito", "warning", "Esperando asignación", "10", "cajas",
                     List.of(
@@ -75,7 +77,7 @@ public class DonanteController {
                 .count();
 
         model.addAttribute("migas", List.of(
-                new EnlaceNav("Inicio", "/", false),
+                new EnlaceNav("Inicio", "/donante", false),
                 new EnlaceNav("Mis donaciones", "/donante/donaciones", true)));
         model.addAttribute("resumen", List.of(
                 new Estadistica("package", DONACIONES.size(), "Donaciones registradas"),
@@ -118,7 +120,7 @@ public class DonanteController {
         agregarNavegacion(model);
         model.addAttribute("donacion", donacion);
         model.addAttribute("migas", List.of(
-                new EnlaceNav("Inicio", "/", false),
+                new EnlaceNav("Inicio", "/donante", false),
                 new EnlaceNav("Mis donaciones", "/donante/donaciones", false),
                 new EnlaceNav("Detalle de donación", "/donante/donaciones/" + donacion.codigo(), true)));
         return "donante/detalle-donacion";
@@ -144,7 +146,7 @@ public class DonanteController {
         model.addAttribute("pasosSeguimiento", List.of(
                 "Registrada", "En depósito", "Asignada", "En tránsito", "Entregada"));
         model.addAttribute("migas", List.of(
-                new EnlaceNav("Inicio", "/", false),
+                new EnlaceNav("Inicio", "/donante", false),
                 new EnlaceNav("Mis donaciones", "/donante/donaciones", false),
                 new EnlaceNav("Detalle de donación", "/donante/donaciones/" + donacion.codigo(), false),
                 new EnlaceNav("Seguimiento", "/donante/seguimiento/" + donacion.codigo(), true)));
@@ -152,14 +154,7 @@ public class DonanteController {
     }
 
     private void agregarNavegacion(Model model) {
-        model.addAttribute("navEnlaces", List.of(
-                new EnlaceNav("Mis donaciones", "/donante/donaciones", true),
-                new EnlaceNav("Incentivos", "/donante/incentivos", false),
-                new EnlaceNav("Mi perfil", "/donante/perfil", false)));
-        model.addAttribute("footerEnlaces", List.of(
-                new EnlaceNav("Privacidad", "#", false),
-                new EnlaceNav("Accesibilidad", "#", false),
-                new EnlaceNav("Contacto", "#", false)));
+        model.addAttribute("navEnlaces", NavegacionAreas.pestanasDonante("donaciones"));
     }
 
     public record DonacionMock(

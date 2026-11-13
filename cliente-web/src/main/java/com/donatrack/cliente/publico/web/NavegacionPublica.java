@@ -7,8 +7,10 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 
 import com.donatrack.cliente.publico.api.dto.UsuarioDemo;
 import com.donatrack.cliente.publico.vista.Etiquetas;
+import com.donatrack.cliente.ui.Ui.Cuenta;
 import com.donatrack.cliente.ui.Ui.EnlaceNav;
 import com.donatrack.cliente.web.InicioController;
+import com.donatrack.cliente.web.PanelesPorRol;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -40,6 +42,21 @@ public class NavegacionPublica {
     public UsuarioDemo usuarioDemo(HttpServletRequest request) {
         HttpSession sesion = request.getSession(false);
         return sesion == null ? null : (UsuarioDemo) sesion.getAttribute(USUARIO_DEMO);
+    }
+
+    /** Panel del usuario logueado (destino de «Ir a mi panel»); null si no hay sesión. */
+    @ModelAttribute("panelUsuario")
+    public String panelUsuario(HttpServletRequest request) {
+        UsuarioDemo usuario = usuarioDemo(request);
+        return usuario == null ? null : PanelesPorRol.inicio(usuario.rol());
+    }
+
+    /** Datos del modal "Mi cuenta" de la barra; null si no hay sesión. */
+    @ModelAttribute("cuentaUsuario")
+    public Cuenta cuentaUsuario(HttpServletRequest request) {
+        UsuarioDemo usuario = usuarioDemo(request);
+        return usuario == null ? null : new Cuenta(usuario.nombre(), usuario.email(), ETIQUETAS.rol(usuario.rol()),
+                PanelesPorRol.inicio(usuario.rol()), true);
     }
 
     @ModelAttribute("etiquetas")
