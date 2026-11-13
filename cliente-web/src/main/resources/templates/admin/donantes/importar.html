@@ -24,7 +24,7 @@
                            th:text="${archivoProcesado != null ? 'Último archivo procesado: ' + archivoProcesado : 'Todavía no elegiste ningún archivo.'}">Todavía no elegiste ningún archivo.</p>
                         <p class="text-body-sm text-danger" role="alert" th:if="${errores['archivo'] != null}" th:text="${errores['archivo']}">Elegí un archivo .csv</p>
                         <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo='Columnas esperadas:',
-                                  texto='TipoPersona (HUMANA o JURIDICA), Nombre o RazonSocial, TipoDocumento, Documento, Correo, Telefono. Si el documento ya existe se actualizan sus datos; las filas con errores no se importan.')}"/>
+                                  texto='TipoPersona (HUMANA o JURIDICA), TipoDocumento (DNI, CUIT…), Documento, Nombre o RazonSocial, Email, Telefono (opcional), en ese orden y con encabezado. Si el documento ya existe se actualizan sus datos; las filas con errores no se importan.')}"/>
                         <div class="stack-sm hidden" role="status" data-importar-progreso="true">
                             <p class="text-label">Procesando archivo… con archivos grandes puede tardar unos minutos.</p>
                             <progress class="w-full">Procesando</progress>
