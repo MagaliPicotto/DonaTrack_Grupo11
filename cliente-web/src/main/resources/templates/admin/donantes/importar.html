@@ -17,7 +17,7 @@
         <div class="stack-lg">
             <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donantes/importar :: div#form-importar})}">
                 <div id="form-importar">
-                    <form method="post" th:action="@{/admin/importar}" enctype="multipart/form-data" class="stack" data-importar="true">
+                    <form method="post" th:action="@{/admin/importar}" enctype="multipart/form-data" class="stack" data-importar="true" data-dt-cargando-texto="Importando donantes… con archivos grandes puede tardar varios minutos.">
                         <th:block th:replace="~{fragments/dropzone :: zonaCarga(nombre='archivo', id='archivo', aceptar='.csv,text/csv',
                                   titulo='Elegí el archivo CSV de donantes', ayuda='Puede tener más de 10.000 filas. Una fila por donante.', textoBoton='Seleccionar archivo')}"/>
                         <p class="text-body-sm" aria-live="polite" data-importar-nombre="true"

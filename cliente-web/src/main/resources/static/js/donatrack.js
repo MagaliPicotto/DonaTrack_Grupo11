@@ -65,3 +65,58 @@ document.addEventListener('click', function (e) {
     if (fuera) e.target.close();
   }
 });
+
+/* Indicador de carga global (fragments/layout): al navegar a otra página del sitio o enviar un formulario, si la
+   respuesta tarda más de 300 ms se muestra el overlay. No aplica a anclas (#), pestañas nuevas, descargas,
+   <form method="dialog"> ni a lo marcado con data-dt-sin-cargando. Al volver con "atrás" se oculta. */
+(function () {
+  var overlay = document.querySelector('[data-dt-cargando]');
+  if (!overlay) return;
+  var texto = overlay.querySelector('[data-dt-cargando-texto]');
+  var textoBase = texto ? texto.textContent : '';
+  var demora = null;
+
+  function mostrar(mensaje) {
+    clearTimeout(demora);
+    demora = setTimeout(function () {
+      if (texto) texto.textContent = mensaje || textoBase;
+      overlay.hidden = false;
+      document.body.setAttribute('aria-busy', 'true');
+    }, 300);
+  }
+
+  function ocultar() {
+    clearTimeout(demora);
+    overlay.hidden = true;
+    document.body.removeAttribute('aria-busy');
+  }
+
+  window.addEventListener('pageshow', ocultar);
+
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    if ((form.getAttribute('method') || '').toLowerCase() === 'dialog') return;
+    if (form.target && form.target !== '_self') return;
+    if (form.hasAttribute('data-dt-sin-cargando')) return;
+    // Se decide después de los demás manejadores: si alguno canceló el envío, no hay carga.
+    setTimeout(function () {
+      if (!e.defaultPrevented) mostrar(form.getAttribute('data-dt-cargando-texto'));
+    }, 0);
+  });
+
+  document.addEventListener('click', function (e) {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var link = e.target.closest('a[href]');
+    if (!link || link.hasAttribute('download') || link.hasAttribute('data-dt-sin-cargando')) return;
+    if (link.target && link.target !== '_self') return;
+    var href = link.getAttribute('href');
+    if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0) return;
+    var destino = new URL(link.href, location.href);
+    if (destino.origin !== location.origin) return;
+    if (destino.pathname === location.pathname && destino.search === location.search && destino.hash) return;
+    setTimeout(function () {
+      if (!e.defaultPrevented) mostrar(link.getAttribute('data-dt-cargando-texto'));
+    }, 0);
+  });
+})();

@@ -54,7 +54,7 @@
                         <p class="text-body-sm text-muted">El servicio ordena las necesidades abiertas compatibles con la donación; la primera es la propuesta.</p>
                         <div class="stack">
                             <th:block th:each="o, st : ${recomendacion.opciones}">
-                                <form method="post" th:action="@{/admin/asignacion}">
+                                <form method="post" th:action="@{/admin/asignacion}" data-dt-cargando-texto="Asignando la donación y cargándola en logística…">
                                     <input type="hidden" name="donacion" th:value="${donacionElegida.id}"/>
                                     <input type="hidden" name="necesidad" th:value="${o.idNecesidad}"/>
                                     <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${st.count + '. ' + o.entidad}, meta=${o.necesidad + (o.detalle != null ? ' · ' + o.detalle : '')},

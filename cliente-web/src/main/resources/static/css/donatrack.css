@@ -486,3 +486,40 @@ label.dt-btn { cursor: pointer; }
 .dt-modal__foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; padding: 16px 24px 24px; border-top: 1px solid var(--border); }
 .dt-modal__avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-strong); font: 600 16px/1 var(--font-sans); }
 
+
+/* Indicador de carga global (fragments/layout + js/donatrack.js) */
+.dt-cargando {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 24, 31, 0.28);
+}
+.dt-cargando[hidden] { display: none; }
+.dt-cargando__caja {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px rgba(20, 24, 31, 0.18);
+  max-width: calc(100vw - 32px);
+}
+.dt-cargando__spinner {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  border: 3px solid var(--primary-soft);
+  border-top-color: var(--primary);
+  animation: dt-girar 0.8s linear infinite;
+}
+@keyframes dt-girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .dt-cargando__spinner { animation-duration: 2.4s; }
+}
