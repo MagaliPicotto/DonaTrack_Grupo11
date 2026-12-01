@@ -23,7 +23,7 @@
         <div class="stack-lg">
             <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donaciones/lista :: div#filtros})}">
                 <div id="filtros">
-                    <form method="get" th:action="@{/admin/donaciones}" class="stack" aria-label="Filtrar donaciones">
+                    <form method="get" th:action="@{/admin/donaciones}" class="stack" aria-label="Filtrar donaciones"><input type="hidden" name="tamanio" th:value="${paginacion.tamanio}"/>
                         <div class="grid grid-3">
                             <th:block th:replace="~{fragments/field :: campo(etiqueta='Estado', paraId='filtro-estado',
                                       control=~{fragments/select :: seleccion(id='filtro-estado', nombre='estado', opciones=${opcionesEstado}, valor=${filtroEstado}, placeholder='Todos los estados')})}"/>
@@ -91,6 +91,7 @@
                     </tbody>
                 </table>
             </div>
+            <th:block th:replace="~{fragments/paginacion :: paginacion(p=${paginacion})}"/>
 
             <th:block th:if="${#lists.isEmpty(donaciones)}">
                 <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='search', titulo='No hay donaciones con esos filtros',

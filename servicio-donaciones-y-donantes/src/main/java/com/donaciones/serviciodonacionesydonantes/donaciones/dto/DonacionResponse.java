@@ -16,6 +16,7 @@ public record DonacionResponse(
     UUID idDonacion,
     UUID idDonacionOriginal,
     UUID idDonante,
+    String nombreDonante,
     String descripcionDonacion,
     String categoria,
     String subcategoria,
@@ -30,4 +31,11 @@ public record DonacionResponse(
     String fotoRecepcion,
     List<BienResponse> bienes
 ) {
+
+    /** La misma donación sin el nombre del donante (para quien no es admin ni servicio). */
+    public DonacionResponse sinNombreDonante() {
+        return new DonacionResponse(idDonacion, idDonacionOriginal, idDonante, null, descripcionDonacion, categoria,
+            subcategoria, cantidadTotal, estado, fecha, fechaAsignacion, fechaVencimiento, idEntidad, razonSocialEntidad,
+            organizacionCuit, fotoRecepcion, bienes);
+    }
 }

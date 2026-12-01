@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -17,9 +16,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
 import com.donatrack.cliente.ui.Ui.Opcion;
+import com.donatrack.cliente.web.Paginacion;
+import com.donatrack.cliente.web.admin.AdminApi.FiltroDonaciones;
+import com.donatrack.cliente.web.admin.AdminApi.Pagina;
 import com.donatrack.cliente.web.admin.AdminDatos.Donacion;
 import com.donatrack.cliente.web.admin.AdminDatos.Donante;
 
@@ -45,30 +48,18 @@ public class AdminDonacionesController {
     public String listado(@RequestParam(required = false) String estado,
                           @RequestParam(required = false) String categoria,
                           @RequestParam(required = false) String vencimiento,
-                          Model model, HttpSession sesion) {
+                          @RequestParam(defaultValue = "0") int pagina,
+                          @RequestParam(required = false) Integer tamanio,
+                          Model model, HttpServletRequest pedido) {
         AdminVista.preparar(model, AdminVista.DONACIONES);
-        LocalDate hoy = LocalDate.now();
-        List<Donacion> todas = api.donaciones();
-        Stream<Donacion> filtradas = todas.stream();
-        if (tieneValor(estado)) {
-            filtradas = filtradas.filter(d -> d.estado().name().equals(estado));
-        }
-        if (tieneValor(categoria)) {
-            filtradas = filtradas.filter(d -> categoria.equals(d.categoria()));
-        }
-        if ("vencidas".equals(vencimiento)) {
-            filtradas = filtradas.filter(Donacion::vencida);
-        } else if ("proximos-30".equals(vencimiento)) {
-            filtradas = filtradas.filter(d -> d.vencimiento() != null && !d.vencida() && !d.vencimiento().isAfter(hoy.plusDays(30)));
-        } else if ("mas-30".equals(vencimiento)) {
-            filtradas = filtradas.filter(d -> d.vencimiento() != null && d.vencimiento().isAfter(hoy.plusDays(30)));
-        } else if ("sin-vencimiento".equals(vencimiento)) {
-            filtradas = filtradas.filter(d -> d.vencimiento() == null);
-        }
-        List<Donacion> resultado = filtradas.toList();
+        // Los filtros y la paginación los resuelve el servicio de donaciones: acá llega una sola página.
+        int porPagina = Paginacion.tamanioValido(tamanio);
+        Pagina<Donacion> resultado = api.donaciones(new FiltroDonaciones(estado, categoria, vencimiento), pagina, porPagina);
 
-        model.addAttribute("donaciones", resultado);
-        model.addAttribute("totalDonaciones", todas.size());
+        model.addAttribute("donaciones", resultado.contenido());
+        model.addAttribute("totalDonaciones", resultado.totalElementos());
+        model.addAttribute("paginacion", Paginacion.de(pagina, resultado.totalPaginas(), resultado.totalElementos(),
+                porPagina, pedido));
         model.addAttribute("filtroEstado", estado);
         model.addAttribute("filtroCategoria", categoria);
         model.addAttribute("filtroVencimiento", vencimiento);

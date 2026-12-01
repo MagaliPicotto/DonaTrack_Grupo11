@@ -13,12 +13,13 @@
         <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Entidades beneficiarias', subtitulo='Conocé las organizaciones que reciben donaciones a través de DonaTrack y lo que necesitan hoy.', accion=${null}, volverHref=${null})}"/>
 
         <form class="pub-buscador" method="get" th:action="@{/entidades}" role="search" aria-label="Buscar entidades">
+            <input type="hidden" name="tamanio" th:value="${paginacion.tamanio}"/>
             <th:block th:replace="~{fragments/field :: campo(etiqueta='Buscar entidad', paraId='q', requerido=${null}, ayuda='Por nombre o ciudad, por ejemplo «Escobar» o «Merendero».', error=${null}, control=~{fragments/input :: entrada(id='q', nombre='q', tipo='search', valor=${q}, placeholder='Nombre o ciudad', autocomplete='off', icono='search', invalido=${null}, obligatorio=${null}, deshabilitado=${null})})}"/>
             <th:block th:replace="~{fragments/button :: boton(texto='Buscar', variante='primary', tamano='md', tipo='submit', href=${null}, bloque=${null}, deshabilitado=${null}, id=${null}, clase='mb-6', ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
         </form>
 
         <p class="text-body-sm text-muted mb-4" role="status"
-           th:text="${#lists.size(entidades) == 1 ? '1 entidad' : #lists.size(entidades) + ' entidades'} + ${q != '' ? ' para «' + q + '»' : ''}">6 entidades</p>
+           th:text="${paginacion.totalElementos == 1 ? '1 entidad' : paginacion.totalElementos + ' entidades'} + ${q != '' ? ' para «' + q + '»' : ''}">6 entidades</p>
 
         <ul class="grid grid-3" th:if="${!#lists.isEmpty(entidades)}">
             <li th:each="e : ${entidades}">
@@ -47,6 +48,7 @@
                 </th:block>
             </li>
         </ul>
+        <th:block th:replace="~{fragments/paginacion :: paginacion(p=${paginacion})}"/>
 
         <th:block th:if="${#lists.isEmpty(entidades)}">
             <th:block th:replace="~{publico/parciales/vacio :: vacio(icono='search', titulo=${'No encontramos entidades para «' + q + '»'}, texto='Probá con otro nombre o ciudad, o mirá todas las entidades.', accion=~{fragments/button :: boton(texto='Limpiar búsqueda', variante='outline', tamano='md', tipo=${null}, href=@{/entidades}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})})}"/>

@@ -54,6 +54,7 @@
                     </tbody>
                 </table>
             </div>
+            <th:block th:replace="~{fragments/paginacion :: paginacion(p=${paginacion})}"/>
             <th:block th:if="${#lists.isEmpty(camiones)}">
                 <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='truck', titulo='Todavía no hay camiones', texto='Agregá el primero para poder planificar entregas.',
                           accion=~{fragments/button :: boton(texto='Agregar camión', icono='plus', href=@{/admin/camiones/nuevo})})}"/>

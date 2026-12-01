@@ -32,9 +32,14 @@ public class AdminCamionesController {
     }
 
     @GetMapping("/admin/camiones")
-    public String listado(Model model) {
+    public String listado(@RequestParam(defaultValue = "0") int pagina, @RequestParam(required = false) Integer tamanio,
+                          Model model, jakarta.servlet.http.HttpServletRequest pedido) {
         AdminVista.preparar(model, AdminVista.CAMIONES);
-        model.addAttribute("camiones", api.camiones());
+        // El broker devuelve la flota completa (no pagina): se recorta acá.
+        List<Camion> camiones = api.camiones();
+        int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
+        model.addAttribute("camiones", com.donatrack.cliente.web.Paginacion.recortar(camiones, pagina, porPagina));
+        model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.deLista(camiones, pagina, porPagina, pedido));
         return "admin/camiones/lista";
     }
 

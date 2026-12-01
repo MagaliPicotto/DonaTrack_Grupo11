@@ -55,6 +55,21 @@ public class EntidadesPublicasApiRest implements EntidadesPublicasApi {
     }
 
     @Override
+    public Resultado listar(String texto, int pagina, int tamanio) {
+        Map<String, String> consulta = new LinkedHashMap<>();
+        if (texto != null && !texto.isBlank()) {
+            consulta.put("q", texto.trim());
+        }
+        consulta.put("pagina", String.valueOf(Math.max(0, pagina)));
+        consulta.put("tamanio", String.valueOf(tamanio));
+        Pagina respuesta = donaciones.getRequest("/entidades", consulta, Pagina.class);
+        if (respuesta == null || respuesta.contenido() == null) {
+            return new Resultado(List.of(), 1, 0);
+        }
+        return new Resultado(respuesta.contenido(), Math.max(1, respuesta.totalPaginas()), respuesta.totalElementos());
+    }
+
+    @Override
     public Optional<Entidad> buscar(UUID id) {
         try {
             return Optional.ofNullable(donaciones.sinAviso().getRequest("/entidades/" + id, null, Entidad.class));
@@ -78,7 +93,7 @@ public class EntidadesPublicasApiRest implements EntidadesPublicasApi {
     }
 
     /** PaginaResponse de entidades (solo lo que usa el front). */
-    record Pagina(List<Entidad> contenido, int totalPaginas) {
+    record Pagina(List<Entidad> contenido, int totalPaginas, long totalElementos) {
     }
 
 }

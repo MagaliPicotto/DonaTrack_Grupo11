@@ -36,9 +36,16 @@ public class AdminDonantesController {
     private static final String AGREGAR_REPRESENTANTE = "agregar-representante";
 
     @GetMapping("/admin/donantes")
-    public String listado(@RequestParam(required = false) String q, Model model) {
+    public String listado(@RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int pagina,
+                          @RequestParam(required = false) Integer tamanio, Model model,
+                          jakarta.servlet.http.HttpServletRequest pedido) {
         AdminVista.preparar(model, AdminVista.DONANTES);
-        model.addAttribute("donantes", api.donantes(q));
+        int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
+        AdminApi.Pagina<AdminDatos.Donante> resultado = api.donantes(q, pagina, porPagina);
+        model.addAttribute("donantes", resultado.contenido());
+        model.addAttribute("totalDonantes", resultado.totalElementos());
+        model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.de(pagina, resultado.totalPaginas(),
+                resultado.totalElementos(), porPagina, pedido));
         model.addAttribute("busqueda", q);
         return "admin/donantes/lista";
     }

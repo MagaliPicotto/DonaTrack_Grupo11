@@ -7,6 +7,9 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
+import com.donaciones.serviciodonacionesydonantes.persona.models.Persona;
+import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaHumana;
+import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.bien.models.Bien;
 import com.donaciones.serviciodonacionesydonantes.bien.models.BienPerecedero;
@@ -36,6 +39,7 @@ public class DonacionResponseMapper {
             donacion.getId(),
             donacion.getDonacion() == null ? null : donacion.getDonacion().getId(),
             idDonante(donacion),
+            nombreDonante(donacion),
             donacion.getDonacion() == null ? null : donacion.getDonacion().getDescripcion(),
             subcategoria == null ? null : subcategoria.getCategoria(),
             subcategoria == null ? null : subcategoria.getNombre(),
@@ -82,6 +86,17 @@ public class DonacionResponseMapper {
             fechaVencimiento,
             usado
         );
+    }
+
+    private static String nombreDonante(DonacionIndependiente donacion) {
+        if (donacion.getDonacion() == null || donacion.getDonacion().getDonante() == null) {
+            return null;
+        }
+        Persona persona = donacion.getDonacion().getDonante().getPersona();
+        if (persona instanceof PersonaHumana humana) {
+            return humana.getNombre() + " " + humana.getApellido();
+        }
+        return persona instanceof PersonaJuridica juridica ? juridica.getRazonSocial() : null;
     }
 
     private static UUID idDonante(DonacionIndependiente donacion) {

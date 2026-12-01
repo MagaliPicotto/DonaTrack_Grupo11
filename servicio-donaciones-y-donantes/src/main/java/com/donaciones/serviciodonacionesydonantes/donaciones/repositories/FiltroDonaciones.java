@@ -11,6 +11,8 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDo
  * fechaDesde/fechaHasta: fecha de registro de la donación.
  * entregadaDesde/entregadaHasta: fecha en que pasó a ENTREGADO (solo trae entregadas).
  * idEntidad: entidad a la que se asignó. ids: solo esas donaciones (por ejemplo, las de una entrega del mapa).
+ * vencimientoDesde/vencimientoHasta: fecha de vencimiento (inclusive); sinVencimiento: true solo las que no vencen,
+ * false solo las que tienen fecha de vencimiento.
  */
 public record FiltroDonaciones(
     UUID idDonante,
@@ -22,8 +24,19 @@ public record FiltroDonaciones(
     LocalDate fechaHasta,
     LocalDate entregadaDesde,
     LocalDate entregadaHasta,
-    List<UUID> ids
+    List<UUID> ids,
+    LocalDate vencimientoDesde,
+    LocalDate vencimientoHasta,
+    Boolean sinVencimiento
 ) {
+
+    /** Sin filtros de vencimiento. */
+    public FiltroDonaciones(UUID idDonante, UUID idEntidad, TipoEstadoDonacion estado, String categoria,
+            String subcategoria, LocalDate fechaDesde, LocalDate fechaHasta, LocalDate entregadaDesde,
+            LocalDate entregadaHasta, List<UUID> ids) {
+        this(idDonante, idEntidad, estado, categoria, subcategoria, fechaDesde, fechaHasta, entregadaDesde,
+            entregadaHasta, ids, null, null, null);
+    }
 
     public static FiltroDonaciones delDonante(
         UUID idDonante,

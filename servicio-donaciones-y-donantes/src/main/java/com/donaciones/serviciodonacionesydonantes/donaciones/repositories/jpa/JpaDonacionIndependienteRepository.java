@@ -193,6 +193,13 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
             agregar(condiciones, parametros, filtro.subcategoria(), "s.subcategoria.nombre = :subcategoria", "subcategoria");
             agregar(condiciones, parametros, filtro.fechaDesde(), "s.donacion.fecha >= :fechaDesde", "fechaDesde");
             agregar(condiciones, parametros, filtro.fechaHasta(), "s.donacion.fecha <= :fechaHasta", "fechaHasta");
+            agregar(condiciones, parametros, filtro.vencimientoDesde(), "s.fechaVencimiento >= :vencimientoDesde",
+                "vencimientoDesde");
+            agregar(condiciones, parametros, filtro.vencimientoHasta(), "s.fechaVencimiento <= :vencimientoHasta",
+                "vencimientoHasta");
+            if (filtro.sinVencimiento() != null) {
+                condiciones.add(filtro.sinVencimiento() ? "s.fechaVencimiento is null" : "s.fechaVencimiento is not null");
+            }
             if (filtro.ids() != null && !filtro.ids().isEmpty()) {
                 condiciones.add("s.id in :ids");
                 parametros.put("ids", filtro.ids());

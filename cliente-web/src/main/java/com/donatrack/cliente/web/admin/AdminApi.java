@@ -1,5 +1,6 @@
 package com.donatrack.cliente.web.admin;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +22,45 @@ import com.donatrack.cliente.web.admin.AdminDatos.Transicion;
  */
 public interface AdminApi {
 
+    /** Elementos por página de los listados del admin, si no se elige otro. */
+    int TAMANIO_PAGINA = 20;
+
+    /** Una página de un listado: numero empieza en 0. */
+    record Pagina<T>(List<T> contenido, int numero, int totalPaginas, long totalElementos) {
+
+        /** Página armada en memoria (para implementaciones que ya tienen la lista completa). */
+        public static <T> Pagina<T> de(List<T> todos, int numero, int tamanio) {
+            int totalPaginas = Math.max(1, (int) Math.ceil(todos.size() / (double) tamanio));
+            int desde = Math.min(Math.max(0, numero) * tamanio, todos.size());
+            return new Pagina<>(todos.subList(desde, Math.min(desde + tamanio, todos.size())), numero, totalPaginas,
+                    todos.size());
+        }
+    }
+
+    /** Filtros del listado de donaciones. vencimiento: vencidas, proximos-30, mas-30, sin-vencimiento o null. */
+    record FiltroDonaciones(String estado, String categoria, String vencimiento) {
+
+        boolean acepta(Donacion d) {
+            LocalDate hoy = LocalDate.now();
+            boolean estadoOk = estado == null || estado.isBlank() || d.estado().name().equals(estado);
+            boolean categoriaOk = categoria == null || categoria.isBlank() || categoria.equals(d.categoria());
+            boolean vencimientoOk = switch (vencimiento == null ? "" : vencimiento) {
+                case "vencidas" -> d.vencida();
+                case "proximos-30" -> d.vencimiento() != null && !d.vencida() && !d.vencimiento().isAfter(hoy.plusDays(30));
+                case "mas-30" -> d.vencimiento() != null && d.vencimiento().isAfter(hoy.plusDays(30));
+                case "sin-vencimiento" -> d.vencimiento() == null;
+                default -> true;
+            };
+            return estadoOk && categoriaOk && vencimientoOk;
+        }
+    }
+
     // ---------------------------------------------------------------- donaciones
+
+    /** Una página de donaciones con los filtros aplicados (en el servicio, en AdminApiRest). */
+    default Pagina<Donacion> donaciones(FiltroDonaciones filtro, int pagina, int tamanio) {
+        return Pagina.de(donaciones().stream().filter(filtro::acepta).toList(), pagina, tamanio);
+    }
 
     /** Todas las donaciones independientes, de cualquier estado (donaciones: GET /donaciones-independientes). */
     List<Donacion> donaciones();
@@ -81,6 +120,11 @@ public interface AdminApi {
     /** Busca por nombre, apellido, razón social o documento (parámetro q del servicio); sin texto trae todos. */
     List<Donante> donantes(String q);
 
+    /** Una página de la búsqueda de donantes. */
+    default Pagina<Donante> donantes(String q, int pagina, int tamanio) {
+        return Pagina.de(donantes(q), pagina, tamanio);
+    }
+
     /** donaciones: GET /donantes/{id}; vacío si no existe. */
     Optional<Donante> donante(String id);
 
@@ -112,6 +156,11 @@ public interface AdminApi {
 
     /** Busca por texto (parámetro q del servicio); sin texto trae todas. */
     List<Entidad> entidades(String q);
+
+    /** Una página de la búsqueda de entidades. */
+    default Pagina<Entidad> entidades(String q, int pagina, int tamanio) {
+        return Pagina.de(entidades(q), pagina, tamanio);
+    }
 
     /** donaciones: GET /entidades/{id} y sus necesidades; vacío si no existe. */
     Optional<Entidad> entidad(String id);

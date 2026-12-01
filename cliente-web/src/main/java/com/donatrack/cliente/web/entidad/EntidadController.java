@@ -61,12 +61,21 @@ public class EntidadController {
     }
 
     @GetMapping("/donaciones")
-    public String donacionesAsignadas(Model model) {
+    public String donacionesAsignadas(@RequestParam(defaultValue = "0") int pagina,
+                                      @RequestParam(required = false) Integer tamanio, Model model,
+                                      jakarta.servlet.http.HttpServletRequest pedido) {
         agregarNavegacion(model, "donaciones");
         model.addAttribute("migas", List.of(
                 new EnlaceNav("Inicio", "/entidad", false),
                 new EnlaceNav("Donaciones asignadas", "/entidad/donaciones", true)));
-        model.addAttribute("donaciones", api.donaciones());
+        List<DonacionAsignada> donaciones = api.donaciones();
+        // Las que están en camino van siempre arriba; el historial (el resto) se pagina.
+        List<DonacionAsignada> historial = donaciones.stream().filter(d -> !"transito".equals(d.estado())).toList();
+        int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
+        model.addAttribute("donaciones", donaciones);
+        model.addAttribute("porConfirmar", donaciones.stream().filter(d -> "transito".equals(d.estado())).toList());
+        model.addAttribute("historial", com.donatrack.cliente.web.Paginacion.recortar(historial, pagina, porPagina));
+        model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.deLista(historial, pagina, porPagina, pedido));
         model.addAttribute("nombreEntidad", api.datosEntidad().razonSocial());
         return "entidad/donaciones";
     }

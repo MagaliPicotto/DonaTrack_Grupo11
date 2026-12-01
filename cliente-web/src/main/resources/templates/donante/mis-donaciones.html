@@ -27,6 +27,7 @@
                             <p class="text-muted">Combiná los filtros para encontrar un aporte.</p>
                         </div>
                         <form method="get" th:action="@{/donante/donaciones}" class="stack">
+                            <input type="hidden" name="tamanio" th:value="${paginacion.tamanio}"/>
                             <div class="grid grid-3">
                                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Estado', paraId='estado', control=~{fragments/select :: seleccion(id='estado', nombre='estado', opciones=${estados}, valor=${estadoSeleccionado})})}"/>
                                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Categoría', paraId='categoria', control=~{fragments/select :: seleccion(id='categoria', nombre='categoria', opciones=${categorias}, valor=${categoriaSeleccionada})})}"/>
@@ -69,6 +70,7 @@
                         </div>
                     </article>
                 </div>
+                <th:block th:replace="~{fragments/paginacion :: paginacion(p=${paginacion})}"/>
 
                 <th:block th:if="${#lists.isEmpty(donaciones)}">
                     <th:block th:replace="~{fragments/empty-state :: vacio(icono='search', titulo='No encontramos donaciones', texto='Probá cambiar o limpiar los filtros para ver otros resultados.', accion=${null})}"/>

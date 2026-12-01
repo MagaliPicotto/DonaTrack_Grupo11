@@ -26,8 +26,7 @@
                 </div>
             </th:block>
 
-            <section class="section stack" aria-labelledby="por-confirmar-titulo"
-                     th:with="porConfirmar=${donaciones.?[estado == 'transito']}, historial=${donaciones.?[estado != 'transito']}">
+            <section class="section stack" aria-labelledby="por-confirmar-titulo">
                 <div class="row-between wrap">
                     <div>
                         <h2 id="por-confirmar-titulo">Por confirmar</h2>
@@ -66,6 +65,7 @@
                                   accion=~{fragments/button :: boton(texto='Ver detalle', variante='outline', tamano='sm', href=@{/entidad/donaciones/{c}(c=${donacion.codigo})}, ariaLabel=${'Ver detalle de ' + donacion.codigo})})}"/>
                     </li>
                 </ul>
+                <th:block th:replace="~{fragments/paginacion :: paginacion(p=${paginacion})}"/>
             </section>
         </div>
     </main>

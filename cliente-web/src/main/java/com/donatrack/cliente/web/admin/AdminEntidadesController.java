@@ -36,9 +36,16 @@ public class AdminEntidadesController {
     private static final Pattern CORREO = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
 
     @GetMapping("/admin/entidades")
-    public String listado(@RequestParam(required = false) String q, Model model) {
+    public String listado(@RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int pagina,
+                          @RequestParam(required = false) Integer tamanio, Model model,
+                          jakarta.servlet.http.HttpServletRequest pedido) {
         AdminVista.preparar(model, AdminVista.ENTIDADES);
-        model.addAttribute("entidades", api.entidades(q));
+        int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
+        AdminApi.Pagina<AdminDatos.Entidad> resultado = api.entidades(q, pagina, porPagina);
+        model.addAttribute("entidades", resultado.contenido());
+        model.addAttribute("totalEntidades", resultado.totalElementos());
+        model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.de(pagina, resultado.totalPaginas(),
+                resultado.totalElementos(), porPagina, pedido));
         model.addAttribute("busqueda", q);
         return "admin/entidades/lista";
     }

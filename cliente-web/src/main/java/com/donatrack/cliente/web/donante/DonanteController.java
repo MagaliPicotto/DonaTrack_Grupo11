@@ -40,7 +40,9 @@ public class DonanteController {
             @RequestParam(defaultValue = "todas") String estado,
             @RequestParam(defaultValue = "todas") String categoria,
             @RequestParam(defaultValue = "todas") String subcategoria,
-            Model model) {
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(required = false) Integer tamanio,
+            Model model, jakarta.servlet.http.HttpServletRequest pedido) {
         agregarNavegacion(model);
         List<Donacion> todas = api.donaciones(null, null, null);
         List<Donacion> filtradas = todas.stream()
@@ -56,7 +58,9 @@ public class DonanteController {
                 new Estadistica("package", todas.size(), "Donaciones registradas"),
                 new Estadistica("clock", todas.stream().filter(d -> ESTADOS_EN_CURSO.contains(d.estado())).count(), "En curso"),
                 new Estadistica("check-circle", todas.stream().filter(d -> "entregada".equals(d.estado())).count(), "Entregadas")));
-        model.addAttribute("donaciones", filtradas);
+        int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
+        model.addAttribute("donaciones", com.donatrack.cliente.web.Paginacion.recortar(filtradas, pagina, porPagina));
+        model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.deLista(filtradas, pagina, porPagina, pedido));
         model.addAttribute("cantidadResultados", filtradas.size());
         model.addAttribute("estadoSeleccionado", estado);
         model.addAttribute("categoriaSeleccionada", categoria);

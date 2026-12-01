@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
@@ -82,6 +83,46 @@ public class AdminApiRest implements AdminApi {
         return todos;
     }
 
+    /** Una sola página del listado (los listados del servicio responden {contenido, totalPaginas, totalElementos}). */
+    private <T> Pagina<T> pagina(String url, Map<String, String> filtros, int pagina, int tamanio,
+            Function<JsonNode, T> mapeo) {
+        int numero = Math.max(0, pagina);
+        Map<String, String> consulta = new LinkedHashMap<>(filtros);
+        consulta.put("pagina", String.valueOf(numero));
+        consulta.put("tamanio", String.valueOf(tamanio));
+        JsonNode respuesta = donaciones.getRequest(url, consulta, JsonNode.class);
+        List<T> contenido = new ArrayList<>();
+        if (respuesta == null) {
+            return new Pagina<>(contenido, numero, 1, 0);
+        }
+        respuesta.path("contenido").forEach(n -> contenido.add(mapeo.apply(n)));
+        return new Pagina<>(contenido, numero, Math.max(1, respuesta.path("totalPaginas").asInt(1)),
+                respuesta.path("totalElementos").asLong(0));
+    }
+
+    /** Filtros del listado de donaciones como parámetros de GET /donaciones-independientes. */
+    private static Map<String, String> filtrosDonaciones(FiltroDonaciones filtro) {
+        Map<String, String> consulta = new LinkedHashMap<>();
+        if (filtro.estado() != null && !filtro.estado().isBlank()) {
+            consulta.put("estado", filtro.estado());
+        }
+        if (filtro.categoria() != null && !filtro.categoria().isBlank()) {
+            consulta.put("categoria", filtro.categoria());
+        }
+        LocalDate hoy = LocalDate.now();
+        switch (filtro.vencimiento() == null ? "" : filtro.vencimiento()) {
+            case "vencidas" -> consulta.put("vencimientoHasta", hoy.minusDays(1).toString());
+            case "proximos-30" -> {
+                consulta.put("vencimientoDesde", hoy.toString());
+                consulta.put("vencimientoHasta", hoy.plusDays(30).toString());
+            }
+            case "mas-30" -> consulta.put("vencimientoDesde", hoy.plusDays(31).toString());
+            case "sin-vencimiento" -> consulta.put("sinVencimiento", "true");
+            default -> { }
+        }
+        return consulta;
+    }
+
     private static Map<String, String> filtroTexto(String q) {
         return q == null || q.isBlank() ? Map.of() : Map.of("q", q.trim());
     }
@@ -130,17 +171,10 @@ public class AdminApiRest implements AdminApi {
 
     // ---------------------------------------------------------------- donaciones
 
-    private Map<String, String> nombresDonantes() {
-        Map<String, String> nombres = new HashMap<>();
-        for (JsonNode d : paginas("/donantes", Map.of())) {
-            nombres.put(d.path("id").asText(), d.path("nombreORazonSocial").asText());
-        }
-        return nombres;
-    }
-
-    private static Donacion donacion(JsonNode n, Map<String, String> donantes) {
+    private static Donacion donacion(JsonNode n) {
         String id = n.path("idDonacion").asText();
         String idDonante = texto(n, "idDonante");
+        String nombreDonante = texto(n, "nombreDonante");
         EstadoDonacion estado;
         try {
             estado = EstadoDonacion.valueOf(n.path("estado").asText());
@@ -149,19 +183,35 @@ public class AdminApiRest implements AdminApi {
         }
         return new Donacion(id, "D-" + id.substring(0, Math.min(8, id.length())).toUpperCase(),
                 texto(n, "descripcionDonacion"), texto(n, "categoria"), texto(n, "subcategoria"),
-                idDonante == null ? "—" : donantes.getOrDefault(idDonante, "—"), idDonante, fecha(n, "fecha"),
+                nombreDonante == null ? "—" : nombreDonante, idDonante, fecha(n, "fecha"),
                 fecha(n, "fechaVencimiento"), estado, texto(n, "razonSocialEntidad"), null, null);
     }
 
     @Override
     public List<Donacion> donaciones() {
-        Map<String, String> donantes = nombresDonantes();
-        return paginas("/donaciones-independientes", Map.of()).stream().map(n -> donacion(n, donantes)).toList();
+        return paginas("/donaciones-independientes", Map.of()).stream().map(AdminApiRest::donacion).toList();
+    }
+
+    @Override
+    public Pagina<Donacion> donaciones(FiltroDonaciones filtro, int pagina, int tamanio) {
+        return pagina("/donaciones-independientes", filtrosDonaciones(filtro), pagina, tamanio, AdminApiRest::donacion);
+    }
+
+    @Override
+    public List<Donacion> pendientesDeAsignar() {
+        return paginas("/donaciones-independientes", Map.of("estado", "EN_DEPOSITO")).stream()
+                .map(AdminApiRest::donacion).filter(Donacion::pendienteDeAsignar).toList();
+    }
+
+    @Override
+    public List<Donacion> donacionesDeDonante(String idDonante) {
+        return paginas("/donaciones-independientes", Map.of("idDonante", idDonante)).stream()
+                .map(AdminApiRest::donacion).toList();
     }
 
     @Override
     public Optional<Donacion> donacion(String id) {
-        return buscar("/donaciones-independientes/" + id).map(n -> donacion(n, nombresDonantes()));
+        return buscar("/donaciones-independientes/" + id).map(AdminApiRest::donacion);
     }
 
     @Override
@@ -191,10 +241,9 @@ public class AdminApiRest implements AdminApi {
 
     @Override
     public List<Donacion> entregasFallidas() {
-        Map<String, String> donantes = nombresDonantes();
         List<Donacion> resultado = new ArrayList<>();
         for (JsonNode n : paginas("/donaciones-independientes", Map.of("estado", "ENTREGA_FALLIDA"))) {
-            Donacion d = donacion(n, donantes);
+            Donacion d = donacion(n);
             String motivo = null;
             for (Transicion t : historial(d.id())) {
                 if (t.detalle() != null && "Entrega fallida".equals(t.estado())) {
@@ -340,6 +389,11 @@ public class AdminApiRest implements AdminApi {
     @Override
     public List<Donante> donantes(String q) {
         return paginas("/donantes", filtroTexto(q)).stream().map(n -> donante(n, 0)).toList();
+    }
+
+    @Override
+    public Pagina<Donante> donantes(String q, int pagina, int tamanio) {
+        return pagina("/donantes", filtroTexto(q), pagina, tamanio, n -> donante(n, 0));
     }
 
     @Override
@@ -492,6 +546,11 @@ public class AdminApiRest implements AdminApi {
     @Override
     public List<Entidad> entidades(String q) {
         return paginas("/entidades", filtroTexto(q)).stream().map(n -> entidad(n, List.of())).toList();
+    }
+
+    @Override
+    public Pagina<Entidad> entidades(String q, int pagina, int tamanio) {
+        return pagina("/entidades", filtroTexto(q), pagina, tamanio, n -> entidad(n, List.of()));
     }
 
     @Override
