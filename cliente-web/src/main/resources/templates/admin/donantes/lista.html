@@ -21,15 +21,13 @@
         </th:block>
 
         <div class="stack">
+            <th:block th:replace="~{fragments/tabs :: pestanas(items=${pestanasEstado}, activo=${estadoDonantes})}"/>
             <form method="get" th:action="@{/admin/donantes}" class="row wrap" role="search"><input type="hidden" name="tamanio" th:value="${paginacion.tamanio}"/>
                 <div class="grow">
                     <label class="sr-only" for="buscar">Buscar por nombre, razón social o documento</label>
                     <th:block th:replace="~{fragments/input :: entrada(id='buscar', nombre='q', valor=${busqueda}, icono='search', placeholder='Buscar por nombre, razón social o documento')}"/>
                 </div>
-                <div>
-                    <label class="sr-only" for="estado-donantes">Mostrar</label>
-                    <th:block th:replace="~{fragments/select :: seleccion(id='estado-donantes', nombre='estado', opciones=${opcionesEstadoDonantes}, valor=${estadoDonantes})}"/>
-                </div>
+                <input type="hidden" name="estado" th:value="${estadoDonantes}"/>
                 <input type="hidden" name="orden" th:if="${ordenamiento.campo != null}" th:value="${ordenamiento.campo}"/>
                 <input type="hidden" name="direccion" th:if="${ordenamiento.campo != null}" th:value="${ordenamiento.direccion}"/>
                 <th:block th:replace="~{fragments/button :: boton(texto='Buscar', tipo='submit', icono='search')}"/>
@@ -37,7 +35,7 @@
                     <th:block th:replace="~{fragments/button :: boton(texto='Limpiar', variante='ghost', href=@{/admin/donantes})}"/>
                 </th:block>
             </form>
-            <h2 th:text="${(estadoDonantes == 'bajas' ? 'Donantes dados de baja (' : (estadoDonantes == 'todos' ? 'Todos los donantes (' : 'Donantes registrados (')) + totalDonantes + ')'}">Donantes registrados (6)</h2>
+            <h2 th:text="${(estadoDonantes == 'bajas' ? 'Donantes dados de baja (' : 'Donantes registrados (') + totalDonantes + ')'}">Donantes registrados (6)</h2>
 
             <p class="text-body-sm text-muted" th:if="${#lists.isEmpty(donantes)}">No hay donantes que coincidan con la búsqueda.</p>
             <div class="dt-tablewrap" th:unless="${#lists.isEmpty(donantes)}">
@@ -71,6 +69,10 @@
                                     <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='ghost', tamano='sm', icono='edit', href=@{/admin/donantes/{id}/editar(id=${d.id})}, ariaLabel=${'Editar ' + d.nombre})}"/>
                                     <th:block th:replace="~{fragments/button :: boton(texto='Baja', variante='ghost', tamano='sm', icono='trash', href=@{/admin/donantes/{id}/baja(id=${d.id})}, ariaLabel=${'Dar de baja a ' + d.nombre})}"/>
                                 </th:block>
+                                <form th:if="${d.dadoDeBaja()}" method="post" th:action="@{/admin/donantes/{id}/reactivar(id=${d.id})}"
+                                      data-dt-cargando-texto="Reactivando al donante…">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='Reactivar', variante='outline', tamano='sm', tipo='submit', icono='check', ariaLabel=${'Reactivar a ' + d.nombre})}"/>
+                                </form>
                             </div>
                         </td>
                     </tr>

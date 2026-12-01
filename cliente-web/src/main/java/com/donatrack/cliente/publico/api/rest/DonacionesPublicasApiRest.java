@@ -121,7 +121,7 @@ public class DonacionesPublicasApiRest implements DonacionesPublicasApi {
             if (centro.isEmpty()) {
                 continue;
             }
-            int k = porCiudad.merge(e.direccion().ciudad().trim().toLowerCase(), 1, Integer::sum) - 1;
+            int k = porCiudad.merge(CoordenadasCiudades.normalizar(e.direccion().ciudad()), 1, Integer::sum) - 1;
             var c = CoordenadasCiudades.desplazada(centro.get(), k);
             LocalDate ultima = ultimaEntrega.get(e.id());
             puntos.add(new PuntoMapa(e.id(), e.razonSocial(), e.tipoJuridico(), e.rubro(), e.direccion().ciudad(),

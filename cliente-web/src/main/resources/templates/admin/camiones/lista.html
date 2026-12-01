@@ -20,7 +20,9 @@
         </th:block>
 
         <div class="stack">
-            <h2 th:text="${'Flota (' + #lists.size(camiones) + ' camiones)'}">Flota</h2>
+            <th:block th:replace="~{fragments/tabs :: pestanas(items=${pestanasCamiones}, activo=${vista})}"/>
+            <p class="text-body-sm text-muted" th:if="${vista == 'no-disponibles'}">Siguen en la flota pero no reciben rutas nuevas. Para volver a usarlos, editalos y marcalos como disponibles.</p>
+            <h2 th:text="${(vista == 'no-disponibles' ? 'Camiones no disponibles (' : 'Camiones disponibles (') + paginacion.totalElementos + ')'}">Flota</h2>
             <div class="dt-tablewrap" th:unless="${#lists.isEmpty(camiones)}">
                 <table class="dt-table">
                     <caption class="sr-only">Camiones de la flota</caption>
@@ -56,7 +58,7 @@
             </div>
             <th:block th:replace="~{fragments/paginacion :: paginacion(p=${paginacion})}"/>
             <th:block th:if="${#lists.isEmpty(camiones)}">
-                <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='truck', titulo='Todavía no hay camiones', texto='Agregá el primero para poder planificar entregas.',
+                <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='truck', titulo=${vista == 'no-disponibles' ? 'Todos los camiones están disponibles' : 'No hay camiones disponibles'}, texto=${vista == 'no-disponibles' ? 'Acá aparecen los que marques como no disponibles.' : 'Agregá un camión o volvé a habilitar uno de la pestaña No disponibles.'},
                           accion=~{fragments/button :: boton(texto='Agregar camión', icono='plus', href=@{/admin/camiones/nuevo})})}"/>
             </th:block>
         </div>

@@ -19,7 +19,13 @@
             <p class="text-muted">Esta sección es para otro tipo de cuenta (donante, entidad beneficiaria o administración). Si creés que es un error, iniciá sesión con la cuenta correcta.</p>
             <div class="pub-acciones">
                 <th:block th:replace="~{fragments/button :: boton(texto='Ir al inicio', variante='primary', tamano='lg', tipo=${null}, href=@{/}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
-                <th:block th:replace="~{fragments/button :: boton(texto='Iniciar sesión con otra cuenta', variante='outline', tamano='lg', tipo=${null}, href=@{/login}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+                <!-- Con una sesión abierta, /login redirige al inicio: primero hay que cerrar la sesión. -->
+                <form th:if="${usuarioActual != null}" method="post" th:action="@{/logout}">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Cerrar sesión y entrar con otra cuenta', variante='outline', tamano='lg', tipo='submit', href=${null}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono='log-out', iconoDer=${null})}"/>
+                </form>
+                <th:block th:if="${usuarioActual == null}">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Iniciar sesión', variante='outline', tamano='lg', tipo=${null}, href=@{/login}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+                </th:block>
             </div>
         </div>
     </main>

@@ -34,6 +34,7 @@ public class AdminCamionesController {
     @GetMapping("/admin/camiones")
     public String listado(@RequestParam(defaultValue = "0") int pagina, @RequestParam(required = false) Integer tamanio,
                           @RequestParam(required = false) String orden, @RequestParam(required = false) String direccion,
+                          @RequestParam(defaultValue = "disponibles") String vista,
                           Model model, jakarta.servlet.http.HttpServletRequest pedido) {
         AdminVista.preparar(model, AdminVista.CAMIONES);
         // El broker devuelve la flota completa (no pagina ni ordena): se ordena y recorta acá.
@@ -49,7 +50,15 @@ public class AdminCamionesController {
         if ("desc".equals(ordenamiento.direccion())) {
             comparador = comparador.reversed();
         }
-        List<Camion> camiones = api.camiones().stream().sorted(comparador).toList();
+        List<Camion> flota = api.camiones();
+        boolean disponibles = !"no-disponibles".equals(vista);
+        List<Camion> camiones = flota.stream().filter(c -> c.disponible() == disponibles).sorted(comparador).toList();
+        long cantidadDisponibles = flota.stream().filter(Camion::disponible).count();
+        model.addAttribute("vista", disponibles ? "disponibles" : "no-disponibles");
+        model.addAttribute("pestanasCamiones", List.of(
+                com.donatrack.cliente.web.Pestanas.pestana(pedido, "vista", "disponibles", "Disponibles", cantidadDisponibles, "truck"),
+                com.donatrack.cliente.web.Pestanas.pestana(pedido, "vista", "no-disponibles", "No disponibles",
+                        flota.size() - cantidadDisponibles, "clock")));
         model.addAttribute("ordenamiento", ordenamiento);
         int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
         model.addAttribute("camiones", com.donatrack.cliente.web.Paginacion.recortar(camiones, pagina, porPagina));

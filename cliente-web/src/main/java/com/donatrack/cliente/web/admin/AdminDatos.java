@@ -99,7 +99,19 @@ public final class AdminDatos {
 
     public record Entidad(String id, String razonSocial, String cuit, String tipoJuridico, String rubro, String calle,
                           String localidad, String provincia, String telefono, String correo, String correoAlternativo,
-                          int recibidas, List<Representante> representantes, List<NecesidadEntidad> necesidades) {
+                          int recibidas, List<Representante> representantes, List<NecesidadEntidad> necesidades,
+                          LocalDate fechaBaja) {
+
+        public Entidad(String id, String razonSocial, String cuit, String tipoJuridico, String rubro, String calle,
+                       String localidad, String provincia, String telefono, String correo, String correoAlternativo,
+                       int recibidas, List<Representante> representantes, List<NecesidadEntidad> necesidades) {
+            this(id, razonSocial, cuit, tipoJuridico, rubro, calle, localidad, provincia, telefono, correo, correoAlternativo,
+                    recibidas, representantes, necesidades, null);
+        }
+
+        public boolean dadaDeBaja() {
+            return fechaBaja != null;
+        }
 
         public String direccion() {
             return calle + ", " + localidad;

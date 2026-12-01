@@ -20,7 +20,8 @@
         </th:block>
 
         <div class="stack">
-            <form method="get" th:action="@{/admin/entidades}" class="row wrap" role="search"><input type="hidden" name="tamanio" th:value="${paginacion.tamanio}"/><input type="hidden" name="orden" th:if="${ordenamiento.campo != null}" th:value="${ordenamiento.campo}"/><input type="hidden" name="direccion" th:if="${ordenamiento.campo != null}" th:value="${ordenamiento.direccion}"/>
+            <th:block th:replace="~{fragments/tabs :: pestanas(items=${pestanasEstado}, activo=${estadoEntidades})}"/>
+            <form method="get" th:action="@{/admin/entidades}" class="row wrap" role="search"><input type="hidden" name="estado" th:value="${estadoEntidades}"/><input type="hidden" name="tamanio" th:value="${paginacion.tamanio}"/><input type="hidden" name="orden" th:if="${ordenamiento.campo != null}" th:value="${ordenamiento.campo}"/><input type="hidden" name="direccion" th:if="${ordenamiento.campo != null}" th:value="${ordenamiento.direccion}"/>
                 <div class="grow">
                     <label class="sr-only" for="buscar">Buscar entidad</label>
                     <th:block th:replace="~{fragments/input :: entrada(id='buscar', nombre='q', valor=${busqueda}, icono='search', placeholder='Buscar entidad')}"/>
@@ -30,7 +31,7 @@
                     <th:block th:replace="~{fragments/button :: boton(texto='Limpiar', variante='ghost', href=@{/admin/entidades})}"/>
                 </th:block>
             </form>
-            <h2 th:text="${'Entidades beneficiarias (' + totalEntidades + ')'}">Entidades beneficiarias (5)</h2>
+            <h2 th:text="${(estadoEntidades == 'bajas' ? 'Entidades dadas de baja (' : 'Entidades beneficiarias (') + totalEntidades + ')'}">Entidades beneficiarias (5)</h2>
 
             <div class="dt-tablewrap" th:unless="${#lists.isEmpty(entidades)}">
                 <table class="dt-table">
@@ -49,6 +50,9 @@
                         <td>
                             <a th:href="@{/admin/entidades/{id}(id=${e.id})}" th:text="${e.razonSocial}">Escuela Rural N°10</a>
                             <div class="text-caption text-muted" th:text="${'CUIT ' + e.cuit}">CUIT 30-71234567-1</div>
+                            <th:block th:if="${e.dadaDeBaja()}">
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${'Dada de baja el ' + #temporals.format(e.fechaBaja, 'dd/MM/yyyy')}, tono='danger', estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                            </th:block>
                         </td>
                         <td>
                             <th:block th:replace="~{fragments/badge :: insignia(texto=${e.rubro}, tono='info', estilo='soft', icono='building', punto=${null}, clase=${null})}"/>
@@ -56,10 +60,16 @@
                         <td th:text="${e.direccion()}">Ruta 6 km 82, Zárate</td>
                         <td th:text="${e.recibidas}">17</td>
                         <td>
-                            <div class="row">
+                            <div class="row wrap">
                                 <th:block th:replace="~{fragments/button :: boton(texto='Ver detalle', variante='ghost', tamano='sm', icono='eye', href=@{/admin/entidades/{id}(id=${e.id})}, ariaLabel=${'Ver detalle de ' + e.razonSocial})}"/>
+                                <form th:if="${e.dadaDeBaja()}" method="post" th:action="@{/admin/entidades/{id}/reactivar(id=${e.id})}"
+                                      data-dt-cargando-texto="Reactivando la entidad…">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='Reactivar', variante='outline', tamano='sm', tipo='submit', icono='check', ariaLabel=${'Reactivar a ' + e.razonSocial})}"/>
+                                </form>
+                                <th:block th:unless="${e.dadaDeBaja()}">
                                 <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='ghost', tamano='sm', icono='edit', href=@{/admin/entidades/{id}/editar(id=${e.id})}, ariaLabel=${'Editar ' + e.razonSocial})}"/>
                                 <th:block th:replace="~{fragments/button :: boton(texto='Baja', variante='ghost', tamano='sm', icono='trash', href=@{/admin/entidades/{id}/baja(id=${e.id})}, ariaLabel=${'Dar de baja a ' + e.razonSocial})}"/>
+                                </th:block>
                             </div>
                         </td>
                     </tr>

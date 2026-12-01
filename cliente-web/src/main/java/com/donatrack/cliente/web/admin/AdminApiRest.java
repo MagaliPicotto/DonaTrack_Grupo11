@@ -528,6 +528,16 @@ public class AdminApiRest implements AdminApi {
     }
 
     @Override
+    public void reactivarDonante(String id) {
+        donaciones.patchRequest("/donantes/" + id + "/reactivar", null, null, Void.class);
+    }
+
+    @Override
+    public void reactivarEntidad(String id) {
+        donaciones.patchRequest("/entidades/" + id + "/reactivar", null, null, Void.class);
+    }
+
+    @Override
     public void darDeBajaDonante(String id) {
         donaciones.deleteRequest("/donantes/" + id, null, Void.class);
     }
@@ -554,7 +564,7 @@ public class AdminApiRest implements AdminApi {
                 texto(n, "tipoJuridico"), texto(n, "rubro"), dir.path("calle").asText("") + " " + dir.path("numero").asText("").trim(),
                 dir.path("ciudad").asText(""), dir.path("provincia").asText(""), contacto(contactos, "SMS", "WHATSAPP"),
                 contacto(contactos, "MAIL"), null, n.path("donacionesRecibidas").asInt(0), List.<Representante>of(),
-                necesidades);
+                necesidades, fecha(n, "fechaBaja"));
     }
 
     @Override
@@ -563,8 +573,11 @@ public class AdminApiRest implements AdminApi {
     }
 
     @Override
-    public Pagina<Entidad> entidades(String q, Orden orden, int pagina, int tamanio) {
+    public Pagina<Entidad> entidades(String q, String estado, Orden orden, int pagina, int tamanio) {
         Map<String, String> consulta = new LinkedHashMap<>(filtroTexto(q));
+        if (estado != null && !estado.isBlank()) {
+            consulta.put("estado", estado);
+        }
         consulta.putAll(orden.comoParametros());
         return pagina("/entidades", consulta, pagina, tamanio, n -> entidad(n, List.of()));
     }

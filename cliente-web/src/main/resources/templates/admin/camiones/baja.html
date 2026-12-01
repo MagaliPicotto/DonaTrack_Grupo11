@@ -15,13 +15,20 @@
             <div id="confirmar-baja-camion">
                 <form method="post" th:action="@{/admin/camiones/{p}/baja(p=${camion.patente})}" class="stack">
                     <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='alert-circle', tono='danger',
-                              titulo=${'¿Dar de baja el camión ' + camion.patente + '?'}, subtitulo='Deja de figurar en la flota y no se le asignan nuevas rutas.', contador=${null})}"/>
+                              titulo=${'¿Dar de baja el camión ' + camion.patente + '?'}, subtitulo='La baja es definitiva: el camión se borra de la flota y no se puede recuperar.', contador=${null})}"/>
+                    <th:block th:if="${camion.disponible}">
+                        <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo='¿Es algo temporal?',
+                                  texto='Si el camión está en el taller o sin chofer, mejor marcalo como «No disponible» desde Editar: deja de recibir rutas y lo podés volver a usar cuando quieras.')}"/>
+                        <div>
+                            <th:block th:replace="~{fragments/button :: boton(texto='Marcar como no disponible', variante='outline', icono='edit', href=@{/admin/camiones/{p}/editar(p=${camion.patente})})}"/>
+                        </div>
+                    </th:block>
                     <th:block th:if="${!camion.disponible}">
                         <th:block th:replace="~{fragments/callout :: aviso(tono='warning', titulo='Está marcado como no disponible.',
                                   texto='Si tiene una ruta en curso, esperá a que termine antes de darlo de baja.')}"/>
                     </th:block>
                     <div class="row wrap">
-                        <th:block th:replace="~{fragments/button :: boton(texto='Confirmar baja', variante='danger', tipo='submit', icono='trash')}"/>
+                        <th:block th:replace="~{fragments/button :: boton(texto='Borrar definitivamente', variante='danger', tipo='submit', icono='trash')}"/>
                         <th:block th:replace="~{fragments/button :: boton(texto='Cancelar', variante='ghost', href=@{/admin/camiones})}"/>
                     </div>
                 </form>

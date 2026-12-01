@@ -38,21 +38,42 @@ public class AdminEntidadesController {
     @GetMapping("/admin/entidades")
     public String listado(@RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int pagina,
                           @RequestParam(required = false) Integer tamanio,
+                          @RequestParam(defaultValue = "activas") String estado,
                           @RequestParam(required = false) String orden,
                           @RequestParam(required = false) String direccion, Model model,
                           jakarta.servlet.http.HttpServletRequest pedido) {
         AdminVista.preparar(model, AdminVista.ENTIDADES);
         int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
         com.donatrack.cliente.web.Ordenamiento ordenamiento = com.donatrack.cliente.web.Ordenamiento.de(orden, direccion, java.util.Set.of("nombre", "tipo", "ciudad"), pedido);
-        AdminApi.Pagina<AdminDatos.Entidad> resultado = api.entidades(q,
+        String estadoValido = "bajas".equals(estado) ? "bajas" : "activas";
+        AdminApi.Pagina<AdminDatos.Entidad> resultado = api.entidades(q, estadoValido,
                 new AdminApi.Orden(ordenamiento.campo(), ordenamiento.direccion()), pagina, porPagina);
         model.addAttribute("ordenamiento", ordenamiento);
+        model.addAttribute("estadoEntidades", estadoValido);
+        String otro = "bajas".equals(estadoValido) ? "activas" : "bajas";
+        long otras = api.entidades(q, otro, AdminApi.Orden.NINGUNO, 0, 1).totalElementos();
+        long activas = "activas".equals(estadoValido) ? resultado.totalElementos() : otras;
+        long bajas = "bajas".equals(estadoValido) ? resultado.totalElementos() : otras;
+        model.addAttribute("pestanasEstado", java.util.List.of(
+                com.donatrack.cliente.web.Pestanas.pestana(pedido, "estado", "activas", "Activas", activas, "building"),
+                com.donatrack.cliente.web.Pestanas.pestana(pedido, "estado", "bajas", "Dadas de baja", bajas, "trash")));
         model.addAttribute("entidades", resultado.contenido());
         model.addAttribute("totalEntidades", resultado.totalElementos());
         model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.de(pagina, resultado.totalPaginas(),
                 resultado.totalElementos(), porPagina, pedido));
         model.addAttribute("busqueda", q);
         return "admin/entidades/lista";
+    }
+
+    // ------------------------------------------------------------ reactivación
+
+    @PostMapping("/admin/entidades/{id}/reactivar")
+    public String reactivar(@PathVariable String id, RedirectAttributes redirect) {
+        AdminDatos.Entidad entidad = api.entidad(id).orElseThrow(() -> noEncontrado("No se encontró la entidad."));
+        api.reactivarEntidad(id);
+        AdminVista.avisar(redirect, "success", entidad.razonSocial() + " volvió a estar activa.",
+                "Sus necesidades vuelven a participar de la asignación y puede iniciar sesión con su cuenta.");
+        return "redirect:/admin/entidades/" + id;
     }
 
     // ------------------------------------------------------------ detalle

@@ -151,6 +151,11 @@ public interface AdminApi {
     /** donaciones: DELETE /donantes/{id}. */
     void darDeBajaDonante(String id);
 
+    /** donaciones: PATCH /donantes/{id}/reactivar (deshace la baja y vuelve a habilitar su usuario). */
+    default void reactivarDonante(String id) {
+        throw new UnsupportedOperationException("reactivarDonante");
+    }
+
     /** donaciones: POST /donantes/importar (CSV). Devuelve el resumen que informa el servicio. */
     ResumenImportacion importarDonantes(String nombreArchivo, byte[] contenido);
 
@@ -177,7 +182,8 @@ public interface AdminApi {
     List<Entidad> entidades(String q);
 
     /** Una página de la búsqueda de entidades. */
-    default Pagina<Entidad> entidades(String q, Orden orden, int pagina, int tamanio) {
+    /** estado: activas (por defecto) o bajas. */
+    default Pagina<Entidad> entidades(String q, String estado, Orden orden, int pagina, int tamanio) {
         return Pagina.de(entidades(q), pagina, tamanio);
     }
 
@@ -192,6 +198,11 @@ public interface AdminApi {
 
     /** donaciones: DELETE /entidades/{id}. */
     void darDeBajaEntidad(String id);
+
+    /** donaciones: PATCH /entidades/{id}/reactivar (deshace la baja y vuelve a habilitar su usuario). */
+    default void reactivarEntidad(String id) {
+        throw new UnsupportedOperationException("reactivarEntidad");
+    }
 
     // ---------------------------------------------------------------- asignación
 

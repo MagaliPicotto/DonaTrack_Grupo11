@@ -33,6 +33,7 @@ public class SeguridadWebConfig {
                     ruta.matcher("/registro/**"),
                     ruta.matcher("/recuperar-contrasena"),
                     ruta.matcher("/restablecer-contrasena"),
+                    ruta.matcher("/sesion-expirada"),
                     ruta.matcher("/entidades/**"),
                     ruta.matcher("/mapa/**"),
                     ruta.matcher("/galeria/**"),
@@ -51,6 +52,8 @@ public class SeguridadWebConfig {
                 .requestMatchers(ruta.matcher("/admin/**")).hasRole("ADMIN")
                 .requestMatchers(ruta.matcher("/chofer/**")).hasRole("CHOFER")
                 .anyRequest().authenticated())
+            // Logueado pero con otro rol (por ejemplo un donante en /admin): la página "Sin permiso" con HTTP 403.
+            .exceptionHandling(errores -> errores.accessDeniedPage("/sin-permiso"))
             .formLogin(login -> login
                 .loginPage("/login")
                 .loginProcessingUrl("/login")

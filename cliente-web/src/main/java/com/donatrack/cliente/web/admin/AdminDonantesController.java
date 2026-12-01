@@ -44,22 +44,37 @@ public class AdminDonantesController {
                           jakarta.servlet.http.HttpServletRequest pedido) {
         AdminVista.preparar(model, AdminVista.DONANTES);
         int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
-        String estadoValido = java.util.Set.of("activos", "bajas", "todos").contains(estado) ? estado : "activos";
+        String estadoValido = "bajas".equals(estado) ? "bajas" : "activos";
         com.donatrack.cliente.web.Ordenamiento ordenamiento = com.donatrack.cliente.web.Ordenamiento.de(orden, direccion, java.util.Set.of("nombre", "documento", "tipo", "baja"), pedido);
         AdminApi.Pagina<AdminDatos.Donante> resultado = api.donantes(q, estadoValido,
                 new AdminApi.Orden(ordenamiento.campo(), ordenamiento.direccion()), pagina, porPagina);
         model.addAttribute("ordenamiento", ordenamiento);
         model.addAttribute("estadoDonantes", estadoValido);
-        model.addAttribute("opcionesEstadoDonantes", java.util.List.of(
-                new com.donatrack.cliente.ui.Ui.Opcion("activos", "Activos"),
-                new com.donatrack.cliente.ui.Ui.Opcion("bajas", "Dados de baja"),
-                new com.donatrack.cliente.ui.Ui.Opcion("todos", "Todos")));
+        // La otra pestaña muestra su cantidad con una consulta mínima (una página de un elemento).
+        String otro = "bajas".equals(estadoValido) ? "activos" : "bajas";
+        long otros = api.donantes(q, otro, AdminApi.Orden.NINGUNO, 0, 1).totalElementos();
+        long activos = "activos".equals(estadoValido) ? resultado.totalElementos() : otros;
+        long bajas = "bajas".equals(estadoValido) ? resultado.totalElementos() : otros;
+        model.addAttribute("pestanasEstado", java.util.List.of(
+                com.donatrack.cliente.web.Pestanas.pestana(pedido, "estado", "activos", "Activos", activos, "users"),
+                com.donatrack.cliente.web.Pestanas.pestana(pedido, "estado", "bajas", "Dados de baja", bajas, "trash")));
         model.addAttribute("donantes", resultado.contenido());
         model.addAttribute("totalDonantes", resultado.totalElementos());
         model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.de(pagina, resultado.totalPaginas(),
                 resultado.totalElementos(), porPagina, pedido));
         model.addAttribute("busqueda", q);
         return "admin/donantes/lista";
+    }
+
+    // ------------------------------------------------------------ reactivación
+
+    @PostMapping("/admin/donantes/{id}/reactivar")
+    public String reactivar(@PathVariable String id, RedirectAttributes redirect) {
+        AdminDatos.Donante donante = api.donante(id).orElseThrow(() -> noEncontrado("No se encontró el donante."));
+        api.reactivarDonante(id);
+        AdminVista.avisar(redirect, "success", donante.nombre() + " volvió a estar activo.",
+                "Puede iniciar sesión con su cuenta de siempre y registrar nuevas donaciones.");
+        return "redirect:/admin/donantes/" + id;
     }
 
     // ------------------------------------------------------------ alta

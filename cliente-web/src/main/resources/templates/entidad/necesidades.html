@@ -20,7 +20,11 @@
                 </th:block>
             </section>
 
-            <section class="section stack" aria-labelledby="necesidades-titulo">
+            <div class="section">
+                <th:block th:replace="~{fragments/tabs :: pestanas(items=${pestanasNecesidades}, activo=${vista})}"/>
+            </div>
+
+            <section class="section stack" th:if="${vista == 'vigentes'}" aria-labelledby="necesidades-titulo">
                 <div>
                     <h2 id="necesidades-titulo">Necesidades vigentes</h2>
                     <p class="text-muted">El progreso indica cuánto se cubrió de cada pedido.</p>
@@ -100,12 +104,15 @@
                 </th:block>
             </section>
 
-            <section class="section stack" th:unless="${#lists.isEmpty(necesidadesInactivas)}" aria-labelledby="inactivas-titulo">
+            <section class="section stack" th:if="${vista == 'inactivas'}" aria-labelledby="inactivas-titulo">
                 <div>
                     <h2 id="inactivas-titulo">Necesidades inactivas</h2>
                     <p class="text-muted">Las dadas de baja no reciben asignaciones. Reactivalas cuando las vuelvas a necesitar.</p>
                 </div>
-                <div class="grid grid-2">
+                <th:block th:if="${#lists.isEmpty(necesidadesInactivas)}">
+                    <th:block th:replace="~{fragments/empty-state :: vacio(icono='check-circle', titulo='No tenés necesidades inactivas', texto='Cuando des de baja una necesidad aparece acá, por si la querés reactivar.', accion=${null})}"/>
+                </th:block>
+                <div class="grid grid-2" th:unless="${#lists.isEmpty(necesidadesInactivas)}">
                     <article class="dt-card" th:each="necesidad : ${necesidadesInactivas}">
                         <div class="dt-card__body stack text-muted">
                             <div class="row-between">
@@ -121,7 +128,7 @@
                 </div>
             </section>
 
-            <section id="nueva-necesidad" class="section">
+            <section id="nueva-necesidad" class="section" th:if="${vista == 'vigentes'}">
                 <div class="dt-card">
                     <div class="dt-card__body stack">
                         <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='plus', tono='success', titulo='Nueva necesidad')}"/>

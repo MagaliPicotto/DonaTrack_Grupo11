@@ -27,8 +27,8 @@
                                 <th:block th:replace="~{admin/fragmentos :: estado(e=${d.estado})}"/>
                             </div>
                             <p class="text-body-sm text-muted"
-                               th:text="${d.entidad + ' · Camión ' + d.camion + (d.vencimiento != null ? ' · Vence ' + d.vencimientoTexto() : '')}">Hogar de Niños Gandulfo · Camión EF 456 GH</p>
-                            <p class="text-body-sm" th:text="${'Motivo: «' + d.justificacion + '»'}">Motivo: «Tocamos timbre pero nadie respondió.»</p>
+                               th:text="${(d.entidad != null ? d.entidad : 'Entidad sin datos') + (d.camion != null ? ' · Camión ' + d.camion : '') + (d.vencimiento != null ? ' · Vence ' + d.vencimientoTexto() : '')}">Hogar de Niños Gandulfo · Camión EF 456 GH</p>
+                            <p class="text-body-sm" th:text="${d.justificacion != null ? 'Motivo: «' + d.justificacion + '»' : 'Sin motivo informado.'}">Motivo: «Tocamos timbre pero nadie respondió.»</p>
                         </div>
                         <div class="row wrap">
                             <th:block th:replace="~{fragments/button :: boton(texto='Ver historial', variante='ghost', href=@{/admin/donaciones/{c}(c=${d.id})}, ariaLabel=${'Ver historial de ' + d.codigo})}"/>

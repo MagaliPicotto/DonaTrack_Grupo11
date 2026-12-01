@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- Página de error del sitio (404, 403, 500...). La arma ErroresController con errorTitulo, errorTexto, errorIcono, errorTono y errorEstado (no "titulo": choca con el parámetro del layout). -->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title th:text="${errorTitulo + ' · DonaTrack'}">No encontramos esa página · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo" class="pub-pagina" lang="es">
+    <link rel="stylesheet" th:href="@{/css/publico.css}">
+    <th:block th:replace="~{publico/parciales/cabecera :: cabecera}"/>
+
+    <main id="contenido" class="pub-main" tabindex="-1">
+        <div class="pub-estado">
+            <span class="pub-estado__icono" th:classappend="${'pub-estado__icono--' + errorTono}">
+                <th:block th:replace="~{fragments/icon :: icono(nombre=${errorIcono}, tamano=32, grosor=${null}, titulo=${null}, clase=${null})}"/>
+            </span>
+            <p class="text-caption text-muted" th:text="${'Error ' + errorEstado}">Error 404</p>
+            <h1 th:text="${errorTitulo}">No encontramos esa página</h1>
+            <p class="text-muted" th:text="${errorTexto}">Puede que el enlace esté mal escrito o que lo que buscás ya no esté disponible.</p>
+            <div class="pub-acciones">
+                <th:block th:if="${usuarioSesion != null}">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Ir a mi panel', variante='primary', tamano='lg', tipo=${null}, href=${panelUsuario}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer='arrow-right')}"/>
+                </th:block>
+                <th:block th:replace="~{fragments/button :: boton(texto='Ir al inicio', variante=${usuarioSesion != null ? 'outline' : 'primary'}, tamano='lg', tipo=${null}, href=@{/}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+            </div>
+        </div>
+    </main>
+
+    <th:block th:replace="~{publico/parciales/pie :: pie}"/>
+    <script th:src="@{/js/publico/avisos.js}" defer></script>
+</div>
+</body>
+</html>

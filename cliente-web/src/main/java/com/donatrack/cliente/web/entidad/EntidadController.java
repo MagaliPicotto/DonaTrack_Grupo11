@@ -36,8 +36,15 @@ public class EntidadController {
     }
 
     @GetMapping("/necesidades")
-    public String necesidades(Model model) {
+    public String necesidades(@RequestParam(defaultValue = "vigentes") String vista, Model model,
+                              jakarta.servlet.http.HttpServletRequest pedido) {
         List<Necesidad> vigentes = api.necesidades(true);
+        List<Necesidad> inactivas = api.necesidades(false);
+        String vistaValida = "inactivas".equals(vista) ? "inactivas" : "vigentes";
+        model.addAttribute("vista", vistaValida);
+        model.addAttribute("pestanasNecesidades", List.of(
+                com.donatrack.cliente.web.Pestanas.pestana(pedido, "vista", "vigentes", "Vigentes", (long) vigentes.size(), "heart"),
+                com.donatrack.cliente.web.Pestanas.pestana(pedido, "vista", "inactivas", "Inactivas", (long) inactivas.size(), "clock")));
         agregarNavegacion(model, "necesidades");
         model.addAttribute("migas", List.of(
                 new EnlaceNav("Inicio", "/entidad", false),
@@ -46,7 +53,7 @@ public class EntidadController {
         Map<String, List<Periodo>> periodos = new LinkedHashMap<>();
         vigentes.stream().filter(Necesidad::recurrente).forEach(n -> periodos.put(n.codigo(), api.periodos(n)));
         model.addAttribute("necesidades", vigentes);
-        model.addAttribute("necesidadesInactivas", api.necesidades(false));
+        model.addAttribute("necesidadesInactivas", inactivas);
         model.addAttribute("periodosNecesidad", periodos);
         model.addAttribute("resumen", List.of(
                 new Estadistica("package", vigentes.size(), "Necesidades vigentes"),
