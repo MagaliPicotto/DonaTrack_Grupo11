@@ -9,7 +9,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import com.donatrack.cliente.seguridad.TokensSesion;
+import com.donatrack.cliente.seguridad.UsuarioWeb;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.thymeleaf.ThymeleafAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -32,7 +47,21 @@ import static com.donatrack.cliente.web.admin.AdminApiDePrueba.PENDIENTE;
 class AdminVistasTest {
 
     @Autowired
+    private WebApplicationContext contexto;
+
     private MockMvc mockMvc;
+
+    /** Todos los pedidos van con un administrador logueado y con el token CSRF (como en la app real). */
+    @BeforeEach
+    void comoAdministrador() {
+        TokensSesion tokens = new TokensSesion("access", "refresh", Instant.now().plusSeconds(300), Instant.now().plusSeconds(1800));
+        UsuarioWeb admin = new UsuarioWeb("u-admin", "admin@donatrack.com", "ADMIN", null, null, false, tokens);
+        mockMvc = MockMvcBuilders.webAppContextSetup(contexto)
+                .apply(springSecurity())
+                .defaultRequest(get("/").with(authentication(UsernamePasswordAuthenticationToken.authenticated(admin, null,
+                        List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))))).with(csrf()))
+                .build();
+    }
 
     /** Renderiza la página y verifica que no quedaron expresiones de Thymeleaf sin resolver. */
     private ResultActions pagina(MockHttpServletRequestBuilder pedido) throws Exception {
@@ -61,7 +90,8 @@ class AdminVistasTest {
                 .andExpect(content().string(containsString("Mostrando 3 de 3 donaciones")))
                 .andExpect(content().string(containsString("/admin/donaciones/" + FALLIDA)));
         pagina("/admin/donaciones?estado=ENTREGADO&categoria=Alimentos")
-                .andExpect(content().string(containsString("Mostrando 1 de 3 donaciones")));
+                // Con filtros, el total es el de los resultados filtrados (puede haber varias páginas).
+                .andExpect(content().string(containsString("Mostrando 1 de 1 donaciones")));
         pagina("/admin/donaciones?estado=VENCIDO")
                 .andExpect(content().string(containsString("No hay donaciones con esos filtros")));
     }
@@ -118,7 +148,8 @@ class AdminVistasTest {
 
     @Test
     void entidades() throws Exception {
-        pagina("/admin/entidades").andExpect(content().string(not(containsString("/admin/entidades/nueva"))));
+        // El admin puede dar de alta entidades (con usuario y contraseña temporal por mail).
+        pagina("/admin/entidades").andExpect(content().string(containsString("/admin/entidades/nueva")));
         pagina("/admin/entidades/" + ENTIDAD);
         pagina("/admin/entidades/" + ENTIDAD + "/editar");
         pagina("/admin/entidades/" + ENTIDAD + "/baja");

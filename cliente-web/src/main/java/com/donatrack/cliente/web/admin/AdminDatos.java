@@ -146,6 +146,78 @@ public final class AdminDatos {
     }
 
     /** Ruta de un camión para una fecha (logística): las paradas son los ids de entrega. */
+    /**
+     * Una parada de una ruta, en el orden de recorrido. estado: PENDIENTE, EN_TRASLADO, ENTREGADA o NO_RECIBIDA
+     * (logística). latitud/longitud: de la dirección de entrega (null si no se pudo geocodificar).
+     */
+    public record ParadaRuta(int orden, String direccion, String entidad, String estado, int donaciones,
+                             Double latitud, Double longitud) {
+
+        public String estadoEtiqueta() {
+            return switch (estado == null ? "" : estado) {
+                case "ENTREGADA" -> "Entregada";
+                case "NO_RECIBIDA" -> "No recibida";
+                case "EN_TRASLADO" -> "En camino";
+                default -> "Pendiente";
+            };
+        }
+
+        public String tono() {
+            return switch (estado == null ? "" : estado) {
+                case "ENTREGADA" -> "success";
+                case "NO_RECIBIDA" -> "danger";
+                case "EN_TRASLADO" -> "orange";
+                default -> "neutral";
+            };
+        }
+
+        public boolean cerrada() {
+            return "ENTREGADA".equals(estado) || "NO_RECIBIDA".equals(estado);
+        }
+    }
+
+    /** Ruta de un camión para un día, con sus paradas en orden y la ubicación del camión (null si no se conoce). */
+    public record RutaDetalle(String patente, LocalDate fecha, List<ParadaRuta> paradas, Double latitud, Double longitud) {
+
+        public int total() {
+            return paradas.size();
+        }
+
+        public long cerradas() {
+            return paradas.stream().filter(ParadaRuta::cerrada).count();
+        }
+
+        public long entregadas() {
+            return paradas.stream().filter(p -> "ENTREGADA".equals(p.estado())).count();
+        }
+
+        public long noRecibidas() {
+            return paradas.stream().filter(p -> "NO_RECIBIDA".equals(p.estado())).count();
+        }
+
+        /** Sin iniciar (ninguna salió), En curso o Terminada (todas cerradas). */
+        public String estado() {
+            if (!paradas.isEmpty() && cerradas() == paradas.size()) {
+                return "Terminada";
+            }
+            boolean salio = paradas.stream().anyMatch(p -> !"PENDIENTE".equals(p.estado()) && p.estado() != null);
+            return salio ? "En curso" : "Sin iniciar";
+        }
+
+        public String estadoTono() {
+            return switch (estado()) {
+                case "Terminada" -> "success";
+                case "En curso" -> "orange";
+                default -> "neutral";
+            };
+        }
+
+        /** Próxima parada a visitar (la primera no cerrada), o null si terminó. */
+        public ParadaRuta proxima() {
+            return paradas.stream().filter(p -> !p.cerrada()).findFirst().orElse(null);
+        }
+    }
+
     public record RutaCamion(String patente, LocalDate fecha, int entregas) {
 
         public String fechaTexto() {

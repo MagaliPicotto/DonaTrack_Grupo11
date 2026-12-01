@@ -63,13 +63,13 @@
                             </div>
 
                             <th:block th:if="${donanteElegido.juridica}">
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='DNI del representante que entrega', paraId='representante', requerido=true, error=${errores['representante']},
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='DNI del representante que entrega', tooltip='Las personas jurídicas donan a través de un representante: registramos quién trajo la donación al depósito.', paraId='representante', requerido=true, error=${errores['representante']},
                                           control=~{fragments/input :: entrada(id='representante', nombre='representante', valor=${datos['representante']},
                                                     obligatorio=true, invalido=${errores['representante'] != null}, placeholder='DNI del representante')})}"/>
                             </th:block>
 
                             <div class="grid grid-2">
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Categoría y subcategoría', paraId='subcategoria', requerido=true, error=${errores['subcategoria']},
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Categoría y subcategoría', tooltip='Las entidades piden por subcategoría: elegir la correcta permite asignar la donación a quien la necesita.', paraId='subcategoria', requerido=true, error=${errores['subcategoria']},
                                           control=~{fragments/select :: seleccion(id='subcategoria', nombre='subcategoria', opciones=${opcionesSubcategoria}, valor=${datos['subcategoria']},
                                                     obligatorio=true, invalido=${errores['subcategoria'] != null}, placeholder='Elegí qué se dona')})}"/>
                                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Descripción', paraId='descripcion', requerido=true, error=${errores['descripcion']},
@@ -80,13 +80,13 @@
                                           ayuda='Se divide en lotes de hasta 50 unidades.',
                                           control=~{fragments/input :: entrada(id='cantidad', nombre='cantidad', tipo='text', valor=${datos['cantidad']}, obligatorio=true,
                                                     invalido=${errores['cantidad'] != null}, placeholder='Ej.: 120')})}"/>
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Unidad de medida', paraId='unidad', requerido=true,
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Unidad de medida', tooltip='Unidad en la que se cuenta la cantidad (kg, litros, unidades). Se usa para cubrir las necesidades.', paraId='unidad', requerido=true,
                                           control=~{fragments/select :: seleccion(id='unidad', nombre='unidad', opciones=${opcionesUnidad}, valor=${datos['unidad'] ?: 'UNIDAD'}, obligatorio=true)})}"/>
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Fecha de vencimiento', paraId='vencimiento', error=${errores['vencimiento']},
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Fecha de vencimiento', tooltip='Solo para alimentos y otros perecederos. Si vence antes de entregarse, la donación pasa a Vencida.', paraId='vencimiento', error=${errores['vencimiento']},
                                           ayuda=${'Obligatoria para alimentos: tienen que vencer el ' + #temporals.format(vencimientoMinimo, 'dd/MM/yyyy') + ' o después.'},
                                           control=~{fragments/input :: entrada(id='vencimiento', nombre='vencimiento', tipo='date', valor=${datos['vencimiento']},
                                                     invalido=${errores['vencimiento'] != null})})}"/>
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Estado del bien', paraId='usado', error=${errores['usado']},
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Estado del bien', tooltip='Nuevo o usado. La entidad lo ve al recibir la donación.', paraId='usado', error=${errores['usado']},
                                           ayuda='Obligatorio para bienes que no son alimentos.',
                                           control=~{fragments/select :: seleccion(id='usado', nombre='usado', opciones=${opcionesCondicion}, valor=${datos['usado']},
                                                     invalido=${errores['usado'] != null}, placeholder='Nuevo o usado')})}"/>

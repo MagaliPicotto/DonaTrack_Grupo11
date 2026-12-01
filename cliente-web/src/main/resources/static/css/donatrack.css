@@ -536,11 +536,11 @@ label.dt-btn { cursor: pointer; }
   position: absolute; left: 0; top: 2px; width: 16px; height: 16px; border-radius: 50%;
   background: var(--surface); border: 3px solid var(--ink-muted);
 }
-.dt-timeline__dot--success { border-color: var(--primary); }
-.dt-timeline__dot--info    { border-color: var(--info); }
-.dt-timeline__dot--warning { border-color: var(--warning-strong); }
-.dt-timeline__dot--orange  { border-color: var(--orange); }
-.dt-timeline__dot--danger  { border-color: var(--danger); }
+.dt-timeline__dot.dt-tono-success { border-color: var(--primary); }
+.dt-timeline__dot.dt-tono-info    { border-color: var(--info); }
+.dt-timeline__dot.dt-tono-warning { border-color: var(--warning-strong); }
+.dt-timeline__dot.dt-tono-orange  { border-color: var(--orange); }
+.dt-timeline__dot.dt-tono-danger  { border-color: var(--danger); }
 .dt-timeline__item.is-actual .dt-timeline__dot { background: currentColor; box-shadow: 0 0 0 4px var(--primary-soft); color: var(--primary); border-color: var(--primary); }
 .dt-timeline__cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dt-timeline__item > p + p { margin-top: 2px; }
@@ -558,3 +558,59 @@ label.dt-btn { cursor: pointer; }
 .dt-th-orden__flecha { font-size: 12px; color: var(--ink-muted); opacity: .6; }
 .dt-th-orden.is-activo { color: var(--ink); }
 .dt-th-orden.is-activo .dt-th-orden__flecha { opacity: 1; color: var(--primary-strong); }
+
+/* Tooltip de ayuda (fragments/tooltip) */
+.dt-field__cabecera { display: flex; align-items: center; gap: 4px; }
+.dt-tip { position: relative; display: inline-flex; vertical-align: middle; }
+.dt-tip__boton {
+  /* Ícono de 20 px con área clickeable de 48 px (el margen negativo evita que agrande la fila). */
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 48px; height: 48px; margin: -14px -12px; padding: 0;
+  border: 0; background: transparent; cursor: help;
+}
+.dt-tip__icono {
+  display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--info-soft); border: 1px solid var(--info); color: var(--info-text); font: 700 12px/1 var(--font-sans);
+}
+.dt-tip__boton:hover .dt-tip__icono { background: var(--info); color: #fff; }
+.dt-tip__burbuja {
+  position: absolute; z-index: 50; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+  width: max-content; max-width: min(280px, 80vw); padding: 8px 12px; border-radius: var(--radius-md);
+  background: var(--ink); color: #fff; font: 400 13px/18px var(--font-sans); text-align: left;
+  box-shadow: 0 6px 18px rgba(20, 24, 31, .2); visibility: hidden; opacity: 0; transition: opacity .12s;
+  pointer-events: none;
+}
+.dt-tip:hover .dt-tip__burbuja, .dt-tip__boton:focus-visible + .dt-tip__burbuja,
+.dt-tip.is-abierto .dt-tip__burbuja { visibility: visible; opacity: 1; }
+
+/* Guía de primeros pasos (fragments/primeros-pasos) */
+.dt-guia { padding: 16px 20px; border: 1px solid var(--primary-border); border-radius: var(--radius-lg); background: var(--surface-tint); }
+.dt-guia__cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dt-guia__pasos { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.dt-guia__pasos li { display: flex; gap: 10px; align-items: flex-start; font: 400 14px/20px var(--font-sans); color: var(--ink); }
+.dt-guia__numero { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  border-radius: 50%; background: var(--primary); color: var(--on-primary); font: 600 13px/1 var(--font-sans); }
+
+/* Rutas de los camiones (admin/rutas + js/admin/rutas.js) */
+.rutas-filtro__acciones { align-self: flex-end; }
+.rutas-mapa { height: 420px; border-radius: 12px; }
+@media (max-width: 640px) { .rutas-mapa { height: 320px; } }
+.rutas-leyenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+.rutas-leyenda li { display: inline-flex; align-items: center; gap: 6px; }
+.rutas-leyenda__color { width: 14px; height: 14px; border-radius: 3px; }
+.rutas-icono { background: none; border: 0; }
+.rutas-marcador { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin: -13px 0 0 -13px;
+  border-radius: 50%; border: 2px solid #fff; color: #fff; font: 700 12px/1 var(--font-sans); box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.rutas-marcador.is-cerrada { background: #8a8f98; }
+.rutas-camion { display: inline-block; transform: translate(-50%, -50%); padding: 3px 8px; border-radius: 999px; border: 3px solid var(--primary);
+  background: var(--surface); color: var(--ink); font: 700 12px/1.2 var(--font-sans); white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.rutas-paradas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rutas-parada { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.rutas-parada.is-cerrada { background: var(--bg); }
+.rutas-parada__datos { flex: 1; min-width: 0; }
+.rutas-parada__datos p { margin: 0; overflow-wrap: anywhere; }
+.rutas-parada__numero { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--surface-muted); color: var(--ink); font: 700 13px/1 var(--font-sans); }
+.rutas-parada__numero.rutas-tono-success { background: var(--primary-soft); color: var(--primary-strong); }
+.rutas-parada__numero.rutas-tono-orange  { background: var(--orange-soft); color: var(--orange-text); }
+.rutas-parada__numero.rutas-tono-danger  { background: var(--danger-soft); color: var(--danger-text); }

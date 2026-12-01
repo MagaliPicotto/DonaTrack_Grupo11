@@ -16,6 +16,7 @@
 
         <div class="stack-lg">
 
+            <th:block th:replace="~{fragments/primeros-pasos :: guia(id='admin', titulo='Tareas principales', pasos=${ {'Registrá las donaciones que llegan al depósito (Donaciones › Registrar).', 'Asigná las pendientes a una entidad desde Asignación.', 'Mantené actualizada la flota en Camiones: los no disponibles no reciben rutas.', 'Importá donantes por CSV desde Donantes › Importar.'} })}"/>
             <section aria-labelledby="titulo-kpis">
                 <h2 id="titulo-kpis" class="sr-only">Indicadores</h2>
                 <div class="grid grid-4">

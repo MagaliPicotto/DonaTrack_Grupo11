@@ -21,7 +21,10 @@
                             <th:block th:replace="~{fragments/icon :: icono(nombre='trending-up', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
                         </span>
                         <div>
-                            <p class="text-caption text-muted" id="ranking-titulo" th:text="${'Tu posición en el ranking de ' + periodoRanking}">Tu posición en el ranking</p>
+                            <div class="row">
+                                <p class="text-caption text-muted" id="ranking-titulo" th:text="${'Tu posición en el ranking de ' + periodoRanking}">Tu posición en el ranking</p>
+                                <th:block th:replace="~{fragments/tooltip :: ayuda(texto='El ranking se arma al cerrar cada mes según las misiones completadas. Por eso ves el del último mes cerrado.')}"/>
+                            </div>
                             <p class="text-stat" th:text="${puestoRanking != null ? 'Puesto #' + puestoRanking : 'Sin puesto'}">Puesto #2</p>
                         </div>
                     </div>
@@ -110,7 +113,10 @@
                 <div class="dt-card">
                     <div class="dt-card__body row-between wrap">
                         <div class="stack-sm grow">
-                            <h2 id="visibilidad-titulo">Mostrar mis insignias a otros usuarios</h2>
+                            <div class="row">
+                                <h2 id="visibilidad-titulo">Mostrar mis insignias a otros usuarios</h2>
+                                <th:block th:replace="~{fragments/tooltip :: ayuda(texto='Las insignias se ganan al completar misiones. Si las mostrás, aparecen en tu perfil y en el ranking.')}"/>
+                            </div>
                             <p class="text-muted">Si lo desactivás, tus insignias no se muestran en tu perfil público.</p>
                         </div>
                         <form method="post" th:action="@{/donante/incentivos/visibilidad}">

@@ -18,7 +18,7 @@
                 <div class="grid grid-3">
                     <th:block th:each="p : ${posiciones}" th:if="${p.puesto <= 3}">
                         <th:block th:replace="~{fragments/stat-card :: estadistica(icono='trending-up', tono='success', disposicion='centrada',
-                                  valor=${'#' + p.puesto}, etiqueta=${p.donante + ' · ' + p.donaciones + ' donaciones'})}"/>
+                                  valor=${'#' + p.puesto}, etiqueta=${p.donante + ' · ' + p.misiones + (p.misiones == 1 ? ' misión' : ' misiones')})}"/>
                     </th:block>
                 </div>
             </section>
@@ -40,9 +40,8 @@
             <tr>
                 <th scope="col">Puesto</th>
                 <th scope="col">Donante</th>
-                <th scope="col">Tipo</th>
-                <th scope="col">Donaciones</th>
-                <th scope="col">Kilos donados</th>
+                <th scope="col">Categoría</th>
+                <th scope="col">Misiones completadas</th>
             </tr>
             </thead>
             <tbody>
@@ -56,9 +55,8 @@
                         </th:block>
                     </div>
                 </td>
-                <td th:text="${p.tipo}">Empresa</td>
-                <td th:text="${p.donaciones}">18</td>
-                <td th:text="${#numbers.formatInteger(p.kilos, 1, 'POINT') + ' kg'}">1.240 kg</td>
+                <td th:text="${p.categoria}">Colaborador</td>
+                <td th:text="${p.misiones}">18</td>
             </tr>
             </tbody>
         </table>

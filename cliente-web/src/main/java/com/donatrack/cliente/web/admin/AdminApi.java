@@ -216,6 +216,16 @@ public interface AdminApi {
     /** broker: GET /rutas?patente&fecha de cada camión, para hoy; los camiones sin ruta no aparecen. */
     List<RutaCamion> rutasDelDia();
 
+    /**
+     * Rutas de todos los camiones para una fecha, con sus paradas en orden de recorrido y la ubicación de cada
+     * camión. (En AdminApiRest: broker /camiones, /rutas, /entregas, /camiones/{patente}/ubicacion; entidades de
+     * donaciones.)
+     */
+    default List<AdminDatos.RutaDetalle> rutas(LocalDate fecha) {
+        return rutasDelDia().stream()
+                .map(r -> new AdminDatos.RutaDetalle(r.patente(), r.fecha(), List.of(), null, null)).toList();
+    }
+
     // ---------------------------------------------------------------- ranking y panel
 
     /** incentivos: GET /ranking?mes&anio; vacío si todavía no se generó. */

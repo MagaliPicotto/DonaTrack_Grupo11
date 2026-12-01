@@ -8,15 +8,21 @@
     etiqueta   Texto de la etiqueta.   paraId   id del control (para el atributo for).
     requerido  true = muestra el asterisco (el atributo required va en el control: obligatorio=true).
     ayuda      Texto de ayuda.   error   Mensaje de error (reemplaza a la ayuda).
+    tooltip    (opcional) explicación extra: agrega un botón "?" con un tooltip al lado de la etiqueta.
 -->
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 
 <div th:fragment="campo" class="dt-field">
-    <label class="dt-field__label" th:if="${etiqueta != null}" th:for="${paraId}">
-        <th:block th:text="${etiqueta}"/>
-        <span class="dt-field__req" aria-hidden="true" th:if="${requerido == true}"> *</span>
-    </label>
+    <div class="dt-field__cabecera" th:if="${etiqueta != null}">
+        <label class="dt-field__label" th:for="${paraId}">
+            <th:block th:text="${etiqueta}"/>
+            <span class="dt-field__req" aria-hidden="true" th:if="${requerido == true}"> *</span>
+        </label>
+        <th:block th:if="${tooltip != null}">
+            <th:block th:replace="~{fragments/tooltip :: ayuda(texto=${tooltip})}"/>
+        </th:block>
+    </div>
     <th:block th:if="${control != null}">
         <th:block th:insert="${control}"/>
     </th:block>

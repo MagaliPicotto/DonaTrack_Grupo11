@@ -9,9 +9,9 @@
 <body>
 
 <ol th:fragment="lineaTiempo(eventos)" class="dt-timeline" aria-label="Historial de estados">
-    <li th:each="e, it : ${eventos}" th:class="${'dt-timeline__item' + (it.last ? ' is-actual' : '')}"
+    <li th:each="e, it : ${eventos}" class="dt-timeline__item" th:classappend="${it.last} ? 'is-actual'"
         th:attr="aria-current=${it.last ? 'step' : null}">
-        <span th:class="${'dt-timeline__dot dt-timeline__dot--' + (e.tono != null ? e.tono : 'neutral')}" aria-hidden="true"></span>
+        <span class="dt-timeline__dot" th:classappend="${'dt-tono-' + (e.tono != null ? e.tono : 'neutral')}" aria-hidden="true"></span>
         <div class="dt-timeline__cabecera">
             <p class="text-label" th:text="${e.titulo}">En depósito</p>
             <span class="dt-badge dt-badge--soft dt-badge--success" th:if="${it.last}">Actual</span>

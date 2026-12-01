@@ -21,7 +21,7 @@
                                   subtitulo='El sistema arma un ranking por necesidad insatisfecha y otro por cercanía.', contador=${#lists.size(opcionesPendientes) + ' pendientes'}, tonoContador='warning')}"/>
                         <div class="row wrap">
                             <div class="grow">
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Donación pendiente', paraId='donacion', requerido=true,
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Donación pendiente', tooltip='Donaciones en el depósito y sin vencer. Al elegir una, ves las entidades que recomiendan los algoritmos de selección.', paraId='donacion', requerido=true,
                                           control=~{fragments/select :: seleccion(id='donacion', nombre='donacion', opciones=${opcionesPendientes},
                                                     valor=${donacionElegida?.id}, obligatorio=true, placeholder='Elegí una donación en depósito')})}"/>
                             </div>

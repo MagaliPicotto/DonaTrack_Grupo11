@@ -14,6 +14,7 @@
                       subtitulo='Seguí tus pedidos y las donaciones que te asignaron.',
                       accion=~{fragments/button :: boton(texto='Nueva necesidad', icono='plus', href=@{/entidad/necesidades} + '#nueva-necesidad')})}"/>
 
+            <th:block th:replace="~{fragments/primeros-pasos :: guia(id='entidad', titulo='Cómo recibir donaciones', pasos=${ {'Cargá lo que necesitás en Mis necesidades (recurrente o extraordinaria).', 'Cuando te asignen una donación te avisamos por tu medio de contacto.', 'Seguí el camión en el mapa mientras está en camino.', 'Al recibirla, confirmá la recepción con una foto (o informá si no llegó).'} })}"/>
             <section class="grid grid-4" aria-label="Resumen de la entidad">
                 <th:block th:each="ind : ${indicadores}">
                     <th:block th:replace="~{fragments/stat-card :: estadistica(icono=${ind.icono}, tono=${ind.tono}, valor=${ind.valor}, etiqueta=${ind.etiqueta})}"/>

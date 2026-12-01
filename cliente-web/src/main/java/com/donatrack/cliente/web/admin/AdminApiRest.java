@@ -712,6 +712,95 @@ public class AdminApiRest implements AdminApi {
     }
 
     @Override
+    public List<AdminDatos.RutaDetalle> rutas(LocalDate fecha) {
+        // Todas las entregas de logística, por id: de ahí salen estado, dirección y donaciones de cada parada.
+        Map<String, JsonNode> entregas = new HashMap<>();
+        JsonNode lista = broker.sinAviso().getRequest("/entregas", null, JsonNode.class);
+        if (lista != null) {
+            lista.forEach(e -> entregas.put(e.path("idEntrega").asText(), e));
+        }
+        record Armada(Camion camion, List<String> ids) { }
+        List<Armada> armadas = new ArrayList<>();
+        for (Camion c : camiones()) {
+            try {
+                JsonNode ruta = broker.sinAviso().getRequest("/rutas",
+                        Map.of("patente", c.patente(), "fecha", fecha.toString()), JsonNode.class);
+                List<String> ids = new ArrayList<>();
+                if (ruta != null) {
+                    ruta.path("idEntregas").forEach(id -> ids.add(id.asText()));
+                }
+                if (!ids.isEmpty()) {
+                    armadas.add(new Armada(c, ids));
+                }
+            } catch (ConexionException e) {
+                // El camión no tiene ruta para esa fecha.
+            }
+        }
+        Map<String, String> entidadPorDonacion = entidadesDeDonaciones(armadas.stream()
+                .flatMap(a -> a.ids().stream()).map(entregas::get).filter(java.util.Objects::nonNull)
+                .flatMap(e -> java.util.stream.StreamSupport.stream(e.path("idsDonaciones").spliterator(), false))
+                .map(JsonNode::asText).distinct().toList());
+        List<AdminDatos.RutaDetalle> rutas = new ArrayList<>();
+        for (Armada a : armadas) {
+            List<AdminDatos.ParadaRuta> paradas = new ArrayList<>();
+            for (int i = 0; i < a.ids().size(); i++) {
+                JsonNode e = entregas.get(a.ids().get(i));
+                if (e == null) {
+                    paradas.add(new AdminDatos.ParadaRuta(i + 1, "—", "—", null, 0, null, null));
+                    continue;
+                }
+                JsonNode dir = e.path("direccionEntrega");
+                String direccion = (dir.path("calle").asText("") + " " + (dir.path("numero").asInt(0) > 0
+                        ? dir.path("numero").asText() : "")).trim();
+                String ciudad = dir.path("ciudad").asText("");
+                if (!ciudad.isBlank()) {
+                    direccion = direccion.isBlank() ? ciudad : direccion + ", " + ciudad;
+                }
+                JsonNode donacionesEntrega = e.path("idsDonaciones");
+                String entidad = donacionesEntrega.size() == 0 ? "—"
+                        : entidadPorDonacion.getOrDefault(donacionesEntrega.get(0).asText(), "—");
+                paradas.add(new AdminDatos.ParadaRuta(i + 1, direccion.isBlank() ? "—" : direccion, entidad,
+                        texto(e, "estadoActual"), donacionesEntrega.size(),
+                        dir.path("latitud").isNumber() ? dir.path("latitud").asDouble() : null,
+                        dir.path("longitud").isNumber() ? dir.path("longitud").asDouble() : null));
+            }
+            Double latitud = null;
+            Double longitud = null;
+            try {
+                JsonNode u = broker.sinAviso().getRequest("/camiones/" + a.camion().patente() + "/ubicacion", null,
+                        JsonNode.class);
+                if (u != null && u.path("latitud").isNumber()) {
+                    latitud = u.path("latitud").asDouble();
+                    longitud = u.path("longitud").asDouble();
+                }
+            } catch (ConexionException e) {
+                // Sin ubicación: la ruta se muestra igual.
+            }
+            rutas.add(new AdminDatos.RutaDetalle(a.camion().patente(), fecha, paradas, latitud, longitud));
+        }
+        return rutas;
+    }
+
+    /** Razón social de la entidad de cada donación (donaciones: GET /donaciones-independientes?ids=..., de a 100). */
+    private Map<String, String> entidadesDeDonaciones(List<String> ids) {
+        Map<String, String> entidades = new HashMap<>();
+        for (int desde = 0; desde < ids.size(); desde += 100) {
+            String lote = String.join(",", ids.subList(desde, Math.min(desde + 100, ids.size())));
+            try {
+                JsonNode r = donaciones.sinAviso().getRequest("/donaciones-independientes",
+                        Map.of("ids", lote, "pagina", "0", "tamanio", "100"), JsonNode.class);
+                if (r != null) {
+                    r.path("contenido").forEach(d -> entidades.put(d.path("idDonacion").asText(),
+                            d.path("razonSocialEntidad").asText("—")));
+                }
+            } catch (ConexionException e) {
+                // Sin nombres de entidades: las paradas se muestran con su dirección.
+            }
+        }
+        return entidades;
+    }
+
+    @Override
     public List<RutaCamion> rutasDelDia() {
         LocalDate hoy = LocalDate.now();
         List<RutaCamion> rutas = new ArrayList<>();

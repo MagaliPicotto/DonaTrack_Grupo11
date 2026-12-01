@@ -165,3 +165,32 @@ document.addEventListener('click', function (e) {
     new MutationObserver(function () { asegurarBuscador(select); }).observe(select, { childList: true });
   });
 })();
+
+/* Tooltips de ayuda (fragments/tooltip): tocar el "?" los abre en el celular; Esc o tocar afuera los cierra. */
+document.addEventListener('click', function (e) {
+  var boton = e.target.closest('[data-dt-tip]');
+  document.querySelectorAll('.dt-tip.is-abierto').forEach(function (tip) {
+    if (!boton || tip !== boton.parentNode) tip.classList.remove('is-abierto');
+  });
+  if (boton) boton.parentNode.classList.toggle('is-abierto');
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  document.querySelectorAll('.dt-tip.is-abierto').forEach(function (tip) { tip.classList.remove('is-abierto'); });
+  if (document.activeElement && document.activeElement.hasAttribute('data-dt-tip')) document.activeElement.blur();
+});
+
+/* Guías de primeros pasos (fragments/primeros-pasos): se muestran hasta que el usuario toca "Entendido". */
+(function () {
+  function clave(id) { return 'dt-guia-vista-' + id; }
+  function vista(id) { try { return window.localStorage.getItem(clave(id)) === '1'; } catch (e) { return false; } }
+  document.querySelectorAll('[data-dt-guia]').forEach(function (guia) {
+    var id = guia.getAttribute('data-dt-guia');
+    if (!vista(id)) guia.hidden = false;
+    var cerrar = guia.querySelector('[data-dt-guia-cerrar]');
+    if (cerrar) cerrar.addEventListener('click', function () {
+      guia.hidden = true;
+      try { window.localStorage.setItem(clave(id), '1'); } catch (e) { /* sin almacenamiento: solo se oculta */ }
+    });
+  });
+})();
