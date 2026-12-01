@@ -22,7 +22,7 @@ import com.donatrack.cliente.publico.api.RankingPublicoApi;
 
 /** Si los servicios no responden, la landing igual se muestra: cada sección queda en su estado vacío. */
 @WebMvcTest(controllers = InicioController.class)
-@Import(ThymeleafAutoConfiguration.class)
+@Import({ThymeleafAutoConfiguration.class, com.donatrack.cliente.SeguridadDePrueba.class})
 class InicioConexionFallidaTest {
 
     @Autowired

@@ -1,6 +1,11 @@
 # Mejoras de experiencia e interfaz (Entrega 6)
 
-Este documento resume los cambios de interfaz y experiencia de uso hechos para cerrar la Entrega 6 y la devolución de la entrega anterior. Está ordenado por tema y cuenta qué cambió para quien usa DonaTrack.
+Este documento resume los cambios de interfaz y experiencia de uso hechos para cerrar la Entrega 6 y la devolución de la entrega anterior (trabajo del 1 de diciembre de 2026). Está ordenado por tema y cuenta qué cambió para quien usa DonaTrack.
+
+- **Secciones 1 a 13:** qué cambió en cada parte del sitio.
+- **Sección 14:** cómo probarlo.
+- **Sección 15:** qué falta.
+- **Sección 16:** la guía de experiencia e interfaz que seguimos. Hay que respetarla en las pantallas que faltan, para que el sitio se siga viendo y comportando igual.
 
 ---
 
@@ -47,12 +52,24 @@ Este documento resume los cambios de interfaz y experiencia de uso hechos para c
 
 ---
 
-## 3. Donantes dados de baja
+## 3. Bajas y reactivación (pestañas)
 
-- En el listado de donantes hay un selector **"Mostrar: Activos / Dados de baja / Todos"**.
-- Los dados de baja aparecen con una etiqueta roja **"Dado de baja el dd/mm/aaaa"**.
-- A los dados de baja no se les ofrecen los botones "Editar" ni "Baja".
-- El título del listado cambia según lo elegido ("Donantes registrados", "Donantes dados de baja" o "Todos los donantes").
+**Antes:** al dar de baja un donante o una entidad no había vuelta atrás. No se podían volver a activar, y su documento quedaba ocupado, así que tampoco se los podía registrar de nuevo.
+
+**Ahora** todo lo que se puede dar de baja se ve en **dos pestañas**, cada una con la cantidad entre paréntesis, y lo que se puede recuperar tiene un botón **"Reactivar"**:
+
+- **Donantes (administrador):** pestañas **"Activos"** y **"Dados de baja"**.
+  - Los dados de baja muestran la fecha de baja y un botón **"Reactivar"**, en el listado y en su detalle.
+  - Al reactivar, el donante vuelve a poder **iniciar sesión con su cuenta de siempre** y a registrar donaciones, y se le crea de nuevo su perfil de incentivos.
+- **Entidades (administrador):** pestañas **"Activas"** y **"Dadas de baja"**, con el mismo botón **"Reactivar"**.
+  - Al reactivar, la entidad vuelve a poder iniciar sesión y sus necesidades vuelven a participar de la asignación.
+  - Las entidades dadas de baja solo las ve el administrador; en el sitio público no aparecen.
+- **Necesidades (entidad):** pestañas **"Vigentes"** e **"Inactivas"**. Antes las inactivas quedaban en una sección al pie de la página. Cada inactiva tiene su botón **"Reactivar"**.
+- **Camiones (administrador):** pestañas **"Disponibles"** y **"No disponibles"**.
+  - Un camión no disponible sigue en la flota pero no recibe rutas; se vuelve a habilitar editándolo.
+  - La baja de un camión **borra el camión para siempre**. La confirmación ahora lo dice claramente, sugiere marcarlo como "No disponible" si es algo temporal y el botón dice **"Borrar definitivamente"**.
+
+En todas las pestañas se conservan la búsqueda, el orden y la cantidad por página.
 
 ---
 
@@ -191,9 +208,7 @@ En la pantalla de inicio de cada área aparece una tarjeta con los **pasos bási
 
 ## 12. Accesibilidad, navegación y diseño adaptable
 
-Revisamos todo el sitio contra las consideraciones de maquetado del enunciado. Además, ahora las pruebas automáticas de las pantallas del administrador entran con un usuario administrador y recorren todas sus pantallas, para detectar errores como el del ranking.
-
-
+Revisamos todo el sitio contra las consideraciones de maquetado del enunciado:
 
 | Consideración | Resultado |
 |---|---|
@@ -206,27 +221,210 @@ Revisamos todo el sitio contra las consideraciones de maquetado del enunciado. A
 | **Diseño adaptable (celular, tablet y computadora)** | Las grillas pasan a una columna en el celular, las tablas se pueden desplazar de costado y no hay anchos fijos que rompan la pantalla. |
 | **Estilo visual unificado** | Todos los componentes nuevos usan los mismos colores, tipografías, espaciados y bordes que el resto del sitio. |
 
+### Pruebas automáticas del sitio
+
+Muchas pruebas automáticas del front estaban rotas desde que se agregó el inicio de sesión: seguían esperando los datos de ejemplo del principio y entraban sin usuario. Las pusimos al día:
+
+- Ahora entran **con un usuario de cada tipo** (donante, entidad, administrador y chofer) y recorren todas las pantallas de su área.
+- Comprueban que **sin sesión** cada área pida iniciar sesión, y que **un tipo de cuenta no pueda entrar al área de otro**.
+- Cubren lo nuevo:
+  - las pestañas de bajas y el botón "Reactivar";
+  - las necesidades vigentes e inactivas;
+  - la confirmación de recepción;
+  - el seguimiento;
+  - los incentivos;
+  - las páginas de error.
+- Resultado: **159 pruebas del front, todas pasan.** Encontraron errores reales, ya corregidos: el del ranking (sección 8) y los tres primeros de la lista de la sección 13 ("No tenés permiso", sesión expirada y el mapa).
+
 ---
 
-## 13. Cómo probarlo
+## 13. Retoques en el resto de las pantallas
+
+Repasamos las pantallas que no se habían tocado y corregimos lo que se veía mal o confundía:
+
+- **"No tenés permiso":** el botón "Iniciar sesión con otra cuenta" no servía, porque con una sesión abierta el login vuelve al inicio. Ahora dice **"Cerrar sesión y entrar con otra cuenta"** y cierra la sesión primero.
+- **Detalle de una entidad (sitio público):** el texto "¿Querés ayudar?" decía que el equipo te crea la cuenta (ya no es así, el registro es abierto) y no tenía ningún botón. Ahora se actualizó el texto y, si no iniciaste sesión, hay un botón **"Crear mi cuenta de donante"**.
+- **Categorías (administrador):**
+  - El contador decía "1 subcategorías"; ahora respeta el singular.
+  - La fila para agregar una subcategoría se acomoda en el celular.
+  - El aviso final explica claramente **dónde se usan** las categorías.
+  - "Unidad de medida" tiene un tooltip.
+- **Entregas fallidas (administrador):** la línea de cada caso mostraba "Camión null" (el dato no siempre viene). Ahora solo muestra lo que existe y, si falta el motivo, dice "Sin motivo informado".
+- **Detalle de un donante (administrador):**
+  - Si está **dado de baja**, lo avisa arriba con la fecha y ya no ofrece "Editar" ni "Dar de baja".
+  - El medio de aviso se muestra como "Mail", "SMS" o "WhatsApp" (antes salía el código interno).
+  - Si no tiene correo o teléfono, lo dice ("Sin correo cargado") en lugar de dejar un hueco o un link roto.
+  - El subtítulo ya no queda con un "·" colgando cuando no hay dirección.
+- **Detalle de una entidad (administrador):**
+  - Las tarjetas de arriba usaban la calle como título. Ahora muestran dos indicadores claros: **donaciones recibidas** y **necesidades vigentes**.
+  - Dirección, teléfono y correo pasaron a "Datos y contactos", con un aviso si falta alguno.
+- **Cambiar y restablecer contraseña:** tooltip en "Contraseña nueva" con los requisitos y una recomendación de seguridad.
+- **Páginas de error con el diseño de DonaTrack:** antes, una dirección mal escrita o una falla inesperada mostraban la página de error técnica en inglés, sin menú. Ahora hay una página propia con la cabecera del sitio, un mensaje claro según el caso ("No encontramos esa página", "No tenés permiso para ver esto", "Algo salió mal") y botones para volver al inicio o, si hay sesión, **a tu panel**.
+- **"No tenés permiso" ahora aparece de verdad:** si alguien con una cuenta entraba a una sección de otro tipo de cuenta (por ejemplo, un donante en la administración), veía el error técnico. Ahora ve esta página.
+- **"Tu sesión expiró":** pedía estar logueado para verla, justo cuando la sesión ya no existe. Ahora se puede abrir siempre.
+- **Mapa público:** dos entidades de la misma ciudad escrita distinto ("Córdoba" y "cordoba") quedaban en el mismo punto y una tapaba a la otra. Ahora se reconocen como la misma ciudad y los marcadores se separan.
+- **Sin cambios, porque ya estaban bien:** inicio de sesión, recuperar contraseña, galería, legales y página de entidad no encontrada.
+
+---
+
+## 14. Cómo probarlo
 
 1. Reconstruir el servicio de donaciones y el front, y entrar como administrador.
 2. **Listados:** en Donantes, Donaciones, Entidades y Camiones, cambiar la cantidad por página, pasar de página y tocar los títulos de las columnas.
-3. **Donantes dados de baja:** en Donantes, elegir "Dados de baja" o "Todos".
+3. **Bajas y reactivación:** dar de baja un donante y una entidad, verlos en la pestaña "Dados de baja" y reactivarlos; probar que puedan volver a iniciar sesión. Revisar también las pestañas de Necesidades (como entidad) y de Camiones.
 4. **Importación:** importar un CSV con alguna fila mal cargada y revisar los cuatro números y la lista de filas no importadas.
 5. **Línea de tiempo:** abrir el detalle de una donación que haya pasado por varios estados.
 6. **Buscadores:** en Registrar donación, buscar un donante por nombre o documento; en una lista larga, escribir para filtrar.
-7. **Tooltips:** pasar el mouse (o tocar en el celular) los "?" de los formularios listados en la sección 8.
+7. **Tooltips:** pasar el mouse (o tocar en el celular) los "?" de los formularios listados en la sección 10.
 8. **Guías:** entrar al inicio de cada área por primera vez; tocar "Entendido" y recargar.
 9. **Mapa:** en la página de inicio, tocar una entidad del mapa.
 10. **Rutas:** en Camiones › Rutas, revisar el mapa, la leyenda y las tarjetas; probar con otro día.
 11. **Ranking:** abrir el ranking mensual con datos cargados.
-12. **Celular:** repetir algunos pasos con la ventana angosta o desde un teléfono.
+12. **Errores y permisos:**
+    - Con sesión iniciada, escribir una dirección que no existe (por ejemplo, el final de la dirección de un donante cambiado). Tiene que aparecer "No encontramos esa página" con el botón "Ir a mi panel".
+    - Entrar como donante y abrir la dirección de la administración. Tiene que aparecer "No tenés permiso".
+13. **Celular:** repetir algunos pasos con la ventana angosta o desde un teléfono.
 
 ---
 
-## 14. Lo que sigue pendiente de la Entrega 6
+## 15. Lo que sigue pendiente de la Entrega 6
 
 - **Inicio de sesión con Google (SSO con login social):** es un entregable explícito y todavía no está hecho.
 - **Pantallas que todavía muestran datos de ejemplo:** el área del chofer, las notificaciones de donante y entidad, y "Mi impacto" y "Mi perfil" del donante.
-- **Probar todo con el sistema levantado:** estos cambios pasaron las pruebas automáticas, pero el orden de los listados recién se puede comprobar con la base real.
+- **Probar todo con el sistema levantado:** estos cambios pasaron las pruebas automáticas, pero algunas cosas solo se pueden comprobar con la base y los servicios reales:
+  - el orden de los listados;
+  - que un donante o una entidad reactivados puedan volver a iniciar sesión;
+  - el mapa de rutas con datos reales;
+  - que una dirección inexistente lleve a la página de error.
+- **Error al crear una necesidad** ("Ya existe un registro con esos datos"): falta el registro de errores del servicio de donaciones para ver la causa.
+- **Visitante sin sesión en una dirección inexistente:** lo lleva al inicio de sesión en lugar de "No encontramos esa página". Pasa porque la seguridad pide iniciar sesión para todo lo que no es público. Lo consideramos aceptable.
+
+---
+
+## 16. Guía de experiencia e interfaz (para seguir con lo que falta)
+
+Estas son las reglas que usamos en todo el sitio. Una pantalla nueva tiene que respetarlas para que no se note que la hizo otra persona.
+
+### 16.1 Estilo visual
+
+- **Una sola tipografía:** Instrument Sans. Los títulos usan tamaños fijos:
+  - título de página grande (32 px);
+  - título de tarjeta (20 px);
+  - título de ítem (18 px);
+  - texto normal, texto chico y etiquetas.
+
+  No se inventan tamaños nuevos.
+- **Colores con significado:**
+  - **Verde** (color principal de DonaTrack): acciones principales y todo lo que salió bien o está completo.
+  - **Azul:** información y cosas en curso, como "En tránsito" o una ayuda.
+  - **Amarillo:** advertencias y cosas que requieren atención, como "Dado de baja" en un detalle o "vence pronto".
+  - **Rojo:** errores, bajas y acciones que no se pueden deshacer.
+  - **Gris:** lo neutro o cerrado, como una parada ya visitada o una insignia bloqueada.
+- **El mismo estado siempre tiene el mismo color** en todas las áreas. Una donación "Entregada" es verde para el administrador, el donante y la entidad.
+- **Fondo crema claro y tarjetas blancas** con bordes redondeados. Los espacios siguen una escala fija (4, 8, 12, 16, 24, 32 y 48 px).
+- **Íconos de línea simples** del mismo juego en todo el sitio, siempre acompañados de texto. Un ícono solo no explica nada.
+
+### 16.2 Cómo se arma una pantalla
+
+Todas las pantallas de un área siguen el mismo orden, de arriba hacia abajo:
+
+1. **Barra superior** del área, con las secciones como pestañas. Del lado derecho está la cuenta, con "Cerrar sesión".
+2. **Migas de pan** (por ejemplo, "Inicio › Mis donaciones › Seguimiento"). **Nunca más de 3 niveles**, como pide el enunciado.
+3. **Encabezado de la página:** título, una frase que explica para qué sirve la pantalla, el botón "Volver" si corresponde y, a la derecha, la acción principal (por ejemplo, "Registrar donación").
+4. **Resumen** con tarjetas de números, cuando sirve para entender la situación de un vistazo.
+5. **Contenido:** listado, formulario o detalle.
+
+En el celular todo pasa a una sola columna, y las tablas se deslizan de costado en lugar de achicarse.
+
+### 16.3 Reglas de comportamiento
+
+- **Toda acción avisa cómo terminó.** Después de guardar, borrar, importar o asignar, aparece un aviso arriba, verde si salió bien y rojo si no, con el motivo en palabras claras. Nunca se vuelve a la pantalla en silencio.
+- **Si algo tarda, se avisa.** El indicador "Cargando…" aparece solo cuando la respuesta tarda más de 300 ms. Las acciones lentas tienen un texto propio que dice qué está pasando ("Importando donantes…").
+- **Nada queda vacío sin explicación.** Una lista sin resultados muestra un mensaje que dice por qué y qué se puede hacer ("No encontramos donaciones. Probá cambiar los filtros").
+- **Lo que no se puede deshacer se confirma.** Las bajas abren una ventana que explica la consecuencia. El botón dice exactamente qué va a pasar ("Borrar definitivamente", no "Aceptar").
+- **Lo que se puede deshacer, se puede deshacer.** Lo dado de baja va a una pestaña aparte con un botón "Reactivar", en lugar de desaparecer.
+- **Se muestra solo lo que tiene sentido.** Si algo está dado de baja no se ofrece "Editar". Si una donación no está en camino no se ofrece "Ver seguimiento".
+- **Los datos que faltan se dicen.** Se escribe "Sin correo cargado" o "Sin motivo informado", nunca un hueco, un "null" ni un código interno.
+- **Listas largas:**
+  - van por páginas (10, 20, 50 o 100 por página);
+  - se ordenan tocando la columna;
+  - las listas desplegables con más de 12 opciones tienen un campo para filtrar escribiendo;
+  - al buscar o cambiar de página se conserva todo lo elegido.
+- **Ayuda en el lugar:** un "?" al lado de un campo cuyo significado no es obvio, con una explicación de una o dos oraciones. La primera vez que se entra al inicio de un área aparece una guía de pasos básicos que se puede cerrar.
+- **Errores con la misma cara del sitio:** las páginas "No encontramos esa página", "No tenés permiso" y "Algo salió mal" siempre ofrecen un camino de vuelta (al inicio o al panel).
+
+### 16.4 Cómo escribimos los textos
+
+- **En español rioplatense y de "vos":** "Cargá", "Elegí", "Probá de nuevo".
+- **Botones con verbo y objeto:** "Registrar donación", "Reactivar entidad", "Ver seguimiento". Nunca "OK" ni "Enviar" a secas.
+- **Mensajes cortos y concretos:** primero qué pasó y después qué hacer. Por ejemplo: "No se registró la necesidad. Falta la frecuencia".
+- **Sin palabras técnicas:** nada de "error 500", "id", "null", "request" ni nombres de servicios. Los códigos de donación se muestran cortos (por ejemplo, "D-1A2B3C4D").
+- **Fechas** como dd/mm/aaaa y, cuando importa el momento, con la hora (dd/mm/aaaa hh:mm).
+- **Singular y plural correctos:** "1 donación", "3 donaciones".
+
+### 16.5 Accesibilidad (obligatoria en todo lo nuevo)
+
+- Todo se puede usar **solo con el teclado** y el foco se ve (contorno azul).
+- Las **zonas para tocar miden al menos 48 × 48 px**.
+- Los textos cumplen el **contraste AA**.
+- Cada imagen tiene texto alternativo, cada campo su etiqueta y cada botón de solo ícono un nombre para lectores de pantalla.
+- **Un solo título principal por página**, y los demás títulos en orden.
+- El estado nunca se comunica **solo con color**: siempre hay también texto o ícono.
+
+### 16.6 Componentes que ya existen
+
+Antes de hacer algo nuevo, conviene usar lo que ya está:
+
+- **Componentes base:** se ven funcionando en el catálogo de la dirección **/componentes** del sitio:
+  - botones y botones de ícono;
+  - etiquetas de estado de colores;
+  - avisos destacados;
+  - tarjetas y tarjetas de números;
+  - campos de formulario;
+  - listas desplegables;
+  - zona para subir archivos;
+  - pestañas;
+  - barra de progreso;
+  - pasos de un formulario largo;
+  - mensaje de lista vacía.
+- **Agregados en esta entrega:** todavía no están en el catálogo, pero se pueden ver en uso en las pantallas que los tienen:
+  - la ayuda "?" (por ejemplo, en Registrar donación);
+  - la línea de tiempo (detalle de una donación);
+  - la paginación con orden por columna (Donantes del administrador);
+  - la guía de primeros pasos (inicio de cada área);
+  - el mapa de recorridos (Rutas).
+
+### 16.7 Referencia rápida para quien programe
+
+Esta es la única parte técnica del documento, pensada para quien siga con el código.
+
+- **Estilos:**
+  - los colores, tamaños y espacios están definidos una sola vez en el archivo de estilos general del sitio (`donatrack.css`); no se escriben colores sueltos;
+  - el sitio público suma `publico.css`;
+  - `estilos.css` es de la primera versión y ya no se usa.
+- **Componentes:** están en la carpeta `templates/fragments`, uno por archivo (botón, etiqueta, aviso, campo, pestañas, paginación, línea de tiempo, ayuda "?", guía de primeros pasos, etc.). Cada archivo explica arriba cómo se usa.
+- **Avisos después de una acción:** el controlador los deja con `Avisos.avisar` (el administrador usa `AdminVista.avisar`). Indica el tono (verde, rojo o amarillo), un título y un texto.
+- **Pestañas que cambian un dato del listado** (como Activos y Dados de baja): `Pestanas.pestana`. Conservan la búsqueda, el orden y la cantidad por página.
+- **Listados:** `Paginacion` para las páginas y `Ordenamiento` para el orden por columna.
+- **Texto propio del indicador de carga** en un formulario lento: atributo `data-dt-cargando-texto`. Para que no aparezca: `data-dt-sin-cargando`.
+- **Páginas de error:** una sola plantilla (`publico/error`) que arma `ErroresController` según el código.
+- **Pruebas:**
+  - cada pantalla nueva lleva su prueba automática;
+  - para entrar con un usuario de cada tipo se usa `SeguridadDePrueba`;
+  - los datos de los servicios se reemplazan por datos de prueba, como en `EntidadVistasTest` o `DonanteAreaTest`.
+- **Una trampa de las plantillas:** dentro de una página, no llamar `titulo` ni `contenido` a un dato propio. Esos nombres los usa el diseño general de la página y se pisan.
+
+### 16.8 Qué falta hacer con esta guía
+
+Las pantallas pendientes son las de la sección 15:
+- chofer;
+- notificaciones de donante y entidad;
+- "Mi impacto" y "Mi perfil" del donante.
+
+Ya tienen el diseño hecho con datos de ejemplo, así que **lo que falta es conectarlas a los servicios reales**. En cada una hay que agregar:
+- **el aviso** de cómo terminó cada acción;
+- **el mensaje** cuando no hay datos;
+- **la carga** cuando algo tarda;
+- **la prueba automática**.
+
+También falta el botón **"Ingresar con Google"**. Va en la pantalla de inicio de sesión, debajo del formulario, con el estilo de botón secundario y el logo de Google.

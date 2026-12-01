@@ -26,6 +26,8 @@ import com.donatrack.cliente.conexiones.errores.AvisosConexion;
 
 @WebMvcTest(controllers = ControladorDePrueba.class)
 @Import(ThymeleafAutoConfiguration.class)
+// Prueba el manejo de errores de conexión, no el login: sin los filtros de seguridad (ni CSRF).
+@org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc(addFilters = false)
 class AvisosConexionVistaTest {
 
     @Autowired

@@ -32,6 +32,8 @@ public class AdminApiDePrueba implements AdminApi {
     public static final String ENTREGADA = "33333333-3333-3333-3333-333333333333";
     public static final String DONANTE = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
     public static final String ENTIDAD = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+    public static final String DONANTE_BAJA = "cccccccc-cccc-cccc-cccc-cccccccccccc";
+    public static final String ENTIDAD_BAJA = "dddddddd-dddd-dddd-dddd-dddddddddddd";
 
     final List<String> acciones = new ArrayList<>();
 
@@ -45,6 +47,12 @@ public class AdminApiDePrueba implements AdminApi {
 
     private static final Donante UN_DONANTE = new Donante(DONANTE, "Arcos Plateados S.A.", "Empresa", true, 0, 3, 0, null,
             "CUIT 30-12345678-9", "San Martín 100, Rosario", "contacto@arcos.com", "341 555 0000", "MAIL", List.of());
+
+    private static final Donante DONANTE_DADO_DE_BAJA = new Donante(DONANTE_BAJA, "Lucía Gómez", "Persona", false, 0, 1, 0, null,
+            "DNI 30111222", "Mitre 50, Rosario", "lucia@mail.com", null, "MAIL", List.of(), LocalDate.of(2026, 11, 20));
+
+    private static final Entidad ENTIDAD_DADA_DE_BAJA = new Entidad(ENTIDAD_BAJA, "Hogar del Sur", "30-70000000-1", "ONG", "Hogar",
+            "Sarmiento 10", "Rosario", "Santa Fe", null, "sur@hogar.org", null, 0, List.of(), List.of(), LocalDate.of(2026, 11, 21));
 
     private static final Entidad UNA_ENTIDAD = new Entidad(ENTIDAD, "Comedor Norte", "30-71234567-1", "ONG", "Comedor", "Belgrano 200",
             "Rosario", "Santa Fe", "341 555 1111", "norte@comedor.org", null, 4, List.of(),
@@ -119,8 +127,21 @@ public class AdminApiDePrueba implements AdminApi {
     }
 
     @Override
+    public Pagina<Donante> donantes(String q, String estado, Orden orden, int pagina, int tamanio) {
+        return Pagina.de("bajas".equals(estado) ? List.of(DONANTE_DADO_DE_BAJA) : donantes(q), pagina, tamanio);
+    }
+
+    @Override
     public Optional<Donante> donante(String id) {
+        if (DONANTE_BAJA.equals(id)) {
+            return Optional.of(DONANTE_DADO_DE_BAJA);
+        }
         return DONANTE.equals(id) ? Optional.of(UN_DONANTE) : Optional.empty();
+    }
+
+    @Override
+    public void reactivarDonante(String id) {
+        acciones.add("reactivar donante " + id);
     }
 
     @Override
@@ -160,8 +181,21 @@ public class AdminApiDePrueba implements AdminApi {
     }
 
     @Override
+    public Pagina<Entidad> entidades(String q, String estado, Orden orden, int pagina, int tamanio) {
+        return Pagina.de("bajas".equals(estado) ? List.of(ENTIDAD_DADA_DE_BAJA) : entidades(q), pagina, tamanio);
+    }
+
+    @Override
     public Optional<Entidad> entidad(String id) {
+        if (ENTIDAD_BAJA.equals(id)) {
+            return Optional.of(ENTIDAD_DADA_DE_BAJA);
+        }
         return ENTIDAD.equals(id) ? Optional.of(UNA_ENTIDAD) : Optional.empty();
+    }
+
+    @Override
+    public void reactivarEntidad(String id) {
+        acciones.add("reactivar entidad " + id);
     }
 
     @Override

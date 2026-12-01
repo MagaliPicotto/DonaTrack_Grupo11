@@ -20,7 +20,8 @@ import com.donatrack.cliente.publico.api.mock.DonacionesPublicasApiMock;
 import com.donatrack.cliente.publico.api.mock.RankingPublicoApiMock;
 
 @WebMvcTest(controllers = InicioController.class)
-@Import({ThymeleafAutoConfiguration.class, DonacionesPublicasApiMock.class, RankingPublicoApiMock.class})
+@Import({ThymeleafAutoConfiguration.class, DonacionesPublicasApiMock.class, RankingPublicoApiMock.class,
+        com.donatrack.cliente.SeguridadDePrueba.class})
 class ClienteWebMvcTest {
 
     @Autowired

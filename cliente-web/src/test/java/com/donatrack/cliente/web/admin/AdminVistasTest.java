@@ -35,6 +35,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static com.donatrack.cliente.web.admin.AdminApiDePrueba.DONANTE;
+import static com.donatrack.cliente.web.admin.AdminApiDePrueba.DONANTE_BAJA;
+import static com.donatrack.cliente.web.admin.AdminApiDePrueba.ENTIDAD_BAJA;
 import static com.donatrack.cliente.web.admin.AdminApiDePrueba.ENTIDAD;
 import static com.donatrack.cliente.web.admin.AdminApiDePrueba.FALLIDA;
 import static com.donatrack.cliente.web.admin.AdminApiDePrueba.PENDIENTE;
@@ -50,6 +52,9 @@ class AdminVistasTest {
     private WebApplicationContext contexto;
 
     private MockMvc mockMvc;
+
+    @Autowired
+    private AdminApiDePrueba api;
 
     /** Todos los pedidos van con un administrador logueado y con el token CSRF (como en la app real). */
     @BeforeEach
@@ -155,6 +160,65 @@ class AdminVistasTest {
         pagina("/admin/entidades/" + ENTIDAD + "/baja");
         mockMvc.perform(post("/admin/entidades/" + ENTIDAD + "/baja")).andExpect(redirectedUrl("/admin/entidades"));
         mockMvc.perform(get("/admin/entidades/no-existe")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void donantesPestanasDeBajaYReactivacion() throws Exception {
+        // Pestaña por defecto: activos, con el contador de la otra pestaña.
+        pagina("/admin/donantes")
+                .andExpect(content().string(containsString("Activos (1)")))
+                .andExpect(content().string(containsString("Dados de baja (1)")))
+                .andExpect(content().string(containsString("Arcos Plateados S.A.")))
+                .andExpect(content().string(not(containsString("Lucía Gómez"))));
+        // Pestaña de bajas: muestra la fecha y el botón Reactivar; no ofrece Editar ni Baja.
+        pagina("/admin/donantes?estado=bajas")
+                .andExpect(content().string(containsString("Lucía Gómez")))
+                .andExpect(content().string(containsString("Dado de baja el 20/11/2026")))
+                .andExpect(content().string(containsString("/admin/donantes/" + DONANTE_BAJA + "/reactivar")))
+                .andExpect(content().string(not(containsString("/admin/donantes/" + DONANTE_BAJA + "/baja"))))
+                .andExpect(content().string(not(containsString("Arcos Plateados S.A."))));
+        pagina("/admin/donantes/" + DONANTE_BAJA)
+                .andExpect(content().string(containsString("Reactivar donante")))
+                .andExpect(content().string(not(containsString("/admin/donantes/" + DONANTE_BAJA + "/editar"))));
+        // Un donante activo no ofrece reactivar.
+        pagina("/admin/donantes/" + DONANTE)
+                .andExpect(content().string(not(containsString("Reactivar donante"))));
+
+        mockMvc.perform(post("/admin/donantes/" + DONANTE_BAJA + "/reactivar"))
+                .andExpect(redirectedUrl("/admin/donantes/" + DONANTE_BAJA));
+        org.junit.jupiter.api.Assertions.assertTrue(api.acciones.contains("reactivar donante " + DONANTE_BAJA));
+        mockMvc.perform(post("/admin/donantes/no-existe/reactivar")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void entidadesPestanasDeBajaYReactivacion() throws Exception {
+        pagina("/admin/entidades")
+                .andExpect(content().string(containsString("Activas (1)")))
+                .andExpect(content().string(containsString("Dadas de baja (1)")))
+                .andExpect(content().string(not(containsString("Hogar del Sur"))));
+        pagina("/admin/entidades?estado=bajas")
+                .andExpect(content().string(containsString("Hogar del Sur")))
+                .andExpect(content().string(containsString("Dada de baja el 21/11/2026")))
+                .andExpect(content().string(containsString("/admin/entidades/" + ENTIDAD_BAJA + "/reactivar")))
+                .andExpect(content().string(not(containsString("Comedor Norte"))));
+        pagina("/admin/entidades/" + ENTIDAD_BAJA)
+                .andExpect(content().string(containsString("Reactivar entidad")));
+
+        mockMvc.perform(post("/admin/entidades/" + ENTIDAD_BAJA + "/reactivar"))
+                .andExpect(redirectedUrl("/admin/entidades/" + ENTIDAD_BAJA));
+        org.junit.jupiter.api.Assertions.assertTrue(api.acciones.contains("reactivar entidad " + ENTIDAD_BAJA));
+    }
+
+    @Test
+    void camionesPestanasPorDisponibilidad() throws Exception {
+        pagina("/admin/camiones")
+                .andExpect(content().string(containsString("Disponibles (1)")))
+                .andExpect(content().string(containsString("No disponibles (0)")))
+                .andExpect(content().string(containsString("AB123CD")));
+        pagina("/admin/camiones?vista=no-disponibles")
+                .andExpect(content().string(not(containsString("AB123CD/editar"))));
+        pagina("/admin/camiones/AB123CD/baja")
+                .andExpect(content().string(containsString("Borrar definitivamente")));
     }
 
     @Test
