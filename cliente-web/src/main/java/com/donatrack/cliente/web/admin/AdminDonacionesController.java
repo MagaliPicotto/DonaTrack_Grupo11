@@ -50,11 +50,17 @@ public class AdminDonacionesController {
                           @RequestParam(required = false) String vencimiento,
                           @RequestParam(defaultValue = "0") int pagina,
                           @RequestParam(required = false) Integer tamanio,
+                          @RequestParam(required = false) String orden,
+                          @RequestParam(required = false) String direccion,
                           Model model, HttpServletRequest pedido) {
         AdminVista.preparar(model, AdminVista.DONACIONES);
         // Los filtros y la paginación los resuelve el servicio de donaciones: acá llega una sola página.
         int porPagina = Paginacion.tamanioValido(tamanio);
-        Pagina<Donacion> resultado = api.donaciones(new FiltroDonaciones(estado, categoria, vencimiento), pagina, porPagina);
+        com.donatrack.cliente.web.Ordenamiento ordenamiento = com.donatrack.cliente.web.Ordenamiento.de(orden, direccion,
+                java.util.Set.of("descripcion", "categoria", "vencimiento", "estado", "fecha"), pedido);
+        Pagina<Donacion> resultado = api.donaciones(new FiltroDonaciones(estado, categoria, vencimiento),
+                new AdminApi.Orden(ordenamiento.campo(), ordenamiento.direccion()), pagina, porPagina);
+        model.addAttribute("ordenamiento", ordenamiento);
 
         model.addAttribute("donaciones", resultado.contenido());
         model.addAttribute("totalDonaciones", resultado.totalElementos());
@@ -76,12 +82,19 @@ public class AdminDonacionesController {
 
     // ------------------------------------------------------------ registro manual (R15)
 
+    private static final int RESULTADOS_BUSQUEDA_DONANTE = 10;
+
     @GetMapping("/admin/donaciones/nueva")
-    public String nueva(@RequestParam(required = false) String donante, Model model, HttpSession sesion) {
+    public String nueva(@RequestParam(required = false) String donante, @RequestParam(required = false) String q,
+                        Model model, HttpSession sesion) {
         AdminVista.preparar(model, AdminVista.DONACIONES);
         if (!tieneValor(donante)) {
+            // Con miles de donantes no se listan todos: se busca en el servicio (nombre, razón social o documento).
             model.addAttribute("paso", 1);
-            model.addAttribute("opcionesDonante", api.donantes().stream().map(d -> new Opcion(d.id(), d.nombre() + " · " + d.documento())).toList());
+            String busqueda = q == null ? "" : q.trim();
+            model.addAttribute("busquedaDonante", busqueda);
+            model.addAttribute("resultadosDonante", busqueda.length() < 2 ? List.of()
+                    : api.donantes(busqueda, "activos", AdminApi.Orden.NINGUNO, 0, RESULTADOS_BUSQUEDA_DONANTE).contenido());
             return "admin/donaciones/nueva";
         }
         Donante elegido = api.donante(donante).orElseThrow(() -> noEncontrado("No se encontró el donante."));

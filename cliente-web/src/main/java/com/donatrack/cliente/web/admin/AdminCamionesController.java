@@ -33,10 +33,24 @@ public class AdminCamionesController {
 
     @GetMapping("/admin/camiones")
     public String listado(@RequestParam(defaultValue = "0") int pagina, @RequestParam(required = false) Integer tamanio,
+                          @RequestParam(required = false) String orden, @RequestParam(required = false) String direccion,
                           Model model, jakarta.servlet.http.HttpServletRequest pedido) {
         AdminVista.preparar(model, AdminVista.CAMIONES);
-        // El broker devuelve la flota completa (no pagina): se recorta acá.
-        List<Camion> camiones = api.camiones();
+        // El broker devuelve la flota completa (no pagina ni ordena): se ordena y recorta acá.
+        com.donatrack.cliente.web.Ordenamiento ordenamiento = com.donatrack.cliente.web.Ordenamiento.de(orden, direccion,
+                java.util.Set.of("patente", "volumen", "altura", "peso", "disponible"), pedido);
+        java.util.Comparator<Camion> comparador = switch (ordenamiento.campo() == null ? "patente" : ordenamiento.campo()) {
+            case "volumen" -> java.util.Comparator.comparingDouble(Camion::volumen);
+            case "altura" -> java.util.Comparator.comparingDouble(Camion::altura);
+            case "peso" -> java.util.Comparator.comparingDouble(Camion::peso);
+            case "disponible" -> java.util.Comparator.comparing(Camion::disponible);
+            default -> java.util.Comparator.comparing(Camion::patente, String.CASE_INSENSITIVE_ORDER);
+        };
+        if ("desc".equals(ordenamiento.direccion())) {
+            comparador = comparador.reversed();
+        }
+        List<Camion> camiones = api.camiones().stream().sorted(comparador).toList();
+        model.addAttribute("ordenamiento", ordenamiento);
         int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
         model.addAttribute("camiones", com.donatrack.cliente.web.Paginacion.recortar(camiones, pagina, porPagina));
         model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.deLista(camiones, pagina, porPagina, pedido));

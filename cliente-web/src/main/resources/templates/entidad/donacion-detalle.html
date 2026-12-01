@@ -92,13 +92,7 @@
                     <section class="dt-card" aria-labelledby="historial-titulo">
                         <div class="dt-card__body stack">
                             <h2 id="historial-titulo">Historial de estados</h2>
-                            <ol class="stack">
-                                <li th:each="e : ${historial}" class="stack-sm">
-                                    <p class="text-caption text-muted" th:text="${e.fecha}">2026-10-20</p>
-                                    <p class="text-label" th:text="${e.estado}">En depósito</p>
-                                    <p class="text-body-sm text-muted" th:text="${e.detalle}">Donación registrada.</p>
-                                </li>
-                            </ol>
+                            <th:block th:replace="~{fragments/linea-tiempo :: lineaTiempo(eventos=${historial})}"/>
                         </div>
                     </section>
                 </div>

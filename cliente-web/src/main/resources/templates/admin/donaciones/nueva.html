@@ -19,17 +19,29 @@
             <!-- Paso 1: elegir el donante -->
             <th:block th:if="${paso == 1}">
                 <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donaciones/nueva :: div#paso-donante})}">
-                    <div id="paso-donante">
-                        <form method="get" th:action="@{/admin/donaciones/nueva}" class="stack">
-                            <h2>¿Quién dona?</h2>
-                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Donante', paraId='donante', requerido=true,
-                                      ayuda='Si es una persona jurídica, en el paso siguiente ingresás el DNI del representante que la entrega.',
-                                      control=~{fragments/select :: seleccion(id='donante', nombre='donante', opciones=${opcionesDonante}, obligatorio=true, placeholder='Elegí un donante registrado')})}"/>
-                            <div class="row-between wrap">
-                                <th:block th:replace="~{fragments/button :: boton(texto='¿No está registrado? Agregar donante', variante='link', href=@{/admin/donantes/nuevo})}"/>
-                                <th:block th:replace="~{fragments/button :: boton(texto='Continuar', tipo='submit', iconoDer='arrow-right')}"/>
+                    <div id="paso-donante" class="stack">
+                        <h2>¿Quién dona?</h2>
+                        <form method="get" th:action="@{/admin/donaciones/nueva}" class="row wrap" role="search" aria-label="Buscar donante">
+                            <div class="grow">
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Buscar donante', paraId='q', requerido=true,
+                                          ayuda='Escribí al menos 2 letras del nombre, la razón social o el número de documento.',
+                                          control=~{fragments/input :: entrada(id='q', nombre='q', tipo='search', valor=${busquedaDonante}, icono='search', placeholder='Ej.: Ana Pérez o 40111222', autocomplete='off', obligatorio=true)})}"/>
                             </div>
+                            <th:block th:replace="~{fragments/button :: boton(texto='Buscar', tipo='submit', icono='search')}"/>
                         </form>
+                        <ul class="stack-sm" th:unless="${#lists.isEmpty(resultadosDonante)}" aria-label="Donantes encontrados">
+                            <li th:each="d : ${resultadosDonante}" class="row-between wrap dt-resultado">
+                                <div>
+                                    <p class="text-label" th:text="${d.nombre}">Ana Pérez</p>
+                                    <p class="text-caption text-muted" th:text="${d.tipo + ' · ' + d.documento}">Persona humana · DNI 40111222</p>
+                                </div>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Elegir', variante='outline', tamano='sm', iconoDer='arrow-right',
+                                          href=@{/admin/donaciones/nueva(donante=${d.id})}, ariaLabel=${'Elegir a ' + d.nombre})}"/>
+                            </li>
+                        </ul>
+                        <p class="text-body-sm text-muted" th:if="${#lists.isEmpty(resultadosDonante) and #strings.length(busquedaDonante) >= 2}"
+                           th:text="${'No encontramos donantes para «' + busquedaDonante + '».'}">No encontramos donantes.</p>
+                        <th:block th:replace="~{fragments/button :: boton(texto='¿No está registrado? Agregar donante', variante='link', href=@{/admin/donantes/nuevo})}"/>
                     </div>
                 </th:block>
             </th:block>

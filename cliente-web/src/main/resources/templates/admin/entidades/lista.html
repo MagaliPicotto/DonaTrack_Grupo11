@@ -20,7 +20,7 @@
         </th:block>
 
         <div class="stack">
-            <form method="get" th:action="@{/admin/entidades}" class="row wrap" role="search"><input type="hidden" name="tamanio" th:value="${paginacion.tamanio}"/>
+            <form method="get" th:action="@{/admin/entidades}" class="row wrap" role="search"><input type="hidden" name="tamanio" th:value="${paginacion.tamanio}"/><input type="hidden" name="orden" th:if="${ordenamiento.campo != null}" th:value="${ordenamiento.campo}"/><input type="hidden" name="direccion" th:if="${ordenamiento.campo != null}" th:value="${ordenamiento.direccion}"/>
                 <div class="grow">
                     <label class="sr-only" for="buscar">Buscar entidad</label>
                     <th:block th:replace="~{fragments/input :: entrada(id='buscar', nombre='q', valor=${busqueda}, icono='search', placeholder='Buscar entidad')}"/>
@@ -37,9 +37,9 @@
                     <caption class="sr-only">Entidades beneficiarias registradas</caption>
                     <thead>
                     <tr>
-                        <th scope="col">Nombre</th>
-                        <th scope="col">Tipo</th>
-                        <th scope="col">Dirección</th>
+                        <th:block th:replace="~{fragments/orden :: columna(etiqueta='Nombre', campo='nombre', o=${ordenamiento})}"/>
+                        <th:block th:replace="~{fragments/orden :: columna(etiqueta='Tipo', campo='tipo', o=${ordenamiento})}"/>
+                        <th:block th:replace="~{fragments/orden :: columna(etiqueta='Dirección', campo='ciudad', o=${ordenamiento})}"/>
                         <th scope="col">Recibidas</th>
                         <th scope="col"><span class="sr-only">Acciones</span></th>
                     </tr>

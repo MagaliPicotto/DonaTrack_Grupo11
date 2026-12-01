@@ -120,3 +120,48 @@ document.addEventListener('click', function (e) {
     }, 0);
   });
 })();
+
+/* Selectores largos: todo <select> con más de 12 opciones gana un campo para filtrarlas escribiendo (sin acentos ni
+   mayúsculas). Si las opciones llegan después (por ejemplo las ciudades al elegir la provincia), se agrega cuando
+   superan el mínimo. Para excluir un select: data-dt-sin-buscador. */
+(function () {
+  var MINIMO = 12;
+
+  function normalizar(texto) {
+    return (texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function filtrar(select, consulta) {
+    var q = normalizar(consulta);
+    Array.prototype.forEach.call(select.options, function (opcion) {
+      if (!opcion.value) return; // placeholder
+      opcion.hidden = q !== '' && normalizar(opcion.text).indexOf(q) === -1;
+    });
+  }
+
+  function asegurarBuscador(select) {
+    if (select.multiple || select.hasAttribute('data-dt-sin-buscador') || select.dataset.dtBuscador) return;
+    if (select.options.length <= MINIMO) return;
+    select.dataset.dtBuscador = 'true';
+    var filtro = document.createElement('input');
+    filtro.type = 'search';
+    filtro.className = 'dt-input dt-select-filtro';
+    filtro.placeholder = 'Escribí para filtrar…';
+    filtro.autocomplete = 'off';
+    var etiqueta = select.id ? document.querySelector('label[for="' + select.id + '"]') : null;
+    filtro.setAttribute('aria-label', 'Filtrar opciones' + (etiqueta ? ' de ' + etiqueta.textContent.trim() : ''));
+    if (select.id) filtro.setAttribute('aria-controls', select.id);
+    var contenedor = select.closest('.dt-selectwrap') || select;
+    contenedor.parentNode.insertBefore(filtro, contenedor);
+    filtro.addEventListener('input', function () { filtrar(select, filtro.value); });
+    filtro.addEventListener('keydown', function (e) {
+      // Enter no envía el formulario: lleva al select ya filtrado.
+      if (e.key === 'Enter') { e.preventDefault(); select.focus(); }
+    });
+  }
+
+  document.querySelectorAll('select').forEach(function (select) {
+    asegurarBuscador(select);
+    new MutationObserver(function () { asegurarBuscador(select); }).observe(select, { childList: true });
+  });
+})();

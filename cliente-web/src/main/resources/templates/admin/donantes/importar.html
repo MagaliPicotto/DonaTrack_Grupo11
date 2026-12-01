@@ -39,7 +39,20 @@
             <section class="stack" th:if="${resumenImportacion != null}" aria-labelledby="titulo-resultado">
                 <h2 id="titulo-resultado">Resultado de la importación</h2>
                 <p class="text-body-sm text-muted" th:text="${'Archivo: ' + archivoProcesado}">Archivo: donantes.csv</p>
-                <pre class="text-body-sm" th:text="${resumenImportacion}">Resumen que informa el servicio</pre>
+                <div class="grid grid-4" th:with="r=${resumenImportacion}">
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='check-circle', tono='success', valor=${r.agregados}, etiqueta='Agregados')}"/>
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='users', tono='info', valor=${r.yaExistian}, etiqueta='Ya existían (se actualizaron)')}"/>
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='clock', tono='warning', valor=${r.omitidos}, etiqueta='Omitidos (documento repetido)')}"/>
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='x', tono='danger', valor=${r.conError}, etiqueta='Con error')}"/>
+                </div>
+                <p class="text-body-sm text-muted" th:text="${resumenImportacion.filasLeidas + ' filas leídas. ' + resumenImportacion.mensaje}">25 filas leídas.</p>
+                <th:block th:unless="${#lists.isEmpty(resumenImportacion.detalle)}">
+                    <h3>Filas que no se importaron</h3>
+                    <ul class="stack-sm text-body-sm" aria-label="Filas omitidas o con error">
+                        <li th:each="linea : ${resumenImportacion.detalle}" th:text="${linea}">Fila 7: tipo de documento inválido: DNIX</li>
+                    </ul>
+                    <p class="text-caption text-muted" th:if="${#lists.size(resumenImportacion.detalle) >= 50}">Se muestran las primeras 50.</p>
+                </th:block>
             </section>
         </div>
     </main>

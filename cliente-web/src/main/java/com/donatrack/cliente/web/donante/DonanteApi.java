@@ -115,11 +115,10 @@ public class DonanteApi {
             if (detalle == null && texto(t, "patenteCamion") != null) {
                 detalle = "Camión " + texto(t, "patenteCamion");
             }
-            String fecha = texto(t, "fecha");
-            eventos.add(new EventoHistorial(fecha == null ? "" : fecha.substring(0, Math.min(16, fecha.length())).replace('T', ' '),
-                    estado.etiqueta, detalle == null ? estado.descripcion : detalle, estado.tono));
+            // El servicio lo devuelve ordenado por fecha de cambio.
+            eventos.add(new EventoHistorial(fechaHora(texto(t, "fecha")), estado.etiqueta,
+                    detalle == null ? estado.descripcion : detalle, estado.tono));
         }
-        eventos.sort(Comparator.comparing(EventoHistorial::fecha));
         return eventos;
     }
 
@@ -243,6 +242,15 @@ public class DonanteApi {
     }
 
     // ---------------------------------------------------------------- utilidades
+
+/** "2026-10-20T14:32:05" → "20/10/2026 14:32". */
+    private static String fechaHora(String iso) {
+        if (iso == null || iso.length() < 10) {
+            return "";
+        }
+        String fecha = iso.substring(8, 10) + "/" + iso.substring(5, 7) + "/" + iso.substring(0, 4);
+        return iso.length() >= 16 ? fecha + " " + iso.substring(11, 16) : fecha;
+    }
 
     private static String corto(String id) {
         return id.substring(0, Math.min(8, id.length())).toUpperCase();

@@ -37,11 +37,23 @@ public class AdminDonantesController {
 
     @GetMapping("/admin/donantes")
     public String listado(@RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int pagina,
-                          @RequestParam(required = false) Integer tamanio, Model model,
+                          @RequestParam(required = false) Integer tamanio,
+                          @RequestParam(defaultValue = "activos") String estado,
+                          @RequestParam(required = false) String orden,
+                          @RequestParam(required = false) String direccion, Model model,
                           jakarta.servlet.http.HttpServletRequest pedido) {
         AdminVista.preparar(model, AdminVista.DONANTES);
         int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
-        AdminApi.Pagina<AdminDatos.Donante> resultado = api.donantes(q, pagina, porPagina);
+        String estadoValido = java.util.Set.of("activos", "bajas", "todos").contains(estado) ? estado : "activos";
+        com.donatrack.cliente.web.Ordenamiento ordenamiento = com.donatrack.cliente.web.Ordenamiento.de(orden, direccion, java.util.Set.of("nombre", "documento", "tipo", "baja"), pedido);
+        AdminApi.Pagina<AdminDatos.Donante> resultado = api.donantes(q, estadoValido,
+                new AdminApi.Orden(ordenamiento.campo(), ordenamiento.direccion()), pagina, porPagina);
+        model.addAttribute("ordenamiento", ordenamiento);
+        model.addAttribute("estadoDonantes", estadoValido);
+        model.addAttribute("opcionesEstadoDonantes", java.util.List.of(
+                new com.donatrack.cliente.ui.Ui.Opcion("activos", "Activos"),
+                new com.donatrack.cliente.ui.Ui.Opcion("bajas", "Dados de baja"),
+                new com.donatrack.cliente.ui.Ui.Opcion("todos", "Todos")));
         model.addAttribute("donantes", resultado.contenido());
         model.addAttribute("totalDonantes", resultado.totalElementos());
         model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.de(pagina, resultado.totalPaginas(),
@@ -166,7 +178,7 @@ public class AdminDonantesController {
             AdminVista.avisar(model, "danger", "No se procesó el archivo.", "Elegí un archivo con extensión .csv.");
             return "admin/donantes/importar";
         }
-        String resumen;
+        AdminApi.ResumenImportacion resumen;
         try {
             resumen = api.importarDonantes(nombre, archivo.getBytes());
         } catch (java.io.IOException e) {

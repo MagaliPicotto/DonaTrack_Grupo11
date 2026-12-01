@@ -150,8 +150,8 @@ public class AdminApiDePrueba implements AdminApi {
     }
 
     @Override
-    public String importarDonantes(String nombreArchivo, byte[] contenido) {
-        return "Importados: 3";
+    public ResumenImportacion importarDonantes(String nombreArchivo, byte[] contenido) {
+        return new ResumenImportacion(3, 3, 0, 0, 0, List.of(), "Importados: 3");
     }
 
     @Override

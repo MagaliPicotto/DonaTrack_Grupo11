@@ -26,11 +26,11 @@
                     <caption class="sr-only">Camiones de la flota</caption>
                     <thead>
                     <tr>
-                        <th scope="col">Patente</th>
-                        <th scope="col">Volumen</th>
-                        <th scope="col">Altura</th>
-                        <th scope="col">Peso máximo</th>
-                        <th scope="col">Disponibilidad</th>
+                        <th:block th:replace="~{fragments/orden :: columna(etiqueta='Patente', campo='patente', o=${ordenamiento})}"/>
+                        <th:block th:replace="~{fragments/orden :: columna(etiqueta='Volumen', campo='volumen', o=${ordenamiento})}"/>
+                        <th:block th:replace="~{fragments/orden :: columna(etiqueta='Altura', campo='altura', o=${ordenamiento})}"/>
+                        <th:block th:replace="~{fragments/orden :: columna(etiqueta='Peso máximo', campo='peso', o=${ordenamiento})}"/>
+                        <th:block th:replace="~{fragments/orden :: columna(etiqueta='Disponibilidad', campo='disponible', o=${ordenamiento})}"/>
                         <th scope="col"><span class="sr-only">Acciones</span></th>
                     </tr>
                     </thead>

@@ -306,7 +306,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 /* Callout */
 .dt-callout { padding: 20px 24px; border: 1px solid; border-radius: var(--radius-lg); font: 400 14px/20px var(--font-sans); color: var(--ink); }
 .dt-callout--success { background: var(--surface-tint); border-color: var(--primary-border); }
-.dt-callout--warning { background: var(--warning-soft); border-color: var(--warning); }
+.dt-callout--warning { background: var(--warning-soft); border-color: var(--warning-strong); }
 .dt-callout--danger  { background: var(--danger-soft); border-color: var(--danger-border); }
 .dt-callout--info    { background: var(--info-soft); border-color: var(--info); }
 
@@ -383,7 +383,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 .dt-toast--success .dt-toast__icon { color: var(--primary-strong); }
 .dt-toast--info { border-color: var(--info); }
 .dt-toast--info .dt-toast__icon { color: var(--info-text); }
-.dt-toast--warning { border-color: var(--warning); }
+.dt-toast--warning { border-color: var(--warning-strong); }
 .dt-toast--warning .dt-toast__icon { color: var(--warning-strong); }
 .dt-toast--danger { border-color: var(--danger-border); }
 .dt-toast--danger .dt-toast__icon { color: var(--danger-text); }
@@ -523,3 +523,38 @@ label.dt-btn { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .dt-cargando__spinner { animation-duration: 2.4s; }
 }
+
+/* Línea de tiempo de estados (fragments/linea-tiempo) */
+.dt-timeline { list-style: none; margin: 0; padding: 0; }
+.dt-timeline__item { position: relative; padding: 0 0 20px 32px; }
+.dt-timeline__item::before {
+  content: ""; position: absolute; left: 7px; top: 20px; bottom: 0; width: 2px; background: var(--border);
+}
+.dt-timeline__item:last-child { padding-bottom: 0; }
+.dt-timeline__item:last-child::before { display: none; }
+.dt-timeline__dot {
+  position: absolute; left: 0; top: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--surface); border: 3px solid var(--ink-muted);
+}
+.dt-timeline__dot--success { border-color: var(--primary); }
+.dt-timeline__dot--info    { border-color: var(--info); }
+.dt-timeline__dot--warning { border-color: var(--warning-strong); }
+.dt-timeline__dot--orange  { border-color: var(--orange); }
+.dt-timeline__dot--danger  { border-color: var(--danger); }
+.dt-timeline__item.is-actual .dt-timeline__dot { background: currentColor; box-shadow: 0 0 0 4px var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+.dt-timeline__cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dt-timeline__item > p + p { margin-top: 2px; }
+
+/* Resultado de búsqueda elegible (registrar donación: buscar donante) */
+.dt-resultado { padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.dt-resultado:hover { border-color: var(--primary-border); }
+
+/* Filtro de los selectores largos (js/donatrack.js) */
+.dt-select-filtro { margin-bottom: 8px; }
+
+/* Encabezados de tabla ordenables (fragments/orden) */
+.dt-th-orden { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; color: inherit; text-decoration: none; font: inherit; }
+.dt-th-orden:hover { color: var(--ink); }
+.dt-th-orden__flecha { font-size: 12px; color: var(--ink-muted); opacity: .6; }
+.dt-th-orden.is-activo { color: var(--ink); }
+.dt-th-orden.is-activo .dt-th-orden__flecha { opacity: 1; color: var(--primary-strong); }

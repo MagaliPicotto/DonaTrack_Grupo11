@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!--
+  Línea de tiempo vertical con los cambios de estado de una donación (el último es el estado actual).
+  Uso: <th:block th:replace="~{fragments/linea-tiempo :: lineaTiempo(eventos=${historial})}"/>
+  Cada evento expone: titulo (estado), fecha (texto ya formateado, con hora), detalle (opcional) y tono
+  (success, info, warning, orange, danger o neutral).
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<ol th:fragment="lineaTiempo(eventos)" class="dt-timeline" aria-label="Historial de estados">
+    <li th:each="e, it : ${eventos}" th:class="${'dt-timeline__item' + (it.last ? ' is-actual' : '')}"
+        th:attr="aria-current=${it.last ? 'step' : null}">
+        <span th:class="${'dt-timeline__dot dt-timeline__dot--' + (e.tono != null ? e.tono : 'neutral')}" aria-hidden="true"></span>
+        <div class="dt-timeline__cabecera">
+            <p class="text-label" th:text="${e.titulo}">En depósito</p>
+            <span class="dt-badge dt-badge--soft dt-badge--success" th:if="${it.last}">Actual</span>
+        </div>
+        <p class="text-caption text-muted" th:text="${e.fecha}">20/10/2026 14:32</p>
+        <p class="text-body-sm" th:if="${e.detalle != null}" th:text="${e.detalle}">Donación registrada en el depósito.</p>
+    </li>
+    <li th:if="${#lists.isEmpty(eventos)}" class="text-body-sm text-muted">Todavía no hay cambios de estado.</li>
+</ol>
+
+</body>
+</html>

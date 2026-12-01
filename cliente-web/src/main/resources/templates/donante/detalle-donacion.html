@@ -52,27 +52,7 @@
                     <h2 id="historial-titulo">Historial de estados</h2>
                     <p class="text-muted">Seguimiento de los cambios registrados para esta donación.</p>
                 </div>
-                <div class="dt-tablewrap">
-                    <table class="dt-table">
-                        <caption class="sr-only">Fechas y estados de la donación</caption>
-                        <thead>
-                        <tr>
-                            <th scope="col">Fecha</th>
-                            <th scope="col">Estado</th>
-                            <th scope="col">Detalle</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="evento : ${donacion.historial}">
-                            <td th:text="${evento.fecha}">04/11/2026</td>
-                            <td>
-                                <th:block th:replace="~{fragments/badge :: insignia(texto=${evento.titulo}, tono=${evento.tono}, estilo='status', punto=true)}"/>
-                            </td>
-                            <td th:text="${evento.detalle}">Registramos tu aporte.</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <div class="dt-card"><div class="dt-card__body"><th:block th:replace="~{fragments/linea-tiempo :: lineaTiempo(eventos=${donacion.historial})}"/></div></div>
             </section>
 
             <div class="row section">

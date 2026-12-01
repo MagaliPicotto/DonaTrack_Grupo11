@@ -118,9 +118,7 @@ public class DonanteController {
         List<EnlaceNav> migas = new ArrayList<>(List.of(
                 new EnlaceNav("Inicio", "/donante", false),
                 new EnlaceNav("Mis donaciones", "/donante/donaciones", false)));
-        if (donacion != null) {
-            migas.add(new EnlaceNav("Detalle de donación", "/donante/donaciones/" + donacion.codigo(), false));
-        }
+        // Máximo 3 niveles (E6): el seguimiento cuelga de "Mis donaciones", no del detalle.
         migas.add(new EnlaceNav("Seguimiento", donacion == null ? "/donante/seguimiento"
                 : "/donante/seguimiento/" + donacion.codigo(), true));
         model.addAttribute("migas", migas);

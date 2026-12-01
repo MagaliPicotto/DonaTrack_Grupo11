@@ -61,7 +61,13 @@ public final class AdminDatos {
         }
     }
 
+    /** fecha: dd/MM/yyyy HH:mm. */
     public record Transicion(String estado, String tono, String fecha, String detalle) {
+
+        /** Para la línea de tiempo (fragments/linea-tiempo). */
+        public String titulo() {
+            return estado;
+        }
     }
 
     public record Representante(String nombre, String documento, String cargo, String correo) {
@@ -70,7 +76,18 @@ public final class AdminDatos {
     /** {@code categoriaIncentivo} y {@code puesto} no vienen del servicio de donaciones: quedan null / 0 y no se muestran. */
     public record Donante(String id, String nombre, String tipo, boolean juridica, int puesto, int donaciones, int kilos,
                    String categoriaIncentivo, String documento, String direccion, String correo, String telefono,
-                   String contactoPredeterminado, List<Representante> representantes) {
+                   String contactoPredeterminado, List<Representante> representantes, LocalDate fechaBaja) {
+
+        public Donante(String id, String nombre, String tipo, boolean juridica, int puesto, int donaciones, int kilos,
+                       String categoriaIncentivo, String documento, String direccion, String correo, String telefono,
+                       String contactoPredeterminado, List<Representante> representantes) {
+            this(id, nombre, tipo, juridica, puesto, donaciones, kilos, categoriaIncentivo, documento, direccion, correo,
+                    telefono, contactoPredeterminado, representantes, null);
+        }
+
+        public boolean dadoDeBaja() {
+            return fechaBaja != null;
+        }
     }
 
     public record NecesidadEntidad(String descripcion, String detalle, String tipo, int cubierta, int solicitada, String unidad) {

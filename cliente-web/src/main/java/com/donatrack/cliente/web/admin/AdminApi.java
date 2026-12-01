@@ -37,6 +37,16 @@ public interface AdminApi {
         }
     }
 
+    /** Orden pedido para un listado: campo de la API (por ejemplo "nombre") y "asc" o "desc"; campo null: por defecto. */
+    record Orden(String campo, String direccion) {
+
+        static final Orden NINGUNO = new Orden(null, null);
+
+        Map<String, String> comoParametros() {
+            return campo == null ? Map.of() : Map.of("orden", campo, "direccion", direccion == null ? "asc" : direccion);
+        }
+    }
+
     /** Filtros del listado de donaciones. vencimiento: vencidas, proximos-30, mas-30, sin-vencimiento o null. */
     record FiltroDonaciones(String estado, String categoria, String vencimiento) {
 
@@ -58,7 +68,7 @@ public interface AdminApi {
     // ---------------------------------------------------------------- donaciones
 
     /** Una página de donaciones con los filtros aplicados (en el servicio, en AdminApiRest). */
-    default Pagina<Donacion> donaciones(FiltroDonaciones filtro, int pagina, int tamanio) {
+    default Pagina<Donacion> donaciones(FiltroDonaciones filtro, Orden orden, int pagina, int tamanio) {
         return Pagina.de(donaciones().stream().filter(filtro::acepta).toList(), pagina, tamanio);
     }
 
@@ -121,7 +131,8 @@ public interface AdminApi {
     List<Donante> donantes(String q);
 
     /** Una página de la búsqueda de donantes. */
-    default Pagina<Donante> donantes(String q, int pagina, int tamanio) {
+    /** estado: activos (por defecto), bajas o todos. */
+    default Pagina<Donante> donantes(String q, String estado, Orden orden, int pagina, int tamanio) {
         return Pagina.de(donantes(q), pagina, tamanio);
     }
 
@@ -141,7 +152,15 @@ public interface AdminApi {
     void darDeBajaDonante(String id);
 
     /** donaciones: POST /donantes/importar (CSV). Devuelve el resumen que informa el servicio. */
-    String importarDonantes(String nombreArchivo, byte[] contenido);
+    ResumenImportacion importarDonantes(String nombreArchivo, byte[] contenido);
+
+    /**
+     * Resultado de importar donantes. yaExistian: mismo email que uno registrado (se actualizaron sus datos);
+     * omitidos: el documento ya lo tiene otra persona; detalle: "Fila N: motivo" de omitidos y errores.
+     */
+    record ResumenImportacion(int filasLeidas, int agregados, int yaExistian, int omitidos, int conError,
+                              List<String> detalle, String mensaje) implements java.io.Serializable {
+    }
 
     default List<Donacion> donacionesDeDonante(String idDonante) {
         return donaciones().stream().filter(d -> idDonante.equals(d.idDonante())).toList();
@@ -158,7 +177,7 @@ public interface AdminApi {
     List<Entidad> entidades(String q);
 
     /** Una página de la búsqueda de entidades. */
-    default Pagina<Entidad> entidades(String q, int pagina, int tamanio) {
+    default Pagina<Entidad> entidades(String q, Orden orden, int pagina, int tamanio) {
         return Pagina.de(entidades(q), pagina, tamanio);
     }
 

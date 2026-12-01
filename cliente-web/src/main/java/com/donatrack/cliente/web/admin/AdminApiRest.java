@@ -149,6 +149,15 @@ public class AdminApiRest implements AdminApi {
         return t == null || t.isBlank() ? null : LocalDate.parse(t.substring(0, 10));
     }
 
+    /** "2026-10-20T14:32:05" → "20/10/2026 14:32" (o solo la fecha si no trae hora). */
+    static String fechaHora(String iso) {
+        if (iso == null || iso.length() < 10) {
+            return "";
+        }
+        String fecha = iso.substring(8, 10) + "/" + iso.substring(5, 7) + "/" + iso.substring(0, 4);
+        return iso.length() >= 16 ? fecha + " " + iso.substring(11, 16) : fecha;
+    }
+
     private static String contacto(JsonNode contactos, String... tipos) {
         for (String tipo : tipos) {
             for (JsonNode c : contactos) {
@@ -193,8 +202,10 @@ public class AdminApiRest implements AdminApi {
     }
 
     @Override
-    public Pagina<Donacion> donaciones(FiltroDonaciones filtro, int pagina, int tamanio) {
-        return pagina("/donaciones-independientes", filtrosDonaciones(filtro), pagina, tamanio, AdminApiRest::donacion);
+    public Pagina<Donacion> donaciones(FiltroDonaciones filtro, Orden orden, int pagina, int tamanio) {
+        Map<String, String> consulta = new LinkedHashMap<>(filtrosDonaciones(filtro));
+        consulta.putAll(orden.comoParametros());
+        return pagina("/donaciones-independientes", consulta, pagina, tamanio, AdminApiRest::donacion);
     }
 
     @Override
@@ -232,9 +243,7 @@ public class AdminApiRest implements AdminApi {
             if (detalle == null && texto(t, "patenteCamion") != null) {
                 detalle = "Camión " + texto(t, "patenteCamion");
             }
-            String fecha = texto(t, "fecha");
-            resultado.add(new Transicion(estado.getEtiqueta(), estado.getTono(),
-                    fecha == null ? "" : fecha.substring(0, 10), detalle));
+            resultado.add(new Transicion(estado.getEtiqueta(), estado.getTono(), fechaHora(texto(t, "fecha")), detalle));
         }
         return resultado;
     }
@@ -374,7 +383,7 @@ public class AdminApiRest implements AdminApi {
         return new Donante(n.path("id").asText(), nombre, tipo, juridica, 0,
                 n.has("cantidadDonaciones") ? n.path("cantidadDonaciones").asInt() : donaciones, 0, null,
                 documento.trim(), direccion, contacto(contactos, "MAIL"), contacto(contactos, "SMS", "WHATSAPP"),
-                predeterminado(contactos), List.of());
+                predeterminado(contactos), List.of(), fecha(n, "fechaBaja"));
     }
 
     private static String etiquetaJuridica(String tipo) {
@@ -392,8 +401,13 @@ public class AdminApiRest implements AdminApi {
     }
 
     @Override
-    public Pagina<Donante> donantes(String q, int pagina, int tamanio) {
-        return pagina("/donantes", filtroTexto(q), pagina, tamanio, n -> donante(n, 0));
+    public Pagina<Donante> donantes(String q, String estado, Orden orden, int pagina, int tamanio) {
+        Map<String, String> consulta = new LinkedHashMap<>(filtroTexto(q));
+        if (estado != null && !estado.isBlank()) {
+            consulta.put("estado", estado);
+        }
+        consulta.putAll(orden.comoParametros());
+        return pagina("/donantes", consulta, pagina, tamanio, n -> donante(n, 0));
     }
 
     @Override
@@ -519,7 +533,7 @@ public class AdminApiRest implements AdminApi {
     }
 
     @Override
-    public String importarDonantes(String nombreArchivo, byte[] contenido) {
+    public ResumenImportacion importarDonantes(String nombreArchivo, byte[] contenido) {
         MultiValueMap<String, Object> partes = new LinkedMultiValueMap<>();
         partes.add("archivo", new ByteArrayResource(contenido) {
             @Override
@@ -528,7 +542,7 @@ public class AdminApiRest implements AdminApi {
             }
         });
         // Con miles de filas donaciones tarda minutos (crea cada donante y su perfil en incentivos): sin timeout.
-        return donaciones.sinTimeout().multipartRequest("/donantes/importar", partes, String.class);
+        return donaciones.sinTimeout().multipartRequest("/donantes/importar", partes, ResumenImportacion.class);
     }
 
     // ---------------------------------------------------------------- entidades
@@ -549,8 +563,10 @@ public class AdminApiRest implements AdminApi {
     }
 
     @Override
-    public Pagina<Entidad> entidades(String q, int pagina, int tamanio) {
-        return pagina("/entidades", filtroTexto(q), pagina, tamanio, n -> entidad(n, List.of()));
+    public Pagina<Entidad> entidades(String q, Orden orden, int pagina, int tamanio) {
+        Map<String, String> consulta = new LinkedHashMap<>(filtroTexto(q));
+        consulta.putAll(orden.comoParametros());
+        return pagina("/entidades", consulta, pagina, tamanio, n -> entidad(n, List.of()));
     }
 
     @Override

@@ -44,25 +44,42 @@
     var caja = document.createElement('div');
     caja.className = 'pub-popup';
 
-    var titulo = document.createElement('p');
-    titulo.className = 'pub-popup__titulo text-label';
+    // 1) Tipo de organización como antetítulo, 2) nombre como título, 3) rubro como subtítulo.
+    caja.appendChild(parrafo(tipos[punto.tipoJuridico] || punto.tipoJuridico || '', 'pub-popup__tipo text-caption'));
+    var titulo = document.createElement('h3');
+    titulo.className = 'pub-popup__titulo';
     titulo.textContent = punto.razonSocial;
     caja.appendChild(titulo);
+    if (punto.rubro) caja.appendChild(parrafo(punto.rubro, 'text-body-sm text-muted'));
 
-    caja.appendChild(parrafo((tipos[punto.tipoJuridico] || punto.tipoJuridico) + ' · ' + punto.rubro, 'text-body-sm text-muted'));
-    caja.appendChild(parrafo(punto.ciudad));
+    // 4) Datos con su etiqueta, la cantidad de donaciones destacada.
+    var datosLista = document.createElement('dl');
+    datosLista.className = 'pub-popup__datos';
+    function dato(etiqueta, valor, destacado) {
+      var dt = document.createElement('dt');
+      dt.className = 'text-caption text-muted';
+      dt.textContent = etiqueta;
+      var dd = document.createElement('dd');
+      dd.className = destacado ? 'pub-popup__destacado' : 'text-body-sm';
+      dd.textContent = valor;
+      datosLista.appendChild(dt);
+      datosLista.appendChild(dd);
+    }
     var cantidad = Number(punto.donacionesRecibidas) || 0;
-    caja.appendChild(parrafo(cantidad + (cantidad === 1 ? ' donación recibida' : ' donaciones recibidas')));
-    if (punto.ultimaEntrega) caja.appendChild(parrafo('Última entrega: ' + fecha(punto.ultimaEntrega)));
+    dato('Donaciones recibidas', String(cantidad), true);
+    if (punto.ciudad) dato('Ubicación', punto.ciudad);
+    if (punto.ultimaEntrega) dato('Última entrega', fecha(punto.ultimaEntrega));
+    caja.appendChild(datosLista);
 
     var enlace = document.createElement('a');
-    enlace.className = 'pub-enlace text-label';
+    enlace.className = 'pub-popup__accion dt-btn dt-btn--outline dt-btn--sm';
     enlace.href = (datos.urlEntidad || '/entidades/') + encodeURIComponent(punto.idEntidad);
     enlace.textContent = 'Ver entidad';
     enlace.setAttribute('aria-label', 'Ver entidad ' + punto.razonSocial);
     caja.appendChild(enlace);
     return caja;
   }
+
 
   var mapa = window.L.map(contenedor, { scrollWheelZoom: false }).setView([-34.62, -58.55], 10);
 

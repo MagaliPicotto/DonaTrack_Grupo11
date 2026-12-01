@@ -37,11 +37,16 @@ public class AdminEntidadesController {
 
     @GetMapping("/admin/entidades")
     public String listado(@RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int pagina,
-                          @RequestParam(required = false) Integer tamanio, Model model,
+                          @RequestParam(required = false) Integer tamanio,
+                          @RequestParam(required = false) String orden,
+                          @RequestParam(required = false) String direccion, Model model,
                           jakarta.servlet.http.HttpServletRequest pedido) {
         AdminVista.preparar(model, AdminVista.ENTIDADES);
         int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
-        AdminApi.Pagina<AdminDatos.Entidad> resultado = api.entidades(q, pagina, porPagina);
+        com.donatrack.cliente.web.Ordenamiento ordenamiento = com.donatrack.cliente.web.Ordenamiento.de(orden, direccion, java.util.Set.of("nombre", "tipo", "ciudad"), pedido);
+        AdminApi.Pagina<AdminDatos.Entidad> resultado = api.entidades(q,
+                new AdminApi.Orden(ordenamiento.campo(), ordenamiento.direccion()), pagina, porPagina);
+        model.addAttribute("ordenamiento", ordenamiento);
         model.addAttribute("entidades", resultado.contenido());
         model.addAttribute("totalEntidades", resultado.totalElementos());
         model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.de(pagina, resultado.totalPaginas(),
