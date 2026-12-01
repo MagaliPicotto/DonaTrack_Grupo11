@@ -73,6 +73,14 @@ public class UsuariosInternosController {
         gestor.deshabilitar(id);
     }
 
+    @Operation(summary = "Volver a habilitar un usuario (uso interno)", description = "Se usa al reactivar una persona "
+        + "dada de baja: puede volver a iniciar sesión con su contraseña de siempre.")
+    @PatchMapping("/{id}/habilitar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void habilitar(@PathVariable String id) {
+        gestor.habilitar(id);
+    }
+
     @Operation(summary = "Cambiar el email de un usuario (uso interno)", description = "409 si el email ya lo usa otro.")
     @PatchMapping("/{id}/email")
     @ResponseStatus(HttpStatus.NO_CONTENT)

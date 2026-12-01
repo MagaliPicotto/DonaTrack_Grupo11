@@ -106,6 +106,15 @@ public class GestorUsuariosInternos {
         }
     }
 
+    /** La persona dada de baja se reactivó: su usuario vuelve a poder iniciar sesión. 404 si no existe. */
+    public void habilitar(String idUsuario) {
+        Usuario usuario = keycloak.buscar(idUsuario)
+            .orElseThrow(() -> new NoEncontradoException("No existe el usuario " + idUsuario));
+        if (!usuario.estaActivo()) {
+            keycloak.habilitar(idUsuario);
+        }
+    }
+
     /** La persona cambió su contacto MAIL: pasa a ser su email de ingreso. ConflictoException si ya lo usa otro. */
     public void cambiarEmail(String idUsuario, String email) {
         keycloak.buscar(idUsuario).orElseThrow(() -> new NoEncontradoException("No existe el usuario " + idUsuario));

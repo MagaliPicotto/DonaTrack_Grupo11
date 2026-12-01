@@ -36,8 +36,9 @@ import com.donaciones.serviciodonacionesydonantes.persona.services.GestorPersona
 
 class GestorEntidadesBeneficiariasTest {
     private final NecesidadRepository necesidadRepository = mock(NecesidadRepository.class);
+    private final GestorPersonas gestorPersonas = mock(GestorPersonas.class);
     private final GestorEntidadesBeneficiarias gestor =
-        new GestorEntidadesBeneficiarias(new RepositorioEnMemoria(), necesidadRepository, mock(GestorPersonas.class));
+        new GestorEntidadesBeneficiarias(new RepositorioEnMemoria(), necesidadRepository, gestorPersonas);
 
     private EntidadBeneficiaria entidad(String cuit) {
         PersonaJuridica personaJuridica = mock(PersonaJuridica.class);
@@ -109,6 +110,36 @@ class GestorEntidadesBeneficiariasTest {
         gestor.validarDocumentoDisponible("30111111111", primera.getId());
         assertThrows(ConflictoException.class,
             () -> gestor.validarDocumentoDisponible("30222222222", primera.getId()));
+    }
+
+    @Test
+    void reactivar_dadaDeBaja_quedaActivaYHabilitaElUsuario() {
+        EntidadBeneficiaria entidad = gestor.crear(entidad("30111111111"));
+        gestor.darDeBaja(entidad.getId());
+
+        gestor.reactivar(entidad.getId());
+
+        assertEquals(null, entidad.getFechaBaja());
+        verify(gestorPersonas).alReactivar(entidad.getPersonaJuridica());
+    }
+
+    @Test
+    void reactivar_activa_409() {
+        EntidadBeneficiaria entidad = gestor.crear(entidad("30111111111"));
+
+        assertThrows(ConflictoException.class, () -> gestor.reactivar(entidad.getId()));
+        verify(gestorPersonas, org.mockito.Mockito.never()).alReactivar(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void reactivar_siAutenticacionFalla_sigueDadaDeBaja() {
+        EntidadBeneficiaria entidad = gestor.crear(entidad("30111111111"));
+        gestor.darDeBaja(entidad.getId());
+        doThrow(new RuntimeException("keycloak caído")).when(gestorPersonas).alReactivar(entidad.getPersonaJuridica());
+
+        assertThrows(RuntimeException.class, () -> gestor.reactivar(entidad.getId()));
+
+        assertNotNull(entidad.getFechaBaja());
     }
 
     @Test
@@ -185,13 +216,13 @@ class GestorEntidadesBeneficiariasTest {
         }
 
         @Override
-        public List<EntidadBeneficiaria> buscarPagina(String texto,
+        public List<EntidadBeneficiaria> buscarPagina(String texto, Boolean bajas,
                 com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado orden, int pagina, int tamanio) {
             throw new UnsupportedOperationException("No se usa en estos tests");
         }
 
         @Override
-        public long contar(String texto) {
+        public long contar(String texto, Boolean bajas) {
             throw new UnsupportedOperationException("No se usa en estos tests");
         }
 

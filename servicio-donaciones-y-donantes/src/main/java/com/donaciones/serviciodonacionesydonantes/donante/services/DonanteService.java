@@ -201,6 +201,22 @@ public class DonanteService {
         }
     }
 
+    /**
+     * Deshace la baja: el donante vuelve a listarse y a poder donar, su usuario vuelve a estar habilitado y se le
+     * crea de nuevo el perfil de incentivos (la baja lo borra). 404 si no existe; 409 si no estaba dado de baja.
+     */
+    public void reactivar(UUID id) {
+        Donante donante = buscarPorId(id);
+        if (!donante.estaDadoDeBaja()) {
+            throw new ConflictoException("El donante " + id + " no está dado de baja.");
+        }
+        // Primero el usuario: si autenticación falla, el donante sigue dado de baja.
+        gestorPersonas.alReactivar(donante.getPersona());
+        donante.reactivar();
+        donanteRepository.guardar(donante);
+        crearPerfilIncentivo(donante);
+    }
+
     public Donante buscarPorId(UUID id) {
         return donanteRepository.buscarPorId(id)
                 .orElseThrow(() -> new NoEncontradoException("No se encontró el donante con id: " + id));

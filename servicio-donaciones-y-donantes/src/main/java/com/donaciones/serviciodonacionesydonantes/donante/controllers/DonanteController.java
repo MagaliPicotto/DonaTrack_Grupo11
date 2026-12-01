@@ -161,6 +161,14 @@ public class DonanteController {
         return ResponseEntity.noContent().build();
     }
 
+    /** Deshace la baja: vuelve a listarse, puede donar e iniciar sesión. 409 si no estaba dado de baja. */
+    @Roles(Rol.ADMIN)
+    @PatchMapping("/{id}/reactivar")
+    public ResponseEntity<Void> reactivar(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
+        donanteService.reactivar(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @Roles({Rol.ADMIN, Rol.DONANTE})
     @GetMapping("/{id}")
     public ResponseEntity<DonanteDetalleResponse> buscarPorId(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {

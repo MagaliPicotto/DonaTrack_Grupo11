@@ -101,6 +101,13 @@ public class GestorPersonas {
         }
     }
 
+    /** La persona se reactivó: su usuario vuelve a estar habilitado (puede iniciar sesión con su contraseña). */
+    public void alReactivar(Persona persona) {
+        if (persona.tieneUsuario()) {
+            clienteAutenticacion.habilitarUsuario(persona.getIdUsuario());
+        }
+    }
+
     /**
      * Cambió el contacto MAIL de la persona: pasa a ser su email de ingreso. Una persona con usuario no puede quedarse
      * sin contacto MAIL (400) ni usar un email que ya es de otro usuario (409).

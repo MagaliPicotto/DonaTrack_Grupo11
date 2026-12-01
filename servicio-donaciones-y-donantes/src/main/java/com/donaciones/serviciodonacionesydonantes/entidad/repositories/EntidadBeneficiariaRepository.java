@@ -30,10 +30,10 @@ public interface EntidadBeneficiariaRepository {
      * Página de entidades ordenadas por razón social (pagina empieza en 0). texto: coincidencia parcial, sin
      * distinguir mayúsculas, en razón social, rubro o ciudad; null no filtra.
      */
-    /** orden: nombre, tipo o ciudad; null ordena por nombre. */
-    List<EntidadBeneficiaria> buscarPagina(String texto, OrdenListado orden, int pagina, int tamanio);
+    /** bajas: null solo las activas, true solo las dadas de baja, false todas. orden: nombre, tipo o ciudad. */
+    List<EntidadBeneficiaria> buscarPagina(String texto, Boolean bajas, OrdenListado orden, int pagina, int tamanio);
 
-    long contar(String texto);
+    long contar(String texto, Boolean bajas);
 
     Optional<EntidadBeneficiaria> buscarPorCuit(String cuit);
 

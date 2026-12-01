@@ -129,4 +129,24 @@ class GestorUsuariosInternosTest {
     private static AltaUsuarioLote alta(String email, Rol rol) {
         return new AltaUsuarioLote(UUID.randomUUID(), email, "Ana", "", rol);
     }
+
+    @Test
+    void habilitar_usuarioDadoDeBaja_loVuelveAHabilitar() {
+        when(keycloak.buscar("u-9")).thenReturn(Optional.of(
+            new Usuario("u-9", "ana@mail.com", "Ana", "Perez", Rol.DONANTE, false, null)));
+
+        gestor.habilitar("u-9");
+
+        verify(keycloak).habilitar("u-9");
+    }
+
+    @Test
+    void habilitar_usuarioYaActivo_noHaceNada() {
+        when(keycloak.buscar("u-9")).thenReturn(Optional.of(
+            new Usuario("u-9", "ana@mail.com", "Ana", "Perez", Rol.DONANTE, true, null)));
+
+        gestor.habilitar("u-9");
+
+        verify(keycloak, never()).habilitar("u-9");
+    }
 }

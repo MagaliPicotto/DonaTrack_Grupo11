@@ -136,6 +136,17 @@ public class ClienteAutenticacion {
         }
     }
 
+    /** Vuelve a habilitar el usuario de una persona reactivada. */
+    public void habilitarUsuario(String idUsuario) {
+        try {
+            restClient.patch().uri("/usuarios/{id}/habilitar", idUsuario).retrieve().toBodilessEntity();
+        } catch (HttpClientErrorException.NotFound e) {
+            // El usuario ya no existe en Keycloak: la persona queda activa sin usuario (se le puede dar uno nuevo).
+        } catch (RestClientException e) {
+            throw new ServicioExternoException("No se pudo habilitar el usuario en el servicio de autenticación", e);
+        }
+    }
+
     /** Cambia el email de ingreso del usuario. ConflictoException si ya lo usa otro usuario. */
     public void cambiarEmail(String idUsuario, String email) {
         try {

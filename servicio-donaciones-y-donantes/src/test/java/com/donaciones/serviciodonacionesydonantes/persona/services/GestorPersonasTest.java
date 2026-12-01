@@ -45,6 +45,20 @@ class GestorPersonasTest {
     }
 
     @Test
+    void reactivacionDePersonaConUsuario_habilitaElUsuario() {
+        gestorPersonas.alReactivar(persona("u-1"));
+
+        verify(autenticacion).habilitarUsuario("u-1");
+    }
+
+    @Test
+    void reactivacionDePersonaSinUsuario_noLlamaAAutenticacion() {
+        gestorPersonas.alReactivar(persona(null));
+
+        verify(autenticacion, never()).habilitarUsuario(anyString());
+    }
+
+    @Test
     void cambioDeEmail_actualizaElEmailDeIngreso() {
         gestorPersonas.alCambiarEmail(persona("u-1"), "viejo@mail.com", "nuevo@mail.com");
 

@@ -13,6 +13,9 @@ import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.services.GestorUsuarioActual;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.models.UsuarioLogueado;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -57,13 +60,37 @@ public class EntidadBeneficiariaController {
     private final VerificadorPropiedad verificadorPropiedad;
     private final GestorRegistro gestorRegistro;
 
+    private final GestorUsuarioActual usuarioActual;
+
+    /** estado de la API (activas, bajas o todas) → filtro. Las dadas de baja solo las ve el admin (o un servicio). */
+    private Boolean bajas(String estado) {
+        if (estado == null || estado.isBlank() || estado.equalsIgnoreCase("activas")) {
+            return null;
+        }
+        UsuarioLogueado quien = usuarioActual.obtener();
+        if (quien == null || (quien.getRol() != Rol.ADMIN && quien.getRol() != Rol.SERVICIO)) {
+            throw new com.donaciones.serviciodonacionesydonantes.excepciones.SinPermisoException(
+                "Solo un administrador puede ver las entidades dadas de baja.");
+        }
+        if (estado.equalsIgnoreCase("bajas")) {
+            return true;
+        }
+        if (estado.equalsIgnoreCase("todas")) {
+            return false;
+        }
+        throw new com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException(
+            "estado es activas, bajas o todas.");
+    }
+
     public EntidadBeneficiariaController(
             GestorEntidadesBeneficiarias gestorEntidadesBeneficiarias,
             GestorNecesidades gestorNecesidades,
             GestorDonaciones gestorDonaciones,
             DonacionResponseMapper donacionResponseMapper,
             VerificadorPropiedad verificadorPropiedad,
-            GestorRegistro gestorRegistro) {
+            GestorRegistro gestorRegistro,
+            GestorUsuarioActual usuarioActual) {
+        this.usuarioActual = usuarioActual;
         this.gestorEntidadesBeneficiarias = gestorEntidadesBeneficiarias;
         this.gestorNecesidades = gestorNecesidades;
         this.gestorDonaciones = gestorDonaciones;
@@ -77,15 +104,16 @@ public class EntidadBeneficiariaController {
     public PaginaResponse<EntidadResponse> obtenerTodas(
             @Parameter(description = "Busca en razón social, rubro y ciudad (coincidencia parcial).", example = "comedor")
                 @RequestParam(required = false) String q,
+            @Parameter(description = "activas (por defecto), bajas o todas. Las dadas de baja solo las ve el admin.") @RequestParam(required = false) String estado,
             @Parameter(description = "Ordenar por: nombre (por defecto), tipo o ciudad.") @RequestParam(required = false) String orden,
             @Parameter(description = "asc o desc.") @RequestParam(required = false) String direccion,
             @Parameter(description = "Número de página, empieza en 0.") @RequestParam(defaultValue = "0") int pagina,
             @Parameter(description = "Elementos por página (1 a 100).") @RequestParam(defaultValue = "20") int tamanio) {
         PaginaResponse.validar(pagina, tamanio);
-        List<EntidadResponse> contenido = gestorEntidadesBeneficiarias.buscarPagina(q, OrdenListado.de(orden, direccion), pagina, tamanio).stream()
+        List<EntidadResponse> contenido = gestorEntidadesBeneficiarias.buscarPagina(q, bajas(estado), OrdenListado.de(orden, direccion), pagina, tamanio).stream()
             .map(this::respuesta)
             .toList();
-        return PaginaResponse.de(contenido, pagina, tamanio, gestorEntidadesBeneficiarias.contar(q));
+        return PaginaResponse.de(contenido, pagina, tamanio, gestorEntidadesBeneficiarias.contar(q, bajas(estado)));
     }
 
     @Publico
@@ -171,6 +199,14 @@ public class EntidadBeneficiariaController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id) {
         gestorEntidadesBeneficiarias.darDeBaja(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Deshace la baja: vuelve a listarse, sus necesidades participan de la asignación y puede iniciar sesión. */
+    @Roles(Rol.ADMIN)
+    @PatchMapping("/{id}/reactivar")
+    public ResponseEntity<Void> reactivar(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable("id") UUID id) {
+        gestorEntidadesBeneficiarias.reactivar(id);
         return ResponseEntity.noContent().build();
     }
 
