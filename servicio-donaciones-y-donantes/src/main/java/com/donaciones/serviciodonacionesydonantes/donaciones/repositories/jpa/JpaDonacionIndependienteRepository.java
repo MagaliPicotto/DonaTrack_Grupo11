@@ -18,6 +18,7 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionInde
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.DonacionIndependienteRepository;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.FiltroDonaciones;
 
 import jakarta.persistence.EntityManager;
@@ -135,7 +136,7 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
     public List<DonacionIndependiente> buscar(FiltroDonaciones filtro, int pagina, int tamanio) {
         Condiciones condiciones = Condiciones.de(filtro);
         var consulta = em.createQuery(
-            "select s from DonacionIndependiente s" + condiciones.where() + " order by s.donacion.fecha desc, s.id",
+            "select s from DonacionIndependiente s" + condiciones.where() + ordenPagina(filtro),
             DonacionIndependiente.class);
         condiciones.parametros().forEach(consulta::setParameter);
         List<DonacionIndependiente> segmentos = consulta
@@ -168,6 +169,18 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
                 EstadoDonacion.class)
             .setParameter("id", idDonacion)
             .getResultList();
+    }
+
+    /** Campos por los que se puede ordenar el listado (parámetro "orden" de la API). */
+    private static final Map<String, String> ORDENES = Map.of(
+        "fecha", "s.donacion.fecha",
+        "descripcion", "lower(s.donacion.descripcion)",
+        "categoria", "s.subcategoria.categoria.nombre",
+        "vencimiento", "s.fechaVencimiento",
+        "estado", "s.tipoEstadoDonacion");
+
+    private static String ordenPagina(FiltroDonaciones filtro) {
+        return OrdenListado.clausula(filtro == null ? null : filtro.orden(), ORDENES, "s.donacion.fecha desc", "s.id");
     }
 
     /**

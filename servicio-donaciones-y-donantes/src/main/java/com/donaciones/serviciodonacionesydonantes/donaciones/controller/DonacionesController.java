@@ -51,6 +51,7 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionRespons
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionResponseMapper;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.EstadoHistorialResponse;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.PaginaResponse;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.FiltroDonaciones;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.RegistrarDonacionRequest;
 import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
@@ -189,6 +190,8 @@ public class DonacionesController {
         @Parameter(description = "Fecha de vencimiento, desde (inclusive).", example = "2026-12-01") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vencimientoDesde,
         @Parameter(description = "Fecha de vencimiento, hasta (inclusive).", example = "2026-12-31") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vencimientoHasta,
         @Parameter(description = "true: solo las que no vencen; false: solo las que tienen vencimiento.") @RequestParam(required = false) Boolean sinVencimiento,
+        @Parameter(description = "Ordenar por: fecha, descripcion, categoria, vencimiento o estado. Por defecto, las más nuevas primero.") @RequestParam(required = false) String orden,
+        @Parameter(description = "asc o desc.") @RequestParam(required = false) String direccion,
         @Parameter(description = "Número de página, empieza en 0.") @RequestParam(defaultValue = "0") int pagina,
         @Parameter(description = "Elementos por página (1 a 100).") @RequestParam(defaultValue = "20") int tamanio
     ) {
@@ -199,7 +202,7 @@ public class DonacionesController {
         }
         FiltroDonaciones filtro = new FiltroDonaciones(
             idDonante, idEntidad, estado, categoria, subcategoria, fechaDesde, fechaHasta, entregadaDesde, entregadaHasta, ids,
-            vencimientoDesde, vencimientoHasta, sinVencimiento);
+            vencimientoDesde, vencimientoHasta, sinVencimiento, OrdenListado.de(orden, direccion));
         boolean conDonante = puedeVerTodasLasDonaciones();
         List<DonacionResponse> contenido = gestorDonaciones.buscarDonacionesIndependientes(filtro, pagina, tamanio).stream()
             .map(donacion -> donacionResponseMapper.de(donacion))

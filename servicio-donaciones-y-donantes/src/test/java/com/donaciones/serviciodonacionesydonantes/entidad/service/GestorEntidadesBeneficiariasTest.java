@@ -185,7 +185,8 @@ class GestorEntidadesBeneficiariasTest {
         }
 
         @Override
-        public List<EntidadBeneficiaria> buscarPagina(String texto, int pagina, int tamanio) {
+        public List<EntidadBeneficiaria> buscarPagina(String texto,
+                com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado orden, int pagina, int tamanio) {
             throw new UnsupportedOperationException("No se usa en estos tests");
         }
 

@@ -262,13 +262,16 @@ class DonanteServiceTest {
         public List<Donante> buscarPagina(
                 String texto,
                 com.donaciones.serviciodonacionesydonantes.persona.models.TipoPersona tipo,
+                Boolean bajas,
+                com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado orden,
                 int pagina,
                 int tamanio) {
             throw new UnsupportedOperationException("No se usa en estos tests");
         }
 
         @Override
-        public long contar(String texto, com.donaciones.serviciodonacionesydonantes.persona.models.TipoPersona tipo) {
+        public long contar(String texto, com.donaciones.serviciodonacionesydonantes.persona.models.TipoPersona tipo,
+                Boolean bajas) {
             throw new UnsupportedOperationException("No se usa en estos tests");
         }
 

@@ -25,17 +25,26 @@ class ImportacionDonantesServiceTest {
     @Test
     void importar_csv_delegaEnElImportadorCsv_yPideLosUsuariosEnSegundoPlano() throws Exception {
         MockMultipartFile archivo = archivo("donantes.csv");
-        List<UUID> procesados = List.of(UUID.randomUUID(), UUID.randomUUID());
-        when(csv.importarArchivo(archivo)).thenReturn(procesados);
+        ResultadoImportacion resultado = new ResultadoImportacion();
+        UUID nuevo = UUID.randomUUID();
+        UUID existente = UUID.randomUUID();
+        resultado.filaLeida();
+        resultado.agregado(nuevo);
+        resultado.filaLeida();
+        resultado.existente(existente);
+        when(csv.importarArchivo(archivo)).thenReturn(resultado);
 
-        assertTrue(servicio.importarArchivo(archivo).contains("2 donantes procesados"));
+        var respuesta = servicio.importarArchivo(archivo);
+
+        assertTrue(respuesta.agregados() == 1 && respuesta.yaExistian() == 1 && respuesta.filasLeidas() == 2);
         verify(csv).importarArchivo(archivo);
-        verify(asignador).asignarEnSegundoPlano(procesados);
+        verify(asignador).asignarEnSegundoPlano(List.of(nuevo, existente));
     }
 
     @Test
     void importar_xlsx_delegaEnElImportadorXlsx() throws Exception {
         MockMultipartFile archivo = archivo("donantes.XLSX");
+        when(xlsx.importarArchivo(archivo)).thenReturn(new ResultadoImportacion());
 
         servicio.importarArchivo(archivo);
 

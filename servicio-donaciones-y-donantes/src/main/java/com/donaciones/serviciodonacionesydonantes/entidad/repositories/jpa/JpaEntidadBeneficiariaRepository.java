@@ -1,6 +1,8 @@
 package com.donaciones.serviciodonacionesydonantes.entidad.repositories.jpa;
 
 import java.util.List;
+
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -51,9 +53,9 @@ public class JpaEntidadBeneficiariaRepository implements EntidadBeneficiariaRepo
     }
 
     @Override
-    public List<EntidadBeneficiaria> buscarPagina(String texto, int pagina, int tamanio) {
+    public List<EntidadBeneficiaria> buscarPagina(String texto, OrdenListado orden, int pagina, int tamanio) {
         var consulta = em.createQuery(
-                "select e" + DESDE_BUSQUEDA + filtroTexto(texto) + " order by p.razonSocial, e.id",
+                "select e" + DESDE_BUSQUEDA + filtroTexto(texto) + OrdenListado.clausula(orden, ORDENES, "lower(p.razonSocial) asc", "e.id"),
                 EntidadBeneficiaria.class);
         if (texto != null) {
             consulta.setParameter("texto", "%" + texto.toLowerCase() + "%");
@@ -71,6 +73,12 @@ public class JpaEntidadBeneficiariaRepository implements EntidadBeneficiariaRepo
     }
 
     // left join: una dirección sin ciudad no debe sacar a la entidad del listado.
+    /** Campos por los que se puede ordenar (parámetro "orden" de la API). */
+    private static final java.util.Map<String, String> ORDENES = java.util.Map.of(
+            "nombre", "lower(p.razonSocial)",
+            "tipo", "p.tipoJuridico",
+            "ciudad", "c.nombre");
+
     private static final String DESDE_BUSQUEDA = " from EntidadBeneficiaria e join e.personaJuridica p"
             + " left join p.direccion d left join d.ciudad c";
 

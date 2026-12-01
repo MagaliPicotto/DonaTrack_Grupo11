@@ -1,6 +1,8 @@
 package com.donaciones.serviciodonacionesydonantes.entidad.repositories;
 
 import java.util.List;
+
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,7 +30,8 @@ public interface EntidadBeneficiariaRepository {
      * Página de entidades ordenadas por razón social (pagina empieza en 0). texto: coincidencia parcial, sin
      * distinguir mayúsculas, en razón social, rubro o ciudad; null no filtra.
      */
-    List<EntidadBeneficiaria> buscarPagina(String texto, int pagina, int tamanio);
+    /** orden: nombre, tipo o ciudad; null ordena por nombre. */
+    List<EntidadBeneficiaria> buscarPagina(String texto, OrdenListado orden, int pagina, int tamanio);
 
     long contar(String texto);
 

@@ -2,6 +2,8 @@ package com.donaciones.serviciodonacionesydonantes.entidad.service;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -44,8 +46,8 @@ public class GestorEntidadesBeneficiarias {
     }
 
     /** Página de entidades sin cargar sus necesidades. texto busca en razón social, rubro y ciudad (opcional). */
-    public List<EntidadBeneficiaria> buscarPagina(String texto, int pagina, int tamanio) {
-        return entidadRepository.buscarPagina(normalizar(texto), pagina, tamanio);
+    public List<EntidadBeneficiaria> buscarPagina(String texto, OrdenListado orden, int pagina, int tamanio) {
+        return entidadRepository.buscarPagina(normalizar(texto), orden, pagina, tamanio);
     }
 
     public long contar(String texto) {

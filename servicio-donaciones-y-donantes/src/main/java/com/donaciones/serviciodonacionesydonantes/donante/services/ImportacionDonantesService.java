@@ -6,6 +6,8 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+
+import com.donaciones.serviciodonacionesydonantes.donante.dto.ResultadoImportacionResponse;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
@@ -33,7 +35,7 @@ public class ImportacionDonantesService {
         );
     }
 
-    public String importarArchivo(MultipartFile archivo) throws IOException {
+    public ResultadoImportacionResponse importarArchivo(MultipartFile archivo) throws IOException {
 
         String extension = verificarExtension(
                 archivo.getOriginalFilename()
@@ -47,13 +49,11 @@ public class ImportacionDonantesService {
             );
         }
 
-        List<UUID> procesados = importador.importarArchivo(archivo);
+        ResultadoImportacion resultado = importador.importarArchivo(archivo);
         // Las personas ya quedaron guardadas; los usuarios (y sus mails con la contraseña temporal) se generan
         // en segundo plano porque con miles de filas tarda minutos.
-        asignadorUsuarios.asignarEnSegundoPlano(procesados);
-
-        return "La importacion se realizo correctamente: " + procesados.size() + " donantes procesados. "
-            + "Los usuarios de quienes no tenían se generan en segundo plano y les llega su contraseña por mail.";
+        asignadorUsuarios.asignarEnSegundoPlano(resultado.procesados());
+        return ResultadoImportacionResponse.de(resultado);
 
     }
 

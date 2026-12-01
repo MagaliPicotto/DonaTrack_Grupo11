@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -74,23 +76,41 @@ public class JpaDonanteRepository implements DonanteRepository {
     }
 
     @Override
-    public List<Donante> buscarPagina(String texto, TipoPersona tipo, int pagina, int tamanio) {
-        var consulta = em.createQuery("select d from Donante d" + filtroBusqueda(texto, tipo) + " order by d.id", Donante.class);
+    public List<Donante> buscarPagina(String texto, TipoPersona tipo, Boolean bajas, OrdenListado orden, int pagina,
+            int tamanio) {
+        // Las uniones con humana y jurídica son para poder ordenar por nombre (cada donante tiene una sola de las dos).
+        var consulta = em.createQuery("select d from Donante d"
+                + " left join PersonaHumana h on h.id = d.persona.id left join PersonaJuridica j on j.id = d.persona.id"
+                + filtroBusqueda(texto, tipo, bajas)
+                + OrdenListado.clausula(orden, ORDENES, NOMBRE + " asc", "d.id"), Donante.class);
         parametrosBusqueda(texto, tipo).forEach(consulta::setParameter);
         return consulta.setFirstResult(pagina * tamanio).setMaxResults(tamanio).getResultList();
     }
 
     @Override
-    public long contar(String texto, TipoPersona tipo) {
-        var consulta = em.createQuery("select count(d) from Donante d" + filtroBusqueda(texto, tipo), Long.class);
+    public long contar(String texto, TipoPersona tipo, Boolean bajas) {
+        var consulta = em.createQuery("select count(d) from Donante d" + filtroBusqueda(texto, tipo, bajas), Long.class);
         parametrosBusqueda(texto, tipo).forEach(consulta::setParameter);
         return consulta.getSingleResult();
     }
 
     // Cada condición va solo si el filtro viene (Postgres no infiere el tipo de un parámetro null).
-    private static String filtroBusqueda(String texto, TipoPersona tipo) {
+    private static final String NOMBRE = "lower(coalesce(j.razonSocial, concat(h.nombre, ' ', h.apellido)))";
+
+    /** Campos por los que se puede ordenar (parámetro "orden" de la API). */
+    private static final Map<String, String> ORDENES = Map.of(
+        "nombre", NOMBRE,
+        "documento", "d.persona.documento.detalle",
+        "tipo", "d.persona.tipoPersona",
+        "baja", "d.fechaBaja");
+
+    private static String filtroBusqueda(String texto, TipoPersona tipo, Boolean bajas) {
         List<String> condiciones = new ArrayList<>();
-        condiciones.add("d.fechaBaja is null"); // los dados de baja no se listan
+        if (bajas == null) {
+            condiciones.add("d.fechaBaja is null"); // por defecto solo los activos
+        } else if (bajas) {
+            condiciones.add("d.fechaBaja is not null");
+        }
         if (texto != null) {
             condiciones.add("(lower(d.persona.documento.detalle) like :texto"
                 + " or exists (select 1 from PersonaHumana h where h.id = d.persona.id"

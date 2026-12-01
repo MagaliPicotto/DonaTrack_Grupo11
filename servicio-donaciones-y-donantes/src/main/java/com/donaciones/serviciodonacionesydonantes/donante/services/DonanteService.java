@@ -7,6 +7,9 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado;
+import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
@@ -138,12 +141,28 @@ public class DonanteService {
      * Página de donantes. texto busca en nombre, apellido, razón social y documento; tipo es "HUMANA" o
      * "JURIDICA" (como en la API). Ambos opcionales.
      */
-    public List<Donante> listarPagina(String texto, String tipo, int pagina, int tamanio) {
-        return donanteRepository.buscarPagina(normalizarTexto(texto), tipoPersona(tipo), pagina, tamanio);
+    public List<Donante> listarPagina(String texto, String tipo, String estado, OrdenListado orden, int pagina,
+            int tamanio) {
+        return donanteRepository.buscarPagina(normalizarTexto(texto), tipoPersona(tipo), bajas(estado), orden, pagina,
+            tamanio);
     }
 
-    public long contar(String texto, String tipo) {
-        return donanteRepository.contar(normalizarTexto(texto), tipoPersona(tipo));
+    public long contar(String texto, String tipo, String estado) {
+        return donanteRepository.contar(normalizarTexto(texto), tipoPersona(tipo), bajas(estado));
+    }
+
+    /** estado de la API (activos, bajas o todos) → filtro del repositorio. 400 si no es ninguno. */
+    private static Boolean bajas(String estado) {
+        if (estado == null || estado.isBlank() || estado.equalsIgnoreCase("activos")) {
+            return null;
+        }
+        if (estado.equalsIgnoreCase("bajas")) {
+            return true;
+        }
+        if (estado.equalsIgnoreCase("todos")) {
+            return false;
+        }
+        throw new SolicitudInvalidaException("estado es activos, bajas o todos.");
     }
 
     private static String normalizarTexto(String texto) {

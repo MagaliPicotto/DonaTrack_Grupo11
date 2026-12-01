@@ -7,6 +7,8 @@ import com.donaciones.serviciodonacionesydonantes.autorizacion.models.Rol;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Roles;
 import java.util.ArrayList;
 import java.util.List;
+
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
@@ -75,10 +77,12 @@ public class EntidadBeneficiariaController {
     public PaginaResponse<EntidadResponse> obtenerTodas(
             @Parameter(description = "Busca en razón social, rubro y ciudad (coincidencia parcial).", example = "comedor")
                 @RequestParam(required = false) String q,
+            @Parameter(description = "Ordenar por: nombre (por defecto), tipo o ciudad.") @RequestParam(required = false) String orden,
+            @Parameter(description = "asc o desc.") @RequestParam(required = false) String direccion,
             @Parameter(description = "Número de página, empieza en 0.") @RequestParam(defaultValue = "0") int pagina,
             @Parameter(description = "Elementos por página (1 a 100).") @RequestParam(defaultValue = "20") int tamanio) {
         PaginaResponse.validar(pagina, tamanio);
-        List<EntidadResponse> contenido = gestorEntidadesBeneficiarias.buscarPagina(q, pagina, tamanio).stream()
+        List<EntidadResponse> contenido = gestorEntidadesBeneficiarias.buscarPagina(q, OrdenListado.de(orden, direccion), pagina, tamanio).stream()
             .map(this::respuesta)
             .toList();
         return PaginaResponse.de(contenido, pagina, tamanio, gestorEntidadesBeneficiarias.contar(q));
