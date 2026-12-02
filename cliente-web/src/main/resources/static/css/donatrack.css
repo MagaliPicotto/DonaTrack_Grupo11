@@ -306,7 +306,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 /* Callout */
 .dt-callout { padding: 20px 24px; border: 1px solid; border-radius: var(--radius-lg); font: 400 14px/20px var(--font-sans); color: var(--ink); }
 .dt-callout--success { background: var(--surface-tint); border-color: var(--primary-border); }
-.dt-callout--warning { background: var(--warning-soft); border-color: var(--warning); }
+.dt-callout--warning { background: var(--warning-soft); border-color: var(--warning-strong); }
 .dt-callout--danger  { background: var(--danger-soft); border-color: var(--danger-border); }
 .dt-callout--info    { background: var(--info-soft); border-color: var(--info); }
 
@@ -383,7 +383,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 .dt-toast--success .dt-toast__icon { color: var(--primary-strong); }
 .dt-toast--info { border-color: var(--info); }
 .dt-toast--info .dt-toast__icon { color: var(--info-text); }
-.dt-toast--warning { border-color: var(--warning); }
+.dt-toast--warning { border-color: var(--warning-strong); }
 .dt-toast--warning .dt-toast__icon { color: var(--warning-strong); }
 .dt-toast--danger { border-color: var(--danger-border); }
 .dt-toast--danger .dt-toast__icon { color: var(--danger-text); }
@@ -391,6 +391,12 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 /* Avisos de error de conexión (fragments/toast :: avisosConexion): esquina inferior derecha */
 .dt-toasts { position: fixed; z-index: 1100; right: var(--space-4); bottom: var(--space-4); left: var(--space-4); display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); pointer-events: none; }
 .dt-toasts .dt-toast { pointer-events: auto; }
+/* Aviso del resultado de una acción: arriba a la derecha, debajo de la barra (los de conexión van abajo). */
+.dt-toasts--arriba { top: 88px; bottom: auto; }
+.dt-toasts .dt-toast { animation: dt-toast-entra .2s ease-out; transition: opacity .2s, transform .2s; }
+.dt-toasts .dt-toast.is-saliendo { opacity: 0; transform: translateX(16px); }
+@keyframes dt-toast-entra { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dt-toasts .dt-toast { animation: none; transition: none; } }
 
 /* Footer */
 .dt-footer { margin-top: var(--space-12); border-top: 1px solid var(--border); background: var(--surface); }
@@ -486,3 +492,201 @@ label.dt-btn { cursor: pointer; }
 .dt-modal__foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; padding: 16px 24px 24px; border-top: 1px solid var(--border); }
 .dt-modal__avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-strong); font: 600 16px/1 var(--font-sans); }
 
+
+/* Indicador de carga global (fragments/layout + js/donatrack.js) */
+.dt-cargando {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 24, 31, 0.28);
+}
+.dt-cargando[hidden] { display: none; }
+.dt-cargando__caja {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px rgba(20, 24, 31, 0.18);
+  max-width: calc(100vw - 32px);
+}
+.dt-cargando__spinner {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  border: 3px solid var(--primary-soft);
+  border-top-color: var(--primary);
+  animation: dt-girar 0.8s linear infinite;
+}
+@keyframes dt-girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .dt-cargando__spinner { animation-duration: 2.4s; }
+}
+
+/* Línea de tiempo de estados (fragments/linea-tiempo) */
+.dt-timeline { list-style: none; margin: 0; padding: 0; }
+.dt-timeline__item { position: relative; padding: 0 0 20px 32px; }
+.dt-timeline__item::before {
+  content: ""; position: absolute; left: 7px; top: 20px; bottom: 0; width: 2px; background: var(--border);
+}
+.dt-timeline__item:last-child { padding-bottom: 0; }
+.dt-timeline__item:last-child::before { display: none; }
+.dt-timeline__dot {
+  position: absolute; left: 0; top: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--surface); border: 3px solid var(--ink-muted);
+}
+.dt-timeline__dot.dt-tono-success { border-color: var(--primary); }
+.dt-timeline__dot.dt-tono-info    { border-color: var(--info); }
+.dt-timeline__dot.dt-tono-warning { border-color: var(--warning-strong); }
+.dt-timeline__dot.dt-tono-orange  { border-color: var(--orange); }
+.dt-timeline__dot.dt-tono-danger  { border-color: var(--danger); }
+.dt-timeline__item.is-actual .dt-timeline__dot { background: currentColor; box-shadow: 0 0 0 4px var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+.dt-timeline__cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dt-timeline__item > p + p { margin-top: 2px; }
+
+/* Resultado de búsqueda elegible (registrar donación: buscar donante) */
+.dt-resultado { padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.dt-resultado:hover { border-color: var(--primary-border); }
+
+/* Filtro de los selectores largos (js/donatrack.js) */
+/* Lista desplegable con búsqueda (js/donatrack.js): un campo de texto en lugar del select, que queda oculto. */
+.dt-combo { position: relative; }
+.dt-combo__nativo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.dt-combo__campo { padding-right: 40px; }
+.dt-combo__lista {
+  position: fixed; z-index: 60; margin: 0; padding: 4px; list-style: none; max-height: 280px; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-card);
+}
+.dt-combo__opcion { min-height: 44px; display: flex; align-items: center; padding: 8px 12px; border-radius: var(--radius-sm); cursor: pointer; }
+.dt-combo__opcion:hover, .dt-combo__opcion.is-activa { background: var(--primary-soft); }
+.dt-combo__opcion[aria-selected="true"] { font-weight: 600; }
+.dt-combo__nada { padding: 8px 12px; color: var(--ink-muted); }
+
+/* Campos que se muestran según otro (data-dt-mostrar-si) */
+[data-dt-mostrar-si][hidden] { display: none; }
+
+/* Botón "Página principal" de la barra de las áreas: en el celular queda solo el ícono. */
+@media (max-width: 640px) { .dt-nav__principal-texto { display: none; } }
+
+/* Encabezados de tabla ordenables (fragments/orden) */
+.dt-th-orden { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; color: inherit; text-decoration: none; font: inherit; }
+.dt-th-orden:hover { color: var(--ink); }
+.dt-th-orden__flecha { font-size: 12px; color: var(--ink-muted); opacity: .6; }
+.dt-th-orden.is-activo { color: var(--ink); }
+.dt-th-orden.is-activo .dt-th-orden__flecha { opacity: 1; color: var(--primary-strong); }
+
+/* Tooltip de ayuda (fragments/tooltip) */
+.dt-field__cabecera { display: flex; align-items: center; gap: 4px; }
+.dt-tip { position: relative; display: inline-flex; vertical-align: middle; }
+.dt-tip__boton {
+  /* Ícono de 20 px con área clickeable de 48 px (el margen negativo evita que agrande la fila). */
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 48px; height: 48px; margin: -14px -12px; padding: 0;
+  border: 0; background: transparent; cursor: help;
+}
+.dt-tip__icono {
+  display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--info-soft); border: 1px solid var(--info); color: var(--info-text); font: 700 12px/1 var(--font-sans);
+}
+.dt-tip__boton:hover .dt-tip__icono { background: var(--info); color: #fff; }
+.dt-tip__burbuja {
+  /* Fija (la ubica js/donatrack.js): ninguna tarjeta la recorta. */
+  position: fixed; z-index: 60; left: 0; top: 0;
+  width: max-content; max-width: min(280px, 80vw); padding: 8px 12px; border-radius: var(--radius-md);
+  background: var(--ink); color: #fff; font: 400 13px/18px var(--font-sans); text-align: left;
+  box-shadow: 0 6px 18px rgba(20, 24, 31, .2); visibility: hidden; opacity: 0; transition: opacity .12s;
+  pointer-events: none;
+}
+.dt-tip:hover .dt-tip__burbuja, .dt-tip__boton:focus-visible + .dt-tip__burbuja,
+.dt-tip.is-abierto .dt-tip__burbuja { visibility: visible; opacity: 1; }
+
+/* Guía de primeros pasos (fragments/primeros-pasos) */
+.dt-guia { padding: 16px 20px; border: 1px solid var(--primary-border); border-radius: var(--radius-lg); background: var(--surface-tint); }
+.dt-guia__cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dt-guia__pasos { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.dt-guia__pasos li { display: flex; gap: 10px; align-items: flex-start; font: 400 14px/20px var(--font-sans); color: var(--ink); }
+.dt-guia__numero { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  border-radius: 50%; background: var(--primary); color: var(--on-primary); font: 600 13px/1 var(--font-sans); }
+
+/* Rutas de los camiones (admin/rutas + js/admin/rutas.js) */
+.rutas-filtro__acciones { align-self: flex-end; }
+.rutas-mapa { height: 420px; border-radius: 12px; }
+@media (max-width: 640px) { .rutas-mapa { height: 320px; } }
+.rutas-leyenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+.rutas-leyenda li { display: inline-flex; align-items: center; gap: 6px; }
+/* Ver una sola ruta: la tarjeta elegida se marca y el resto de la leyenda se atenúa. */
+.rutas-leyenda li.is-atenuado { opacity: .4; }
+.rutas-tarjeta.is-seleccionada { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft), var(--shadow-card); }
+.rutas-tarjeta .dt-btn[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); }
+.rutas-leyenda__color { width: 14px; height: 14px; border-radius: 3px; }
+.rutas-icono { background: none; border: 0; }
+
+/* Seguimiento (donante y entidad): camión con su patente y pin del destino. */
+.dt-icono-mapa { background: none; border: 0; }
+.seguimiento-camion {
+  display: inline-flex; align-items: center; gap: 4px; transform: translate(-50%, -50%); padding: 4px 8px;
+  border-radius: 999px; border: 2px solid var(--primary); background: var(--surface); color: var(--primary-strong);
+  font: 700 12px/1 var(--font-sans); white-space: nowrap; box-shadow: 0 2px 6px rgba(20, 24, 31, .25);
+}
+/* Pin de una entidad en cualquier mapa (público y seguimiento): el mismo en todo el sitio. */
+.dt-pin-entidad { display: inline-block; color: var(--primary-strong); transform: translate(-50%, -100%); line-height: 0; }
+.rutas-marcador { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 6px; margin: -13px 0 0 -13px;
+  border-radius: 13px; white-space: nowrap; border: 2px solid #fff; color: #fff; font: 700 12px/1 var(--font-sans); box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.rutas-marcador.is-cerrada { background: #8a8f98; }
+.rutas-camion { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; transform: translate(-50%, -50%);
+  border-radius: 50%; border: 3px solid var(--primary); background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.rutas-paradas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rutas-parada { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.rutas-parada.is-cerrada { background: var(--bg); }
+.rutas-parada__datos { flex: 1; min-width: 0; }
+.rutas-parada__datos p { margin: 0; overflow-wrap: anywhere; }
+.rutas-parada__numero { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--surface-muted); color: var(--ink); font: 700 13px/1 var(--font-sans); }
+.rutas-parada__numero.rutas-tono-success { background: var(--primary-soft); color: var(--primary-strong); }
+.rutas-parada__numero.rutas-tono-orange  { background: var(--orange-soft); color: var(--orange-text); }
+.rutas-parada__numero.rutas-tono-danger  { background: var(--danger-soft); color: var(--danger-text); }
+
+/* Inicio de sesión (autenticacion/login): tarjeta con el formulario y panel de DonaTrack al costado. */
+.dt-login { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 48px; align-items: stretch; padding-block: 48px; }
+.dt-login__tarjeta { padding: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-card); }
+.dt-login__olvido { margin-top: -8px; text-align: right; }
+/* "o" entre el formulario y "Continuar con Google". */
+.dt-login__separador { display: flex; align-items: center; gap: 12px; margin: 0; }
+.dt-login__separador::before, .dt-login__separador::after { content: ""; flex: 1; border-top: 1px solid var(--dt-border, #e5e7eb); }
+.dt-login__olvido a, .dt-login__registro a { display: inline-flex; align-items: center; min-height: 48px; }
+.dt-login__registro { padding-top: 16px; border-top: 1px solid var(--border); text-align: center; }
+.dt-login__panel { display: flex; flex-direction: column; justify-content: center; gap: 24px; padding: 40px; border-radius: var(--radius-xl); background: var(--primary-strong); color: #fff; }
+.dt-login__antetitulo { margin: 0; font: 600 13px/16px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; opacity: .9; }
+.dt-login__lema { margin: 0; color: #fff; font: 700 32px/40px var(--font-sans); letter-spacing: -0.02em; }
+.dt-login__pasos { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; font: 400 16px/24px var(--font-sans); }
+.dt-login__pasos li { display: flex; align-items: flex-start; gap: 12px; }
+.dt-login__pasos .dt-icon { flex: none; margin-top: 2px; }
+.dt-login__ilustraciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.dt-login__ilustraciones img { width: 100%; height: auto; border-radius: var(--radius-lg); }
+@media (max-width: 900px) {
+  .dt-login { grid-template-columns: 1fr; padding-block: 24px; }
+  .dt-login__tarjeta { width: 100%; max-width: 480px; margin-inline: auto; padding: 24px; }
+  .dt-login__panel { display: none; }
+}
+
+/* Casilla con su texto (por ejemplo, los choferes de un camión): toda la fila se puede tocar (48 px de alto). */
+.dt-check { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; }
+.dt-check:hover { background: var(--surface-muted); }
+.dt-check input { width: 20px; height: 20px; accent-color: var(--primary); flex: none; }
+.dt-check > span { display: flex; flex-direction: column; }
+
+/* Hoja de ruta del chofer: la próxima parada se destaca. */
+.dt-item.is-proxima { border-left: 4px solid var(--primary); padding-left: 12px; background: var(--primary-soft); border-radius: var(--radius-md); }
+
+/* Hoja de ruta del chofer: la siguiente parada, destacada. */
+.chofer-siguiente { display: grid; gap: 8px; padding: 16px; border-radius: var(--radius-md); border: 2px solid var(--primary); background: var(--primary-soft); }
+.chofer-siguiente p { margin: 0; overflow-wrap: anywhere; }
+.chofer-siguiente__numero { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--primary); color: #fff; font-weight: 700; }

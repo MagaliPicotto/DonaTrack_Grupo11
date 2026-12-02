@@ -1,5 +1,6 @@
 package com.donatrack.cliente.web.admin;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +22,55 @@ import com.donatrack.cliente.web.admin.AdminDatos.Transicion;
  */
 public interface AdminApi {
 
+    /** Elementos por página de los listados del admin, si no se elige otro. */
+    int TAMANIO_PAGINA = 20;
+
+    /** Una página de un listado: numero empieza en 0. */
+    record Pagina<T>(List<T> contenido, int numero, int totalPaginas, long totalElementos) {
+
+        /** Página armada en memoria (para implementaciones que ya tienen la lista completa). */
+        public static <T> Pagina<T> de(List<T> todos, int numero, int tamanio) {
+            int totalPaginas = Math.max(1, (int) Math.ceil(todos.size() / (double) tamanio));
+            int desde = Math.min(Math.max(0, numero) * tamanio, todos.size());
+            return new Pagina<>(todos.subList(desde, Math.min(desde + tamanio, todos.size())), numero, totalPaginas,
+                    todos.size());
+        }
+    }
+
+    /** Orden pedido para un listado: campo de la API (por ejemplo "nombre") y "asc" o "desc"; campo null: por defecto. */
+    record Orden(String campo, String direccion) {
+
+        static final Orden NINGUNO = new Orden(null, null);
+
+        Map<String, String> comoParametros() {
+            return campo == null ? Map.of() : Map.of("orden", campo, "direccion", direccion == null ? "asc" : direccion);
+        }
+    }
+
+    /** Filtros del listado de donaciones. vencimiento: vencidas, proximos-30, mas-30, sin-vencimiento o null. */
+    record FiltroDonaciones(String estado, String categoria, String vencimiento) {
+
+        boolean acepta(Donacion d) {
+            LocalDate hoy = LocalDate.now();
+            boolean estadoOk = estado == null || estado.isBlank() || d.estado().name().equals(estado);
+            boolean categoriaOk = categoria == null || categoria.isBlank() || categoria.equals(d.categoria());
+            boolean vencimientoOk = switch (vencimiento == null ? "" : vencimiento) {
+                case "vencidas" -> d.vencida();
+                case "proximos-30" -> d.vencimiento() != null && !d.vencida() && !d.vencimiento().isAfter(hoy.plusDays(30));
+                case "mas-30" -> d.vencimiento() != null && d.vencimiento().isAfter(hoy.plusDays(30));
+                case "sin-vencimiento" -> d.vencimiento() == null;
+                default -> true;
+            };
+            return estadoOk && categoriaOk && vencimientoOk;
+        }
+    }
+
     // ---------------------------------------------------------------- donaciones
+
+    /** Una página de donaciones con los filtros aplicados (en el servicio, en AdminApiRest). */
+    default Pagina<Donacion> donaciones(FiltroDonaciones filtro, Orden orden, int pagina, int tamanio) {
+        return Pagina.de(donaciones().stream().filter(filtro::acepta).toList(), pagina, tamanio);
+    }
 
     /** Todas las donaciones independientes, de cualquier estado (donaciones: GET /donaciones-independientes). */
     List<Donacion> donaciones();
@@ -36,8 +85,18 @@ public interface AdminApi {
         return donaciones().stream().filter(Donacion::pendienteDeAsignar).toList();
     }
 
+    /** Para el panel: las primeras {@code cantidad} pendientes y el total (una sola página). */
+    default Pagina<Donacion> pendientesDeAsignar(int cantidad) {
+        return Pagina.de(pendientesDeAsignar(), 0, cantidad);
+    }
+
     /** Donaciones con entrega fallida, con el motivo informado. */
     List<Donacion> entregasFallidas();
+
+    /** Para el panel: las primeras {@code cantidad} entregas fallidas y el total (una sola página). */
+    default Pagina<Donacion> entregasFallidas(int cantidad) {
+        return Pagina.de(entregasFallidas(), 0, cantidad);
+    }
 
     /** Cantidad de entregas fallidas (campana del admin). */
     int cantidadEntregasFallidas();
@@ -81,6 +140,12 @@ public interface AdminApi {
     /** Busca por nombre, apellido, razón social o documento (parámetro q del servicio); sin texto trae todos. */
     List<Donante> donantes(String q);
 
+    /** Una página de la búsqueda de donantes. */
+    /** estado: activos (por defecto), bajas o todos. */
+    default Pagina<Donante> donantes(String q, String estado, Orden orden, int pagina, int tamanio) {
+        return Pagina.de(donantes(q), pagina, tamanio);
+    }
+
     /** donaciones: GET /donantes/{id}; vacío si no existe. */
     Optional<Donante> donante(String id);
 
@@ -96,8 +161,21 @@ public interface AdminApi {
     /** donaciones: DELETE /donantes/{id}. */
     void darDeBajaDonante(String id);
 
+    /** donaciones: PATCH /donantes/{id}/reactivar (deshace la baja y vuelve a habilitar su usuario). */
+    default void reactivarDonante(String id) {
+        throw new UnsupportedOperationException("reactivarDonante");
+    }
+
     /** donaciones: POST /donantes/importar (CSV). Devuelve el resumen que informa el servicio. */
-    String importarDonantes(String nombreArchivo, byte[] contenido);
+    ResumenImportacion importarDonantes(String nombreArchivo, byte[] contenido);
+
+    /**
+     * Resultado de importar donantes. yaExistian: mismo email que uno registrado (se actualizaron sus datos);
+     * omitidos: el documento ya lo tiene otra persona; detalle: "Fila N: motivo" de omitidos y errores.
+     */
+    record ResumenImportacion(int filasLeidas, int agregados, int yaExistian, int omitidos, int conError,
+                              List<String> detalle, String mensaje) implements java.io.Serializable {
+    }
 
     default List<Donacion> donacionesDeDonante(String idDonante) {
         return donaciones().stream().filter(d -> idDonante.equals(d.idDonante())).toList();
@@ -113,6 +191,12 @@ public interface AdminApi {
     /** Busca por texto (parámetro q del servicio); sin texto trae todas. */
     List<Entidad> entidades(String q);
 
+    /** Una página de la búsqueda de entidades. */
+    /** estado: activas (por defecto) o bajas. */
+    default Pagina<Entidad> entidades(String q, String estado, Orden orden, int pagina, int tamanio) {
+        return Pagina.de(entidades(q), pagina, tamanio);
+    }
+
     /** donaciones: GET /entidades/{id} y sus necesidades; vacío si no existe. */
     Optional<Entidad> entidad(String id);
 
@@ -124,6 +208,11 @@ public interface AdminApi {
 
     /** donaciones: DELETE /entidades/{id}. */
     void darDeBajaEntidad(String id);
+
+    /** donaciones: PATCH /entidades/{id}/reactivar (deshace la baja y vuelve a habilitar su usuario). */
+    default void reactivarEntidad(String id) {
+        throw new UnsupportedOperationException("reactivarEntidad");
+    }
 
     // ---------------------------------------------------------------- asignación
 
@@ -145,8 +234,70 @@ public interface AdminApi {
 
     void eliminarCamion(String patente);
 
+    /** autenticación: GET /choferes (para elegir los choferes habilitados de cada camión). */
+    default List<AdminDatos.Chofer> choferes() {
+        return List.of();
+    }
+
+    // ---------------------------------------------------------------- usuarios internos (choferes y administradores)
+
+    /** autenticación: GET /choferes o GET /admins (solo los activos). tipo: "choferes" o "admins". */
+    default List<AdminDatos.UsuarioInterno> usuariosInternos(String tipo) {
+        return usuariosInternos(tipo, false);
+    }
+
+    /** bajas: false = activos, true = dados de baja (autenticación: ?estado=bajas). */
+    default List<AdminDatos.UsuarioInterno> usuariosInternos(String tipo, boolean bajas) {
+        throw new UnsupportedOperationException("usuariosInternos");
+    }
+
+    /** autenticación: PATCH /{tipo}/{id}/reactivar (vuelve a poder iniciar sesión). */
+    default void reactivarUsuarioInterno(String tipo, String id) {
+        throw new UnsupportedOperationException("reactivarUsuarioInterno");
+    }
+
+    /** autenticación: GET /{tipo}/{id}; vacío si no existe. */
+    default Optional<AdminDatos.UsuarioInterno> usuarioInterno(String tipo, String id) {
+        return usuariosInternos(tipo).stream().filter(u -> u.id().equals(id)).findFirst();
+    }
+
+    /** autenticación: POST /choferes (le llega por mail una contraseña temporal). */
+    default void crearChofer(String nombre, String apellido, String email) {
+        throw new UnsupportedOperationException("crearChofer");
+    }
+
+    /** autenticación: POST /admins (le llega por mail una contraseña temporal, igual que a los choferes). */
+    default void crearAdmin(String nombre, String apellido, String email) {
+        throw new UnsupportedOperationException("crearAdmin");
+    }
+
+    /** autenticación: PUT /{tipo}/{id} (email, nombre y apellido). */
+    default void modificarUsuarioInterno(String tipo, String id, String nombre, String apellido, String email) {
+        throw new UnsupportedOperationException("modificarUsuarioInterno");
+    }
+
+    /** autenticación: DELETE /{tipo}/{id} (baja lógica: ya no puede iniciar sesión). */
+    default void darDeBajaUsuarioInterno(String tipo, String id) {
+        throw new UnsupportedOperationException("darDeBajaUsuarioInterno");
+    }
+
+    /** broker: PATCH /rutas/chofer (pasa la ruta de un día a otro chofer). */
+    default void reasignarChofer(String patente, LocalDate fecha, String idChofer) {
+        throw new UnsupportedOperationException("reasignarChofer");
+    }
+
     /** broker: GET /rutas?patente&fecha de cada camión, para hoy; los camiones sin ruta no aparecen. */
     List<RutaCamion> rutasDelDia();
+
+    /**
+     * Rutas de todos los camiones para una fecha, con sus paradas en orden de recorrido y la ubicación de cada
+     * camión. (En AdminApiRest: broker /camiones, /rutas, /entregas, /camiones/{patente}/ubicacion; entidades de
+     * donaciones.)
+     */
+    default List<AdminDatos.RutaDetalle> rutas(LocalDate fecha) {
+        return rutasDelDia().stream()
+                .map(r -> new AdminDatos.RutaDetalle(r.patente(), r.fecha(), List.of(), null, null)).toList();
+    }
 
     // ---------------------------------------------------------------- ranking y panel
 

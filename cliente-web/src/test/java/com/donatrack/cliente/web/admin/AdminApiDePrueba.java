@@ -32,6 +32,8 @@ public class AdminApiDePrueba implements AdminApi {
     public static final String ENTREGADA = "33333333-3333-3333-3333-333333333333";
     public static final String DONANTE = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
     public static final String ENTIDAD = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+    public static final String DONANTE_BAJA = "cccccccc-cccc-cccc-cccc-cccccccccccc";
+    public static final String ENTIDAD_BAJA = "dddddddd-dddd-dddd-dddd-dddddddddddd";
 
     final List<String> acciones = new ArrayList<>();
 
@@ -46,11 +48,87 @@ public class AdminApiDePrueba implements AdminApi {
     private static final Donante UN_DONANTE = new Donante(DONANTE, "Arcos Plateados S.A.", "Empresa", true, 0, 3, 0, null,
             "CUIT 30-12345678-9", "San Martín 100, Rosario", "contacto@arcos.com", "341 555 0000", "MAIL", List.of());
 
+    private static final Donante DONANTE_DADO_DE_BAJA = new Donante(DONANTE_BAJA, "Lucía Gómez", "Persona", false, 0, 1, 0, null,
+            "DNI 30111222", "Mitre 50, Rosario", "lucia@mail.com", null, "MAIL", List.of(), LocalDate.of(2026, 11, 20));
+
+    private static final Entidad ENTIDAD_DADA_DE_BAJA = new Entidad(ENTIDAD_BAJA, "Hogar del Sur", "30-70000000-1", "ONG", "Hogar",
+            "Sarmiento 10", "Rosario", "Santa Fe", null, "sur@hogar.org", null, 0, List.of(), List.of(), LocalDate.of(2026, 11, 21));
+
     private static final Entidad UNA_ENTIDAD = new Entidad(ENTIDAD, "Comedor Norte", "30-71234567-1", "ONG", "Comedor", "Belgrano 200",
             "Rosario", "Santa Fe", "341 555 1111", "norte@comedor.org", null, 4, List.of(),
             List.of(new NecesidadEntidad("Arroz", "Para viandas", "Recurrente", 10, 40, "KILOGRAMO")));
 
-    private static final Camion UN_CAMION = new Camion("AB123CD", 16, 2.5, 3000, true);
+    public static final String JUAN = "u-chofer-juan";
+    public static final String ANA = "u-chofer-ana";
+
+    private static final Camion UN_CAMION = new Camion("AB123CD", 16, 2.5, 3000, true, List.of(JUAN, ANA));
+
+    @Override
+    public List<AdminDatos.Chofer> choferes() {
+        return List.of(new AdminDatos.Chofer(ANA, "Ana Gómez", "ana@donatrack.com", true),
+                new AdminDatos.Chofer(JUAN, "Juan Pérez", "juan@donatrack.com", true));
+    }
+
+    @Override
+    public List<AdminDatos.UsuarioInterno> usuariosInternos(String tipo, boolean bajas) {
+        if (bajas) {
+            return "admins".equals(tipo) ? List.of()
+                    : List.of(new AdminDatos.UsuarioInterno("choferes", "u-chofer-baja", "Luis", "Vega", "luis@donatrack.com", null, false));
+        }
+        return "admins".equals(tipo)
+                ? List.of(new AdminDatos.UsuarioInterno("admins", "u-admin", "Carla", "Méndez", "admin@donatrack.com", LocalDate.of(2026, 1, 10), true),
+                        new AdminDatos.UsuarioInterno("admins", "u-otro-admin", "Raúl", "Sosa", "raul@donatrack.com", null, true))
+                : List.of(new AdminDatos.UsuarioInterno("choferes", JUAN, "Juan", "Pérez", "juan@donatrack.com", LocalDate.of(2026, 11, 2), true),
+                        new AdminDatos.UsuarioInterno("choferes", ANA, "Ana", "Gómez", "ana@donatrack.com", LocalDate.of(2026, 11, 5), true),
+                        new AdminDatos.UsuarioInterno("choferes", "u-chofer-pedro", "Pedro", "Ruiz", "pedro@donatrack.com", null, true));
+    }
+
+    @Override
+    public void crearChofer(String nombre, String apellido, String email) {
+        if ("repetido@donatrack.com".equals(email)) {
+            throw new com.donatrack.cliente.conexiones.errores.ConexionException("autenticacion", 409, "Ya existe.", null);
+        }
+        acciones.add("crear chofer " + nombre + " " + apellido + " " + email);
+    }
+
+    @Override
+    public void crearAdmin(String nombre, String apellido, String email) {
+        acciones.add("crear admin " + email);
+    }
+
+    @Override
+    public Optional<AdminDatos.UsuarioInterno> usuarioInterno(String tipo, String id) {
+        return java.util.stream.Stream.concat(usuariosInternos(tipo, false).stream(), usuariosInternos(tipo, true).stream())
+                .filter(u -> u.id().equals(id)).findFirst();
+    }
+
+    @Override
+    public void reactivarUsuarioInterno(String tipo, String id) {
+        acciones.add("reactivar " + tipo + " " + id);
+    }
+
+    @Override
+    public void modificarUsuarioInterno(String tipo, String id, String nombre, String apellido, String email) {
+        acciones.add("modificar " + tipo + " " + id + " " + email);
+    }
+
+    @Override
+    public void darDeBajaUsuarioInterno(String tipo, String id) {
+        acciones.add("baja " + tipo + " " + id);
+    }
+
+    @Override
+    public void reasignarChofer(String patente, LocalDate fecha, String idChofer) {
+        acciones.add("reasignar " + patente + " " + fecha + " " + idChofer);
+    }
+
+    /** Una ruta en curso, iniciada por Juan a las 8:15. */
+    @Override
+    public List<AdminDatos.RutaDetalle> rutas(LocalDate fecha) {
+        return List.of(new AdminDatos.RutaDetalle("AB123CD", fecha,
+                List.of(new AdminDatos.ParadaRuta(1, "Belgrano 200, Rosario", "Comedor Norte", "EN_TRASLADO", 2, -32.9, -60.6)),
+                -32.95, -60.65, JUAN, java.time.LocalDateTime.of(fecha, java.time.LocalTime.of(8, 15))));
+    }
 
     @Override
     public List<Donacion> donaciones() {
@@ -119,8 +197,21 @@ public class AdminApiDePrueba implements AdminApi {
     }
 
     @Override
+    public Pagina<Donante> donantes(String q, String estado, Orden orden, int pagina, int tamanio) {
+        return Pagina.de("bajas".equals(estado) ? List.of(DONANTE_DADO_DE_BAJA) : donantes(q), pagina, tamanio);
+    }
+
+    @Override
     public Optional<Donante> donante(String id) {
+        if (DONANTE_BAJA.equals(id)) {
+            return Optional.of(DONANTE_DADO_DE_BAJA);
+        }
         return DONANTE.equals(id) ? Optional.of(UN_DONANTE) : Optional.empty();
+    }
+
+    @Override
+    public void reactivarDonante(String id) {
+        acciones.add("reactivar donante " + id);
     }
 
     @Override
@@ -150,8 +241,8 @@ public class AdminApiDePrueba implements AdminApi {
     }
 
     @Override
-    public String importarDonantes(String nombreArchivo, byte[] contenido) {
-        return "Importados: 3";
+    public ResumenImportacion importarDonantes(String nombreArchivo, byte[] contenido) {
+        return new ResumenImportacion(3, 3, 0, 0, 0, List.of(), "Importados: 3");
     }
 
     @Override
@@ -160,8 +251,21 @@ public class AdminApiDePrueba implements AdminApi {
     }
 
     @Override
+    public Pagina<Entidad> entidades(String q, String estado, Orden orden, int pagina, int tamanio) {
+        return Pagina.de("bajas".equals(estado) ? List.of(ENTIDAD_DADA_DE_BAJA) : entidades(q), pagina, tamanio);
+    }
+
+    @Override
     public Optional<Entidad> entidad(String id) {
+        if (ENTIDAD_BAJA.equals(id)) {
+            return Optional.of(ENTIDAD_DADA_DE_BAJA);
+        }
         return ENTIDAD.equals(id) ? Optional.of(UNA_ENTIDAD) : Optional.empty();
+    }
+
+    @Override
+    public void reactivarEntidad(String id) {
+        acciones.add("reactivar entidad " + id);
     }
 
     @Override
@@ -208,7 +312,8 @@ public class AdminApiDePrueba implements AdminApi {
 
     @Override
     public void modificarCamion(Camion camion) {
-        acciones.add("modificar camion " + camion.patente());
+        acciones.add("modificar camion " + camion.patente() + " disponible=" + camion.disponible()
+                + (camion.idsChoferes() == null ? "" : " choferes=" + camion.idsChoferes()));
     }
 
     @Override

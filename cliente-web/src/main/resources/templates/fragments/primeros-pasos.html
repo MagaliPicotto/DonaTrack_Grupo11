@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!--
+  Guía de primeros pasos (onboarding hint): tarjeta con los pasos básicos del área, que se muestra hasta que el
+  usuario toca "Entendido". Lo recuerda el navegador (localStorage), por guía. Sin JavaScript no se muestra.
+  Uso: <th:block th:replace="~{fragments/primeros-pasos :: guia(id='donante', titulo='Cómo funciona', pasos=${ {'Paso 1', 'Paso 2'} })}"/>
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<section th:fragment="guia(id, titulo, pasos)" class="dt-guia section" hidden="hidden"
+         th:attr="data-dt-guia=${id}, aria-labelledby=${'guia-' + id + '-titulo'}">
+    <div class="dt-guia__cabecera">
+        <h2 class="text-card-title" th:id="${'guia-' + id + '-titulo'}" th:text="${titulo}">Cómo funciona</h2>
+        <button type="button" class="dt-btn dt-btn--ghost dt-btn--sm" data-dt-guia-cerrar="true">Entendido</button>
+    </div>
+    <ol class="dt-guia__pasos">
+        <li th:each="paso, it : ${pasos}">
+            <span class="dt-guia__numero" aria-hidden="true" th:text="${it.count}">1</span>
+            <span th:text="${paso}">Paso</span>
+        </li>
+    </ol>
+</section>
+
+</body>
+</html>

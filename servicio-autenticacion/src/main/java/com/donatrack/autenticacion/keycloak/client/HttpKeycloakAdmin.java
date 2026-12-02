@@ -202,6 +202,11 @@ public class HttpKeycloakAdmin implements KeycloakAdmin {
     }
 
     @Override
+    public void habilitar(String idUsuario) {
+        actualizar(idUsuario, Map.of("enabled", true), "No se pudo habilitar el usuario " + idUsuario);
+    }
+
+    @Override
     public Optional<Usuario> buscarPorEmail(String email) {
         try {
             RepresentacionUsuario[] usuarios = restClient.get()

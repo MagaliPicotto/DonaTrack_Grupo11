@@ -87,8 +87,11 @@
                 <div class="pub-cta">
                     <div>
                         <p class="text-card-title">¿Querés ayudar?</p>
-                        <p class="text-body-sm text-muted">Acercá tu donación al depósito: el equipo de DonaTrack la registra, te crea una cuenta y te avisamos cuando llegue a destino.</p>
+                        <p class="text-body-sm text-muted">Acercá tu donación al depósito: el equipo de DonaTrack la registra a tu nombre, la asigna a quien la necesita y te avisamos cuando llegue a destino.</p>
                     </div>
+                    <th:block th:if="${usuarioActual == null}">
+                        <th:block th:replace="~{fragments/button :: boton(texto='Crear mi cuenta de donante', variante='primary', tamano='md', tipo=${null}, href=@{/registro/donante}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer='arrow-right')}"/>
+                    </th:block>
                 </div>
             </section>
         </div>

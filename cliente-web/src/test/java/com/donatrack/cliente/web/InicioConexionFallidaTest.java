@@ -22,7 +22,7 @@ import com.donatrack.cliente.publico.api.RankingPublicoApi;
 
 /** Si los servicios no responden, la landing igual se muestra: cada sección queda en su estado vacío. */
 @WebMvcTest(controllers = InicioController.class)
-@Import(ThymeleafAutoConfiguration.class)
+@Import({ThymeleafAutoConfiguration.class, com.donatrack.cliente.SeguridadDePrueba.class})
 class InicioConexionFallidaTest {
 
     @Autowired
@@ -39,6 +39,7 @@ class InicioConexionFallidaTest {
         ConexionException caido = new ConexionException("donaciones", 0, "No se pudo conectar", null);
         when(donaciones.estadisticas()).thenThrow(caido);
         when(donaciones.entregadasDesde(any())).thenThrow(caido);
+        when(donaciones.entregadasDesde(any(), anyInt())).thenThrow(caido);
         when(donaciones.fotosEntregas(anyInt())).thenThrow(caido);
         when(ranking.top3DelMes()).thenThrow(caido);
 

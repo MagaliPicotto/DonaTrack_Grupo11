@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
@@ -82,6 +83,46 @@ public class AdminApiRest implements AdminApi {
         return todos;
     }
 
+    /** Una sola página del listado (los listados del servicio responden {contenido, totalPaginas, totalElementos}). */
+    private <T> Pagina<T> pagina(String url, Map<String, String> filtros, int pagina, int tamanio,
+            Function<JsonNode, T> mapeo) {
+        int numero = Math.max(0, pagina);
+        Map<String, String> consulta = new LinkedHashMap<>(filtros);
+        consulta.put("pagina", String.valueOf(numero));
+        consulta.put("tamanio", String.valueOf(tamanio));
+        JsonNode respuesta = donaciones.getRequest(url, consulta, JsonNode.class);
+        List<T> contenido = new ArrayList<>();
+        if (respuesta == null) {
+            return new Pagina<>(contenido, numero, 1, 0);
+        }
+        respuesta.path("contenido").forEach(n -> contenido.add(mapeo.apply(n)));
+        return new Pagina<>(contenido, numero, Math.max(1, respuesta.path("totalPaginas").asInt(1)),
+                respuesta.path("totalElementos").asLong(0));
+    }
+
+    /** Filtros del listado de donaciones como parámetros de GET /donaciones-independientes. */
+    private static Map<String, String> filtrosDonaciones(FiltroDonaciones filtro) {
+        Map<String, String> consulta = new LinkedHashMap<>();
+        if (filtro.estado() != null && !filtro.estado().isBlank()) {
+            consulta.put("estado", filtro.estado());
+        }
+        if (filtro.categoria() != null && !filtro.categoria().isBlank()) {
+            consulta.put("categoria", filtro.categoria());
+        }
+        LocalDate hoy = LocalDate.now();
+        switch (filtro.vencimiento() == null ? "" : filtro.vencimiento()) {
+            case "vencidas" -> consulta.put("vencimientoHasta", hoy.minusDays(1).toString());
+            case "proximos-30" -> {
+                consulta.put("vencimientoDesde", hoy.toString());
+                consulta.put("vencimientoHasta", hoy.plusDays(30).toString());
+            }
+            case "mas-30" -> consulta.put("vencimientoDesde", hoy.plusDays(31).toString());
+            case "sin-vencimiento" -> consulta.put("sinVencimiento", "true");
+            default -> { }
+        }
+        return consulta;
+    }
+
     private static Map<String, String> filtroTexto(String q) {
         return q == null || q.isBlank() ? Map.of() : Map.of("q", q.trim());
     }
@@ -108,6 +149,15 @@ public class AdminApiRest implements AdminApi {
         return t == null || t.isBlank() ? null : LocalDate.parse(t.substring(0, 10));
     }
 
+    /** "2026-10-20T14:32:05" → "20/10/2026 14:32" (o solo la fecha si no trae hora). */
+    static String fechaHora(String iso) {
+        if (iso == null || iso.length() < 10) {
+            return "";
+        }
+        String fecha = iso.substring(8, 10) + "/" + iso.substring(5, 7) + "/" + iso.substring(0, 4);
+        return iso.length() >= 16 ? fecha + " " + iso.substring(11, 16) : fecha;
+    }
+
     private static String contacto(JsonNode contactos, String... tipos) {
         for (String tipo : tipos) {
             for (JsonNode c : contactos) {
@@ -130,17 +180,10 @@ public class AdminApiRest implements AdminApi {
 
     // ---------------------------------------------------------------- donaciones
 
-    private Map<String, String> nombresDonantes() {
-        Map<String, String> nombres = new HashMap<>();
-        for (JsonNode d : paginas("/donantes", Map.of())) {
-            nombres.put(d.path("id").asText(), d.path("nombreORazonSocial").asText());
-        }
-        return nombres;
-    }
-
-    private static Donacion donacion(JsonNode n, Map<String, String> donantes) {
+    private static Donacion donacion(JsonNode n) {
         String id = n.path("idDonacion").asText();
         String idDonante = texto(n, "idDonante");
+        String nombreDonante = texto(n, "nombreDonante");
         EstadoDonacion estado;
         try {
             estado = EstadoDonacion.valueOf(n.path("estado").asText());
@@ -149,19 +192,37 @@ public class AdminApiRest implements AdminApi {
         }
         return new Donacion(id, "D-" + id.substring(0, Math.min(8, id.length())).toUpperCase(),
                 texto(n, "descripcionDonacion"), texto(n, "categoria"), texto(n, "subcategoria"),
-                idDonante == null ? "—" : donantes.getOrDefault(idDonante, "—"), idDonante, fecha(n, "fecha"),
+                nombreDonante == null ? "—" : nombreDonante, idDonante, fecha(n, "fecha"),
                 fecha(n, "fechaVencimiento"), estado, texto(n, "razonSocialEntidad"), null, null);
     }
 
     @Override
     public List<Donacion> donaciones() {
-        Map<String, String> donantes = nombresDonantes();
-        return paginas("/donaciones-independientes", Map.of()).stream().map(n -> donacion(n, donantes)).toList();
+        return paginas("/donaciones-independientes", Map.of()).stream().map(AdminApiRest::donacion).toList();
+    }
+
+    @Override
+    public Pagina<Donacion> donaciones(FiltroDonaciones filtro, Orden orden, int pagina, int tamanio) {
+        Map<String, String> consulta = new LinkedHashMap<>(filtrosDonaciones(filtro));
+        consulta.putAll(orden.comoParametros());
+        return pagina("/donaciones-independientes", consulta, pagina, tamanio, AdminApiRest::donacion);
+    }
+
+    @Override
+    public List<Donacion> pendientesDeAsignar() {
+        return paginas("/donaciones-independientes", Map.of("estado", "EN_DEPOSITO")).stream()
+                .map(AdminApiRest::donacion).filter(Donacion::pendienteDeAsignar).toList();
+    }
+
+    @Override
+    public List<Donacion> donacionesDeDonante(String idDonante) {
+        return paginas("/donaciones-independientes", Map.of("idDonante", idDonante)).stream()
+                .map(AdminApiRest::donacion).toList();
     }
 
     @Override
     public Optional<Donacion> donacion(String id) {
-        return buscar("/donaciones-independientes/" + id).map(n -> donacion(n, nombresDonantes()));
+        return buscar("/donaciones-independientes/" + id).map(AdminApiRest::donacion);
     }
 
     @Override
@@ -182,29 +243,66 @@ public class AdminApiRest implements AdminApi {
             if (detalle == null && texto(t, "patenteCamion") != null) {
                 detalle = "Camión " + texto(t, "patenteCamion");
             }
-            String fecha = texto(t, "fecha");
-            resultado.add(new Transicion(estado.getEtiqueta(), estado.getTono(),
-                    fecha == null ? "" : fecha.substring(0, 10), detalle));
+            resultado.add(new Transicion(estado.getEtiqueta(), estado.getTono(), fechaHora(texto(t, "fecha")), detalle));
         }
         return resultado;
     }
 
     @Override
     public List<Donacion> entregasFallidas() {
-        Map<String, String> donantes = nombresDonantes();
         List<Donacion> resultado = new ArrayList<>();
         for (JsonNode n : paginas("/donaciones-independientes", Map.of("estado", "ENTREGA_FALLIDA"))) {
-            Donacion d = donacion(n, donantes);
-            String motivo = null;
+            resultado.add(fallida(n));
+        }
+        return resultado;
+    }
+
+    @Override
+    public Pagina<Donacion> entregasFallidas(int cantidad) {
+        JsonNode r = donaciones.sinAviso().getRequest("/donaciones-independientes",
+                Map.of("estado", "ENTREGA_FALLIDA", "pagina", "0", "tamanio", String.valueOf(cantidad)), JsonNode.class);
+        return paginaDe(r, cantidad, this::fallida);
+    }
+
+    @Override
+    public Pagina<Donacion> pendientesDeAsignar(int cantidad) {
+        // Las vencidas que el job todavía no marcó van al final (orden por vencimiento) y no se listan.
+        JsonNode r = donaciones.sinAviso().getRequest("/donaciones-independientes",
+                Map.of("estado", "EN_DEPOSITO", "pagina", "0", "tamanio", String.valueOf(cantidad)), JsonNode.class);
+        Pagina<Donacion> pagina = paginaDe(r, cantidad, AdminApiRest::donacion);
+        return new Pagina<>(pagina.contenido().stream().filter(Donacion::pendienteDeAsignar).toList(), 0,
+                pagina.totalPaginas(), pagina.totalElementos());
+    }
+
+    /** Una página del listado de donaciones (contenido + totales) ya convertida. */
+    private static Pagina<Donacion> paginaDe(JsonNode r, int cantidad, java.util.function.Function<JsonNode, Donacion> convertir) {
+        if (r == null) {
+            return new Pagina<>(List.of(), 0, 0, 0);
+        }
+        List<Donacion> contenido = new ArrayList<>();
+        r.path("contenido").forEach(n -> contenido.add(convertir.apply(n)));
+        return new Pagina<>(contenido, 0, r.path("totalPaginas").asInt(0), r.path("totalElementos").asLong(0));
+    }
+
+    /**
+     * Donación con entrega fallida y su motivo. Donaciones lo manda en la respuesta (motivoEntregaFallida); solo si es
+     * una versión anterior sin ese campo se busca en el historial (una llamada más por donación).
+     */
+    private Donacion fallida(JsonNode n) {
+        Donacion d = donacion(n);
+        String motivo;
+        if (n.has("motivoEntregaFallida")) {
+            motivo = texto(n, "motivoEntregaFallida");
+        } else {
+            motivo = null;
             for (Transicion t : historial(d.id())) {
                 if (t.detalle() != null && "Entrega fallida".equals(t.estado())) {
                     motivo = t.detalle();
                 }
             }
-            resultado.add(new Donacion(d.id(), d.codigo(), d.descripcion(), d.categoria(), d.subcategoria(), d.donante(),
-                    d.idDonante(), d.ingreso(), d.vencimiento(), d.estado(), d.entidad(), d.camion(), motivo));
         }
-        return resultado;
+        return new Donacion(d.id(), d.codigo(), d.descripcion(), d.categoria(), d.subcategoria(), d.donante(),
+                d.idDonante(), d.ingreso(), d.vencimiento(), d.estado(), d.entidad(), d.camion(), motivo);
     }
 
     @Override
@@ -278,15 +376,21 @@ public class AdminApiRest implements AdminApi {
             lista.forEach(c -> nombres.add(c.path("nombre").asText()));
         }
         nombres.sort(String.CASE_INSENSITIVE_ORDER);
-        for (String nombre : nombres) {
-            List<String> subs = new ArrayList<>();
-            JsonNode s = donaciones.getRequest("/categorias/" + nombre + "/subcategorias", null, JsonNode.class);
-            if (s != null) {
-                s.forEach(x -> subs.add(x.path("nombre").asText()));
+        nombres.forEach(nombre -> resultado.put(nombre, new ArrayList<>()));
+        JsonNode todas = subcategoriasDeTodas();
+        if (todas != null) {
+            // Una sola llamada: cada subcategoría trae su categoría.
+            todas.forEach(x -> resultado.computeIfAbsent(x.path("categoria").asText(), k -> new ArrayList<>())
+                    .add(x.path("nombre").asText()));
+        } else {
+            for (String nombre : nombres) {
+                JsonNode s = donaciones.getRequest("/categorias/" + nombre + "/subcategorias", null, JsonNode.class);
+                if (s != null) {
+                    s.forEach(x -> resultado.get(nombre).add(x.path("nombre").asText()));
+                }
             }
-            subs.sort(String.CASE_INSENSITIVE_ORDER);
-            resultado.put(nombre, subs);
         }
+        resultado.values().forEach(subs -> subs.sort(String.CASE_INSENSITIVE_ORDER));
         return resultado;
     }
 
@@ -325,7 +429,7 @@ public class AdminApiRest implements AdminApi {
         return new Donante(n.path("id").asText(), nombre, tipo, juridica, 0,
                 n.has("cantidadDonaciones") ? n.path("cantidadDonaciones").asInt() : donaciones, 0, null,
                 documento.trim(), direccion, contacto(contactos, "MAIL"), contacto(contactos, "SMS", "WHATSAPP"),
-                predeterminado(contactos), List.of());
+                predeterminado(contactos), List.of(), fecha(n, "fechaBaja"));
     }
 
     private static String etiquetaJuridica(String tipo) {
@@ -340,6 +444,16 @@ public class AdminApiRest implements AdminApi {
     @Override
     public List<Donante> donantes(String q) {
         return paginas("/donantes", filtroTexto(q)).stream().map(n -> donante(n, 0)).toList();
+    }
+
+    @Override
+    public Pagina<Donante> donantes(String q, String estado, Orden orden, int pagina, int tamanio) {
+        Map<String, String> consulta = new LinkedHashMap<>(filtroTexto(q));
+        if (estado != null && !estado.isBlank()) {
+            consulta.put("estado", estado);
+        }
+        consulta.putAll(orden.comoParametros());
+        return pagina("/donantes", consulta, pagina, tamanio, n -> donante(n, 0));
     }
 
     @Override
@@ -460,12 +574,22 @@ public class AdminApiRest implements AdminApi {
     }
 
     @Override
+    public void reactivarDonante(String id) {
+        donaciones.patchRequest("/donantes/" + id + "/reactivar", null, null, Void.class);
+    }
+
+    @Override
+    public void reactivarEntidad(String id) {
+        donaciones.patchRequest("/entidades/" + id + "/reactivar", null, null, Void.class);
+    }
+
+    @Override
     public void darDeBajaDonante(String id) {
         donaciones.deleteRequest("/donantes/" + id, null, Void.class);
     }
 
     @Override
-    public String importarDonantes(String nombreArchivo, byte[] contenido) {
+    public ResumenImportacion importarDonantes(String nombreArchivo, byte[] contenido) {
         MultiValueMap<String, Object> partes = new LinkedMultiValueMap<>();
         partes.add("archivo", new ByteArrayResource(contenido) {
             @Override
@@ -474,7 +598,7 @@ public class AdminApiRest implements AdminApi {
             }
         });
         // Con miles de filas donaciones tarda minutos (crea cada donante y su perfil en incentivos): sin timeout.
-        return donaciones.sinTimeout().multipartRequest("/donantes/importar", partes, String.class);
+        return donaciones.sinTimeout().multipartRequest("/donantes/importar", partes, ResumenImportacion.class);
     }
 
     // ---------------------------------------------------------------- entidades
@@ -486,12 +610,22 @@ public class AdminApiRest implements AdminApi {
                 texto(n, "tipoJuridico"), texto(n, "rubro"), dir.path("calle").asText("") + " " + dir.path("numero").asText("").trim(),
                 dir.path("ciudad").asText(""), dir.path("provincia").asText(""), contacto(contactos, "SMS", "WHATSAPP"),
                 contacto(contactos, "MAIL"), null, n.path("donacionesRecibidas").asInt(0), List.<Representante>of(),
-                necesidades);
+                necesidades, fecha(n, "fechaBaja"));
     }
 
     @Override
     public List<Entidad> entidades(String q) {
         return paginas("/entidades", filtroTexto(q)).stream().map(n -> entidad(n, List.of())).toList();
+    }
+
+    @Override
+    public Pagina<Entidad> entidades(String q, String estado, Orden orden, int pagina, int tamanio) {
+        Map<String, String> consulta = new LinkedHashMap<>(filtroTexto(q));
+        if (estado != null && !estado.isBlank()) {
+            consulta.put("estado", estado);
+        }
+        consulta.putAll(orden.comoParametros());
+        return pagina("/entidades", consulta, pagina, tamanio, n -> entidad(n, List.of()));
     }
 
     @Override
@@ -583,8 +717,10 @@ public class AdminApiRest implements AdminApi {
     // Alta, modificación y baja de camiones: logística responde texto plano ("Camión agregado exitosamente."), no JSON.
 
     private static Camion camion(JsonNode n) {
+        List<String> choferes = new ArrayList<>();
+        n.path("idsChoferes").forEach(id -> choferes.add(id.asText()));
         return new Camion(n.path("patente").asText(), n.path("volumen").asDouble(), n.path("altura").asDouble(),
-                n.path("peso").asDouble(), n.path("disponible").asBoolean());
+                n.path("peso").asDouble(), n.path("disponible").asBoolean(), choferes);
     }
 
     private static Map<String, Object> cuerpo(Camion c) {
@@ -594,6 +730,9 @@ public class AdminApiRest implements AdminApi {
         m.put("altura", c.altura());
         m.put("peso", c.peso());
         m.put("disponible", c.disponible());
+        if (c.idsChoferes() != null) {
+            m.put("idsChoferes", c.idsChoferes());
+        }
         return m;
     }
 
@@ -631,9 +770,255 @@ public class AdminApiRest implements AdminApi {
         broker.patchRequest("/camiones/" + camion.patente(), null, cuerpo(camion), String.class);
     }
 
+    /** autenticación: GET /choferes. Si autenticación no responde, lista vacía (el formulario lo avisa). */
+    @Override
+    public List<AdminDatos.Chofer> choferes() {
+        try {
+            JsonNode lista = autenticacion.sinAviso().getRequest("/choferes", null, JsonNode.class);
+            List<AdminDatos.Chofer> choferes = new ArrayList<>();
+            if (lista != null) {
+                for (JsonNode c : lista) {
+                    String nombre = ((c.path("nombre").asText("") + " " + c.path("apellido").asText("")).trim());
+                    choferes.add(new AdminDatos.Chofer(c.path("id").asText(), nombre.isBlank() ? texto(c, "email") : nombre,
+                            texto(c, "email"), c.path("activo").asBoolean(true)));
+                }
+            }
+            choferes.sort(java.util.Comparator.comparing(AdminDatos.Chofer::nombre, String.CASE_INSENSITIVE_ORDER));
+            return choferes;
+        } catch (ConexionException e) {
+            return List.of();
+        }
+    }
+
+    @Override
+    public List<AdminDatos.UsuarioInterno> usuariosInternos(String tipo, boolean bajas) {
+        JsonNode lista = autenticacion.getRequest("/" + tipoValido(tipo), bajas ? Map.of("estado", "bajas") : null,
+                JsonNode.class);
+        List<AdminDatos.UsuarioInterno> usuarios = new ArrayList<>();
+        if (lista != null) {
+            lista.forEach(u -> usuarios.add(usuarioInterno(tipo, u)));
+        }
+        return usuarios;
+    }
+
+    @Override
+    public Optional<AdminDatos.UsuarioInterno> usuarioInterno(String tipo, String id) {
+        try {
+            JsonNode u = autenticacion.sinAviso().getRequest("/" + tipoValido(tipo) + "/" + id, null, JsonNode.class);
+            return Optional.ofNullable(u).map(n -> usuarioInterno(tipo, n));
+        } catch (ConexionException e) {
+            if (e.getEstado() == 404) {
+                return Optional.empty();
+            }
+            throw e;
+        }
+    }
+
+    @Override
+    public void crearChofer(String nombre, String apellido, String email) {
+        autenticacion.postRequest("/choferes", null, Map.of("nombre", nombre, "apellido", apellido, "email", email),
+                JsonNode.class);
+    }
+
+    @Override
+    public void crearAdmin(String nombre, String apellido, String email) {
+        // Sin contraseña: autenticación genera una temporal y la manda por mail.
+        autenticacion.postRequest("/admins", null, Map.of("nombre", nombre, "apellido", apellido, "email", email),
+                JsonNode.class);
+    }
+
+    @Override
+    public void reactivarUsuarioInterno(String tipo, String id) {
+        autenticacion.patchRequest("/" + tipoValido(tipo) + "/" + id + "/reactivar", null, null, JsonNode.class);
+    }
+
+    @Override
+    public void modificarUsuarioInterno(String tipo, String id, String nombre, String apellido, String email) {
+        autenticacion.putRequest("/" + tipoValido(tipo) + "/" + id, null,
+                Map.of("nombre", nombre, "apellido", apellido, "email", email), JsonNode.class);
+    }
+
+    @Override
+    public void darDeBajaUsuarioInterno(String tipo, String id) {
+        autenticacion.deleteRequest("/" + tipoValido(tipo) + "/" + id, null, String.class);
+    }
+
+    private static String tipoValido(String tipo) {
+        if (!"choferes".equals(tipo) && !"admins".equals(tipo)) {
+            throw new IllegalArgumentException("tipo es choferes o admins");
+        }
+        return tipo;
+    }
+
+    private static AdminDatos.UsuarioInterno usuarioInterno(String tipo, JsonNode u) {
+        LocalDate alta = null;
+        try {
+            String texto = texto(u, "fechaAlta");
+            alta = texto == null ? null : LocalDate.parse(texto.length() > 10 ? texto.substring(0, 10) : texto);
+        } catch (java.time.format.DateTimeParseException e) {
+            // Sin fecha legible: se muestra «—».
+        }
+        return new AdminDatos.UsuarioInterno(tipo, texto(u, "id"), texto(u, "nombre"), texto(u, "apellido"),
+                texto(u, "email"), alta, u.path("activo").asBoolean(true));
+    }
+
+    @Override
+    public void reasignarChofer(String patente, LocalDate fecha, String idChofer) {
+        broker.patchRequest("/rutas/chofer", Map.of("patente", patente, "fecha", fecha.toString(), "idChofer", idChofer),
+                null, String.class);
+    }
+
     @Override
     public void eliminarCamion(String patente) {
         broker.deleteRequest("/camiones/" + patente, null, String.class);
+    }
+
+    /**
+     * Rutas del día en dos llamadas: broker GET /rutas?fecha= (rutas ya armadas por logística: ubicación del camión y
+     * paradas con dirección, estado y donaciones) y donaciones para el nombre de las entidades. Si el broker o
+     * logística todavía no tienen esa consulta (versión anterior desplegada), se arma como antes, camión por camión.
+     */
+    @Override
+    public List<AdminDatos.RutaDetalle> rutas(LocalDate fecha) {
+        try {
+            return rutasDelDia(fecha);
+        } catch (ConexionException e) {
+            return rutasCamionPorCamion(fecha);
+        }
+    }
+
+    private List<AdminDatos.RutaDetalle> rutasDelDia(LocalDate fecha) {
+        JsonNode lista = broker.sinAviso().getRequest("/rutas", Map.of("fecha", fecha.toString()), JsonNode.class);
+        if (lista == null || !lista.isArray()) {
+            return List.of();
+        }
+        List<JsonNode> conParadas = new ArrayList<>();
+        lista.forEach(r -> {
+            if (r.path("paradas").size() > 0) {
+                conParadas.add(r);
+            }
+        });
+        Map<String, String> entidadPorDonacion = entidadesDeDonaciones(conParadas.stream()
+                .flatMap(r -> java.util.stream.StreamSupport.stream(r.path("paradas").spliterator(), false))
+                .flatMap(p -> java.util.stream.StreamSupport.stream(p.path("idsDonaciones").spliterator(), false))
+                .map(JsonNode::asText).distinct().toList());
+        List<AdminDatos.RutaDetalle> rutas = new ArrayList<>();
+        for (JsonNode r : conParadas) {
+            List<AdminDatos.ParadaRuta> paradas = new ArrayList<>();
+            for (JsonNode p : r.path("paradas")) {
+                paradas.add(parada(p.path("orden").asInt(paradas.size() + 1), p.path("direccionEntrega"),
+                        texto(p, "estado"), p.path("idsDonaciones"), entidadPorDonacion));
+            }
+            rutas.add(new AdminDatos.RutaDetalle(texto(r, "patenteCamion"), fecha, paradas,
+                    r.path("latitudCamion").isNumber() ? r.path("latitudCamion").asDouble() : null,
+                    r.path("longitudCamion").isNumber() ? r.path("longitudCamion").asDouble() : null,
+                    texto(r, "idChofer"), instante(texto(r, "fechaInicio"))));
+        }
+        return rutas;
+    }
+
+    /** "2026-12-02T08:15:30" → LocalDateTime; null si no viene o no se entiende. */
+    public static java.time.LocalDateTime instante(String texto) {
+        try {
+            return texto == null ? null : java.time.LocalDateTime.parse(texto);
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    /** Una parada: dirección legible ("Calle 123, Ciudad"), entidad (por su primera donación), estado y coordenadas. */
+    public static AdminDatos.ParadaRuta parada(int orden, JsonNode dir, String estado, JsonNode donaciones,
+                                                Map<String, String> entidadPorDonacion) {
+        if (dir == null || dir.isMissingNode() || dir.isNull()) {
+            return new AdminDatos.ParadaRuta(orden, "—", "—", estado, donaciones.size(), null, null);
+        }
+        String direccion = (dir.path("calle").asText("") + " " + (dir.path("numero").asInt(0) > 0
+                ? dir.path("numero").asText() : "")).trim();
+        String ciudad = dir.path("ciudad").asText("");
+        if (!ciudad.isBlank()) {
+            direccion = direccion.isBlank() ? ciudad : direccion + ", " + ciudad;
+        }
+        String entidad = donaciones.size() == 0 ? "—" : entidadPorDonacion.getOrDefault(donaciones.get(0).asText(), "—");
+        return new AdminDatos.ParadaRuta(orden, direccion.isBlank() ? "—" : direccion, entidad, estado, donaciones.size(),
+                dir.path("latitud").isNumber() ? dir.path("latitud").asDouble() : null,
+                dir.path("longitud").isNumber() ? dir.path("longitud").asDouble() : null);
+    }
+
+    /** Forma anterior (una llamada por camión): queda como respaldo hasta que el broker y logística nuevos estén desplegados. */
+    private List<AdminDatos.RutaDetalle> rutasCamionPorCamion(LocalDate fecha) {
+        // Todas las entregas de logística, por id: de ahí salen estado, dirección y donaciones de cada parada.
+        Map<String, JsonNode> entregas = new HashMap<>();
+        JsonNode lista = broker.sinAviso().getRequest("/entregas", null, JsonNode.class);
+        if (lista != null) {
+            lista.forEach(e -> entregas.put(e.path("idEntrega").asText(), e));
+        }
+        record Armada(Camion camion, List<String> ids) { }
+        List<Armada> armadas = new ArrayList<>();
+        for (Camion c : camiones()) {
+            try {
+                JsonNode ruta = broker.sinAviso().getRequest("/rutas",
+                        Map.of("patente", c.patente(), "fecha", fecha.toString()), JsonNode.class);
+                List<String> ids = new ArrayList<>();
+                if (ruta != null) {
+                    ruta.path("idEntregas").forEach(id -> ids.add(id.asText()));
+                }
+                if (!ids.isEmpty()) {
+                    armadas.add(new Armada(c, ids));
+                }
+            } catch (ConexionException e) {
+                // El camión no tiene ruta para esa fecha.
+            }
+        }
+        Map<String, String> entidadPorDonacion = entidadesDeDonaciones(armadas.stream()
+                .flatMap(a -> a.ids().stream()).map(entregas::get).filter(java.util.Objects::nonNull)
+                .flatMap(e -> java.util.stream.StreamSupport.stream(e.path("idsDonaciones").spliterator(), false))
+                .map(JsonNode::asText).distinct().toList());
+        List<AdminDatos.RutaDetalle> rutas = new ArrayList<>();
+        for (Armada a : armadas) {
+            List<AdminDatos.ParadaRuta> paradas = new ArrayList<>();
+            for (int i = 0; i < a.ids().size(); i++) {
+                JsonNode e = entregas.get(a.ids().get(i));
+                if (e == null) {
+                    paradas.add(new AdminDatos.ParadaRuta(i + 1, "—", "—", null, 0, null, null));
+                    continue;
+                }
+                paradas.add(parada(i + 1, e.path("direccionEntrega"), texto(e, "estadoActual"),
+                        e.path("idsDonaciones"), entidadPorDonacion));
+            }
+            Double latitud = null;
+            Double longitud = null;
+            try {
+                JsonNode u = broker.sinAviso().getRequest("/camiones/" + a.camion().patente() + "/ubicacion", null,
+                        JsonNode.class);
+                if (u != null && u.path("latitud").isNumber()) {
+                    latitud = u.path("latitud").asDouble();
+                    longitud = u.path("longitud").asDouble();
+                }
+            } catch (ConexionException e) {
+                // Sin ubicación: la ruta se muestra igual.
+            }
+            rutas.add(new AdminDatos.RutaDetalle(a.camion().patente(), fecha, paradas, latitud, longitud));
+        }
+        return rutas;
+    }
+
+    /** Razón social de la entidad de cada donación (donaciones: GET /donaciones-independientes?ids=..., de a 100). */
+    private Map<String, String> entidadesDeDonaciones(List<String> ids) {
+        Map<String, String> entidades = new HashMap<>();
+        for (int desde = 0; desde < ids.size(); desde += 100) {
+            String lote = String.join(",", ids.subList(desde, Math.min(desde + 100, ids.size())));
+            try {
+                JsonNode r = donaciones.sinAviso().getRequest("/donaciones-independientes",
+                        Map.of("ids", lote, "pagina", "0", "tamanio", "100"), JsonNode.class);
+                if (r != null) {
+                    r.path("contenido").forEach(d -> entidades.put(d.path("idDonacion").asText(),
+                            d.path("razonSocialEntidad").asText("—")));
+                }
+            } catch (ConexionException e) {
+                // Sin nombres de entidades: las paradas se muestran con su dirección.
+            }
+        }
+        return entidades;
     }
 
     @Override
@@ -701,9 +1086,37 @@ public class AdminApiRest implements AdminApi {
         return meses.stream().map(m -> new MesCantidad(abreviatura(m), porMes.getOrDefault(m.toString(), 0))).toList();
     }
 
+    /** donaciones: GET /subcategorias (todas, con su categoría). null si donaciones todavía no tiene esa consulta. */
+    private JsonNode subcategoriasDeTodas() {
+        try {
+            return donaciones.sinAviso().getRequest("/subcategorias", null, JsonNode.class);
+        } catch (ConexionException e) {
+            return null;
+        }
+    }
+
+    /**
+     * donaciones: GET /estadisticas/entregadas?desde&hasta (una llamada para los 6 meses). Si donaciones todavía no
+     * tiene esa consulta, se cuenta mes por mes como antes.
+     */
     @Override
     public List<MesCantidad> entregadasPorMes() {
         List<YearMonth> meses = ultimosMeses();
+        try {
+            JsonNode r = donaciones.sinAviso().getRequest("/estadisticas/entregadas", Map.of(
+                    "desde", meses.get(0).toString(), "hasta", meses.get(meses.size() - 1).toString()), JsonNode.class);
+            if (r != null && r.isArray()) {
+                Map<String, Integer> porMes = new HashMap<>();
+                r.forEach(m -> porMes.put(m.path("mes").asText(), m.path("cantidad").asInt()));
+                return meses.stream().map(m -> new MesCantidad(abreviatura(m), porMes.getOrDefault(m.toString(), 0))).toList();
+            }
+        } catch (ConexionException e) {
+            // Versión anterior de donaciones: se cuenta mes por mes.
+        }
+        return entregadasMesPorMes(meses);
+    }
+
+    private List<MesCantidad> entregadasMesPorMes(List<YearMonth> meses) {
         List<MesCantidad> resultado = new ArrayList<>();
         for (YearMonth m : meses) {
             JsonNode r = donaciones.sinAviso().getRequest("/donaciones-independientes",

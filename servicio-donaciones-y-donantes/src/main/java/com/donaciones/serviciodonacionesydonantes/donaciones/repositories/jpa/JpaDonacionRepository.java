@@ -48,7 +48,9 @@ public class JpaDonacionRepository implements DonacionRepository {
     private void reenganchar(Donacion donacion) {
         Donante donante = donacion.getDonante();
         if (donante != null && donante.getId() != null && !em.contains(donante)) {
-            donacion.setDonante(em.getReference(Donante.class, donante.getId()));
+            // find y no getReference: la respuesta del alta lee el nombre del donante después de cerrar la sesión, y
+            // un proxy sin inicializar tira LazyInitializationException (500 aunque la donación quedó guardada).
+            donacion.setDonante(em.find(Donante.class, donante.getId()));
         }
         PersonaHumana representante = donacion.getRepresentante();
         if (representante != null && representante.getId() != null && !em.contains(representante)) {

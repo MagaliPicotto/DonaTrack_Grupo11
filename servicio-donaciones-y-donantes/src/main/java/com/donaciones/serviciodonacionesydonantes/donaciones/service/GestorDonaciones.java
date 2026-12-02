@@ -204,6 +204,30 @@ public class GestorDonaciones {
         return donacionIndependienteRepository.contar(filtro);
     }
 
+    /** Donaciones recibidas y última entrega de cada entidad (una consulta para todas). */
+    public java.util.Map<UUID, com.donaciones.serviciodonacionesydonantes.donaciones.repositories.EntregasDeEntidad> entregasPorEntidad(
+            java.util.Collection<UUID> idsEntidades) {
+        return donacionIndependienteRepository.entregasPorEntidad(idsEntidades);
+    }
+
+    /** Entregadas en cada mes de [desde, hasta], con los meses sin entregas en 0 (para el gráfico del panel). */
+    public java.util.LinkedHashMap<java.time.YearMonth, Long> entregadasPorMes(java.time.YearMonth desde, java.time.YearMonth hasta) {
+        if (desde == null || hasta == null || desde.isAfter(hasta)) {
+            throw new com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException(
+                "desde y hasta son obligatorios y desde no puede ser posterior a hasta");
+        }
+        if (desde.plusMonths(24).isBefore(hasta)) {
+            throw new com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException(
+                "El rango no puede superar los 24 meses");
+        }
+        java.util.Map<java.time.YearMonth, Long> conEntregas = donacionIndependienteRepository.contarEntregadasPorMes(desde, hasta);
+        java.util.LinkedHashMap<java.time.YearMonth, Long> resultado = new java.util.LinkedHashMap<>();
+        for (java.time.YearMonth mes = desde; !mes.isAfter(hasta); mes = mes.plusMonths(1)) {
+            resultado.put(mes, conEntregas.getOrDefault(mes, 0L));
+        }
+        return resultado;
+    }
+
     /**
      * Guarda el nombre de la foto de recepción de una donación ya entregada.
      * 404 si la donación no existe; 409 si todavía no está entregada.

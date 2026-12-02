@@ -18,6 +18,7 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionInde
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.DonacionIndependienteRepository;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.FiltroDonaciones;
 
 import jakarta.persistence.EntityManager;
@@ -135,7 +136,7 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
     public List<DonacionIndependiente> buscar(FiltroDonaciones filtro, int pagina, int tamanio) {
         Condiciones condiciones = Condiciones.de(filtro);
         var consulta = em.createQuery(
-            "select s from DonacionIndependiente s" + condiciones.where() + " order by s.donacion.fecha desc, s.id",
+            "select s from DonacionIndependiente s" + condiciones.where() + ordenPagina(filtro),
             DonacionIndependiente.class);
         condiciones.parametros().forEach(consulta::setParameter);
         List<DonacionIndependiente> segmentos = consulta
@@ -156,6 +157,51 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
     }
 
     @Override
+    public java.util.Map<UUID, com.donaciones.serviciodonacionesydonantes.donaciones.repositories.EntregasDeEntidad> entregasPorEntidad(
+            java.util.Collection<UUID> idsEntidades) {
+        java.util.Map<UUID, com.donaciones.serviciodonacionesydonantes.donaciones.repositories.EntregasDeEntidad> porEntidad =
+            new java.util.HashMap<>();
+        if (idsEntidades == null || idsEntidades.isEmpty()) {
+            return porEntidad;
+        }
+        // Misma regla que el contador de antes (asignada a la entidad y hoy en ENTREGADO); la fecha es la del cambio a
+        // ENTREGADO en el historial.
+        List<Object[]> filas = em.createQuery(
+                "select n.entidad.id, count(distinct s.id), max(e.fechaCambio) "
+                    + "from Asignacion a join a.necesidad n join a.donacion s, EstadoDonacion e "
+                    + "where e.donacion = s and type(e) = Entregado and s.tipoEstadoDonacion = :entregado "
+                    + "and n.entidad.id in :ids group by n.entidad.id", Object[].class)
+            .setParameter("entregado", com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDonacion.ENTREGADO)
+            .setParameter("ids", idsEntidades)
+            .getResultList();
+        for (Object[] fila : filas) {
+            java.time.LocalDateTime ultima = (java.time.LocalDateTime) fila[2];
+            porEntidad.put((UUID) fila[0], new com.donaciones.serviciodonacionesydonantes.donaciones.repositories.EntregasDeEntidad(
+                ((Number) fila[1]).longValue(), ultima == null ? null : ultima.toLocalDate()));
+        }
+        return porEntidad;
+    }
+
+    @Override
+    public java.util.Map<java.time.YearMonth, Long> contarEntregadasPorMes(java.time.YearMonth desde, java.time.YearMonth hasta) {
+        // La fecha de entrega es la del cambio a ENTREGADO en el historial (la misma regla que el filtro entregadaDesde).
+        List<Object[]> filas = em.createQuery(
+                "select extract(year from e.fechaCambio), extract(month from e.fechaCambio), count(distinct e.donacion) "
+                    + "from EstadoDonacion e where type(e) = Entregado "
+                    + "and e.fechaCambio >= :desde and e.fechaCambio < :hasta "
+                    + "group by extract(year from e.fechaCambio), extract(month from e.fechaCambio)", Object[].class)
+            .setParameter("desde", desde.atDay(1).atStartOfDay())
+            .setParameter("hasta", hasta.plusMonths(1).atDay(1).atStartOfDay())
+            .getResultList();
+        java.util.Map<java.time.YearMonth, Long> porMes = new java.util.TreeMap<>();
+        for (Object[] fila : filas) {
+            porMes.put(java.time.YearMonth.of(((Number) fila[0]).intValue(), ((Number) fila[1]).intValue()),
+                ((Number) fila[2]).longValue());
+        }
+        return porMes;
+    }
+
+    @Override
     @Transactional
     public void actualizarEstado(EstadoDonacion estado) {
         em.merge(estado);
@@ -168,6 +214,18 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
                 EstadoDonacion.class)
             .setParameter("id", idDonacion)
             .getResultList();
+    }
+
+    /** Campos por los que se puede ordenar el listado (parámetro "orden" de la API). */
+    private static final Map<String, String> ORDENES = Map.of(
+        "fecha", "s.donacion.fecha",
+        "descripcion", "lower(s.donacion.descripcion)",
+        "categoria", "s.subcategoria.categoria.nombre",
+        "vencimiento", "s.fechaVencimiento",
+        "estado", "s.tipoEstadoDonacion");
+
+    private static String ordenPagina(FiltroDonaciones filtro) {
+        return OrdenListado.clausula(filtro == null ? null : filtro.orden(), ORDENES, "s.donacion.fecha desc", "s.id");
     }
 
     /**
@@ -193,6 +251,13 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
             agregar(condiciones, parametros, filtro.subcategoria(), "s.subcategoria.nombre = :subcategoria", "subcategoria");
             agregar(condiciones, parametros, filtro.fechaDesde(), "s.donacion.fecha >= :fechaDesde", "fechaDesde");
             agregar(condiciones, parametros, filtro.fechaHasta(), "s.donacion.fecha <= :fechaHasta", "fechaHasta");
+            agregar(condiciones, parametros, filtro.vencimientoDesde(), "s.fechaVencimiento >= :vencimientoDesde",
+                "vencimientoDesde");
+            agregar(condiciones, parametros, filtro.vencimientoHasta(), "s.fechaVencimiento <= :vencimientoHasta",
+                "vencimientoHasta");
+            if (filtro.sinVencimiento() != null) {
+                condiciones.add(filtro.sinVencimiento() ? "s.fechaVencimiento is null" : "s.fechaVencimiento is not null");
+            }
             if (filtro.ids() != null && !filtro.ids().isEmpty()) {
                 condiciones.add("s.id in :ids");
                 parametros.put("ids", filtro.ids());

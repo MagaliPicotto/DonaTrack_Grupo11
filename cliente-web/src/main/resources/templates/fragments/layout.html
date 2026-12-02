@@ -9,6 +9,14 @@
 <body>
     <main th:replace="${contenido}"></main>
     <th:block th:replace="~{fragments/toast :: avisosConexion}"/>
+    <!-- Indicador de carga global: lo muestra /js/donatrack.js al navegar o enviar un formulario si tarda más de 300 ms.
+         Un formulario puede cambiar el texto con data-dt-cargando-texto o desactivarlo con data-dt-sin-cargando. -->
+    <div class="dt-cargando" data-dt-cargando="true" hidden="hidden" role="status" aria-live="polite">
+        <div class="dt-cargando__caja">
+            <span class="dt-cargando__spinner" aria-hidden="true"></span>
+            <span class="dt-cargando__texto" data-dt-cargando-texto="true">Cargando…</span>
+        </div>
+    </div>
     <script th:src="@{/js/donatrack.js}" defer></script>
 </body>
 </html>

@@ -2,6 +2,7 @@ package com.donaciones.serviciodonacionesydonantes.donante.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -11,12 +12,14 @@ import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockMultipartFile;
 
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
+import com.donaciones.serviciodonacionesydonantes.donante.models.Donante;
 
 class ImportadorCSVTest {
 
@@ -67,14 +70,41 @@ class ImportadorCSVTest {
     }
 
     @Test
-    void importar_tipoInvalido_lanzaYNoCrea() {
+    void importar_tipoInvalido_seInformaYSigueConLaProxima() throws Exception {
         String csv = """
             tipo,documentoTipo,documento,nombre,email
             FOO,DNI,12345678,Ana Perez,ana@mail.com
+            HUMANA,DNI,87654321,Luis Gomez,luis@mail.com
             """;
+        when(donanteService.crear(any())).thenReturn(UUID.randomUUID());
 
-        assertThrows(IllegalArgumentException.class, () -> importador.importarArchivo(archivo("donantes.csv", csv)));
-        verify(donanteService, never()).crear(any());
+        ResultadoImportacion resultado = importador.importarArchivo(archivo("donantes.csv", csv));
+
+        assertEquals(2, resultado.getFilasLeidas());
+        assertEquals(1, resultado.getAgregados());
+        assertEquals(1, resultado.getConError());
+        assertTrue(resultado.getDetalle().get(0).startsWith("Fila 2: tipo de persona inválido"));
+        verify(donanteService, times(1)).crear(any());
+    }
+
+    @Test
+    void importar_emailExistente_actualiza_yDocumentoRepetido_seOmite() throws Exception {
+        String csv = """
+            tipo,documentoTipo,documento,nombre,email
+            HUMANA,DNI,11111111,Ana Perez,ana@mail.com
+            HUMANA,DNI,22222222,Luis Gomez,luis@mail.com
+            """;
+        Donante existente = mock(Donante.class);
+        when(existente.getId()).thenReturn(UUID.randomUUID());
+        when(existente.getPersona()).thenReturn(mock(com.donaciones.serviciodonacionesydonantes.persona.models.Persona.class));
+        when(donanteService.buscarPorEmail("ana@mail.com")).thenReturn(existente);
+        when(donanteService.crear(any())).thenReturn(null); // documento ya registrado con otro email
+
+        ResultadoImportacion resultado = importador.importarArchivo(archivo("donantes.csv", csv));
+
+        assertEquals(1, resultado.getExistentes());
+        assertEquals(1, resultado.getOmitidos());
+        assertEquals(0, resultado.getAgregados());
     }
 
     @Test
@@ -85,9 +115,10 @@ class ImportadorCSVTest {
             HUMANA,DNI,123
             """;
 
-        importador.importarArchivo(archivo("donantes.csv", csv));
+        ResultadoImportacion resultado = importador.importarArchivo(archivo("donantes.csv", csv));
 
         verify(donanteService, never()).crear(any());
+        assertEquals(1, resultado.getConError()); // la fila corta se informa; la vacía no cuenta
     }
 
     private MockMultipartFile archivo(String nombre, String contenido) {

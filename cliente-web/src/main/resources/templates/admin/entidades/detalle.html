@@ -11,19 +11,30 @@
     <main>
         <th:block th:replace="~{admin/fragmentos :: aviso}"/>
 
-        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo=${entidad.razonSocial}, subtitulo=${entidad.rubro + ' · ' + entidad.localidad},
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo=${entidad.razonSocial}, subtitulo=${(entidad.rubro != null ? entidad.rubro : 'Sin rubro') + (entidad.localidad != null and !#strings.isEmpty(entidad.localidad) ? ' · ' + entidad.localidad : '')},
                   volverHref=@{/admin/entidades}, accion=~{admin/entidades/detalle :: div#acciones-entidad})}">
             <div id="acciones-entidad" class="row wrap">
-                <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='outline', icono='edit', href=@{/admin/entidades/{id}/editar(id=${entidad.id})})}"/>
-                <th:block th:replace="~{fragments/button :: boton(texto='Dar de baja', variante='danger', icono='trash', href=@{/admin/entidades/{id}/baja(id=${entidad.id})})}"/>
+                <form th:if="${entidad.dadaDeBaja()}" method="post" th:action="@{/admin/entidades/{id}/reactivar(id=${entidad.id})}">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Reactivar entidad', variante='primary', tipo='submit', icono='check')}"/>
+                </form>
+                <th:block th:unless="${entidad.dadaDeBaja()}">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='outline', icono='edit', href=@{/admin/entidades/{id}/editar(id=${entidad.id})})}"/>
+                    <th:block th:replace="~{fragments/confirmacion :: confirmar(idModal='baja-entidad', botonTexto='Dar de baja', botonVariante='danger', botonTamano='md', botonAria=${null},
+                              titulo=${'¿Dar de baja a ' + entidad.razonSocial + '?'}, texto='No va a poder ingresar ni recibir nuevas asignaciones.',
+                              alerta=${#lists.isEmpty(entidad.necesidades) ? null : 'Tiene ' + #lists.size(entidad.necesidades) + (#lists.size(entidad.necesidades) == 1 ? ' necesidad vigente que deja' : ' necesidades vigentes que dejan') + ' de considerarse en la asignación.'},
+                              nota=${'Se conserva el historial: sus ' + entidad.recibidas + ' donaciones recibidas siguen visibles. Si fue un error, la podés reactivar desde la pestaña «Dadas de baja».'}, accion=@{/admin/entidades/{id}/baja(id=${entidad.id})}, confirmar='Confirmar baja')}"/>
+                </th:block>
             </div>
         </th:block>
 
         <div class="stack-lg">
-            <div class="grid grid-3">
-                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='map-pin', tono='success', valor=${entidad.localidad}, etiqueta=${entidad.calle})}"/>
-                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='phone', tono='info', valor=${entidad.telefono}, etiqueta='Teléfono')}"/>
+            <th:block th:if="${entidad.dadaDeBaja()}">
+                <th:block th:replace="~{fragments/callout :: aviso(tono='warning', titulo=${'Dada de baja el ' + #temporals.format(entidad.fechaBaja, 'dd/MM/yyyy') + '.'},
+                          texto='No puede iniciar sesión y sus necesidades no participan de la asignación. Su historial se conserva. Si fue un error, usá «Reactivar entidad».')}"/>
+            </th:block>
+            <div class="grid grid-2">
                 <th:block th:replace="~{fragments/stat-card :: estadistica(icono='package', tono='orange', valor=${entidad.recibidas}, etiqueta='Donaciones recibidas')}"/>
+                <th:block th:replace="~{fragments/stat-card :: estadistica(icono='heart', tono='info', valor=${#lists.size(entidad.necesidades)}, etiqueta='Necesidades vigentes')}"/>
             </div>
 
             <div class="grid grid-2">
@@ -41,7 +52,17 @@
                             </div>
                             <div class="stack-sm">
                                 <p class="text-caption text-muted">Correo institucional</p>
-                                <p class="text-label"><a th:href="${'mailto:' + entidad.correo}" th:text="${entidad.correo}">contacto@entidad.org</a></p>
+                                <p class="text-label" th:if="${entidad.correo != null}"><a th:href="${'mailto:' + entidad.correo}" th:text="${entidad.correo}">contacto@entidad.org</a></p>
+                                <p class="text-body-sm text-muted" th:if="${entidad.correo == null}">Sin correo cargado</p>
+                            </div>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Teléfono</p>
+                                <p class="text-label" th:text="${entidad.telefono != null ? entidad.telefono : 'Sin teléfono cargado'}"
+                                   th:classappend="${entidad.telefono == null} ? 'text-muted'">+54 11 4300-1000</p>
+                            </div>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Dirección</p>
+                                <p class="text-label" th:text="${#strings.trim((entidad.calle != null ? entidad.calle : '') + (entidad.localidad != null and !#strings.isEmpty(entidad.localidad) ? ', ' + entidad.localidad : '') + (entidad.provincia != null and !#strings.isEmpty(entidad.provincia) ? ', ' + entidad.provincia : ''))}">Belgrano 200, Rosario, Santa Fe</p>
                             </div>
                         </div>
                     </div>

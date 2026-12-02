@@ -37,8 +37,42 @@ public class GestorRuta {
         return rutasEncontradas.isEmpty() ? null : rutasEncontradas.get(0);
         }
     
+    /** Todas las rutas de una fecha (una por camión). */
+    public List<Ruta> obtenerDelDia(LocalDate fecha) {
+        return rutaRepository.findByFecha(fecha);
+    }
+
     public List<Ruta> obtenerTodas() {
         return rutaRepository.findAll();
+    }
+
+    /**
+     * Inicia la ruta y registra quién la arrancó y cuándo. Si ya la había iniciado otro chofer, no se puede
+     * (IllegalStateException): el admin la reasigna con {@link #reasignar}.
+     */
+    public void iniciar(Ruta ruta, String idChofer) {
+        if (!ruta.laPuedeSeguir(idChofer)) {
+            throw new IllegalStateException("La ruta ya la inició otro chofer.");
+        }
+        if (ruta.getFechaInicio() == null) {
+            ruta.setFechaInicio(java.time.LocalDateTime.now());
+        }
+        if (idChofer != null) {
+            ruta.setIdChofer(idChofer);
+        }
+        iniciar(ruta);
+    }
+
+    /** El chofer terminó el recorrido; ver {@link Ruta#finalizar}. */
+    public void finalizar(Ruta ruta, String idChofer) {
+        ruta.finalizar(idChofer);
+        rutaRepository.save(ruta);
+    }
+
+    /** El admin pasa la ruta a otro chofer (por ejemplo, si el que la inició no puede terminarla). */
+    public Ruta reasignar(Ruta ruta, String idChofer) {
+        ruta.setIdChofer(idChofer);
+        return rutaRepository.save(ruta);
     }
 
     public void iniciar(Ruta ruta) {

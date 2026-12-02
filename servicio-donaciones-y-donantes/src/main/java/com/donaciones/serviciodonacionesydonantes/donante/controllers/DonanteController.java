@@ -23,6 +23,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.donaciones.serviciodonacionesydonantes.config.SwaggerExamples;
+import com.donaciones.serviciodonacionesydonantes.donante.dto.ResultadoImportacionResponse;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CambiarContacto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.PaginaResponse;
@@ -121,14 +123,17 @@ public class DonanteController {
             @Parameter(description = "Busca en nombre, apellido, razón social y número de documento (coincidencia parcial).",
                 example = "ana") @RequestParam(required = false) String q,
             @Parameter(description = "HUMANA o JURIDICA.", example = "HUMANA") @RequestParam(required = false) String tipo,
+            @Parameter(description = "activos (por defecto), bajas o todos.") @RequestParam(required = false) String estado,
+            @Parameter(description = "Ordenar por: nombre (por defecto), documento, tipo o baja.") @RequestParam(required = false) String orden,
+            @Parameter(description = "asc o desc.") @RequestParam(required = false) String direccion,
             @Parameter(description = "Número de página, empieza en 0.") @RequestParam(defaultValue = "0") int pagina,
             @Parameter(description = "Elementos por página (1 a 100).") @RequestParam(defaultValue = "20") int tamanio) {
         PaginaResponse.validar(pagina, tamanio);
-        List<DonanteResponseDTO> contenido = donanteService.listarPagina(q, tipo, pagina, tamanio).stream()
+        List<DonanteResponseDTO> contenido = donanteService.listarPagina(q, tipo, estado, OrdenListado.de(orden, direccion), pagina, tamanio).stream()
             .map(donante -> DonanteResponseDTO.de(donante, gestorDonaciones.contarDonacionesIndependientes(
                 new FiltroDonaciones(donante.getId(), null, null, null, null, null, null, null, null, null))))
             .toList();
-        return PaginaResponse.de(contenido, pagina, tamanio, donanteService.contar(q, tipo));
+        return PaginaResponse.de(contenido, pagina, tamanio, donanteService.contar(q, tipo, estado));
     }
 
     // — Búsquedas —
@@ -153,6 +158,14 @@ public class DonanteController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> darDeBaja(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
         donanteService.darDeBaja(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Deshace la baja: vuelve a listarse, puede donar e iniciar sesión. 409 si no estaba dado de baja. */
+    @Roles(Rol.ADMIN)
+    @PatchMapping("/{id}/reactivar")
+    public ResponseEntity<Void> reactivar(@Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
+        donanteService.reactivar(id);
         return ResponseEntity.noContent().build();
     }
 
@@ -226,7 +239,7 @@ public class DonanteController {
 
     @Roles(Rol.ADMIN)
     @PostMapping( value = "/importar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-public ResponseEntity<String> importar(
+public ResponseEntity<ResultadoImportacionResponse> importar(
        // @Parameter(example = "donantes.csv")
         @RequestParam("archivo") MultipartFile archivo
 ) throws IOException {

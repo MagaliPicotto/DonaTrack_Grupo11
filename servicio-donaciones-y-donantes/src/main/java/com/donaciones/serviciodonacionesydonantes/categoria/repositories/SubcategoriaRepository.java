@@ -16,6 +16,9 @@ public interface SubcategoriaRepository {
     /** Busca en todas las categorías. Ignora mayúsculas. */
     Optional<Subcategoria> buscarPorNombre(String nombre);
 
+    /** Todas las subcategorías con su categoría, ordenadas por categoría y nombre (una sola consulta). */
+    List<Subcategoria> listarTodas();
+
     /** Subcategorías de una categoría, por nombre de categoría. Ignora mayúsculas. */
     List<Subcategoria> listarPorCategoria(String nombreCategoria);
 }

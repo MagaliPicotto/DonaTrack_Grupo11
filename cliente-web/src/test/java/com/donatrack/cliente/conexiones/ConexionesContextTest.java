@@ -12,7 +12,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import com.donatrack.cliente.conexiones.errores.MensajesError;
 import com.donatrack.cliente.conexiones.errores.ConexionException;
 
-@SpringBootTest
+// Sin URL de autenticación: la app tiene que arrancar igual y avisar "no configurado" al usarla.
+@SpringBootTest(properties = "app.autenticacion.url=")
 class ConexionesContextTest {
 
     @Autowired

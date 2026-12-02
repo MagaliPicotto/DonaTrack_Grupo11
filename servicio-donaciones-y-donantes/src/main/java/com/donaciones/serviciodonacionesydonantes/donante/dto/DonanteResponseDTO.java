@@ -1,5 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.donante.dto;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,7 +17,8 @@ public record DonanteResponseDTO(
     String documento,
     String nombreORazonSocial,
     List<ContactoDto> contactos,
-    long cantidadDonaciones
+    long cantidadDonaciones,
+    LocalDate fechaBaja
 ) {
 
     public static DonanteResponseDTO de(Donante donante, long cantidadDonaciones) {
@@ -29,7 +31,8 @@ public record DonanteResponseDTO(
             documento == null ? null : documento.detalle(),
             nombreORazonSocial(persona),
             ContactoDto.de(persona),
-            cantidadDonaciones
+            cantidadDonaciones,
+            donante.getFechaBaja()
         );
     }
 

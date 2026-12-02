@@ -4,22 +4,21 @@
   Reutilizan los fragments de templates/fragments.
 
     barra          Barra de navegación del área. Usa navEnlaces (controller) y usuarioArea, cuentaUsuario,
-                   inicioArea, notificacionesArea y notificacionesNuevas (NavegacionAreas).
+                   e inicioArea (NavegacionAreas). Sin campana: las notificaciones salen por mail, SMS o WhatsApp.
     aviso          Toast con el resultado de la última acción (avisoTono, avisoTitulo, avisoTexto; ver web.Avisos).
     pie            Pie de página (footerEnlaces lo agrega NavegacionAreas).
-    notificaciones Lista de avisos: notificaciones(lista=${notificaciones}) con Ui.Notificacion.
 -->
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 
 <th:block th:fragment="barra">
     <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, loginHref=${null}, registroHref=${null},
-              notificaciones=${notificacionesArea != null ? notificacionesNuevas : null}, notificacionesHref=${notificacionesArea ?: inicioArea},
+              notificaciones=${null}, notificacionesHref=${null},
               usuario=${usuarioArea}, cuenta=${cuentaUsuario}, iconoUsuario=${null}, usuarioHref=${inicioArea}, inicioHref=${inicioArea})}"/>
 </th:block>
 
 <th:block th:fragment="aviso">
-    <div class="mb-6" th:if="${avisoTitulo != null or avisoTexto != null}">
+    <div class="dt-toasts dt-toasts--arriba" data-dt-autocierre="6000" th:if="${avisoTitulo != null or avisoTexto != null}">
         <th:block th:replace="~{fragments/toast :: avisoToast(texto=${avisoTexto ?: ''}, tono=${avisoTono}, titulo=${avisoTitulo})}"/>
     </div>
 </th:block>
@@ -27,29 +26,6 @@
 <th:block th:fragment="pie">
     <th:block th:replace="~{fragments/footer :: pie(enlaces=${footerEnlaces}, texto='Conectamos donaciones con quienes más las necesitan.')}"/>
 </th:block>
-
-<ul th:fragment="notificaciones" class="stack" aria-label="Notificaciones">
-    <li th:each="n : ${lista}">
-        <article class="dt-card">
-            <div class="dt-card__body row">
-                <span th:class="${'dt-stat_' + '_icon ' + (n.nueva ? 'dt-stat_' + '_icon--success' : 'dt-stat_' + '_icon--neutral')}" aria-hidden="true">
-                    <th:block th:replace="~{fragments/icon :: icono(nombre=${n.icono}, tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
-                </span>
-                <div class="stack-sm grow">
-                    <div class="row wrap">
-                        <h2 class="text-label" th:text="${n.titulo}">Tu donación está en traslado</h2>
-                        <th:block th:if="${n.nueva}">
-                            <th:block th:replace="~{fragments/badge :: insignia(texto='Nueva', tono='success', estilo='solid', icono=${null}, punto=${null}, clase=${null})}"/>
-                        </th:block>
-                    </div>
-                    <p class="text-body-sm text-muted" th:text="${n.detalle}">Detalle</p>
-                    <a class="text-body-sm" th:if="${n.href != null}" th:href="${n.href}">Ver detalle</a>
-                </div>
-                <span class="text-caption text-muted" th:text="${n.antiguedad}">Hace 2 h</span>
-            </div>
-        </article>
-    </li>
-</ul>
 
 </body>
 </html>

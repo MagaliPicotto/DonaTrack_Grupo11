@@ -50,13 +50,21 @@ public class ProveedorAutenticacionDonaTrack implements AuthenticationProvider {
         if (sesion.rol() == null) {
             throw new BadCredentialsException("El usuario no tiene un rol de DonaTrack.");
         }
+        return autenticacionDe(sesion);
+    }
 
-        JsonNode persona = personaDe(sesion);
-        UsuarioWeb usuario = new UsuarioWeb(sesion.idUsuario(), sesion.email(), nombreDe(sesion), sesion.rol(),
+    /**
+     * Usuario logueado a partir de la respuesta de autenticación (login, Google o renovación de tokens). Sin rol: entró
+     * con Google por primera vez, queda con REGISTRO_PENDIENTE y todavía no tiene persona en donaciones.
+     */
+    public Authentication autenticacionDe(SesionAutenticacion sesion) {
+        String rol = sesion.rol() == null ? UsuarioWeb.REGISTRO_PENDIENTE : sesion.rol();
+        JsonNode persona = sesion.rol() == null ? null : personaDe(sesion);
+        UsuarioWeb usuario = new UsuarioWeb(sesion.idUsuario(), sesion.email(), nombreDe(sesion), rol,
             uuid(persona, "idDonante"), uuid(persona, "idEntidad"), sesion.debeCambiarContrasena(),
             TokensSesion.de(sesion));
         return UsernamePasswordAuthenticationToken.authenticated(usuario, null,
-            List.of(new SimpleGrantedAuthority("ROLE_" + sesion.rol())));
+            List.of(new SimpleGrantedAuthority("ROLE_" + rol)));
     }
 
     /** Nombre y apellido desde /me; si autenticación no responde, el login sigue y se muestra el email. */

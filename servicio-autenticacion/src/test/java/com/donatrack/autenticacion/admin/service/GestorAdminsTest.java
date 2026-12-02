@@ -34,11 +34,13 @@ class GestorAdminsTest {
 
     private KeycloakAdmin keycloak;
     private GestorAdmins gestor;
+    private com.donatrack.autenticacion.notificaciones.PublicadorNotificaciones notificaciones;
 
     @BeforeEach
     void preparar() {
         keycloak = mock(KeycloakAdmin.class);
-        gestor = new GestorAdmins(keycloak, new GestorUsuarios(keycloak));
+        notificaciones = mock(com.donatrack.autenticacion.notificaciones.PublicadorNotificaciones.class);
+        gestor = new GestorAdmins(keycloak, new GestorUsuarios(keycloak), notificaciones);
     }
 
     @Test
@@ -132,6 +134,52 @@ class GestorAdminsTest {
         esAdmin(new Usuario("id-1", "c@d.com", "Carla", "Méndez", Rol.ADMIN, false, HOY));
 
         assertThrows(ConflictoException.class, () -> gestor.darDeBaja("id-1"));
+    }
+
+    @Test
+    void crearSinContrasena_generaUnaTemporalYMandaLaBienvenida() {
+        when(keycloak.crearUsuario(any())).thenReturn("id-1");
+        esAdmin(activo("id-1", "carla@donatrack.com", "Carla", "Méndez"));
+
+        gestor.crear(new AltaAdminRequest("carla@donatrack.com", null, "Carla", "Méndez"));
+
+        // La contraseña es temporal (la tiene que cambiar al entrar) y le llega por mail.
+        org.mockito.ArgumentCaptor<com.donatrack.autenticacion.keycloak.client.dto.NuevoUsuario> nuevo =
+            org.mockito.ArgumentCaptor.forClass(com.donatrack.autenticacion.keycloak.client.dto.NuevoUsuario.class);
+        verify(keycloak).crearUsuario(nuevo.capture());
+        verify(keycloak).asignarRol("id-1", Rol.ADMIN);
+        verify(notificaciones).enviarBienvenida(org.mockito.ArgumentMatchers.eq("carla@donatrack.com"),
+            org.mockito.ArgumentMatchers.argThat(c -> c != null && c.length() >= 8));
+    }
+
+    @Test
+    void crearConContrasena_laUsaYNoMandaMail() {
+        when(keycloak.crearUsuario(any())).thenReturn("id-1");
+        esAdmin(activo("id-1", "carla@donatrack.com", "Carla", "Méndez"));
+
+        gestor.crear(new AltaAdminRequest("carla@donatrack.com", "UnaClave123", "Carla", "Méndez"));
+
+        org.mockito.Mockito.verifyNoInteractions(notificaciones);
+    }
+
+    @Test
+    void listarBajas_soloLosDadosDeBaja() {
+        when(keycloak.listarConRol(Rol.ADMIN)).thenReturn(List.of(
+            activo("1", "z@d.com", "Ana", "Zapata"),
+            new Usuario("2", "b@d.com", "Beto", "Baja", Rol.ADMIN, false, HOY)));
+
+        assertEquals(List.of("2"), gestor.listar(true).stream().map(AdminResponse::id).toList());
+        assertEquals(List.of("1"), gestor.listar(false).stream().map(AdminResponse::id).toList());
+    }
+
+    @Test
+    void reactivar_dadoDeBajaLoHabilita_yActivo409() {
+        esAdmin(new Usuario("2", "b@d.com", "Beto", "Baja", Rol.ADMIN, false, HOY));
+        gestor.reactivar("2");
+        verify(keycloak).habilitar("2");
+
+        esAdmin(activo("1", "z@d.com", "Ana", "Zapata"));
+        assertThrows(ConflictoException.class, () -> gestor.reactivar("1"));
     }
 
     private void esAdmin(Usuario usuario) {

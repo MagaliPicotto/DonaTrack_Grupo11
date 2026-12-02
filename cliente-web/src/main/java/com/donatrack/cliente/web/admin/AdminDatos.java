@@ -61,7 +61,13 @@ public final class AdminDatos {
         }
     }
 
+    /** fecha: dd/MM/yyyy HH:mm. */
     public record Transicion(String estado, String tono, String fecha, String detalle) {
+
+        /** Para la línea de tiempo (fragments/linea-tiempo). */
+        public String titulo() {
+            return estado;
+        }
     }
 
     public record Representante(String nombre, String documento, String cargo, String correo) {
@@ -70,7 +76,18 @@ public final class AdminDatos {
     /** {@code categoriaIncentivo} y {@code puesto} no vienen del servicio de donaciones: quedan null / 0 y no se muestran. */
     public record Donante(String id, String nombre, String tipo, boolean juridica, int puesto, int donaciones, int kilos,
                    String categoriaIncentivo, String documento, String direccion, String correo, String telefono,
-                   String contactoPredeterminado, List<Representante> representantes) {
+                   String contactoPredeterminado, List<Representante> representantes, LocalDate fechaBaja) {
+
+        public Donante(String id, String nombre, String tipo, boolean juridica, int puesto, int donaciones, int kilos,
+                       String categoriaIncentivo, String documento, String direccion, String correo, String telefono,
+                       String contactoPredeterminado, List<Representante> representantes) {
+            this(id, nombre, tipo, juridica, puesto, donaciones, kilos, categoriaIncentivo, documento, direccion, correo,
+                    telefono, contactoPredeterminado, representantes, null);
+        }
+
+        public boolean dadoDeBaja() {
+            return fechaBaja != null;
+        }
     }
 
     public record NecesidadEntidad(String descripcion, String detalle, String tipo, int cubierta, int solicitada, String unidad) {
@@ -82,7 +99,19 @@ public final class AdminDatos {
 
     public record Entidad(String id, String razonSocial, String cuit, String tipoJuridico, String rubro, String calle,
                           String localidad, String provincia, String telefono, String correo, String correoAlternativo,
-                          int recibidas, List<Representante> representantes, List<NecesidadEntidad> necesidades) {
+                          int recibidas, List<Representante> representantes, List<NecesidadEntidad> necesidades,
+                          LocalDate fechaBaja) {
+
+        public Entidad(String id, String razonSocial, String cuit, String tipoJuridico, String rubro, String calle,
+                       String localidad, String provincia, String telefono, String correo, String correoAlternativo,
+                       int recibidas, List<Representante> representantes, List<NecesidadEntidad> necesidades) {
+            this(id, razonSocial, cuit, tipoJuridico, rubro, calle, localidad, provincia, telefono, correo, correoAlternativo,
+                    recibidas, representantes, necesidades, null);
+        }
+
+        public boolean dadaDeBaja() {
+            return fechaBaja != null;
+        }
 
         public String direccion() {
             return calle + ", " + localidad;
@@ -98,7 +127,41 @@ public final class AdminDatos {
         }
     }
 
-    public record Camion(String patente, double volumen, double altura, double peso, boolean disponible) {
+    /**
+     * idsChoferes: ids de usuario de los choferes habilitados para manejarlo. null = no se informa (por ejemplo, en la
+     * acción rápida de disponibilidad): logística deja la lista como estaba.
+     */
+    public record Camion(String patente, double volumen, double altura, double peso, boolean disponible,
+                         List<String> idsChoferes) {
+
+        public Camion(String patente, double volumen, double altura, double peso, boolean disponible) {
+            this(patente, volumen, altura, peso, disponible, null);
+        }
+
+        public List<String> choferes() {
+            return idsChoferes == null ? List.of() : idsChoferes;
+        }
+    }
+
+    /**
+     * Usuario interno (autenticación: choferes y administradores). tipo: "choferes" o "admins", como en la URL de
+     * autenticación. fechaAlta puede venir vacía.
+     */
+    public record UsuarioInterno(String tipo, String id, String nombre, String apellido, String email, LocalDate fechaAlta,
+                                 boolean activo) {
+
+        public String nombreCompleto() {
+            String completo = ((nombre == null ? "" : nombre) + " " + (apellido == null ? "" : apellido)).trim();
+            return completo.isBlank() ? email : completo;
+        }
+
+        public String fechaAltaTexto() {
+            return fechaAlta == null ? "—" : fechaAlta.format(FECHA);
+        }
+    }
+
+    /** Chofer (autenticación: GET /choferes). id: el mismo id de usuario que se guarda en el camión. */
+    public record Chofer(String id, String nombre, String email, boolean activo) {
     }
 
     /** {@code categoria} es la categoría de incentivos (Colaborador, Sostenedor, Transformador). */
@@ -129,6 +192,143 @@ public final class AdminDatos {
     }
 
     /** Ruta de un camión para una fecha (logística): las paradas son los ids de entrega. */
+    /**
+     * Una parada de una ruta, en el orden de recorrido. estado: PENDIENTE, EN_TRASLADO, ENTREGADA o NO_RECIBIDA
+     * (logística). latitud/longitud: de la dirección de entrega (null si no se pudo geocodificar).
+     */
+    public record ParadaRuta(int orden, String direccion, String entidad, String estado, int donaciones,
+                             Double latitud, Double longitud) {
+
+        public String estadoEtiqueta() {
+            return switch (estado == null ? "" : estado) {
+                case "ENTREGADA" -> "Entregada";
+                case "NO_RECIBIDA" -> "No recibida";
+                case "EN_TRASLADO" -> "En camino";
+                default -> "Pendiente";
+            };
+        }
+
+        public String tono() {
+            return switch (estado == null ? "" : estado) {
+                case "ENTREGADA" -> "success";
+                case "NO_RECIBIDA" -> "danger";
+                case "EN_TRASLADO" -> "orange";
+                default -> "neutral";
+            };
+        }
+
+        public boolean cerrada() {
+            return "ENTREGADA".equals(estado) || "NO_RECIBIDA".equals(estado);
+        }
+    }
+
+    /** Ruta de un camión para un día, con sus paradas en orden y la ubicación del camión (null si no se conoce). */
+    /** idChofer y fechaInicio: quién inició la ruta y cuándo (null si todavía no se inició). */
+    /**
+     * paradaActual: número de la parada a la que va el chofer (avanza con «Siguiente parada»); 0 si todavía no salió
+     * hacia ninguna. fechaFin: cuándo terminó el recorrido, null si todavía no. Las dos las guarda logística.
+     */
+    public record RutaDetalle(String patente, LocalDate fecha, List<ParadaRuta> paradas, Double latitud, Double longitud,
+                              String idChofer, java.time.LocalDateTime fechaInicio, int paradaActual,
+                              java.time.LocalDateTime fechaFin) {
+
+        public RutaDetalle(String patente, LocalDate fecha, List<ParadaRuta> paradas, Double latitud, Double longitud,
+                           String idChofer, java.time.LocalDateTime fechaInicio) {
+            this(patente, fecha, paradas, latitud, longitud, idChofer, fechaInicio, 0, null);
+        }
+
+        public RutaDetalle(String patente, LocalDate fecha, List<ParadaRuta> paradas, Double latitud, Double longitud) {
+            this(patente, fecha, paradas, latitud, longitud, null, null);
+        }
+
+        public boolean iniciada() {
+            return fechaInicio != null;
+        }
+
+        /** Hora de inicio ("08:15"), o null si no se inició. */
+        public String horaInicio() {
+            return fechaInicio == null ? null : fechaInicio.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+        }
+
+        public int total() {
+            return paradas.size();
+        }
+
+        /** El chofer terminó el recorrido (las entidades pueden seguir confirmando). */
+        public boolean finalizada() {
+            return fechaFin != null;
+        }
+
+        /** Hora en que terminó el recorrido ("13:40"), o null. */
+        public String horaFin() {
+            return fechaFin == null ? null : fechaFin.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+        }
+
+        /** Una parada por la que el chofer ya pasó y que la entidad todavía no confirmó (ni informó que no recibió). */
+        public boolean pendienteDeConfirmar(ParadaRuta p) {
+            boolean yaPaso = finalizada() || (iniciada() && p.orden() < paradaActual);
+            return yaPaso && "EN_TRASLADO".equals(p.estado());
+        }
+
+        /** Estado de la parada en la hoja del chofer. */
+        public String etiquetaPara(ParadaRuta p) {
+            return pendienteDeConfirmar(p) ? "Pendiente de confirmación de entrega" : p.estadoEtiqueta();
+        }
+
+        /** El chofer ya va a la última parada: el botón pasa a ser «Finalizar recorrido». */
+        public boolean enLaUltima() {
+            return paradaActual >= paradas.size();
+        }
+
+        /**
+         * La parada que se destaca en la hoja del chofer: la primera si todavía no salió hacia ninguna, si no la parada
+         * a la que va. Null si no hay paradas.
+         */
+        public ParadaRuta paradaEnFoco() {
+            if (paradas.isEmpty()) {
+                return null;
+            }
+            if (!iniciada() || paradaActual <= 0) {
+                return paradas.get(0);
+            }
+            return paradaActual <= paradas.size() ? paradas.get(paradaActual - 1) : null;
+        }
+
+        public long cerradas() {
+            return paradas.stream().filter(ParadaRuta::cerrada).count();
+        }
+
+        public long entregadas() {
+            return paradas.stream().filter(p -> "ENTREGADA".equals(p.estado())).count();
+        }
+
+        public long noRecibidas() {
+            return paradas.stream().filter(p -> "NO_RECIBIDA".equals(p.estado())).count();
+        }
+
+        /** Sin iniciar (ninguna salió), En curso o Terminada (todas cerradas). */
+        public String estado() {
+            if (!paradas.isEmpty() && cerradas() == paradas.size()) {
+                return "Terminada";
+            }
+            boolean salio = paradas.stream().anyMatch(p -> !"PENDIENTE".equals(p.estado()) && p.estado() != null);
+            return salio ? "En curso" : "Sin iniciar";
+        }
+
+        public String estadoTono() {
+            return switch (estado()) {
+                case "Terminada" -> "success";
+                case "En curso" -> "orange";
+                default -> "neutral";
+            };
+        }
+
+        /** Próxima parada a visitar (la primera no cerrada), o null si terminó. */
+        public ParadaRuta proxima() {
+            return paradas.stream().filter(p -> !p.cerrada()).findFirst().orElse(null);
+        }
+    }
+
     public record RutaCamion(String patente, LocalDate fecha, int entregas) {
 
         public String fechaTexto() {

@@ -140,6 +140,23 @@ public class GestorNecesidades {
         return filtrar(this.necesidadRepository.buscarPorEntidad(idEntidad), activa, satisfecha);
     }
 
+    /**
+     * Necesidades vigentes (activas y sin cubrir) de cada entidad, con una sola consulta para traer las necesidades de
+     * todas (antes: buscar la entidad y sus necesidades, una entidad por vez). Las entidades sin vigentes valen 0.
+     */
+    public java.util.Map<UUID, Long> contarVigentesPorEntidad(Collection<UUID> idsEntidades) {
+        java.util.Map<UUID, Long> porEntidad = new java.util.HashMap<>();
+        if (idsEntidades == null || idsEntidades.isEmpty()) {
+            return porEntidad;
+        }
+        for (Necesidad necesidad : filtrar(this.necesidadRepository.buscarPorEntidades(idsEntidades), true, false)) {
+            if (necesidad.entidadBeneficiaria() != null) {
+                porEntidad.merge(necesidad.entidadBeneficiaria().getId(), 1L, Long::sum);
+            }
+        }
+        return porEntidad;
+    }
+
     /** Períodos ya cerrados de una recurrente (el actual no está incluido). */
     public List<PeriodoNecesidad> obtenerHistorialPeriodos(UUID id) {
         return List.copyOf(obtenerRecurrente(id).getHistorialPeriodos());

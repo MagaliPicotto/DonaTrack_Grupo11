@@ -17,7 +17,7 @@
     </th:block>
 
     <th:block th:if="${usuarioSesion != null}">
-        <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, loginHref=${null}, registroHref=${null}, inicioHref=@{/}, notificaciones=0, notificacionesHref=${panelUsuario}, usuario=${usuarioSesion.nombre}, cuenta=${cuentaUsuario}, iconoUsuario='user', usuarioHref=${panelUsuario})}"/>
+        <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, loginHref=${null}, registroHref=${null}, inicioHref=@{/}, notificaciones=${null}, notificacionesHref=${null}, usuario=${usuarioSesion.nombre}, cuenta=${cuentaUsuario}, iconoUsuario='user', usuarioHref=${panelUsuario})}"/>
         <div class="pub-demo">
             <div class="container pub-demo__inner">
                 <p class="text-body-sm">

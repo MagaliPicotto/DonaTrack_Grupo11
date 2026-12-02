@@ -7,6 +7,9 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado;
+import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
@@ -138,12 +141,28 @@ public class DonanteService {
      * Página de donantes. texto busca en nombre, apellido, razón social y documento; tipo es "HUMANA" o
      * "JURIDICA" (como en la API). Ambos opcionales.
      */
-    public List<Donante> listarPagina(String texto, String tipo, int pagina, int tamanio) {
-        return donanteRepository.buscarPagina(normalizarTexto(texto), tipoPersona(tipo), pagina, tamanio);
+    public List<Donante> listarPagina(String texto, String tipo, String estado, OrdenListado orden, int pagina,
+            int tamanio) {
+        return donanteRepository.buscarPagina(normalizarTexto(texto), tipoPersona(tipo), bajas(estado), orden, pagina,
+            tamanio);
     }
 
-    public long contar(String texto, String tipo) {
-        return donanteRepository.contar(normalizarTexto(texto), tipoPersona(tipo));
+    public long contar(String texto, String tipo, String estado) {
+        return donanteRepository.contar(normalizarTexto(texto), tipoPersona(tipo), bajas(estado));
+    }
+
+    /** estado de la API (activos, bajas o todos) → filtro del repositorio. 400 si no es ninguno. */
+    private static Boolean bajas(String estado) {
+        if (estado == null || estado.isBlank() || estado.equalsIgnoreCase("activos")) {
+            return null;
+        }
+        if (estado.equalsIgnoreCase("bajas")) {
+            return true;
+        }
+        if (estado.equalsIgnoreCase("todos")) {
+            return false;
+        }
+        throw new SolicitudInvalidaException("estado es activos, bajas o todos.");
     }
 
     private static String normalizarTexto(String texto) {
@@ -180,6 +199,22 @@ public class DonanteService {
         } catch (RuntimeException e) {
             log.warn("No se pudo dar de baja el perfil incentivo del donante {}: {}", id, e.getMessage());
         }
+    }
+
+    /**
+     * Deshace la baja: el donante vuelve a listarse y a poder donar, su usuario vuelve a estar habilitado y se le
+     * crea de nuevo el perfil de incentivos (la baja lo borra). 404 si no existe; 409 si no estaba dado de baja.
+     */
+    public void reactivar(UUID id) {
+        Donante donante = buscarPorId(id);
+        if (!donante.estaDadoDeBaja()) {
+            throw new ConflictoException("El donante " + id + " no está dado de baja.");
+        }
+        // Primero el usuario: si autenticación falla, el donante sigue dado de baja.
+        gestorPersonas.alReactivar(donante.getPersona());
+        donante.reactivar();
+        donanteRepository.guardar(donante);
+        crearPerfilIncentivo(donante);
     }
 
     public Donante buscarPorId(UUID id) {

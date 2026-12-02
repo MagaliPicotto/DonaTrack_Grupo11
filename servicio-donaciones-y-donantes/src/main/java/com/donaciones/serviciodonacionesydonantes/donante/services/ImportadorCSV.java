@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,60 +25,23 @@ public class ImportadorCSV extends Importador {
     }
 
     @Override
-    public List<UUID> importarArchivo(MultipartFile archivo) throws IOException {
-        List<UUID> procesados = new ArrayList<>();
-       // List<CrearDonanteDTO> donantesImportados = new ArrayList<>();
-
+    public ResultadoImportacion importarArchivo(MultipartFile archivo) throws IOException {
+        ResultadoImportacion resultado = new ResultadoImportacion();
         try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(archivo.getInputStream()))) {
-
+                new InputStreamReader(archivo.getInputStream(), StandardCharsets.UTF_8))) {
             reader.readLine(); // saltea encabezado
-
             String linea;
-
+            int fila = 1; // la 1 es el encabezado
             while ((linea = reader.readLine()) != null) {
-
+                fila++;
                 linea = linea.trim();
-
-                if (linea.isEmpty()) {
-                    continue;
+                if (linea.isEmpty() || linea.replace(",", "").replace(";", "").isBlank()) {
+                    continue; // filas vacías (Excel suele agregar ",,,," o ";;;" al final)
                 }
-
-                String[] columnas = linea.split(",");
-
-                if (columnas.length < 5) {
-                    continue;
-                }
-
-                CrearDonanteDTO dto = construirDonante(columnas);
-                UUID id = procesarDonante(dto);
-                if (id != null) {
-                    procesados.add(id);
-                }
+                procesarFila(fila, linea.split(","), donanteService, resultado);
             }
         }
-        return procesados;
+        return resultado;
     }
 
-    /** Devuelve el id del donante, o null si no se pudo crear (documento ya registrado con otro email). */
-    private UUID procesarDonante(CrearDonanteDTO dto) {
-        String email = obtenerEmail(dto);
-        Donante existente = donanteService.buscarPorEmail(email);
-
-        if (existente != null) {
-            donanteService.modificar(existente.getId(), conDireccionDe(dto, existente));
-            return existente.getId();
-        }
-        return donanteService.crear(dto);
-    }
-
-    private String obtenerEmail(CrearDonanteDTO dto) {
-        return dto.personaGenerica()
-                .contactos()
-                .stream()
-                .filter(contacto -> contacto.tipo().equalsIgnoreCase("MAIL"))
-                .map(ContactoDto::detalle)
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("El donante no posee email"));
-    }
 }

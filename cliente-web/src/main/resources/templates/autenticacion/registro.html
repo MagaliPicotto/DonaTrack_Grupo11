@@ -10,14 +10,18 @@
     <main class="container">
         <section class="dt-auth dt-auth--ancho stack">
             <div>
-                <h1 class="text-page-title dt-auth__titulo">Crear una cuenta</h1>
-                <p class="text-muted">Elegí cómo querés participar en DonaTrack.</p>
+                <h1 class="text-page-title dt-auth__titulo" th:text="${completando == true ? 'Terminá de crear tu cuenta' : 'Crear una cuenta'}">Crear una cuenta</h1>
+                <p class="text-muted" th:unless="${completando == true}">Elegí cómo querés participar en DonaTrack.</p>
+                <p class="text-muted" th:if="${completando == true}">Entraste con Google como <strong th:text="${emailCuenta}">ana@gmail.com</strong>. Elegí cómo vas a participar y completá tus datos para empezar.</p>
             </div>
             <div class="grid grid-2">
-                <th:block th:replace="~{fragments/action-tile :: atajo(icono='heart', texto='Quiero donar', href=@{/registro/donante})}"/>
-                <th:block th:replace="~{fragments/action-tile :: atajo(icono='building', texto='Soy una entidad beneficiaria', href=@{/registro/entidad})}"/>
+                <th:block th:replace="~{fragments/action-tile :: atajo(icono='heart', texto='Quiero donar', href=(${completando == true} ? @{/registro/completar/donante} : @{/registro/donante}))}"/>
+                <th:block th:replace="~{fragments/action-tile :: atajo(icono='building', texto='Soy una entidad beneficiaria', href=(${completando == true} ? @{/registro/completar/entidad} : @{/registro/entidad}))}"/>
             </div>
-            <p class="dt-auth__pie text-body-sm">¿Ya tenés cuenta? <a th:href="@{/login}">Iniciá sesión</a></p>
+            <p class="dt-auth__pie text-body-sm" th:unless="${completando == true}">¿Ya tenés cuenta? <a th:href="@{/login}">Iniciá sesión</a></p>
+            <form class="dt-auth__pie text-body-sm" method="post" th:action="@{/logout}" th:if="${completando == true}">
+                ¿No sos vos? <button type="submit" class="dt-btn dt-btn--ghost dt-btn--sm">Cerrar sesión</button>
+            </form>
         </section>
     </main>
 </div>

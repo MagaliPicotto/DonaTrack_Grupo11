@@ -27,58 +27,23 @@ public class ImportadorXLSX extends Importador {
     }
 
     @Override
-    public List<UUID> importarArchivo(MultipartFile archivo) throws IOException {
-        List<UUID> procesados = new ArrayList<>();
-
-
+    public ResultadoImportacion importarArchivo(MultipartFile archivo) throws IOException {
+        ResultadoImportacion resultado = new ResultadoImportacion();
         try (Workbook workbook = new XSSFWorkbook(archivo.getInputStream())) {
-
             Sheet sheet = workbook.getSheetAt(0);
-
             for (int i = 1; i <= sheet.getLastRowNum(); i++) {
-
                 Row row = sheet.getRow(i);
-
                 if (row == null) {
                     continue;
                 }
-
                 String[] columnas = procesarColumnas(row);
-
                 if (columnas[0].isBlank()) {
                     continue;
                 }
-
-                CrearDonanteDTO dto = construirDonante(columnas);
-                UUID id = procesarDonante(dto);
-                if (id != null) {
-                    procesados.add(id);
-                }
+                procesarFila(i + 1, columnas, donanteService, resultado);
             }
         }
-        return procesados;
-    }
-
-    /** Devuelve el id del donante, o null si no se pudo crear (documento ya registrado con otro email). */
-    private UUID procesarDonante(CrearDonanteDTO dto) {
-        String email = obtenerEmail(dto);
-        Donante existente = donanteService.buscarPorEmail(email);
-
-        if (existente != null) {
-            donanteService.modificar(existente.getId(), conDireccionDe(dto, existente));
-            return existente.getId();
-        }
-        return donanteService.crear(dto);
-    }
-
-    private String obtenerEmail(CrearDonanteDTO dto) {
-        return dto.personaGenerica()
-                .contactos()
-                .stream()
-                .filter(contacto -> contacto.tipo().equalsIgnoreCase("MAIL"))
-                .map(ContactoDto::detalle)
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("El donante no posee email"));
+        return resultado;
     }
 
     private String[] procesarColumnas(Row row) {

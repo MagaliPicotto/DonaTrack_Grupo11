@@ -1,41 +1,153 @@
 <!DOCTYPE html>
+<!--
+  Rutas de todos los camiones para un día: resumen, mapa con el recorrido de cada camión (paradas numeradas en orden
+  y ubicación del camión) y una tarjeta por ruta con su avance y las paradas. Datos: AdminRutasController.
+-->
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
 <head>
-    <title>Rutas del día · Administración · DonaTrack</title>
+    <title>Rutas · Administración · DonaTrack</title>
 </head>
 <body>
 <div id="cuerpo">
+    <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}">
     <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
-
     <main>
-        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Rutas del día', subtitulo='Camiones con ruta armada para hoy y cantidad de entregas.',
-                  volverHref=@{/admin/camiones})}"/>
+        <th:block th:replace="~{admin/fragmentos :: aviso}"/>
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Rutas de los camiones',
+                  subtitulo='Recorrido de cada camión, en qué parada va y cómo vienen las entregas del día.', volverHref=@{/admin/camiones})}"/>
 
-        <div class="dt-tablewrap" th:unless="${#lists.isEmpty(rutas)}">
-            <table class="dt-table">
-                <caption class="sr-only">Rutas del día</caption>
-                <thead>
-                <tr>
-                    <th scope="col">Camión</th>
-                    <th scope="col">Fecha</th>
-                    <th scope="col">Entregas</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="r : ${rutas}">
-                    <td class="text-label" th:text="${r.patente}">AB 123 CD</td>
-                    <td th:text="${r.fechaTexto()}">12/11/2026</td>
-                    <td th:text="${r.entregas}">4</td>
-                </tr>
-                </tbody>
-            </table>
+        <div class="stack-lg">
+            <form method="get" th:action="@{/admin/rutas}" class="row wrap" aria-label="Elegir el día">
+                <div>
+                    <label class="text-label" for="fecha-rutas">Día</label>
+                    <input class="dt-input" type="date" id="fecha-rutas" name="fecha" th:value="${fecha}"/>
+                </div>
+                <div class="row wrap rutas-filtro__acciones">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Ver rutas', tipo='submit', icono='search')}"/>
+                    <th:block th:unless="${esHoy}">
+                        <th:block th:replace="~{fragments/button :: boton(texto='Volver a hoy', variante='ghost', href=@{/admin/rutas})}"/>
+                    </th:block>
+                </div>
+            </form>
+
+            <section class="grid grid-5" aria-label="Resumen del día">
+                <th:block th:each="r : ${resumen}">
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono=${r.icono}, tono=${r.tono}, valor=${r.valor}, etiqueta=${r.etiqueta})}"/>
+                </th:block>
+            </section>
+
+            <th:block th:unless="${hayRutas}">
+                <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='truck', titulo=${esHoy ? 'No hay rutas para hoy' : 'No hay rutas para ese día'},
+                          texto='Las rutas se arman con las donaciones listas para entregar y los camiones disponibles.', accion=${null})}"/>
+            </th:block>
+
+            <th:block th:if="${hayRutas}">
+                <form method="get" th:action="@{/admin/rutas}" class="row wrap" role="search" aria-label="Filtrar rutas">
+                    <input type="hidden" name="fecha" th:value="${fecha}"/>
+                    <input type="hidden" name="tamanio" th:value="${paginacion.tamanio}"/>
+                    <div>
+                        <label class="text-label" for="q-rutas">Patente</label>
+                        <input class="dt-input" type="search" id="q-rutas" name="q" th:value="${q}" placeholder="Ej.: AB123CD" autocomplete="off"/>
+                    </div>
+                    <div>
+                        <label class="text-label" for="estado-rutas">Estado de la ruta</label>
+                        <th:block th:replace="~{fragments/select :: seleccion(id='estado-rutas', nombre='estado', opciones=${estados}, valor=${estado})}"/>
+                    </div>
+                    <div class="row wrap rutas-filtro__acciones">
+                        <th:block th:replace="~{fragments/button :: boton(texto='Filtrar', tipo='submit', variante='outline', icono='filter')}"/>
+                        <th:block th:if="${q != '' or estado != 'todas'}">
+                            <th:block th:replace="~{fragments/button :: boton(texto='Limpiar', variante='ghost', href=@{/admin/rutas(fecha=${fecha})})}"/>
+                        </th:block>
+                    </div>
+                </form>
+
+                <th:block th:if="${#lists.isEmpty(rutas)}">
+                    <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='search', titulo='Ninguna ruta coincide con el filtro',
+                              texto='Probá con otra patente u otro estado.', accion=${null})}"/>
+                </th:block>
+
+                <th:block th:unless="${#lists.isEmpty(rutas)}">
+                <section class="dt-card" aria-labelledby="mapa-rutas-titulo">
+                    <div class="dt-card__body stack">
+                        <div class="row-between wrap">
+                            <h2 id="mapa-rutas-titulo" class="text-card-title">Mapa de recorridos</h2>
+                            <button type="button" class="dt-btn dt-btn--outline dt-btn--sm" data-rutas-ver-todas="true" hidden="hidden">Ver todas las rutas</button>
+                            <th:block th:replace="~{fragments/tooltip :: ayuda(texto='Cada color es un camión. Los números son el orden de las paradas; las grises ya se cerraron. El camión aparece en la última entrega que cerró (o en el depósito si todavía no cerró ninguna).')}"/>
+                        </div>
+                        <p class="text-body-sm text-muted" data-rutas-filtro="true" role="status" aria-live="polite"></p>
+                        <div id="mapa-rutas" class="rutas-mapa" role="region" aria-label="Mapa con el recorrido de cada camión"></div>
+                        <p class="text-body-sm text-muted" data-rutas-sin-mapa="true" hidden="hidden">
+                            Las direcciones de estas entregas todavía no tienen coordenadas, así que no se pueden mostrar en el mapa.
+                        </p>
+                        <ul class="rutas-leyenda" aria-label="Referencias del mapa" data-rutas-leyenda="true"></ul>
+                    </div>
+                </section>
+
+                <section class="grid grid-2" aria-label="Detalle de cada ruta">
+                    <article class="dt-card rutas-tarjeta" th:each="ruta : ${rutas}" th:attr="aria-labelledby=${'ruta-' + ruta.patente},data-rutas-tarjeta=${ruta.patente}">
+                        <div class="dt-card__body stack">
+                            <div class="row-between wrap">
+                                <h3 class="text-card-title" th:id="${'ruta-' + ruta.patente}" th:text="${'Camión ' + ruta.patente}">Camión AB123CD</h3>
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${ruta.estado()}, tono=${ruta.estadoTono()}, estilo='status', punto=true, icono=${null}, clase=${null})}"/>
+                            </div>
+                            <div>
+                                <button type="button" class="dt-btn dt-btn--outline dt-btn--sm" th:attr="data-rutas-ver=${ruta.patente},aria-label=${'Ver en el mapa solo la ruta del camión ' + ruta.patente}">
+                                    <th:block th:replace="~{fragments/icon :: icono(nombre='map-pin', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                    Ver en el mapa
+                                </button>
+                            </div>
+                            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta='Avance de la ruta', valor=${ruta.cerradas()}, maximo=${ruta.total()},
+                                      textoValor=${ruta.cerradas() + ' de ' + ruta.total() + ' paradas cerradas'}, textoCompleto=${'Ruta terminada'})}"/>
+                            <p class="text-body-sm" th:if="${ruta.iniciada()}"
+                               th:text="${'Iniciada por ' + (ruta.idChofer() != null and choferes[ruta.idChofer()] != null ? choferes[ruta.idChofer()].nombre() : (ruta.idChofer() == null ? 'el administrador' : 'un chofer')) + ' a las ' + ruta.horaInicio() + '.'}">Iniciada por Juan Pérez a las 08:15.</p>
+                            <p class="text-body-sm text-muted" th:unless="${ruta.iniciada()}">Todavía no se inició.</p>
+                            <th:block th:with="otros=${reasignables[ruta.patente] ?: {}}">
+                                <form th:if="${ruta.iniciada() and !#lists.isEmpty(otros)}" method="post" th:action="@{/admin/rutas/reasignar}" class="row wrap">
+                                    <input type="hidden" name="patente" th:value="${ruta.patente}"/>
+                                    <input type="hidden" name="fecha" th:value="${fecha}"/>
+                                    <div>
+                                        <label class="text-label" th:for="${'reasignar-' + ruta.patente}">Pasar la ruta a</label>
+                                        <select class="dt-input dt-select" name="idChofer" required="required" th:id="${'reasignar-' + ruta.patente}">
+                                            <option th:each="c : ${otros}" th:value="${c.id}" th:text="${c.nombre}">Ana Gómez</option>
+                                        </select>
+                                    </div>
+                                    <div class="rutas-filtro__acciones">
+                                        <th:block th:replace="~{fragments/button :: boton(texto='Reasignar', variante='outline', tamano='md', tipo='submit', icono='user')}"/>
+                                    </div>
+                                </form>
+                            </th:block>
+                            <p class="text-body-sm" th:if="${ruta.proxima() != null}">
+                                <strong>Próxima parada:</strong>
+                                <span th:text="${'#' + ruta.proxima().orden() + ' · ' + ruta.proxima().entidad()}">#2 · Comedor Los Amigos</span>
+                            </p>
+                            <p class="text-body-sm text-muted" th:if="${ruta.latitud == null}">Sin ubicación del camión por ahora.</p>
+                            <ol class="rutas-paradas" th:attr="aria-label=${'Paradas del camión ' + ruta.patente}">
+                                <li th:each="p : ${ruta.paradas}" class="rutas-parada" th:classappend="${p.cerrada()} ? 'is-cerrada'">
+                                    <span class="rutas-parada__numero" th:classappend="${'rutas-tono-' + p.tono()}" aria-hidden="true" th:text="${p.orden}">1</span>
+                                    <div class="rutas-parada__datos">
+                                        <p class="text-label" th:text="${p.entidad}">Comedor Los Amigos</p>
+                                        <p class="text-caption text-muted"
+                                           th:text="${p.direccion + ' · ' + p.donaciones + (p.donaciones == 1 ? ' donación' : ' donaciones')}">Av. Siempre Viva 123, CABA · 2 donaciones</p>
+                                    </div>
+                                    <th:block th:replace="~{fragments/badge :: insignia(texto=${p.estadoEtiqueta()}, tono=${p.tono()}, estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                                </li>
+                            </ol>
+                        </div>
+                    </article>
+                </section>
+                <th:block th:replace="~{fragments/paginacion :: paginacion(p=${paginacion})}"/>
+                </th:block>
+            </th:block>
         </div>
-        <th:block th:if="${#lists.isEmpty(rutas)}">
-            <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='truck', titulo='No hay rutas para hoy', texto='Las rutas se arman con las donaciones listas para entregar.', accion=${null})}"/>
-        </th:block>
     </main>
     <th:block th:replace="~{admin/fragmentos :: pie}"/>
+
+    <script th:inline="javascript">
+        window.rutasAdmin = /*[[${datosMapa}]]*/ [];
+    </script>
+    <script th:src="@{/vendor/leaflet/leaflet.js}" defer></script>
+    <script th:src="@{/js/admin/rutas.js}" defer></script>
 </div>
 </body>
 </html>

@@ -39,6 +39,7 @@ public class DonanteIncentivosController {
         model.addAttribute("migas", List.of(
                 new EnlaceNav("Inicio", "/donante", false),
                 new EnlaceNav("Incentivos", "/donante/incentivos", true)));
+        model.addAttribute("tienePerfil", datos.tienePerfil());
         model.addAttribute("categoria", datos.categoria());
         model.addAttribute("misionActual", datos.misionActual());
         model.addAttribute("misionesCompletadas", datos.obtenidas());

@@ -60,15 +60,7 @@
                 <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donaciones/detalle :: div#historial-donacion})}">
                     <div id="historial-donacion" class="stack">
                         <h2>Historial de estados</h2>
-                        <ol class="stack">
-                            <li th:each="t : ${historial}" class="stack-sm">
-                                <div class="row wrap">
-                                    <th:block th:replace="~{fragments/badge :: insignia(texto=${t.estado}, tono=${t.tono}, estilo='status', punto=true, icono=${null}, clase=${null})}"/>
-                                    <span class="text-caption text-muted" th:text="${t.fecha}">20/10/2026</span>
-                                </div>
-                                <p class="text-body-sm" th:text="${t.detalle}">Donación registrada y recibida en el depósito.</p>
-                            </li>
-                        </ol>
+                        <th:block th:replace="~{fragments/linea-tiempo :: lineaTiempo(eventos=${historial})}"/>
                         <th:block th:if="${donacion.estado.name() == 'ENTREGA_FALLIDA'}">
                             <th:block th:replace="~{fragments/callout :: aviso(tono='warning', titulo='Requiere revisión.', texto='Definí si la donación vuelve al depósito desde Entregas fallidas.')}"/>
                         </th:block>

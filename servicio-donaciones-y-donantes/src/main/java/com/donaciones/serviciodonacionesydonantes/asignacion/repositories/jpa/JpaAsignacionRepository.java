@@ -68,6 +68,16 @@ public class JpaAsignacionRepository implements AsignacionRepository {
     }
 
     @Override
+    public List<Asignacion> buscarPorDonaciones(java.util.Collection<UUID> idsDonaciones) {
+        if (idsDonaciones == null || idsDonaciones.isEmpty()) {
+            return List.of();
+        }
+        return em.createQuery(CON_ASOCIACIONES + " where d.id in :ids", Asignacion.class)
+                .setParameter("ids", idsDonaciones)
+                .getResultList().stream().map(this::enganchar).toList();
+    }
+
+    @Override
     public List<Asignacion> listarPorNecesidad(UUID idNecesidad) {
         if (idNecesidad == null) {
             return List.of();

@@ -11,15 +11,26 @@
     <main>
         <th:block th:replace="~{admin/fragmentos :: aviso}"/>
 
-        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo=${donante.nombre}, subtitulo=${donante.tipo + ' · ' + donante.direccion},
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo=${donante.nombre}, subtitulo=${donante.tipo + (donante.direccion != null and !#strings.isEmpty(donante.direccion) ? ' · ' + donante.direccion : '')},
                   volverHref=@{/admin/donantes}, accion=~{admin/donantes/detalle :: div#acciones-donante})}">
             <div id="acciones-donante" class="row wrap">
-                <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='outline', icono='edit', href=@{/admin/donantes/{id}/editar(id=${donante.id})})}"/>
-                <th:block th:replace="~{fragments/button :: boton(texto='Dar de baja', variante='danger', icono='trash', href=@{/admin/donantes/{id}/baja(id=${donante.id})})}"/>
+                <form th:if="${donante.dadoDeBaja()}" method="post" th:action="@{/admin/donantes/{id}/reactivar(id=${donante.id})}">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Reactivar donante', variante='primary', tipo='submit', icono='check')}"/>
+                </form>
+                <th:block th:unless="${donante.dadoDeBaja()}">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='outline', icono='edit', href=@{/admin/donantes/{id}/editar(id=${donante.id})})}"/>
+                    <th:block th:replace="~{fragments/confirmacion :: confirmar(idModal='baja-donante', botonTexto='Dar de baja', botonVariante='danger', botonTamano='md', botonAria=${null},
+                              titulo=${'¿Dar de baja a ' + donante.nombre + '?'}, texto='No va a poder ingresar ni registrar nuevas donaciones.', alerta=${null},
+                              nota=${'Se conserva el historial: sus ' + donante.donaciones + ' donaciones siguen visibles. Si fue un error, lo podés reactivar desde la pestaña «Dados de baja».'}, accion=@{/admin/donantes/{id}/baja(id=${donante.id})}, confirmar='Confirmar baja')}"/>
+                </th:block>
             </div>
         </th:block>
 
         <div class="stack-lg">
+            <th:block th:if="${donante.dadoDeBaja()}">
+                <th:block th:replace="~{fragments/callout :: aviso(tono='warning', titulo=${'Dado de baja el ' + #temporals.format(donante.fechaBaja, 'dd/MM/yyyy') + '.'},
+                          texto='No puede iniciar sesión ni registrar nuevas donaciones. Su historial se conserva. Si fue un error, usá «Reactivar donante».')}"/>
+            </th:block>
             <div class="grid">
                 <th:block th:replace="~{fragments/stat-card :: estadistica(icono='package', tono='orange', valor=${donante.donaciones}, etiqueta='Donaciones')}"/>
             </div>
@@ -35,15 +46,16 @@
                             </div>
                             <div class="stack-sm">
                                 <p class="text-caption text-muted">Aviso predeterminado</p>
-                                <p class="text-label" th:text="${donante.contactoPredeterminado}">Mail</p>
+                                <p class="text-label" th:text="${donante.contactoPredeterminado == 'WHATSAPP' ? 'WhatsApp' : (donante.contactoPredeterminado == 'SMS' ? 'SMS' : 'Mail')}">Mail</p>
                             </div>
                             <div class="stack-sm">
                                 <p class="text-caption text-muted">Correo</p>
-                                <p class="text-label"><a th:href="${'mailto:' + donante.correo}" th:text="${donante.correo}">contacto@arcos.com</a></p>
+                                <p class="text-label" th:if="${donante.correo != null}"><a th:href="${'mailto:' + donante.correo}" th:text="${donante.correo}">contacto@arcos.com</a></p>
+                                <p class="text-body-sm text-muted" th:if="${donante.correo == null}">Sin correo cargado</p>
                             </div>
                             <div class="stack-sm">
                                 <p class="text-caption text-muted">Teléfono</p>
-                                <p class="text-label" th:text="${donante.telefono}">+54 11 4300-1000</p>
+                                <p class="text-label" th:text="${donante.telefono != null ? donante.telefono : 'Sin teléfono cargado'}" th:classappend="${donante.telefono == null} ? 'text-muted'">+54 11 4300-1000</p>
                             </div>
                         </div>
                     </div>

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<!--
+  Encabezado de tabla ordenable: al tocarlo ordena el listado por esa columna (otro toque invierte el sentido).
+  Uso: <th:block th:replace="~{fragments/orden :: columna(etiqueta='Nombre', campo='nombre', o=${ordenamiento})}"/>
+  Prop o: com.donatrack.cliente.web.Ordenamiento (lo arma el controller).
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<table><thead><tr>
+<th th:fragment="columna(etiqueta, campo, o)" scope="col" th:attr="aria-sort=${o.ariaSort(campo)}">
+    <a class="dt-th-orden" th:href="${o.url(campo)}" th:title="${o.ayuda(campo, etiqueta)}"
+       th:classappend="${o.activo(campo)} ? 'is-activo'">
+        <span th:text="${etiqueta}">Nombre</span>
+        <span class="dt-th-orden__flecha" aria-hidden="true" th:text="${o.indicador(campo)}">↕</span>
+    </a>
+</th>
+</tr></thead></table>
+</body>
+</html>

@@ -22,16 +22,17 @@
             <section class="grid grid-2 section">
                 <article class="dt-card">
                     <div class="dt-card__body stack">
-                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='trending-up', tono='success', titulo='Evolución de donaciones', subtitulo='Donaciones por mes')}"/>
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='trending-up', tono='success', titulo='Evolución de donaciones', subtitulo='Donaciones por mes, últimos 6 meses')}"/>
                         <th:block th:each="mes : ${evolucion}">
-                            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta=${mes.mes}, valor=${mes.donaciones}, maximo=3, textoValor=${mes.donaciones + ' donaciones'})}"/>
+                            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta=${mes.mes}, valor=${mes.donaciones}, maximo=${maximoEvolucion}, textoValor=${mes.donaciones + (mes.donaciones == 1 ? ' donación' : ' donaciones')})}"/>
                         </th:block>
+                        <p class="text-body-sm text-muted" th:if="${#lists.isEmpty(evolucion)}">Todavía no hay donaciones para mostrar.</p>
                     </div>
                 </article>
 
                 <article class="dt-card">
                     <div class="dt-card__body stack">
-                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='clock', tono='info', titulo='Comparación mensual', subtitulo='Noviembre respecto de octubre')}"/>
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='clock', tono='info', titulo='Comparación mensual', subtitulo=${comparacionTitulo})}"/>
                         <div class="dt-item" th:each="dato : ${comparacion}">
                             <div class="dt-item__text">
                                 <div class="dt-item__title" th:text="${dato.etiqueta}">Donaciones</div>
@@ -50,6 +51,7 @@
                                 <th:block th:replace="~{fragments/badge :: insignia(texto='En descenso', tono='warning', estilo='soft')}"/>
                             </th:block>
                         </div>
+                        <p class="text-body-sm text-muted" th:if="${#lists.isEmpty(comparacion)}">Todavía no hay datos para comparar.</p>
                     </div>
                 </article>
             </section>
@@ -59,16 +61,20 @@
                     <div class="dt-card__body stack">
                         <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='building', tono='info', titulo='Organizaciones ayudadas')}"/>
                         <th:block th:each="organizacion : ${organizaciones}">
-                            <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${organizacion.nombre}, meta=${organizacion.ubicacion + ' · ' + organizacion.donaciones + ' donaciones'})}"/>
+                            <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${organizacion.nombre}, meta=${organizacion.donaciones + (organizacion.donaciones == 1 ? ' donación' : ' donaciones')})}"/>
                         </th:block>
-                        <p class="text-body-sm text-muted">Se muestran algunas de las 7 organizaciones que recibieron tus aportes.</p>
+                        <p class="text-body-sm text-muted" th:if="${totalOrganizaciones > #lists.size(organizaciones)}"
+                           th:text="${'Se muestran las ' + #lists.size(organizaciones) + ' que más recibieron, de ' + totalOrganizaciones + ' organizaciones.'}">Se muestran algunas.</p>
+                        <p class="text-body-sm text-muted" th:if="${#lists.isEmpty(organizaciones)}">Cuando tus donaciones se asignen, vas a ver acá a quién llegaron.</p>
                     </div>
                 </article>
 
                 <article class="dt-card">
                     <div class="dt-card__body stack">
                         <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='trending-up', tono='warning', titulo='Tu posición en el ranking', subtitulo='Ranking mensual de donantes')}"/>
-                        <p><strong class="text-stat">#24</strong> <span class="text-muted">en noviembre</span></p>
+                        <p th:if="${posicion != null}"><strong class="text-stat" th:text="${'#' + posicion}">#24</strong></p>
+                        <p class="text-body-sm text-muted" th:if="${posicion == null}">Todavía no figurás en el ranking.</p>
+                        <p class="text-body-sm text-muted" th:if="${#lists.isEmpty(insignias)}">Todavía no obtuviste insignias.</p>
                         <div class="row wrap">
                             <th:block th:each="insignia : ${insignias}">
                                 <th:block th:replace="~{fragments/badge :: insignia(texto=${insignia}, tono='success', estilo='soft', icono='shield')}"/>

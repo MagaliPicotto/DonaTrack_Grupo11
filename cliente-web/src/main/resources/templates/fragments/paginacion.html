@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!--
+  Controles de paginación de un listado: "Página X de Y · N resultados", Anterior / Siguiente y "Mostrar 10 · 20 · 50 · 100".
+  Uso: <th:block th:replace="~{fragments/paginacion :: paginacion(p=${paginacion})}"/>
+  Prop p: com.donatrack.cliente.web.Paginacion (lo arma el controller con Paginacion.de(...)).
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<nav th:fragment="paginacion(p)" th:if="${p != null and p.totalElementos > 0}" class="row-between wrap section"
+     aria-label="Paginación">
+    <p class="text-body-sm text-muted"
+       th:text="${'Página ' + p.numero + ' de ' + p.totalPaginas + ' · ' + p.totalElementos + (p.totalElementos == 1 ? ' resultado' : ' resultados')}">
+        Página 1 de 3 · 52 resultados</p>
+    <div class="row wrap">
+        <span class="text-body-sm text-muted">Mostrar</span>
+        <th:block th:each="t : ${p.tamanios}">
+            <a th:if="${!t.activo}" class="dt-btn dt-btn--ghost dt-btn--sm" th:href="${t.url}" th:text="${t.valor}"
+               th:attr="aria-label=${'Mostrar ' + t.valor + ' por página'}">20</a>
+            <span th:if="${t.activo}" class="dt-btn dt-btn--outline dt-btn--sm" aria-current="true" th:text="${t.valor}">20</span>
+        </th:block>
+        <a th:if="${p.anterior != null}" class="dt-btn dt-btn--outline dt-btn--sm" th:href="${p.anterior}" rel="prev">Anterior</a>
+        <a th:if="${p.siguiente != null}" class="dt-btn dt-btn--outline dt-btn--sm" th:href="${p.siguiente}" rel="next">Siguiente</a>
+    </div>
+</nav>
+
+</body>
+</html>

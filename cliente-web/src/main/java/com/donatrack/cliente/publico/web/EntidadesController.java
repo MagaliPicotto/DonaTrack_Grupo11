@@ -26,10 +26,16 @@ public class EntidadesController {
     }
 
     @GetMapping("/entidades")
-    public String listar(@RequestParam(name = "q", required = false) String q, Model model) {
+    public String listar(@RequestParam(name = "q", required = false) String q,
+                         @RequestParam(defaultValue = "0") int pagina, @RequestParam(required = false) Integer tamanio,
+                         Model model, jakarta.servlet.http.HttpServletRequest pedido) {
         String busqueda = q == null ? "" : q.trim();
+        int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
+        EntidadesPublicasApi.Resultado resultado = entidades.listar(busqueda, pagina, porPagina);
         model.addAttribute("q", busqueda);
-        model.addAttribute("entidades", entidades.listar(busqueda));
+        model.addAttribute("entidades", resultado.contenido());
+        model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.de(pagina, resultado.totalPaginas(),
+                resultado.totalElementos(), porPagina, pedido));
         return "publico/entidades";
     }
 

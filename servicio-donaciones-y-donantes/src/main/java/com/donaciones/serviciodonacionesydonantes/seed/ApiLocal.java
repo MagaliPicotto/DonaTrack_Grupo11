@@ -111,6 +111,19 @@ public class ApiLocal {
         return Optional.empty();
     }
 
+    /** Si el donante ya tiene alguna donación independiente de esa subcategoría, en cualquier estado. */
+    public boolean tieneDonacion(UUID idDonante, String subcategoria) {
+        JsonNode donaciones = get("/donantes/{id}/donaciones-independientes", idDonante);
+        if (donaciones != null) {
+            for (JsonNode d : donaciones) {
+                if (subcategoria.equals(d.path("subcategoria").asText())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** Necesidad de la primera asignación posible de la donación (las genera POST /asignaciones/generar-posibles). */
     public Optional<UUID> idPrimeraNecesidadPosible(UUID idDonacion) {
         try {

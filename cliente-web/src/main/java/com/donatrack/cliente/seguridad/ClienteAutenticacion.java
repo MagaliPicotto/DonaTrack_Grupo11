@@ -32,6 +32,22 @@ public class ClienteAutenticacion {
             .retrieve().body(SesionAutenticacion.class));
     }
 
+    /** Dirección a la que hay que mandar el navegador para iniciar sesión con Google. 404 si no está configurado. */
+    public String urlInicioGoogle(String redirectUri, String state) {
+        JsonNode respuesta = llamar(() -> restClient.get()
+            .uri(u -> u.path("/login/google/url").queryParam("redirectUri", redirectUri).queryParam("state", state).build())
+            .retrieve().body(JsonNode.class));
+        return respuesta == null ? null : respuesta.path("url").asText(null);
+    }
+
+    /** Cambia el código de la vuelta de Google por la sesión. Si rol es null, tiene que completar su registro. */
+    public SesionAutenticacion loginGoogle(String codigo, String redirectUri) {
+        return llamar(() -> restClient.post().uri("/login/google")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(Map.of("codigo", codigo, "redirectUri", redirectUri))
+            .retrieve().body(SesionAutenticacion.class));
+    }
+
     public SesionAutenticacion refrescar(String refreshToken) {
         return llamar(() -> restClient.post().uri("/refresh")
             .contentType(MediaType.APPLICATION_JSON)

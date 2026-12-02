@@ -59,7 +59,7 @@
                         <p class="text-muted">El caso pasa a revisión: En traslado → Entrega fallida → Revisión administrativa → Devolución o resolución.</p>
                     </div>
                     <form method="post" th:action="@{/entidad/donaciones/{c}/no-recibida(c=${donacion.codigo})}" class="stack">
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Justificación', paraId='justificacion', requerido=true, ayuda='Contanos qué ocurrió.',
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Justificación', tooltip='Contá qué pasó (por ejemplo, nadie atendió). El equipo revisa el caso y decide si la donación vuelve al depósito.', paraId='justificacion', requerido=true, ayuda='Contanos qué ocurrió.',
                                   control=~{fragments/textarea :: areaTexto(id='justificacion', nombre='justificacion', filas=3, obligatorio=true, placeholder='Ej.: El camión no llegó en la franja horaria informada.')})}"/>
                         <div class="row wrap">
                             <th:block th:replace="~{fragments/button :: boton(texto='Informar que no fue recibida', variante='danger', tipo='submit', icono='alert-circle')}"/>

@@ -44,7 +44,7 @@ public class AutenticacionController {
 
     @GetMapping("/login")
     public String login(@RequestParam(required = false) String error, @RequestParam(required = false) String caido,
-            @RequestParam(required = false) String vencida, Model model) {
+            @RequestParam(required = false) String vencida, @RequestParam(required = false) String google, Model model) {
         if (UsuarioActual.obtener() != null) {
             return "redirect:/";
         }
@@ -54,6 +54,12 @@ public class AutenticacionController {
             model.addAttribute("error", "No pudimos validar tu usuario en este momento. Probá de nuevo en unos minutos.");
         } else if (vencida != null) {
             model.addAttribute("aviso", "Tu sesión venció. Iniciá sesión de nuevo.");
+        } else if ("no-disponible".equals(google)) {
+            model.addAttribute("aviso", "Por ahora no se puede iniciar sesión con Google. Ingresá con tu email y contraseña.");
+        } else if ("cancelado".equals(google)) {
+            model.addAttribute("aviso", "No se completó el inicio de sesión con Google.");
+        } else if ("error".equals(google)) {
+            model.addAttribute("error", "No pudimos iniciar sesión con Google. Probá de nuevo.");
         }
         return "autenticacion/login";
     }
@@ -65,10 +71,15 @@ public class AutenticacionController {
 
     @GetMapping("/registro/donante")
     public String registroDonante(Model model) {
+        opcionesDonante(model);
+        return "autenticacion/registro-donante";
+    }
+
+    /** Opciones de los selects del registro de donante (también al completar el registro tras entrar con Google). */
+    static void opcionesDonante(Model model) {
         model.addAttribute("generos", List.of(new Opcion("FEMENINO", "Femenino"), new Opcion("MASCULINO", "Masculino"),
             new Opcion("OTRO", "Otro")));
         model.addAttribute("tiposDocumento", List.of(new Opcion("DNI", "DNI"), new Opcion("PASAPORTE", "Pasaporte")));
-        return "autenticacion/registro-donante";
     }
 
     @PostMapping("/registro/donante")
@@ -79,9 +90,13 @@ public class AutenticacionController {
 
     @GetMapping("/registro/entidad")
     public String registroEntidad(Model model) {
+        opcionesEntidad(model);
+        return "autenticacion/registro-entidad";
+    }
+
+    static void opcionesEntidad(Model model) {
         model.addAttribute("tiposJuridicos", List.of(new Opcion("ONG", "ONG"), new Opcion("INSTITUCION", "Institución"),
             new Opcion("GUBERNAMENTAL", "Gubernamental"), new Opcion("EMPRESA", "Empresa")));
-        return "autenticacion/registro-entidad";
     }
 
     @PostMapping("/registro/entidad")

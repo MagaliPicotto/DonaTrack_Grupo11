@@ -38,11 +38,55 @@ public abstract class Importador {
     }
 
     /** Crea o actualiza los donantes del archivo. Devuelve los ids de los donantes procesados (nuevos o existentes). */
-    public abstract List<UUID> importarArchivo(MultipartFile archivo) throws IOException;
+    public abstract ResultadoImportacion importarArchivo(MultipartFile archivo) throws IOException;
+
+    /**
+     * Crea o actualiza el donante de una fila y lo anota en el resultado. Si la fila tiene un error (dato inválido,
+     * falta el mail, el alta falla) se anota y se sigue con la próxima: una fila mala no corta la importación.
+     */
+    protected void procesarFila(int fila, String[] columnas, DonanteService donanteService,
+            ResultadoImportacion resultado) {
+        resultado.filaLeida();
+        try {
+            if (columnas.length < 5) {
+                throw new IllegalArgumentException("faltan columnas (se esperan al menos 5)");
+            }
+            CrearDonanteDTO dto = construirDonante(columnas);
+            Donante existente = donanteService.buscarPorEmail(email(dto));
+            if (existente != null) {
+                donanteService.modificar(existente.getId(), conDireccionDe(dto, existente));
+                resultado.existente(existente.getId());
+                return;
+            }
+            UUID id = donanteService.crear(dto);
+            if (id == null) {
+                resultado.omitido(fila, "el documento ya está registrado con otro email");
+            } else {
+                resultado.agregado(id);
+            }
+        } catch (RuntimeException e) {
+            resultado.error(fila, e.getMessage());
+        }
+    }
+
+    private static String email(CrearDonanteDTO dto) {
+        return dto.personaGenerica().contactos().stream()
+            .filter(contacto -> contacto.tipo().equalsIgnoreCase("MAIL"))
+            .map(ContactoDto::detalle)
+            .filter(detalle -> detalle != null && !detalle.isBlank())
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("falta el email"));
+    }
 
     protected CrearDonanteDTO construirDonante(String[] columnas) {
         String tipoPersona = columnas[0].replace("\"", "").trim().toUpperCase();
-        TipoDocumento tipoDocumento = TipoDocumento.valueOf(columnas[1].replace("\"", "").trim().toUpperCase());
+        String tipoDocumentoTexto = columnas[1].replace("\"", "").trim().toUpperCase();
+        TipoDocumento tipoDocumento;
+        try {
+            tipoDocumento = TipoDocumento.valueOf(tipoDocumentoTexto);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("tipo de documento inválido: " + tipoDocumentoTexto);
+        }
         String documento = columnas[2].replace("\"", "").trim();
         String nombreORazonSocial = columnas[3].replace("\"", "").trim();
         String email = columnas[4].replace("\"", "").trim();
@@ -80,7 +124,7 @@ public abstract class Importador {
                 ),
                 persona
             );
-            default -> throw new IllegalArgumentException("Tipo de persona inválido: " + tipoPersona);
+            default -> throw new IllegalArgumentException("tipo de persona inválido (HUMANA o JURIDICA): " + tipoPersona);
         };
     }
 

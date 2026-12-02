@@ -2,6 +2,8 @@ package com.donaciones.serviciodonacionesydonantes.entidad.service;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -44,12 +46,12 @@ public class GestorEntidadesBeneficiarias {
     }
 
     /** Página de entidades sin cargar sus necesidades. texto busca en razón social, rubro y ciudad (opcional). */
-    public List<EntidadBeneficiaria> buscarPagina(String texto, int pagina, int tamanio) {
-        return entidadRepository.buscarPagina(normalizar(texto), pagina, tamanio);
+    public List<EntidadBeneficiaria> buscarPagina(String texto, Boolean bajas, OrdenListado orden, int pagina, int tamanio) {
+        return entidadRepository.buscarPagina(normalizar(texto), bajas, orden, pagina, tamanio);
     }
 
-    public long contar(String texto) {
-        return entidadRepository.contar(normalizar(texto));
+    public long contar(String texto, Boolean bajas) {
+        return entidadRepository.contar(normalizar(texto), bajas);
     }
 
     private static String normalizar(String texto) {
@@ -96,6 +98,21 @@ public class GestorEntidadesBeneficiarias {
         // Primero se deshabilita el usuario: si autenticación falla, la entidad no queda dada de baja con acceso.
         gestorPersonas.alDarDeBaja(entidad.getPersonaJuridica());
         entidad.darDeBaja();
+        entidadRepository.guardar(entidad);
+    }
+
+    /**
+     * Deshace la baja: la entidad vuelve a listarse, sus necesidades vuelven a participar de la asignación y su
+     * usuario vuelve a estar habilitado. 404 si no existe; 409 si no estaba dada de baja.
+     */
+    public void reactivar(UUID id) {
+        EntidadBeneficiaria entidad = obtenerPorId(id);
+        if (!entidad.estaDadaDeBaja()) {
+            throw new ConflictoException("La entidad beneficiaria " + id + " no está dada de baja.");
+        }
+        // Primero el usuario: si autenticación falla, la entidad sigue dada de baja.
+        gestorPersonas.alReactivar(entidad.getPersonaJuridica());
+        entidad.reactivar();
         entidadRepository.guardar(entidad);
     }
 

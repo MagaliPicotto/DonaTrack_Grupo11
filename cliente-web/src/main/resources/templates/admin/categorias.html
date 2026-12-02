@@ -23,7 +23,7 @@
                                       control=~{fragments/input :: entrada(id='categoria', nombre='categoria', obligatorio=true, placeholder='Ej.: Útiles escolares')})}"/>
                             <th:block th:replace="~{fragments/field :: campo(etiqueta='Primera subcategoría', paraId='subcategoria', ayuda='Opcional. Podés agregar más después.',
                                       control=~{fragments/input :: entrada(id='subcategoria', nombre='subcategoria', placeholder='Ej.: Cuadernos')})}"/>
-                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Unidad de medida', paraId='unidad',
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Unidad de medida', paraId='unidad', tooltip='Unidad en la que se cuentan los bienes de la subcategoría (kg, litros, unidades). Las necesidades y las donaciones se miden en ella.',
                                       control=~{fragments/select :: seleccion(id='unidad', nombre='unidad', opciones=${opcionesUnidad}, valor='UNIDAD', obligatorio=false)})}"/>
                         </div>
                         <div>
@@ -39,7 +39,7 @@
                         <div class="row-between">
                             <div class="row wrap">
                                 <h2 th:text="${c.key}">Alimentos</h2>
-                                <th:block th:replace="~{fragments/badge :: insignia(texto=${#lists.size(c.value) + ' subcategorías'}, tono='success', estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${#lists.size(c.value) + (#lists.size(c.value) == 1 ? ' subcategoría' : ' subcategorías')}, tono='success', estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
                             </div>
                         </div>
 
@@ -48,7 +48,7 @@
                         </ul>
                         <p class="text-body-sm text-muted" th:if="${#lists.isEmpty(c.value)}">Todavía no tiene subcategorías.</p>
 
-                        <form method="post" th:action="@{/admin/categorias/{cat}/subcategorias(cat=${c.key})}" class="row">
+                        <form method="post" th:action="@{/admin/categorias/{cat}/subcategorias(cat=${c.key})}" class="row wrap">
                             <div class="grow">
                                 <label class="sr-only" th:for="${'nueva-sub-' + st.index}" th:text="${'Nueva subcategoría de ' + c.key}">Nueva subcategoría</label>
                                 <th:block th:replace="~{fragments/input :: entrada(id=${'nueva-sub-' + st.index}, nombre='subcategoria', placeholder='Nueva subcategoría', obligatorio=true)}"/>
@@ -64,7 +64,7 @@
                 </article>
             </div>
 
-            <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo='Los cambios se reflejan', texto='en el registro manual de donaciones y en sus filtros.')}"/>
+            <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo='¿Dónde se usan?', texto='Las categorías y subcategorías aparecen al registrar donaciones, en las necesidades de las entidades y en los filtros de los listados.')}"/>
         </div>
     </main>
     <th:block th:replace="~{admin/fragmentos :: pie}"/>

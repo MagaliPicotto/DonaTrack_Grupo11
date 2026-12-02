@@ -59,6 +59,15 @@ class AutorizadorTokensTest {
     }
 
     @Test
+    void usuarioSinRol_esRegistroPendiente_ySoloPasaDondeLoAceptan() {
+        when(validador.validar("jwt")).thenReturn(new ResultadoValidacion(true, "u-1", "ana@gmail.com", null));
+
+        assertEquals("REGISTRO_PENDIENTE", autorizador.autorizar("jwt", List.of("REGISTRO_PENDIENTE")).rol());
+        assertThrows(AccesoDenegadoException.class,
+            () -> autorizador.autorizar("jwt", List.of("ADMIN", "DONANTE", "ENTIDAD_BENEFICIARIA", "CHOFER")));
+    }
+
+    @Test
     void sinRolesPedidos_soloIdentifica() {
         when(validador.validar("jwt")).thenReturn(new ResultadoValidacion(true, "u-1", "ana@mail.com", "CHOFER"));
 

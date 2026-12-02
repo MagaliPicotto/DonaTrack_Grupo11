@@ -15,7 +15,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.donatrack.cliente.ui.Ui.EnlaceNav;
 import com.donatrack.cliente.ui.Ui.ItemTab;
-import com.donatrack.cliente.ui.Ui.Opcion;
 import com.donatrack.cliente.web.NavegacionAreas;
 import com.donatrack.cliente.web.entidad.EntidadApi.DonacionAsignada;
 import com.donatrack.cliente.web.entidad.EntidadApi.Necesidad;
@@ -36,8 +35,15 @@ public class EntidadController {
     }
 
     @GetMapping("/necesidades")
-    public String necesidades(Model model) {
+    public String necesidades(@RequestParam(defaultValue = "vigentes") String vista, Model model,
+                              jakarta.servlet.http.HttpServletRequest pedido) {
         List<Necesidad> vigentes = api.necesidades(true);
+        List<Necesidad> inactivas = api.necesidades(false);
+        String vistaValida = "inactivas".equals(vista) ? "inactivas" : "vigentes";
+        model.addAttribute("vista", vistaValida);
+        model.addAttribute("pestanasNecesidades", List.of(
+                com.donatrack.cliente.web.Pestanas.pestana(pedido, "vista", "vigentes", "Vigentes", (long) vigentes.size(), "heart"),
+                com.donatrack.cliente.web.Pestanas.pestana(pedido, "vista", "inactivas", "Inactivas", (long) inactivas.size(), "clock")));
         agregarNavegacion(model, "necesidades");
         model.addAttribute("migas", List.of(
                 new EnlaceNav("Inicio", "/entidad", false),
@@ -46,27 +52,31 @@ public class EntidadController {
         Map<String, List<Periodo>> periodos = new LinkedHashMap<>();
         vigentes.stream().filter(Necesidad::recurrente).forEach(n -> periodos.put(n.codigo(), api.periodos(n)));
         model.addAttribute("necesidades", vigentes);
-        model.addAttribute("necesidadesInactivas", api.necesidades(false));
+        model.addAttribute("necesidadesInactivas", inactivas);
         model.addAttribute("periodosNecesidad", periodos);
         model.addAttribute("resumen", List.of(
                 new Estadistica("package", vigentes.size(), "Necesidades vigentes"),
                 new Estadistica("clock", vigentes.size() - satisfechas, "Necesidades en progreso"),
                 new Estadistica("check-circle", satisfechas, "Necesidades satisfechas")));
-        model.addAttribute("tiposNecesidad", List.of(
-                new Opcion("RECURRENTE", "Recurrente"),
-                new Opcion("EXTRAORDINARIA", "Extraordinaria")));
-        model.addAttribute("subcategorias", api.subcategorias());
-        model.addAttribute("periodos", EntidadApi.opcionesPeriodo());
         return "entidad/necesidades";
     }
 
     @GetMapping("/donaciones")
-    public String donacionesAsignadas(Model model) {
+    public String donacionesAsignadas(@RequestParam(defaultValue = "0") int pagina,
+                                      @RequestParam(required = false) Integer tamanio, Model model,
+                                      jakarta.servlet.http.HttpServletRequest pedido) {
         agregarNavegacion(model, "donaciones");
         model.addAttribute("migas", List.of(
                 new EnlaceNav("Inicio", "/entidad", false),
                 new EnlaceNav("Donaciones asignadas", "/entidad/donaciones", true)));
-        model.addAttribute("donaciones", api.donaciones());
+        List<DonacionAsignada> donaciones = api.donaciones();
+        // Las que están en camino van siempre arriba; el historial (el resto) se pagina.
+        List<DonacionAsignada> historial = donaciones.stream().filter(d -> !"transito".equals(d.estado())).toList();
+        int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
+        model.addAttribute("donaciones", donaciones);
+        model.addAttribute("porConfirmar", donaciones.stream().filter(d -> "transito".equals(d.estado())).toList());
+        model.addAttribute("historial", com.donatrack.cliente.web.Paginacion.recortar(historial, pagina, porPagina));
+        model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.deLista(historial, pagina, porPagina, pedido));
         model.addAttribute("nombreEntidad", api.datosEntidad().razonSocial());
         return "entidad/donaciones";
     }

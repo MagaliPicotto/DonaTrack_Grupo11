@@ -58,6 +58,16 @@ public class JpaNecesidadRepository implements NecesidadRepository {
     }
 
     @Override
+    public List<Necesidad> buscarPorEntidades(java.util.Collection<UUID> idsEntidades) {
+        if (idsEntidades == null || idsEntidades.isEmpty()) {
+            return List.of();
+        }
+        return em.createQuery("select n from Necesidad n where n.entidad.id in :ids order by n.id", Necesidad.class)
+                .setParameter("ids", idsEntidades)
+                .getResultList().stream().map(this::enganchar).toList();
+    }
+
+    @Override
     public List<Necesidad> buscarPorEntidad(UUID idEntidad) {
         if (idEntidad == null) {
             return List.of();

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<!--
+  Tooltip de ayuda: botón "?" que muestra una burbuja con una explicación al pasar el mouse, al enfocarlo con el
+  teclado o al tocarlo en el celular. Esc la cierra. El área clickeable mide 48x48 px aunque el ícono sea chico.
+  Uso: <th:block th:replace="~{fragments/tooltip :: ayuda(texto='Un camión no disponible no recibe rutas nuevas.')}"/>
+  También lo dibuja el campo de formulario si recibe tooltip: fragments/field :: campo(..., tooltip='...').
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<span th:fragment="ayuda(texto)" class="dt-tip" th:with="idTip=${#ids.seq('tip-')}">
+    <button type="button" class="dt-tip__boton" data-dt-tip="true"
+            th:attr="aria-describedby=${idTip}" aria-label="Más información"><span class="dt-tip__icono" aria-hidden="true">?</span></button>
+    <span class="dt-tip__burbuja" role="tooltip" th:id="${idTip}" th:text="${texto}">Explicación</span>
+</span>
+
+</body>
+</html>

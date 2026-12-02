@@ -138,9 +138,15 @@
 .pub-pagina .leaflet-container { font: inherit; }
 .pub-pagina .leaflet-touch .leaflet-bar a { width: var(--space-12); height: var(--space-12); line-height: var(--space-12); }
 .pub-pagina .leaflet-container a.leaflet-popup-close-button { width: var(--space-12); height: var(--space-12); line-height: var(--space-12); }
-.pub-popup { display: flex; flex-direction: column; gap: var(--space-1); padding-right: var(--space-8); color: var(--ink); }
-.pub-popup__titulo { margin: 0; }
+.pub-popup { display: flex; flex-direction: column; gap: var(--space-1); min-width: 220px; padding-right: var(--space-8); color: var(--ink); }
 .pub-popup p { margin: 0; }
+.pub-popup__tipo { margin: 0; color: var(--primary-strong); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+.pub-popup__titulo { margin: 0; font: 600 17px/22px var(--font-sans); color: var(--ink); }
+.pub-popup__datos { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); align-items: baseline;
+  margin: var(--space-2) 0 0; padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.pub-popup__datos dd { margin: 0; }
+.pub-popup__destacado { font: 600 18px/22px var(--font-sans); color: var(--primary-strong); }
+.pub-popup__accion { margin-top: var(--space-2); align-self: flex-start; }
 
 @keyframes pub-brillo { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 

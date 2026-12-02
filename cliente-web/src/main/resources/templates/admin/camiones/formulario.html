@@ -22,19 +22,41 @@
                                   ayuda=${editando ? 'La patente no se puede modificar.' : 'Única en la flota.'},
                                   control=~{fragments/input :: entrada(id='patente', nombre='patente', valor=${datos['patente']}, obligatorio=true, deshabilitado=${editando},
                                             placeholder='Ej.: AB 123 CD', invalido=${errores['patente'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Volumen de carga (m³)', paraId='volumen', requerido=true, error=${errores['volumen']},
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Volumen de carga (m³)', tooltip='Capacidad de la caja. Logística la usa para decidir qué donaciones entran en cada viaje.', paraId='volumen', requerido=true, error=${errores['volumen']},
                                   control=~{fragments/input :: entrada(id='volumen', nombre='volumen', tipo='text', valor=${datos['volumen']}, obligatorio=true,
                                             placeholder='Ej.: 14', invalido=${errores['volumen'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Altura de carga (m)', paraId='altura', requerido=true, error=${errores['altura']},
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Altura de carga (m)', tooltip='Altura interna máxima: un bien más alto no se carga en este camión.', paraId='altura', requerido=true, error=${errores['altura']},
                                   control=~{fragments/input :: entrada(id='altura', nombre='altura', tipo='text', valor=${datos['altura']}, obligatorio=true,
                                             placeholder='Ej.: 2,2', invalido=${errores['altura'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Peso máximo (kg)', paraId='peso', requerido=true, error=${errores['peso']},
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Peso máximo (kg)', tooltip='Carga máxima. El peso de las donaciones de un viaje no puede superarla.', paraId='peso', requerido=true, error=${errores['peso']},
                                   control=~{fragments/input :: entrada(id='peso', nombre='peso', tipo='number', valor=${datos['peso']}, obligatorio=true,
                                             placeholder='Ej.: 2200', invalido=${errores['peso'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Disponibilidad', paraId='disponible', requerido=true,
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Disponibilidad', tooltip='Un camión no disponible sigue en la flota pero no recibe rutas nuevas (por ejemplo, si está en el taller).', paraId='disponible', requerido=true,
                                   ayuda='Un camión no disponible no recibe rutas nuevas.',
                                   control=~{fragments/select :: seleccion(id='disponible', nombre='disponible', opciones=${opcionesDisponibilidad}, valor=${datos['disponible']}, obligatorio=true)})}"/>
                     </div>
+                    <fieldset class="stack-sm">
+                        <legend class="text-label">Choferes habilitados
+                            <th:block th:replace="~{fragments/tooltip :: ayuda(texto='Los choferes que pueden manejar este camión. Al iniciar sesión, cada chofer ve la ruta del día de sus camiones; si falta uno, maneja otro de la lista.')}"/>
+                        </legend>
+                        <th:block th:if="${!#lists.isEmpty(choferes)}">
+                            <input type="hidden" name="conChoferes" value="true"/>
+                            <div class="grid grid-2">
+                                <label class="dt-check" th:each="c : ${choferes}">
+                                    <input type="checkbox" name="choferes" th:value="${c.id}"
+                                           th:checked="${#lists.contains(choferesSeleccionados, c.id)}"/>
+                                    <span>
+                                        <span th:text="${c.nombre}">Juan Pérez</span>
+                                        <span class="text-caption text-muted" th:text="${c.activo ? c.email : c.email + ' · dado de baja'}">juan@mail.com</span>
+                                    </span>
+                                </label>
+                            </div>
+                        </th:block>
+                        <p class="text-body-sm text-muted" th:if="${#lists.isEmpty(choferes)}">
+                            No pudimos traer la lista de choferes (o todavía no hay ninguno). Los choferes del camión quedan como estaban.
+                        </p>
+                    </fieldset>
+
                     <div class="row wrap">
                         <th:block th:replace="~{fragments/button :: boton(texto=${editando ? 'Guardar cambios' : 'Agregar camión'}, tipo='submit', icono='check')}"/>
                         <th:block th:replace="~{fragments/button :: boton(texto='Cancelar', variante='ghost', href=@{/admin/camiones})}"/>

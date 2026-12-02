@@ -84,6 +84,18 @@ class AutenticacionWebTest {
     }
 
     @Test
+    void paginaDeLogin_tarjetaConElFormularioYPanelDeDonaTrack() throws Exception {
+        mvc.perform(get("/login"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("dt-login__tarjeta")))
+            .andExpect(content().string(containsString("Cada donación, de punta a punta")))
+            .andExpect(content().string(containsString("/img/publico/caja.svg")))
+            .andExpect(content().string(containsString("href=\"/recuperar-contrasena\"")))
+            .andExpect(content().string(containsString("href=\"/registro\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("${"))));
+    }
+
+    @Test
     void paginasDeAccesoPublicas_renderizan() throws Exception {
         for (String ruta : List.of("/registro", "/registro/donante", "/registro/entidad", "/recuperar-contrasena")) {
             mvc.perform(get(ruta)).andExpect(status().isOk());

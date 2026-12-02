@@ -53,6 +53,21 @@ public class GestorUbicacionCamion {
         return new UbicacionCamionDto(latitudDeposito, longitudDeposito);
     }
 
+    /**
+     * Misma regla que {@link #ubicar}, con las entregas de la ruta ya cargadas y en el orden de la ruta (sin volver a
+     * consultar la base). La usa la consulta de las rutas del día.
+     */
+    public UbicacionCamionDto ubicarEn(List<Entrega> entregasEnOrden) {
+        for (int i = entregasEnOrden.size() - 1; i >= 0; i--) {
+            Entrega entrega = entregasEnOrden.get(i);
+            if (entrega != null && estaCerrada(entrega) && tieneCoordenadas(entrega)) {
+                Direccion direccion = entrega.getDireccionEntrega();
+                return new UbicacionCamionDto(direccion.getLatitud(), direccion.getLongitud());
+            }
+        }
+        return new UbicacionCamionDto(latitudDeposito, longitudDeposito);
+    }
+
     private boolean estaCerrada(Entrega entrega) {
         Estado estado = entrega.getEstadoActual();
         return estado == Estado.ENTREGADA || estado == Estado.NO_RECIBIDA;

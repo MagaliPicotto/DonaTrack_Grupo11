@@ -27,12 +27,16 @@ public class SeguridadWebConfig {
         return http
             .authenticationProvider(proveedor)
             .authorizeHttpRequests(permisos -> permisos
+                // Completar el registro: solo quien entró con Google y todavía no tiene rol (va antes de /registro/**).
+                .requestMatchers(ruta.matcher("/registro/completar/**")).hasRole("REGISTRO_PENDIENTE")
                 .requestMatchers(
                     ruta.matcher("/"),
                     ruta.matcher("/login"),
+                    ruta.matcher("/login/google/**"),
                     ruta.matcher("/registro/**"),
                     ruta.matcher("/recuperar-contrasena"),
                     ruta.matcher("/restablecer-contrasena"),
+                    ruta.matcher("/sesion-expirada"),
                     ruta.matcher("/entidades/**"),
                     ruta.matcher("/mapa/**"),
                     ruta.matcher("/galeria/**"),
@@ -51,6 +55,8 @@ public class SeguridadWebConfig {
                 .requestMatchers(ruta.matcher("/admin/**")).hasRole("ADMIN")
                 .requestMatchers(ruta.matcher("/chofer/**")).hasRole("CHOFER")
                 .anyRequest().authenticated())
+            // Logueado pero con otro rol (por ejemplo un donante en /admin): la página "Sin permiso" con HTTP 403.
+            .exceptionHandling(errores -> errores.accessDeniedPage("/sin-permiso"))
             .formLogin(login -> login
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
@@ -64,6 +70,7 @@ public class SeguridadWebConfig {
                 .addLogoutHandler(cerrarSesionEnAutenticacion(autenticacion))
                 .logoutSuccessUrl("/?salio"))
             .addFilterAfter(new FiltroCambioContrasena(), SecurityContextHolderFilter.class)
+            .addFilterAfter(new FiltroRegistroPendiente(), FiltroCambioContrasena.class)
             .build();
     }
 

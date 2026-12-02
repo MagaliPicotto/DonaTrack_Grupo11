@@ -74,6 +74,11 @@ public class Donante {
         this.fechaBaja = LocalDate.now();
     }
 
+    /** Deshace la baja lógica. */
+    public void reactivar() {
+        this.fechaBaja = null;
+    }
+
     public boolean notificar(NotificacionClient notificador, String mensaje) {
         return this.persona.notificar(notificador, mensaje);
     }

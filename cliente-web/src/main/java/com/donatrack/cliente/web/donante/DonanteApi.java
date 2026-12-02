@@ -115,11 +115,10 @@ public class DonanteApi {
             if (detalle == null && texto(t, "patenteCamion") != null) {
                 detalle = "Camión " + texto(t, "patenteCamion");
             }
-            String fecha = texto(t, "fecha");
-            eventos.add(new EventoHistorial(fecha == null ? "" : fecha.substring(0, Math.min(16, fecha.length())).replace('T', ' '),
-                    estado.etiqueta, detalle == null ? estado.descripcion : detalle, estado.tono));
+            // El servicio lo devuelve ordenado por fecha de cambio.
+            eventos.add(new EventoHistorial(fechaHora(texto(t, "fecha")), estado.etiqueta,
+                    detalle == null ? estado.descripcion : detalle, estado.tono));
         }
-        eventos.sort(Comparator.comparing(EventoHistorial::fecha));
         return eventos;
     }
 
@@ -145,39 +144,71 @@ public class DonanteApi {
      * último cambio de estado de la donación (logística no informa otra).
      */
     public List<Seguimiento> seguimientos(List<Donacion> enTraslado) {
-        List<Seguimiento> resultado = new ArrayList<>();
-        for (Donacion d : enTraslado) {
-            String patente = null;
-            try {
-                JsonNode s = broker.sinAviso().getRequest("/entregas/donaciones/" + d.id() + "/seguimiento", null,
-                        JsonNode.class);
-                patente = s == null ? null : texto(s, "patenteCamion");
-            } catch (ConexionException e) {
-                // Sin entrega en logística todavía: se muestra sin camión.
-            }
-            Double latitud = null;
-            Double longitud = null;
-            if (patente != null) {
-                try {
-                    JsonNode u = broker.sinAviso().getRequest("/camiones/" + patente + "/ubicacion", null, JsonNode.class);
-                    latitud = u == null ? null : numero(u, "latitud");
-                    longitud = u == null ? null : numero(u, "longitud");
-                } catch (ConexionException e) {
-                    // Sin ubicación: se lista igual, sin marcador.
-                }
-            }
+        // Tanda 1, en paralelo: el camión y la última actualización de cada donación.
+        record Datos(String patente, String ultima) { }
+        List<Datos> datos = com.donatrack.cliente.conexiones.EnParalelo.mapear(enTraslado, d -> {
             List<EventoHistorial> historial = historial(d.id());
-            String ultima = historial.isEmpty() ? "—" : historial.get(historial.size() - 1).fecha();
-            resultado.add(new Seguimiento(d.codigo(), d.nombre(), d.entidad(), patente, latitud, longitud, ultima));
+            return new Datos(patenteDe(d.id()), historial.isEmpty() ? "—" : historial.get(historial.size() - 1).fecha());
+        });
+        // Tanda 2, en paralelo: la ubicación de cada camión, una sola vez aunque lleve varias donaciones.
+        Map<String, Double[]> ubicacion = ubicaciones(datos.stream().map(Datos::patente).toList());
+        List<Seguimiento> resultado = new ArrayList<>();
+        for (int i = 0; i < enTraslado.size(); i++) {
+            Donacion d = enTraslado.get(i);
+            String patente = datos.get(i).patente();
+            Double[] c = patente == null ? new Double[] {null, null} : ubicacion.get(patente);
+            resultado.add(new Seguimiento(d.codigo(), d.nombre(), d.entidad(), patente, c[0], c[1], datos.get(i).ultima()));
         }
         return resultado;
     }
 
+    /** Patente del camión que lleva la donación (broker); null si todavía no está en una entrega. */
+    private String patenteDe(String idDonacion) {
+        try {
+            JsonNode s = broker.sinAviso().getRequest("/entregas/donaciones/" + idDonacion + "/seguimiento", null,
+                    JsonNode.class);
+            return s == null ? null : texto(s, "patenteCamion");
+        } catch (ConexionException e) {
+            return null;
+        }
+    }
+
+    /** Ubicación de cada camión, pedida una sola vez por patente y todas en paralelo. */
+    private Map<String, Double[]> ubicaciones(java.util.Collection<String> patentes) {
+        List<String> distintas = patentes.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        List<Double[]> coordenadas = com.donatrack.cliente.conexiones.EnParalelo.mapear(distintas, patente -> {
+            try {
+                JsonNode u = broker.sinAviso().getRequest("/camiones/" + patente + "/ubicacion", null, JsonNode.class);
+                return u == null ? new Double[] {null, null} : new Double[] {numero(u, "latitud"), numero(u, "longitud")};
+            } catch (ConexionException e) {
+                return new Double[] {null, null};
+            }
+        });
+        Map<String, Double[]> porPatente = new java.util.HashMap<>();
+        for (int i = 0; i < distintas.size(); i++) {
+            porPatente.put(distintas.get(i), coordenadas.get(i));
+        }
+        return porPatente;
+    }
+
+
     // ---------------------------------------------------------------- incentivos (R7)
 
+    /**
+     * Perfil de incentivos del donante. Si todavía no tiene (por ejemplo, incentivos no respondió cuando se creó su
+     * cuenta), devuelve {@link Incentivos#SIN_PERFIL} en lugar de cortar la pantalla con un error.
+     */
     public Incentivos incentivos() {
         UUID id = idDonante();
-        JsonNode perfil = incentivos.getRequest("/perfiles-incentivos/" + id, null, JsonNode.class);
+        JsonNode perfil;
+        try {
+            perfil = incentivos.sinAviso().getRequest("/perfiles-incentivos/" + id, null, JsonNode.class);
+        } catch (ConexionException e) {
+            if (e.getEstado() == 404) {
+                return Incentivos.SIN_PERFIL;
+            }
+            throw e;
+        }
         List<Insignia> obtenidas = new ArrayList<>();
         if (perfil != null) {
             for (JsonNode m : perfil.path("misionesCompletadas")) {
@@ -216,6 +247,54 @@ public class DonanteApi {
     }
 
     /** Ranking del último mes cerrado (incentivos lo guarda al cerrar el mes): top 3 y el puesto propio. */
+    // ---------------------------------------------------------------- impacto y perfil (estadísticas de incentivos)
+
+    /**
+     * Totales del donante: donaciones, bienes donados, organizaciones ayudadas y posición en el ranking
+     * (incentivos: GET /perfiles-incentivos/{id}/estadisticas). Sin perfil de incentivos, todo en cero.
+     */
+    public Analitica analitica() {
+        try {
+            JsonNode a = incentivos.sinAviso().getRequest("/perfiles-incentivos/" + idDonante() + "/estadisticas", null,
+                    JsonNode.class);
+            if (a == null) {
+                return Analitica.VACIA;
+            }
+            return new Analitica(a.path("totalDonaciones").asInt(), a.path("totalBienesDonados").asInt(),
+                    a.path("organizacionesAyudadas").asInt(),
+                    a.path("posicionRanking").isNumber() ? a.path("posicionRanking").asInt() : null);
+        } catch (ConexionException e) {
+            if (e.getEstado() == 404) {
+                return Analitica.VACIA;
+            }
+            throw e;
+        }
+    }
+
+    /**
+     * Donaciones, bienes y organizaciones por período (agrupacion: mes o semana) entre dos fechas, en una sola llamada
+     * (incentivos: GET /perfiles-incentivos/{id}/estadisticas/evolucion). Sin perfil de incentivos, lista vacía.
+     */
+    public List<PeriodoImpacto> evolucion(LocalDate desde, LocalDate hasta, String agrupacion) {
+        try {
+            JsonNode lista = incentivos.sinAviso().getRequest("/perfiles-incentivos/" + idDonante() + "/estadisticas/evolucion",
+                    Map.of("desde", desde.toString(), "hasta", hasta.toString(), "agrupacion", agrupacion), JsonNode.class);
+            List<PeriodoImpacto> periodos = new ArrayList<>();
+            if (lista != null) {
+                for (JsonNode p : lista) {
+                    periodos.add(new PeriodoImpacto(texto(p, "periodo"), p.path("cantidadDonaciones").asInt(),
+                            p.path("cantidadBienesDonados").asInt(), p.path("organizacionesAyudadas").asInt()));
+                }
+            }
+            return periodos;
+        } catch (ConexionException e) {
+            if (e.getEstado() == 404) {
+                return List.of();
+            }
+            throw e;
+        }
+    }
+
     public Ranking ranking() {
         YearMonth mes = YearMonth.now().minusMonths(1);
         UUID id = idDonante();
@@ -243,6 +322,15 @@ public class DonanteApi {
     }
 
     // ---------------------------------------------------------------- utilidades
+
+/** "2026-10-20T14:32:05" → "20/10/2026 14:32". */
+    private static String fechaHora(String iso) {
+        if (iso == null || iso.length() < 10) {
+            return "";
+        }
+        String fecha = iso.substring(8, 10) + "/" + iso.substring(5, 7) + "/" + iso.substring(0, 4);
+        return iso.length() >= 16 ? fecha + " " + iso.substring(11, 16) : fecha;
+    }
 
     private static String corto(String id) {
         return id.substring(0, Math.min(8, id.length())).toUpperCase();
@@ -338,11 +426,27 @@ public class DonanteApi {
     public record Insignia(String nombre, String descripcion, String icono, String tono) {
     }
 
+    /** categoria null: el donante todavía no tiene perfil de incentivos (ver {@link #SIN_PERFIL}). */
     public record Incentivos(String categoria, boolean insigniasVisibles, Mision misionActual,
             List<Insignia> obtenidas, List<Insignia> bloqueadas, List<Mision> disponibles) {
+
+        public static final Incentivos SIN_PERFIL = new Incentivos(null, false, null, List.of(), List.of(), List.of());
+
+        public boolean tienePerfil() {
+            return categoria != null;
+        }
     }
 
     public record Posicion(int puesto, String donante, int misiones, boolean propio) {
+    }
+
+    /** posicion: puesto en el ranking, o null si no figura. */
+    public record Analitica(int donaciones, int bienes, int organizaciones, Integer posicion) {
+        public static final Analitica VACIA = new Analitica(0, 0, 0, null);
+    }
+
+    /** periodo: "2026-11" (mes) o "2026-11-02 al 2026-11-08" (semana), tal como lo arma incentivos. */
+    public record PeriodoImpacto(String periodo, int donaciones, int bienes, int organizaciones) {
     }
 
     /** puesto: posición propia en el ranking del período, o null si no figura (o no hay ranking guardado). */

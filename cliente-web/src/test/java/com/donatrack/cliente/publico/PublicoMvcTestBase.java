@@ -14,9 +14,9 @@ import com.donatrack.cliente.web.InicioController;
 
 /** Slice MVC del área pública: sus controllers, la landing, Thymeleaf y los mocks de las APIs. */
 @WebMvcTest(controllers = {InicioController.class, PaginasPublicasController.class, EntidadesController.class,
-        AccesoController.class})
+        AccesoController.class, com.donatrack.cliente.publico.web.ErroresController.class})
 @Import({ThymeleafAutoConfiguration.class, DonacionesPublicasApiMock.class, EntidadesPublicasApiMock.class,
-        RankingPublicoApiMock.class})
+        RankingPublicoApiMock.class, com.donatrack.cliente.SeguridadDePrueba.class})
 abstract class PublicoMvcTestBase {
 
     static final String ESCUELA_RURAL = "6f1c2a10-1d4e-4c51-9a10-000000000010";

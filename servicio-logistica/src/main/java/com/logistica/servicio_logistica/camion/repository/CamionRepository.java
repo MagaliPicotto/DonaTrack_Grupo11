@@ -11,6 +11,9 @@ public interface CamionRepository extends MongoRepository<Camion, String> {
     // Buscar camiones que esten disponibles
        List<Camion> findByDisponible(boolean disponible);
 
+    // Camiones en los que está habilitado un chofer (ids_choferes contiene ese id)
+       List<Camion> findByIdsChoferes(String idChofer);
+
     //opcional porque puede que no exista un camion con esa patente
        Optional<Camion> findByPatente(String patente);
 

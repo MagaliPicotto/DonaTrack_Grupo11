@@ -9,7 +9,7 @@
     invitado          true = muestra "Iniciar Sesión" (y "Registrarse" si viene registroHref) en vez de campana y usuario.
     loginHref, registroHref   Destinos de los botones de invitado. Sin registroHref no se muestra "Registrarse"
                       (en DonaTrack las cuentas las crea la persona administradora).
-    notificaciones    Cantidad para la campana.  notificacionesHref: destino de la campana.
+    notificaciones    Cantidad para la campana (null = sin campana).  notificacionesHref: destino de la campana.
     usuario           Texto del botón de usuario.  iconoUsuario (default 'user').  usuarioHref: destino.
     cuenta            Opcional: com.donatrack.cliente.ui.Ui.Cuenta. Si viene, el botón de usuario abre el modal
                       "Mi cuenta" (fragments/user-modal) en vez de navegar a usuarioHref.
@@ -43,7 +43,14 @@
                 </th:block>
             </th:block>
             <th:block th:if="${invitado != true}">
-                <th:block th:replace="~{fragments/notification-bell :: campana(cantidad=${notificaciones}, href=${notificacionesHref})}"/>
+                <!-- Desde cualquier área se puede volver a la página principal del sitio. -->
+                <a class="dt-btn dt-btn--ghost dt-btn--md dt-nav__principal" th:href="@{/}" aria-label="Ir a la página principal de DonaTrack">
+                    <th:block th:replace="~{fragments/icon :: icono(nombre='home', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                    <span class="dt-nav__principal-texto" aria-hidden="true">Página principal</span>
+                </a>
+                <th:block th:if="${notificaciones != null}">
+                    <th:block th:replace="~{fragments/notification-bell :: campana(cantidad=${notificaciones}, href=${notificacionesHref})}"/>
+                </th:block>
                 <th:block th:if="${cuenta == null}">
                     <th:block th:replace="~{fragments/button :: boton(texto=${usuario ?: 'Usuario'}, variante='secondary', tamano='md', tipo=${null}, href=${usuarioHref ?: '#'}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${iconoUsuario ?: 'user'}, iconoDer=${null})}"/>
                 </th:block>

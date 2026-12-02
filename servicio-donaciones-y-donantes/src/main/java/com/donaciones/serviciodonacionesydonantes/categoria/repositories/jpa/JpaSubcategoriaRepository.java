@@ -63,6 +63,15 @@ public class JpaSubcategoriaRepository implements SubcategoriaRepository {
     }
 
     @Override
+    public List<Subcategoria> listarTodas() {
+        // join fetch: la categoría viene en la misma consulta (no una por subcategoría al armar la respuesta).
+        return em.createQuery(
+                "select s from Subcategoria s join fetch s.categoria c order by lower(c.nombre), lower(s.nombre)",
+                Subcategoria.class)
+            .getResultList();
+    }
+
+    @Override
     public List<Subcategoria> listarPorCategoria(String nombreCategoria) {
         if (nombreCategoria == null) {
             return List.of();

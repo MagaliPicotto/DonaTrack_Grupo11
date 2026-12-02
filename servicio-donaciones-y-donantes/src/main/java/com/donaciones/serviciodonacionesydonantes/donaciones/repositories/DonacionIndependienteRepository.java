@@ -37,6 +37,22 @@ public interface DonacionIndependienteRepository {
 
     long contar(FiltroDonaciones filtro);
 
+    /**
+     * Para cada entidad: cuántas donaciones recibió (asignadas a ella y en ENTREGADO) y cuándo fue la última entrega,
+     * en una sola consulta agrupada. Las entidades sin entregas no vienen.
+     */
+    default java.util.Map<UUID, EntregasDeEntidad> entregasPorEntidad(java.util.Collection<UUID> idsEntidades) {
+        throw new UnsupportedOperationException("entregasPorEntidad");
+    }
+
+    /**
+     * Donaciones que pasaron a ENTREGADO en cada mes de [desde, hasta], en una sola consulta agrupada. Solo vienen los
+     * meses con entregas (los demás valen 0).
+     */
+    default java.util.Map<java.time.YearMonth, Long> contarEntregadasPorMes(java.time.YearMonth desde, java.time.YearMonth hasta) {
+        throw new UnsupportedOperationException("contarEntregadasPorMes");
+    }
+
     /** Actualiza un estado ya guardado (por ejemplo, la foto de recepción de ENTREGADO). */
     void actualizarEstado(EstadoDonacion estado);
 

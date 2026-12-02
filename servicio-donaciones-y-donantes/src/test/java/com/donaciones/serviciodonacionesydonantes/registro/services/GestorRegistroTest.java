@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,7 @@ import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaE
 import com.donaciones.serviciodonacionesydonantes.persona.models.Genero;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
 import com.donaciones.serviciodonacionesydonantes.persona.models.TipoJuridico;
+import com.donaciones.serviciodonacionesydonantes.persona.dto.PersonaUsuarioResponse;
 import com.donaciones.serviciodonacionesydonantes.persona.services.GestorPersonas;
 import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.ClienteAutenticacion;
 
@@ -116,6 +118,63 @@ class GestorRegistroTest {
         when(gestorEntidades.existeCuit("30111111111")).thenReturn(true);
 
         assertThrows(ConflictoException.class, () -> registro.registrarEntidad(entidad("comedor@mail.com"), "UnaClave123"));
+        verify(autenticacion, never()).crearUsuario(anyString(), any(), any(), any(), any());
+    }
+
+    // ------------------------------------------------------------ completar el registro (entró con Google)
+
+    @Test
+    void completarDonante_usaElUsuarioDeGoogleSinCrearOtroYLeDaElRol() {
+        UUID id = UUID.randomUUID();
+        CrearDonanteDTO datos = donante("ana@gmail.com");
+        when(donanteService.crear(datos, "u-g")).thenReturn(id);
+
+        assertEquals(id, registro.completarDonante("u-g", "Ana@Gmail.com", datos));
+        verify(autenticacion, never()).crearUsuario(anyString(), any(), any(), any(), any());
+        verify(autenticacion).asignarRol("u-g", Rol.DONANTE);
+    }
+
+    @Test
+    void completarDonante_elMailNoEsElDeLaCuenta_400SinCrearNada() {
+        assertThrows(SolicitudInvalidaException.class,
+            () -> registro.completarDonante("u-g", "ana@gmail.com", donante("otra@mail.com")));
+        verify(donanteService, never()).crear(any(), anyString());
+        verify(autenticacion, never()).asignarRol(anyString(), any());
+    }
+
+    @Test
+    void completarDonante_documentoYaRegistrado_409SinDarElRol() {
+        CrearDonanteDTO datos = donante("ana@gmail.com");
+        when(donanteService.existeDocumento(datos)).thenReturn(true);
+
+        assertThrows(ConflictoException.class, () -> registro.completarDonante("u-g", "ana@gmail.com", datos));
+        verify(autenticacion, never()).asignarRol(anyString(), any());
+    }
+
+    @Test
+    void completar_reintentoTrasFallarElRol_noCreaOtraPersonaYSoloDaElRol() {
+        UUID id = UUID.randomUUID();
+        when(gestorPersonas.porUsuario("u-g")).thenReturn(Optional.of(new PersonaUsuarioResponse(id, "u-g", "HUMANA", id, null)));
+
+        assertEquals(id, registro.completarDonante("u-g", "ana@gmail.com", donante("ana@gmail.com")));
+        verify(donanteService, never()).crear(any(), anyString());
+        verify(autenticacion).asignarRol("u-g", Rol.DONANTE);
+    }
+
+    @Test
+    void completarEntidad_leVinculaElUsuarioDeGoogleYLeDaElRol() {
+        EntidadBeneficiariaDto datos = entidad("comedor@gmail.com");
+        PersonaJuridica persona = mock(PersonaJuridica.class);
+        EntidadBeneficiaria armada = mock(EntidadBeneficiaria.class);
+        UUID id = UUID.randomUUID();
+        when(armada.getPersonaJuridica()).thenReturn(persona);
+        when(armada.getId()).thenReturn(id);
+        when(gestorEntidades.desde(datos)).thenReturn(armada);
+        when(gestorEntidades.crear(armada)).thenReturn(armada);
+
+        assertEquals(id, registro.completarEntidad("u-g", "comedor@gmail.com", datos));
+        verify(persona).setIdUsuario("u-g");
+        verify(autenticacion).asignarRol("u-g", Rol.ENTIDAD_BENEFICIARIA);
         verify(autenticacion, never()).crearUsuario(anyString(), any(), any(), any(), any());
     }
 

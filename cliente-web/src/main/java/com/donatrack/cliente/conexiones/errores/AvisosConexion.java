@@ -30,17 +30,20 @@ public final class AvisosConexion {
             return;
         }
         HttpServletRequest request = atributos.getRequest();
-        List<String> avisos = (List<String>) request.getAttribute(ATRIBUTO);
-        if (avisos == null) {
-            avisos = new ArrayList<>();
-            request.setAttribute(ATRIBUTO, avisos);
-        }
-        if (!avisos.contains(mensaje)) {
-            avisos.add(mensaje);
-        }
-        FlashMap salida = RequestContextUtils.getOutputFlashMap(request);
-        if (salida != null) {
-            salida.put(ATRIBUTO_FLASH, avisos);
+        // Puede llamarse desde varias llamadas en paralelo del mismo pedido (conexiones.EnParalelo).
+        synchronized (request) {
+            List<String> avisos = (List<String>) request.getAttribute(ATRIBUTO);
+            if (avisos == null) {
+                avisos = new ArrayList<>();
+                request.setAttribute(ATRIBUTO, avisos);
+            }
+            if (!avisos.contains(mensaje)) {
+                avisos.add(mensaje);
+            }
+            FlashMap salida = RequestContextUtils.getOutputFlashMap(request);
+            if (salida != null) {
+                salida.put(ATRIBUTO_FLASH, avisos);
+            }
         }
     }
 

@@ -36,11 +36,45 @@ public class AdminDonantesController {
     private static final String AGREGAR_REPRESENTANTE = "agregar-representante";
 
     @GetMapping("/admin/donantes")
-    public String listado(@RequestParam(required = false) String q, Model model) {
+    public String listado(@RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int pagina,
+                          @RequestParam(required = false) Integer tamanio,
+                          @RequestParam(defaultValue = "activos") String estado,
+                          @RequestParam(required = false) String orden,
+                          @RequestParam(required = false) String direccion, Model model,
+                          jakarta.servlet.http.HttpServletRequest pedido) {
         AdminVista.preparar(model, AdminVista.DONANTES);
-        model.addAttribute("donantes", api.donantes(q));
+        int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
+        String estadoValido = "bajas".equals(estado) ? "bajas" : "activos";
+        com.donatrack.cliente.web.Ordenamiento ordenamiento = com.donatrack.cliente.web.Ordenamiento.de(orden, direccion, java.util.Set.of("nombre", "documento", "tipo", "baja"), pedido);
+        AdminApi.Pagina<AdminDatos.Donante> resultado = api.donantes(q, estadoValido,
+                new AdminApi.Orden(ordenamiento.campo(), ordenamiento.direccion()), pagina, porPagina);
+        model.addAttribute("ordenamiento", ordenamiento);
+        model.addAttribute("estadoDonantes", estadoValido);
+        // La otra pestaña muestra su cantidad con una consulta mínima (una página de un elemento).
+        String otro = "bajas".equals(estadoValido) ? "activos" : "bajas";
+        long otros = api.donantes(q, otro, AdminApi.Orden.NINGUNO, 0, 1).totalElementos();
+        long activos = "activos".equals(estadoValido) ? resultado.totalElementos() : otros;
+        long bajas = "bajas".equals(estadoValido) ? resultado.totalElementos() : otros;
+        model.addAttribute("pestanasEstado", java.util.List.of(
+                com.donatrack.cliente.web.Pestanas.pestana(pedido, "estado", "activos", "Activos", activos, "users"),
+                com.donatrack.cliente.web.Pestanas.pestana(pedido, "estado", "bajas", "Dados de baja", bajas, "trash")));
+        model.addAttribute("donantes", resultado.contenido());
+        model.addAttribute("totalDonantes", resultado.totalElementos());
+        model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.de(pagina, resultado.totalPaginas(),
+                resultado.totalElementos(), porPagina, pedido));
         model.addAttribute("busqueda", q);
         return "admin/donantes/lista";
+    }
+
+    // ------------------------------------------------------------ reactivación
+
+    @PostMapping("/admin/donantes/{id}/reactivar")
+    public String reactivar(@PathVariable String id, RedirectAttributes redirect) {
+        AdminDatos.Donante donante = api.donante(id).orElseThrow(() -> noEncontrado("No se encontró el donante."));
+        api.reactivarDonante(id);
+        AdminVista.avisar(redirect, "success", donante.nombre() + " volvió a estar activo.",
+                "Puede iniciar sesión con su cuenta de siempre y registrar nuevas donaciones.");
+        return "redirect:/admin/donantes/" + id;
     }
 
     // ------------------------------------------------------------ alta
@@ -124,13 +158,6 @@ public class AdminDonantesController {
 
     // ------------------------------------------------------------ baja
 
-    @GetMapping("/admin/donantes/{id}/baja")
-    public String confirmarBaja(@PathVariable String id, Model model) {
-        AdminVista.preparar(model, AdminVista.DONANTES);
-        model.addAttribute("donante", buscar(id));
-        return "admin/donantes/baja";
-    }
-
     @PostMapping("/admin/donantes/{id}/baja")
     public String darDeBaja(@PathVariable String id, RedirectAttributes redirect) {
         Donante donante = buscar(id);
@@ -159,7 +186,7 @@ public class AdminDonantesController {
             AdminVista.avisar(model, "danger", "No se procesó el archivo.", "Elegí un archivo con extensión .csv.");
             return "admin/donantes/importar";
         }
-        String resumen;
+        AdminApi.ResumenImportacion resumen;
         try {
             resumen = api.importarDonantes(nombre, archivo.getBytes());
         } catch (java.io.IOException e) {

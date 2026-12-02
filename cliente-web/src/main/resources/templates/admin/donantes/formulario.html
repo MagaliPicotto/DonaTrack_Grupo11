@@ -85,7 +85,7 @@
                                   ayuda='Le enviamos el usuario y un enlace para definir la contraseña.',
                                   control=~{fragments/input :: entrada(id='correo', nombre='correo', tipo='email', valor=${form.correo}, obligatorio=true, icono='mail',
                                             autocomplete='email', placeholder='nombre@correo.com', invalido=${errores['correo'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Medio de aviso predeterminado', paraId='contactoPredeterminado', requerido=true,
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Medio de aviso predeterminado', tooltip='Por ese medio le llegan al donante los avisos: asignación de su donación, misiones cumplidas y entrega.', paraId='contactoPredeterminado', requerido=true,
                                   ayuda='Por acá avisamos asignaciones, entregas y logros.',
                                   control=~{fragments/select :: seleccion(id='contactoPredeterminado', nombre='contactoPredeterminado', opciones=${opcionesContacto}, valor=${form.contactoPredeterminado}, obligatorio=true)})}"/>
                         <th:block th:replace="~{fragments/field :: campo(etiqueta='Teléfono', paraId='telefono', error=${errores['telefono']}, ayuda='Opcional. Necesario para avisos por SMS.',

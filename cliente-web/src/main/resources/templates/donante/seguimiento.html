@@ -50,7 +50,7 @@
                                 <h3 class="text-card-title" th:text="${s.donacion}">Alimentos secos</h3>
                                 <p class="text-body-sm" th:text="${'Destino: ' + s.entidad}">Destino: Comedor Los Amigos</p>
                                 <p class="text-body-sm" th:text="${'Camión: ' + (s.patente != null ? s.patente : 'sin asignar')}">Camión: AB123CD</p>
-                                <p class="text-body-sm" th:text="${'Última actualización: ' + s.ultimaActualizacion}">Última actualización: 2026-11-13 10:20</p>
+                                <div class="row"><p class="text-body-sm" th:text="${'Última actualización: ' + s.ultimaActualizacion}">Última actualización: 2026-11-13 10:20</p><th:block th:replace="~{fragments/tooltip :: ayuda(texto='Es el último cambio de estado de la donación. La ubicación del camión es la de la última entrega que cerró en su ruta de hoy.')}"/></div>
                                 <p class="text-body-sm text-muted" th:if="${s.latitud == null}">Sin ubicación por ahora.</p>
                                 <div class="row wrap">
                                     <th:block th:replace="~{fragments/button :: boton(texto='Ver detalle', variante='outline', tamano='sm', icono='package',

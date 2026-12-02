@@ -10,6 +10,8 @@ public final class PanelesPorRol {
     public static final String ENTIDAD = "/entidad";
     public static final String ADMIN = "/admin";
     public static final String CHOFER = "/chofer";
+    /** Quien entró con Google por primera vez: elige si es donante o entidad y completa sus datos. */
+    public static final String COMPLETAR_REGISTRO = "/registro/completar";
 
     private PanelesPorRol() {
     }
@@ -24,6 +26,7 @@ public final class PanelesPorRol {
             case "ENTIDAD", "ENTIDAD_BENEFICIARIA" -> ENTIDAD;
             case "ADMIN" -> ADMIN;
             case "CHOFER" -> CHOFER;
+            case "REGISTRO_PENDIENTE" -> COMPLETAR_REGISTRO;
             default -> "/";
         };
     }

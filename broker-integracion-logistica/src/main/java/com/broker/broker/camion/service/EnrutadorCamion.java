@@ -26,6 +26,10 @@ public class EnrutadorCamion {
         return clientePropia.listarCamionesDisponibles();
     }
 
+    public ResponseEntity<String> camionesDeChofer(String idChofer) {
+        return clientePropia.camionesDeChofer(idChofer);
+    }
+
     public ResponseEntity<String> obtener(String patente) {
         return clientePropia.obtenerCamion(patente);
     }

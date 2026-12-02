@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<!-- Usuarios internos (AdminUsuariosController): choferes y administradores, por pestaña, con buscador y baja. -->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Usuarios internos · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main th:with="choferes=${tipo == 'choferes'}">
+        <th:block th:replace="~{admin/fragmentos :: aviso}"/>
+
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Usuarios internos', subtitulo='Choferes y administradores de DonaTrack.',
+                  accion=~{admin/usuarios/lista :: div#acciones-usuarios})}">
+            <div id="acciones-usuarios" class="row wrap">
+                <th:block th:replace="~{fragments/button :: boton(texto=${choferes ? 'Agregar chofer' : 'Agregar administrador'}, icono='plus', href=@{/admin/usuarios/nuevo(tipo=${tipo})})}"/>
+            </div>
+        </th:block>
+
+        <div class="stack">
+            <th:block th:replace="~{fragments/tabs :: pestanas(items=${pestanasTipo}, activo=${tipo})}"/>
+            <th:block th:replace="~{fragments/tabs :: pestanas(items=${pestanasEstado}, activo=${estado})}"/>
+            <p class="text-body-sm text-muted" th:if="${estado == 'bajas'}">No pueden iniciar sesión. Si fue un error, reactivalos: entran con su contraseña de siempre.</p>
+            <p class="text-body-sm text-muted" th:if="${estado != 'bajas' and choferes}">Al crear un chofer le llega por mail una contraseña temporal. Después habilitalo en el camión que va a manejar, desde Camiones.</p>
+            <p class="text-body-sm text-muted" th:if="${estado != 'bajas' and !choferes}">Los administradores gestionan todo el sistema. Al crear uno le llega por mail una contraseña temporal.</p>
+
+            <form method="get" th:action="@{/admin/usuarios}" class="row wrap" role="search" th:attr="aria-label=${choferes ? 'Buscar choferes' : 'Buscar administradores'}">
+                <input type="hidden" name="tipo" th:value="${tipo}"/>
+                <input type="hidden" name="estado" th:value="${estado}"/>
+                <input type="hidden" name="tamanio" th:value="${paginacion.tamanio}"/>
+                <div>
+                    <label class="text-label" for="q-usuarios">Buscar</label>
+                    <input class="dt-input" type="search" id="q-usuarios" name="q" th:value="${q}" placeholder="Nombre o email" autocomplete="off"/>
+                </div>
+                <div class="rutas-filtro__acciones">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Buscar', variante='outline', tipo='submit', icono='search')}"/>
+                </div>
+            </form>
+
+            <div class="dt-tablewrap" th:unless="${#lists.isEmpty(usuarios)}">
+                <table class="dt-table">
+                    <caption class="sr-only" th:text="${choferes ? 'Choferes' : 'Administradores'}">Choferes</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col">Nombre</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Alta</th>
+                        <th scope="col" th:if="${choferes}">Camiones</th>
+                        <th scope="col"><span class="sr-only">Acciones</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="u : ${usuarios}">
+                        <td class="text-label">
+                            <span th:text="${u.nombreCompleto()}">Juan Pérez</span>
+                            <th:block th:if="${u.id == idUsuarioActual}">
+                                <th:block th:replace="~{fragments/badge :: insignia(texto='Vos', tono='info', estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                            </th:block>
+                        </td>
+                        <td class="text-body-sm" th:text="${u.email}">juan@donatrack.com</td>
+                        <td class="text-body-sm" th:text="${u.fechaAltaTexto()}">01/12/2026</td>
+                        <td class="text-body-sm" th:if="${choferes}">
+                            <th:block th:with="patentes=${camionesPorChofer.get(u.id)}">
+                                <span th:if="${patentes == null}" class="text-muted">Ninguno todavía</span>
+                                <span th:unless="${patentes == null}" th:text="${#strings.listJoin(patentes, ', ')}">AB123CD</span>
+                            </th:block>
+                        </td>
+                        <td>
+                            <form th:if="${estado == 'bajas'}" method="post" th:action="@{/admin/usuarios/{t}/{id}/reactivar(t=${tipo}, id=${u.id})}">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Reactivar', variante='outline', tamano='sm', tipo='submit', icono='check', ariaLabel=${'Reactivar a ' + u.nombreCompleto()})}"/>
+                            </form>
+                            <div class="row wrap" th:if="${estado != 'bajas'}">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='ghost', tamano='sm', icono='edit',
+                                          href=@{/admin/usuarios/{t}/{id}/editar(t=${tipo}, id=${u.id})}, ariaLabel=${'Editar a ' + u.nombreCompleto()})}"/>
+                                <th:block th:unless="${u.id == idUsuarioActual}">
+                                    <th:block th:replace="~{fragments/confirmacion :: confirmar(idModal=${'baja-' + u.id}, botonTexto='Baja', botonVariante='ghost', botonTamano='sm',
+                                              botonAria=${'Dar de baja a ' + u.nombreCompleto()}, titulo=${'¿Dar de baja a ' + u.nombreCompleto() + '?'},
+                                              texto='No va a poder iniciar sesión.',
+                                              alerta=${choferes ? 'Si está habilitado en algún camión, sacalo desde Camiones para que no figure como chofer.' : null},
+                                              nota=${null}, accion=@{/admin/usuarios/{t}/{id}/baja(t=${tipo}, id=${u.id})}, confirmar='Confirmar baja')}"/>
+                                </th:block>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <th:block th:replace="~{fragments/paginacion :: paginacion(p=${paginacion})}"/>
+
+            <th:block th:if="${#lists.isEmpty(usuarios)}">
+                <th:block th:replace="~{admin/fragmentos :: vacio(simbolo=${choferes ? 'truck' : 'shield'},
+                          titulo=${q != '' ? 'Ningún usuario coincide con la búsqueda' : (estado == 'bajas' ? 'No hay usuarios dados de baja' : (choferes ? 'Todavía no hay choferes' : 'No hay administradores'))},
+                          texto=${choferes ? 'Agregá un chofer y después habilitalo en su camión.' : 'Agregá un administrador.'}, accion=${null})}"/>
+            </th:block>
+        </div>
+    </main>
+    <th:block th:replace="~{admin/fragmentos :: pie}"/>
+</div>
+</body>
+</html>

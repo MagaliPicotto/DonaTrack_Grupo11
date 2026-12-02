@@ -51,6 +51,7 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionRespons
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionResponseMapper;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.EstadoHistorialResponse;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.PaginaResponse;
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado;
 import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.FiltroDonaciones;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.RegistrarDonacionRequest;
 import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
@@ -142,9 +143,7 @@ public class DonacionesController {
         // agregarDonacion actualiza ultimaInteraccion y limpia notificadoPorInactividad: hay que persistirlo.
         donanteService.guardar(donante);
 
-        List<DonacionResponse> donacionesIndependientes = donacion.getSegmentaciones().stream()
-            .map(segmento -> donacionResponseMapper.de(segmento))
-            .toList();
+        List<DonacionResponse> donacionesIndependientes = donacionResponseMapper.de(donacion.getSegmentaciones());
         DonacionRegistradaResponse respuesta = new DonacionRegistradaResponse(
             donacion.getId(),
             idDonante,
@@ -167,10 +166,8 @@ public class DonacionesController {
     ) {
         verificadorPropiedad.exigirDonante(idDonante);
         Donante donante = donanteService.buscarPorId(idDonante);
-        return gestorDonaciones.obtenerDonacionesIndependientes(
-                donante, fechaDesde, fechaHasta, estado, categoria, subcategoria).stream()
-            .map(donacion -> donacionResponseMapper.de(donacion))
-            .toList();
+        return donacionResponseMapper.de(gestorDonaciones.obtenerDonacionesIndependientes(
+                donante, fechaDesde, fechaHasta, estado, categoria, subcategoria));
     }
 
     @Publico
@@ -186,6 +183,11 @@ public class DonacionesController {
         @Parameter(description = "Fecha de entrega, desde. Solo trae entregadas.", example = "2026-10-01") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate entregadaDesde,
         @Parameter(description = "Fecha de entrega, hasta. Solo trae entregadas.", example = "2026-10-31") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate entregadaHasta,
         @Parameter(description = "Solo estas donaciones (separadas por coma). Lo usa el mapa al tocar una entrega.") @RequestParam(required = false) List<UUID> ids,
+        @Parameter(description = "Fecha de vencimiento, desde (inclusive).", example = "2026-12-01") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vencimientoDesde,
+        @Parameter(description = "Fecha de vencimiento, hasta (inclusive).", example = "2026-12-31") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vencimientoHasta,
+        @Parameter(description = "true: solo las que no vencen; false: solo las que tienen vencimiento.") @RequestParam(required = false) Boolean sinVencimiento,
+        @Parameter(description = "Ordenar por: fecha, descripcion, categoria, vencimiento o estado. Por defecto, las más nuevas primero.") @RequestParam(required = false) String orden,
+        @Parameter(description = "asc o desc.") @RequestParam(required = false) String direccion,
         @Parameter(description = "Número de página, empieza en 0.") @RequestParam(defaultValue = "0") int pagina,
         @Parameter(description = "Elementos por página (1 a 100).") @RequestParam(defaultValue = "20") int tamanio
     ) {
@@ -195,9 +197,13 @@ public class DonacionesController {
             estado = TipoEstadoDonacion.ENTREGADO;
         }
         FiltroDonaciones filtro = new FiltroDonaciones(
-            idDonante, idEntidad, estado, categoria, subcategoria, fechaDesde, fechaHasta, entregadaDesde, entregadaHasta, ids);
-        List<DonacionResponse> contenido = gestorDonaciones.buscarDonacionesIndependientes(filtro, pagina, tamanio).stream()
-            .map(donacion -> donacionResponseMapper.de(donacion))
+            idDonante, idEntidad, estado, categoria, subcategoria, fechaDesde, fechaHasta, entregadaDesde, entregadaHasta, ids,
+            vencimientoDesde, vencimientoHasta, sinVencimiento, OrdenListado.de(orden, direccion));
+        boolean conDonante = puedeVerTodasLasDonaciones();
+        List<DonacionResponse> contenido = donacionResponseMapper.de(
+                gestorDonaciones.buscarDonacionesIndependientes(filtro, pagina, tamanio)).stream()
+            // El nombre del donante solo lo ven el admin y los servicios (el listado es público para la landing).
+            .map(respuesta -> conDonante ? respuesta : respuesta.sinNombreDonante())
             .toList();
         return PaginaResponse.de(contenido, pagina, tamanio, gestorDonaciones.contarDonacionesIndependientes(filtro));
     }

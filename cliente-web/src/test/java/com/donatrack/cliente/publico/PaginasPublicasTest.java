@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -58,7 +60,7 @@ class PaginasPublicasTest extends PublicoMvcTestBase {
                 .andExpect(content().string(containsString("#1 · Lucía Fernández")))
                 .andExpect(content().string(containsString("Transformador")))
                 .andExpect(content().string(containsString("Ver galería completa")))
-                .andExpect(content().string(not(containsString("/registro"))))
+                .andExpect(content().string(containsString("Registrate como donante o como entidad beneficiaria")))
                 .andExpect(content().string(containsString("href=\"/mapa\"")))
                 .andExpect(content().string(not(containsString("href=\"#\""))));
     }
@@ -70,7 +72,7 @@ class PaginasPublicasTest extends PublicoMvcTestBase {
                         "(?s).*class=\"dt-nav__link is-active\"\\s+href=\"/entidades\"\\s+aria-current=\"page\".*")))
                 .andExpect(content().string(matchesRegex("(?s).*class=\"dt-nav__link\"\\s+href=\"/mapa\"\\s*>.*")))
                 .andExpect(content().string(containsString("href=\"/login\"")))
-                .andExpect(content().string(not(containsString("Registrarse"))));
+                .andExpect(content().string(containsString("href=\"/registro\"")));
     }
 
     @Test
@@ -140,12 +142,74 @@ class PaginasPublicasTest extends PublicoMvcTestBase {
     }
 
     @Test
-    void sinPermisoResponde403() throws Exception {
-        mockMvc.perform(get("/sin-permiso"))
+    void sinPermisoResponde403YOfreceCerrarSesionParaEntrarConOtraCuenta() throws Exception {
+        // Logueado con una cuenta de otro tipo: /login lo devolvería al inicio, así que primero cierra la sesión.
+        mockMvc.perform(get("/sin-permiso").with(com.donatrack.cliente.SeguridadDePrueba.como("DONANTE")))
                 .andExpect(status().isForbidden())
                 .andExpect(content().string(containsString("No tenés permiso para ver esta página</h1>")))
-                .andExpect(content().string(containsString("Iniciar sesión con otra cuenta")))
+                .andExpect(content().string(containsString("Cerrar sesión y entrar con otra cuenta")))
+                .andExpect(content().string(containsString("action=\"/logout\"")))
+                .andExpect(content().string(not(containsString("href=\"/login\" class"))))
                 .andExpect(content().string(not(containsString(" th:"))));
+    }
+
+    @Test
+    void sinPermisoSinSesionPideIniciarSesion() throws Exception {
+        mockMvc.perform(get("/sin-permiso"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/login"));
+    }
+
+    @Test
+    void lasAreasPrivadasPidenLoginYElRolCorrecto() throws Exception {
+        for (String area : new String[] {"/donante", "/entidad", "/admin", "/chofer"}) {
+            mockMvc.perform(get(area)).andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("**/login"));
+        }
+        mockMvc.perform(get("/admin").with(com.donatrack.cliente.SeguridadDePrueba.como("DONANTE")))
+                .andExpect(status().isForbidden())
+                .andExpect(forwardedUrl("/sin-permiso"));
+    }
+
+    @Test
+    void detalleDeEntidadInvitaACrearCuentaSoloSinSesion() throws Exception {
+        mockMvc.perform(get("/entidades/" + ESCUELA_RURAL))
+                .andExpect(content().string(containsString("Crear mi cuenta de donante")))
+                .andExpect(content().string(containsString("href=\"/registro/donante\"")));
+        mockMvc.perform(get("/entidades/" + ESCUELA_RURAL).with(com.donatrack.cliente.SeguridadDePrueba.como("DONANTE")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Crear mi cuenta de donante"))));
+    }
+
+    @Test
+    void paginaDeErrorConElDisenioDelSitioSegunElEstado() throws Exception {
+        mockMvc.perform(get("/error").requestAttr(jakarta.servlet.RequestDispatcher.ERROR_STATUS_CODE, 404))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("No encontramos esa página</h1>")))
+                .andExpect(content().string(containsString("Error 404")))
+                .andExpect(content().string(containsString("Saltar al contenido")))
+                .andExpect(content().string(containsString("href=\"/login\"")))
+                .andExpect(content().string(not(containsString("Ir a mi panel"))))
+                .andExpect(content().string(not(containsString(" th:"))));
+        mockMvc.perform(get("/error").requestAttr(jakarta.servlet.RequestDispatcher.ERROR_STATUS_CODE, 500))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().string(containsString("Algo salió mal</h1>")));
+        mockMvc.perform(get("/error").requestAttr(jakarta.servlet.RequestDispatcher.ERROR_STATUS_CODE, 403))
+                .andExpect(status().isForbidden())
+                .andExpect(content().string(containsString("No tenés permiso para ver esto</h1>")));
+        mockMvc.perform(get("/error").requestAttr(jakarta.servlet.RequestDispatcher.ERROR_STATUS_CODE, 400))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("No pudimos procesar el pedido</h1>")));
+        // Sin código (alguien abre /error a mano): se trata como falla inesperada.
+        mockMvc.perform(get("/error")).andExpect(status().isInternalServerError());
+    }
+
+    @Test
+    void paginaDeErrorConSesionOfreceVolverAlPanel() throws Exception {
+        mockMvc.perform(get("/error").requestAttr(jakarta.servlet.RequestDispatcher.ERROR_STATUS_CODE, 404)
+                        .with(com.donatrack.cliente.SeguridadDePrueba.como("ADMIN")))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("Ir a mi panel")))
+                .andExpect(content().string(containsString("href=\"/admin\"")));
     }
 
     @Test

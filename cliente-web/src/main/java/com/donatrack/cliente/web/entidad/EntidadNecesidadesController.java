@@ -26,6 +26,7 @@ import com.donatrack.cliente.web.entidad.EntidadApi.Necesidad;
 public class EntidadNecesidadesController {
 
     private static final String LISTADO = "redirect:/entidad/necesidades";
+    private static final String NUEVA = "redirect:/entidad/necesidades/nueva";
 
     private final EntidadApi api;
 
@@ -33,12 +34,28 @@ public class EntidadNecesidadesController {
         this.api = api;
     }
 
+    /** Página propia para cargar una necesidad (antes era un formulario al pie del listado). */
+    @GetMapping("/entidad/necesidades/nueva")
+    public String nueva(Model model) {
+        model.addAttribute("navEnlaces", NavegacionAreas.pestanasEntidad("necesidades"));
+        model.addAttribute("migas", List.of(
+                new EnlaceNav("Inicio", "/entidad", false),
+                new EnlaceNav("Mis necesidades", "/entidad/necesidades", false),
+                new EnlaceNav("Nueva necesidad", "/entidad/necesidades/nueva", true)));
+        model.addAttribute("tiposNecesidad", List.of(
+                new com.donatrack.cliente.ui.Ui.Opcion("RECURRENTE", "Recurrente"),
+                new com.donatrack.cliente.ui.Ui.Opcion("EXTRAORDINARIA", "Extraordinaria")));
+        model.addAttribute("subcategorias", api.subcategorias());
+        model.addAttribute("periodos", EntidadApi.opcionesPeriodo());
+        return "entidad/necesidad-nueva";
+    }
+
     @PostMapping("/entidad/necesidades")
     public String crear(@RequestParam Map<String, String> datos, RedirectAttributes redirect) {
         Map<String, String> errores = validar(datos, true);
         if (!errores.isEmpty()) {
             Avisos.avisar(redirect, "danger", "No se registró la necesidad.", String.join(" ", errores.values()));
-            return LISTADO + "#nueva-necesidad";
+            return NUEVA;
         }
         String descripcion = datos.get("descripcion").trim();
         try {
@@ -49,7 +66,7 @@ public class EntidadNecesidadesController {
             }
         } catch (ConexionException e) {
             Avisos.avisar(redirect, "danger", "No se registró la necesidad.", e.getMessage());
-            return LISTADO + "#nueva-necesidad";
+            return NUEVA;
         }
         Avisos.avisar(redirect, "success", "Necesidad «" + descripcion + "» registrada.",
                 "Ya se considera en las próximas asignaciones.");

@@ -44,8 +44,17 @@ public class AdminController {
 
     @Operation(summary = "Listado de admins activos")
     @GetMapping
-    public List<AdminResponse> listar() {
-        return gestorAdmins.listar();
+    public List<AdminResponse> listar(
+            @io.swagger.v3.oas.annotations.Parameter(description = "activos (por defecto) o bajas.")
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String estado) {
+        return gestorAdmins.listar("bajas".equalsIgnoreCase(estado));
+    }
+
+    @Operation(summary = "Reactivar", description = "Vuelve a habilitar a quien estaba dado de baja (entra con su "
+        + "contraseña de siempre). 409 si no estaba dado de baja.")
+    @org.springframework.web.bind.annotation.PatchMapping("/{id}/reactivar")
+    public AdminResponse reactivar(@PathVariable String id) {
+        return gestorAdmins.reactivar(id);
     }
 
     @Operation(summary = "Detalle de un admin", description = "También devuelve los dados de baja (con activo = false).")

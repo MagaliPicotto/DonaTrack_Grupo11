@@ -51,6 +51,14 @@ public class CamionController {
         return ResponseEntity.ok(gestorCamiones.buscarCamionesDisponibles());
     }
 
+    @Operation(summary = "Camiones de un chofer", description = "Camiones en los que ese chofer está habilitado.")
+    @ApiResponse(responseCode = "200", description = "Camiones del chofer (vacío si no tiene ninguno).")
+    @GetMapping("/chofer/{idChofer}")
+    public ResponseEntity<List<Camion>> listarCamionesDeChofer(
+            @Parameter(description = "Id de usuario del chofer.") @PathVariable String idChofer) {
+        return ResponseEntity.ok(gestorCamiones.camionesDeChofer(idChofer));
+    }
+
     @Operation(summary = "Obtener un camión por patente")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Camión encontrado."),
@@ -151,6 +159,10 @@ public class CamionController {
         }
         if (camionModificado.estaDisponible() != camion.estaDisponible()) {
             camion.setDisponible(camionModificado.estaDisponible());
+        }
+        // Choferes habilitados: se reemplaza la lista si viene en el pedido (sin el campo, no se toca).
+        if (camionModificado.choferesInformados()) {
+            camion.setIdsChoferes(camionModificado.getIdsChoferes());
         }
         gestorCamiones.guardarCamion(camion); // Guardar los cambios en el repositorio
         return ResponseEntity.ok("Camión modificado exitosamente.");

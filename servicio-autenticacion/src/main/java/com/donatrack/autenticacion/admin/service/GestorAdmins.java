@@ -12,6 +12,8 @@ import com.donatrack.autenticacion.excepciones.ConflictoException;
 import com.donatrack.autenticacion.excepciones.NoEncontradoException;
 import com.donatrack.autenticacion.keycloak.client.KeycloakAdmin;
 import com.donatrack.autenticacion.keycloak.client.dto.NuevoUsuario;
+import com.donatrack.autenticacion.notificaciones.PublicadorNotificaciones;
+import com.donatrack.autenticacion.usuario.service.UsuarioCreado;
 import com.donatrack.autenticacion.usuario.dominio.Rol;
 import com.donatrack.autenticacion.usuario.dominio.Usuario;
 import com.donatrack.autenticacion.usuario.service.GestorUsuarios;
@@ -22,13 +24,25 @@ public class GestorAdmins {
 
     private final KeycloakAdmin keycloak;
     private final GestorUsuarios gestorUsuarios;
+    private final PublicadorNotificaciones notificaciones;
 
-    public GestorAdmins(KeycloakAdmin keycloak, GestorUsuarios gestorUsuarios) {
+    public GestorAdmins(KeycloakAdmin keycloak, GestorUsuarios gestorUsuarios, PublicadorNotificaciones notificaciones) {
         this.keycloak = keycloak;
         this.gestorUsuarios = gestorUsuarios;
+        this.notificaciones = notificaciones;
     }
 
+    /**
+     * Sin contraseña (lo habitual): se genera una temporal y le llega por mail, como a los choferes; al entrar la tiene
+     * que cambiar. Con contraseña se usa esa (se mantiene para quien ya la mandaba).
+     */
     public AdminResponse crear(AltaAdminRequest pedido) {
+        if (pedido.contrasena() == null || pedido.contrasena().isBlank()) {
+            UsuarioCreado creado = gestorUsuarios.crearConContrasenaTemporal(
+                pedido.email(), pedido.nombre(), pedido.apellido(), Rol.ADMIN);
+            notificaciones.enviarBienvenida(creado.email(), creado.contrasenaTemporal());
+            return AdminResponse.de(admin(creado.idUsuario()));
+        }
         String id = gestorUsuarios.crear(
             new NuevoUsuario(pedido.email(), pedido.nombre(), pedido.apellido(), pedido.contrasena()), Rol.ADMIN);
         return AdminResponse.de(admin(id));
@@ -36,8 +50,13 @@ public class GestorAdmins {
 
     /** Admins activos (sin los dados de baja), ordenados por apellido y nombre. */
     public List<AdminResponse> listar() {
+        return listar(false);
+    }
+
+    /** bajas: false = activos, true = dados de baja. Ordenados por apellido y nombre. */
+    public List<AdminResponse> listar(boolean bajas) {
         return keycloak.listarConRol(Rol.ADMIN).stream()
-            .filter(Usuario::estaActivo)
+            .filter(u -> u.estaActivo() != bajas)
             .sorted(Comparator.comparing((Usuario u) -> textoOVacio(u.getApellido()))
                 .thenComparing(u -> textoOVacio(u.getNombre())))
             .map(AdminResponse::de)
@@ -54,6 +73,15 @@ public class GestorAdmins {
             throw new ConflictoException("El admin " + id + " está dado de baja.");
         }
         keycloak.actualizarDatos(id, pedido.email(), pedido.nombre(), pedido.apellido());
+        return AdminResponse.de(admin(id));
+    }
+
+    /** Deshace la baja: vuelve a habilitar el usuario (entra con su contraseña de siempre). 409 si no estaba de baja. */
+    public AdminResponse reactivar(String id) {
+        if (admin(id).estaActivo()) {
+            throw new ConflictoException("El admin " + id + " no está dado de baja.");
+        }
+        keycloak.habilitar(id);
         return AdminResponse.de(admin(id));
     }
 

@@ -1,6 +1,8 @@
 package com.donaciones.serviciodonacionesydonantes.donante.repositories;
 
 import java.util.List;
+
+import com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,9 +32,13 @@ public interface DonanteRepository {
      * nombre, apellido, nombre completo, razón social o número de documento. tipo: FISICA (humana) o
      * JURIDICA. Los filtros en null no acotan.
      */
-    List<Donante> buscarPagina(String texto, TipoPersona tipo, int pagina, int tamanio);
+    /**
+     * Página de donantes. bajas: null solo los activos, true solo los dados de baja, false todos.
+     * orden: campo y dirección (nombre, documento o tipo); null ordena por nombre.
+     */
+    List<Donante> buscarPagina(String texto, TipoPersona tipo, Boolean bajas, OrdenListado orden, int pagina, int tamanio);
 
-    long contar(String texto, TipoPersona tipo);
+    long contar(String texto, TipoPersona tipo, Boolean bajas);
 
     /**
      * Donante cuya persona tiene ese documento <b>o</b>, si es jurídica, alguno de sus representantes

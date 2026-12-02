@@ -17,6 +17,11 @@ public interface DonacionesPublicasApi {
     /** donaciones: GET /donaciones-independientes?estado=ENTREGADO&entregadaDesde= (más recientes primero). */
     List<DonacionEntregada> entregadasDesde(LocalDate desde);
 
+    /** Las {@code cantidad} entregas más recientes desde esa fecha (una sola página chica). */
+    default List<DonacionEntregada> entregadasDesde(LocalDate desde, int cantidad) {
+        return entregadasDesde(desde).stream().limit(Math.max(cantidad, 0)).toList();
+    }
+
     /** Fotos de recepción (hoy el backend solo expone GET /fotos/recepcion/{nombre}). Más recientes primero. */
     List<FotoEntrega> fotosEntregas(int limite);
 

@@ -16,6 +16,7 @@ public record DonacionResponse(
     UUID idDonacion,
     UUID idDonacionOriginal,
     UUID idDonante,
+    String nombreDonante,
     String descripcionDonacion,
     String categoria,
     String subcategoria,
@@ -28,6 +29,15 @@ public record DonacionResponse(
     String razonSocialEntidad,
     String organizacionCuit,
     String fotoRecepcion,
-    List<BienResponse> bienes
+    List<BienResponse> bienes,
+    /** Solo en las de ENTREGA_FALLIDA: el motivo que informó la entidad (así el listado no pide el historial de cada una). */
+    String motivoEntregaFallida
 ) {
+
+    /** La misma donación sin el nombre del donante (para quien no es admin ni servicio). */
+    public DonacionResponse sinNombreDonante() {
+        return new DonacionResponse(idDonacion, idDonacionOriginal, idDonante, null, descripcionDonacion, categoria,
+            subcategoria, cantidadTotal, estado, fecha, fechaAsignacion, fechaVencimiento, idEntidad, razonSocialEntidad,
+            organizacionCuit, fotoRecepcion, bienes, motivoEntregaFallida);
+    }
 }

@@ -1,5 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.seed;
 
+import static java.util.Map.entry;
+
 import java.util.List;
 import java.util.Map;
 
@@ -22,12 +24,42 @@ import jakarta.persistence.PersistenceContext;
 @Component
 public class UbicacionesSeed implements SmartInitializingSingleton {
 
+    // Map.of admite hasta 10 entradas: las 23 provincias argentinas van con Map.ofEntries (CABA está en Buenos Aires).
     private static final Map<String, Map<String, List<String>>> CATALOGO = Map.of(
-        "Argentina", Map.of(
-            "Buenos Aires", List.of("CABA", "La Plata", "Mar del Plata", "Bahía Blanca"),
-            "Córdoba", List.of("Córdoba", "Villa Carlos Paz"),
-            "Santa Fe", List.of("Rosario", "Santa Fe"),
-            "Mendoza", List.of("Mendoza")
+        "Argentina", Map.ofEntries(
+            entry("Buenos Aires", List.of("CABA", "La Plata", "Mar del Plata", "Bahía Blanca", "Tandil", "Quilmes",
+                "Morón", "San Isidro", "Lomas de Zamora", "Pilar")),
+            entry("Catamarca", List.of("San Fernando del Valle de Catamarca", "Andalgalá", "Belén")),
+            entry("Chaco", List.of("Resistencia", "Presidencia Roque Sáenz Peña", "Villa Ángela")),
+            entry("Chubut", List.of("Rawson", "Comodoro Rivadavia", "Trelew", "Puerto Madryn", "Esquel")),
+            entry("Córdoba", List.of("Córdoba", "Villa Carlos Paz", "Río Cuarto", "Villa María", "San Francisco")),
+            entry("Corrientes", List.of("Corrientes", "Goya", "Paso de los Libres")),
+            entry("Entre Ríos", List.of("Paraná", "Concordia", "Gualeguaychú", "Concepción del Uruguay")),
+            entry("Formosa", List.of("Formosa", "Clorinda")),
+            entry("Jujuy", List.of("San Salvador de Jujuy", "Palpalá", "Humahuaca")),
+            entry("La Pampa", List.of("Santa Rosa", "General Pico")),
+            entry("La Rioja", List.of("La Rioja", "Chilecito")),
+            entry("Mendoza", List.of("Mendoza", "San Rafael", "Godoy Cruz", "Luján de Cuyo")),
+            entry("Misiones", List.of("Posadas", "Oberá", "Puerto Iguazú", "Eldorado")),
+            entry("Neuquén", List.of("Neuquén", "San Martín de los Andes", "Cutral Có", "Zapala")),
+            entry("Río Negro", List.of("Viedma", "San Carlos de Bariloche", "General Roca", "Cipolletti")),
+            entry("Salta", List.of("Salta", "San Ramón de la Nueva Orán", "Tartagal", "Cafayate")),
+            entry("San Juan", List.of("San Juan", "Caucete", "Rivadavia")),
+            entry("San Luis", List.of("San Luis", "Villa Mercedes", "Merlo")),
+            entry("Santa Cruz", List.of("Río Gallegos", "Caleta Olivia", "El Calafate")),
+            entry("Santa Fe", List.of("Rosario", "Santa Fe", "Rafaela", "Venado Tuerto", "Reconquista")),
+            entry("Santiago del Estero", List.of("Santiago del Estero", "La Banda", "Termas de Río Hondo")),
+            entry("Tierra del Fuego", List.of("Ushuaia", "Río Grande", "Tolhuin")),
+            entry("Tucumán", List.of("San Miguel de Tucumán", "Yerba Buena", "Tafí Viejo", "Concepción"))
+        ),
+        "Uruguay", Map.of(
+            "Montevideo", List.of("Montevideo"),
+            "Canelones", List.of("Canelones", "Las Piedras", "Ciudad de la Costa"),
+            "Maldonado", List.of("Maldonado", "Punta del Este")
+        ),
+        "Chile", Map.of(
+            "Región Metropolitana", List.of("Santiago", "Puente Alto", "Maipú"),
+            "Valparaíso", List.of("Valparaíso", "Viña del Mar")
         )
     );
 

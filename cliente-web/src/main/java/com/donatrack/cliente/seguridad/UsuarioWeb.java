@@ -9,6 +9,9 @@ import java.util.UUID;
  */
 public class UsuarioWeb implements Serializable {
 
+    /** Rol de quien entró con Google por primera vez y todavía no completó sus datos (no tiene rol en Keycloak). */
+    public static final String REGISTRO_PENDIENTE = "REGISTRO_PENDIENTE";
+
     private final String idUsuario;
     private final String email;
     private final String nombre;

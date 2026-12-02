@@ -14,10 +14,20 @@
                       subtitulo='Acá ves todas tus donaciones y en qué etapa están.',
                       accion=(${enCamino != null} ? ~{fragments/button :: boton(texto='Seguir entregas', icono='truck', href=@{/donante/seguimiento})} : ${null}))}"/>
 
+            <th:block th:replace="~{fragments/primeros-pasos :: guia(id='donante', titulo='Cómo funciona DonaTrack', pasos=${ {'Llevás tu donación al depósito y la registramos a tu nombre.', 'La asignamos a una entidad que la necesita y te avisamos.', 'Seguís el camión en el mapa hasta que la entidad confirma que la recibió.', 'Cada donación suma a tus misiones e insignias en Incentivos.'} })}"/>
             <section class="grid grid-4" aria-label="Resumen de tus donaciones">
                 <th:block th:each="ind : ${indicadores}">
                     <th:block th:replace="~{fragments/stat-card :: estadistica(icono=${ind.icono}, tono=${ind.tono}, valor=${ind.valor}, etiqueta=${ind.etiqueta})}"/>
                 </th:block>
+            </section>
+
+            <section class="section stack" aria-labelledby="atajos-titulo">
+                <h2 id="atajos-titulo">Accesos rápidos</h2>
+                <div class="grid grid-3">
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='package', texto='Mis donaciones', href=@{/donante/donaciones})}"/>
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='trending-up', texto='Incentivos y ranking', href=@{/donante/incentivos})}"/>
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='building', texto='Entidades beneficiarias', href=@{/donante/entidades})}"/>
+                </div>
             </section>
 
             <section class="section stack" aria-labelledby="historial-titulo">
@@ -54,15 +64,6 @@
                     <th:block th:replace="~{fragments/empty-state :: vacio(icono='package', titulo='Todavía no registraste donaciones',
                               texto='Cuando el depósito reciba tu primera donación la vas a ver acá.', accion=${null})}"/>
                 </th:block>
-            </section>
-
-            <section class="section stack" aria-labelledby="atajos-titulo">
-                <h2 id="atajos-titulo">Accesos rápidos</h2>
-                <div class="grid grid-3">
-                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='package', texto='Mis donaciones', href=@{/donante/donaciones})}"/>
-                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='trending-up', texto='Incentivos y ranking', href=@{/donante/incentivos})}"/>
-                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='building', texto='Entidades beneficiarias', href=@{/entidades})}"/>
-                </div>
             </section>
         </div>
     </main>

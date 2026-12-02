@@ -57,11 +57,33 @@ KC_SECRET_SERVICIO_AUTENTICACION=...
 KC_SECRET_DONATRACK_APP=...
 ```
 
-El mismo `INTERNAL_API_TOKEN` hay que cargarlo como variable de entorno en el servicio de logística de Render: si no coincide, el broker no puede hablar con logística.
+Logística se levanta con el docker-compose y guarda sus datos en MongoDB: necesita `SPRING_DATA_MONGODB_URI` en el `.env`.
 
 Keycloak importa `keycloak/donatrack-realm.json` **solo si el realm todavía no existe**. Si ya lo levantaron antes de estos cambios (cliente `donatrack-app`, rol `CHOFER`, atributo de contraseña temporal), hay que borrar el volumen de la base y volver a levantar: `docker compose down -v` (borra también los datos de donaciones e incentivos).
 
-Usuario inicial: `admin@donatrack.com` / `admin123`. El diseño completo está en [SEGURIDAD_ENTREGA6.md](SEGURIDAD_ENTREGA6.md).
+El diseño completo está en [SEGURIDAD_ENTREGA6.md](SEGURIDAD_ENTREGA6.md).
+
+### Usuarios de prueba
+
+Vienen en `keycloak/donatrack-realm.json`. Al arrancar, `servicio-donaciones` los vincula con los datos de ejemplo (puede tardar unos minutos, hasta que Keycloak y `servicio-autenticacion` estén listos):
+
+| Rol | Email | Contraseña | Entra como |
+|---|---|---|---|
+| Admin | `admin@donatrack.com` | `admin123` | Persona administradora |
+| Donante | `donante@donatrack.com` | `Donante123!` | Ana Pérez (DNI 40111222), con historial de donaciones de los últimos meses |
+| Entidad beneficiaria | `entidad@donatrack.com` | `Entidad123!` | Comedor Los Amigos (CUIT 30555555555), con necesidades cargadas |
+
+### Datos de ejemplo
+
+`servicio-donaciones` carga datos de ejemplo al arrancar (se desactiva con `SEED_DATOS_EJEMPLO=false`). Solo agrega lo que falta, así que se puede reiniciar sin duplicar nada:
+
+- Ubicaciones: las 23 provincias argentinas y CABA con sus ciudades principales, más algunas de Uruguay y Chile.
+- Categorías: Alimentos, Indumentaria, Higiene y Útiles escolares, con sus subcategorías.
+- 18 donantes (12 personas humanas y 6 jurídicas) de distintas provincias.
+- 10 entidades beneficiarias con necesidades recurrentes y extraordinarias.
+- Más de 30 donaciones repartidas en los últimos 6 meses. Las fechas son relativas al día en que arranca el servicio, así que siempre quedan al día (los vencimientos siempre caen en el futuro).
+
+Si la base es de antes de estos datos (Ana y el comedor tienen otro email), los usuarios de prueba de donante y entidad no quedan vinculados: hay que borrar el volumen y volver a levantar con `docker compose down -v`.
 
 Build y ejecución de todos los servicios:
 
@@ -90,7 +112,7 @@ docker compose down
 | `servicio-donaciones` | 8080 | Donaciones y donantes |
 | `servicio-notificaciones` | 8081 | Envío de notificaciones (solo por la cola de RabbitMQ, sin endpoints REST) |
 | `servicio-incentivos` | 8082 | Misiones, ranking y estadísticas |
-| `servicio-logistica` | — | Gestión de entregas (desplegado en Render: https://donatrack-grupo11-7060.onrender.com/api, no se levanta con Docker) |
+| `servicio-logistica` | 8083 | Gestión de entregas (MongoDB) |
 | `broker` | 8084 | Integración con el servicio de logística |
 | `cliente-web` | 8085 | Interfaz web (Thymeleaf). Consume las APIs; no tiene base propia |
 | `rabbitmq` | 5672 / 15672 | Cola de mensajes (panel web en el puerto 15672) |
@@ -141,7 +163,7 @@ cd tests-integracion
 DONATRACK_E2E=true ./mvnw test
 ```
 
-Por defecto usa donaciones en `http://localhost:8080/api`, incentivos en `http://localhost:8082/api`, el broker en `http://localhost:8084/api` y logística en Render (`https://donatrack-grupo11-7060.onrender.com/api`). Esas URLs se pisan con `DONACIONES_URL`, `INCENTIVOS_URL`, `BROKER_URL` y `LOGISTICA_URL`.
+Por defecto usa donaciones en `http://localhost:8080/api`, incentivos en `http://localhost:8082/api`, el broker en `http://localhost:8084/api` y logística en `http://localhost:8083/api`. Esas URLs se pisan con `DONACIONES_URL`, `INCENTIVOS_URL`, `BROKER_URL` y `LOGISTICA_URL`.
 
 Los tests entran como la persona administradora (login en `AUTENTICACION_URL`, por defecto `http://localhost:8086/api`, con `ADMIN_EMAIL` / `ADMIN_CONTRASENA`) y usan el token interno (`INTERNAL_API_TOKEN`) en los endpoints que solo puede llamar otro servicio.
 

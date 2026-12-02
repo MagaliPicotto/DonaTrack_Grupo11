@@ -47,7 +47,8 @@ final class CoordenadasCiudades {
         return new Coordenada(centro.latitud() + radio * Math.sin(angulo), centro.longitud() + radio * Math.cos(angulo));
     }
 
-    private static String normalizar(String texto) {
+    /** Clave de la ciudad sin tildes ni mayúsculas ("Córdoba" y "cordoba" son la misma). */
+    static String normalizar(String texto) {
         String sinTildes = Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
         return sinTildes.toLowerCase(Locale.ROOT).trim();
     }

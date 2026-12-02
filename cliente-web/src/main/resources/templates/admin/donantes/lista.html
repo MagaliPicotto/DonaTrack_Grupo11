@@ -21,17 +21,21 @@
         </th:block>
 
         <div class="stack">
-            <form method="get" th:action="@{/admin/donantes}" class="row wrap" role="search">
+            <th:block th:replace="~{fragments/tabs :: pestanas(items=${pestanasEstado}, activo=${estadoDonantes})}"/>
+            <form method="get" th:action="@{/admin/donantes}" class="row wrap" role="search"><input type="hidden" name="tamanio" th:value="${paginacion.tamanio}"/>
                 <div class="grow">
                     <label class="sr-only" for="buscar">Buscar por nombre, razón social o documento</label>
                     <th:block th:replace="~{fragments/input :: entrada(id='buscar', nombre='q', valor=${busqueda}, icono='search', placeholder='Buscar por nombre, razón social o documento')}"/>
                 </div>
+                <input type="hidden" name="estado" th:value="${estadoDonantes}"/>
+                <input type="hidden" name="orden" th:if="${ordenamiento.campo != null}" th:value="${ordenamiento.campo}"/>
+                <input type="hidden" name="direccion" th:if="${ordenamiento.campo != null}" th:value="${ordenamiento.direccion}"/>
                 <th:block th:replace="~{fragments/button :: boton(texto='Buscar', tipo='submit', icono='search')}"/>
-                <th:block th:if="${busqueda != null and !#strings.isEmpty(busqueda)}">
+                <th:block th:if="${(busqueda != null and !#strings.isEmpty(busqueda)) or estadoDonantes != 'activos'}">
                     <th:block th:replace="~{fragments/button :: boton(texto='Limpiar', variante='ghost', href=@{/admin/donantes})}"/>
                 </th:block>
             </form>
-            <h2 th:text="${'Donantes registrados (' + #lists.size(donantes) + ')'}">Donantes registrados (6)</h2>
+            <h2 th:text="${(estadoDonantes == 'bajas' ? 'Donantes dados de baja (' : 'Donantes registrados (') + totalDonantes + ')'}">Donantes registrados (6)</h2>
 
             <p class="text-body-sm text-muted" th:if="${#lists.isEmpty(donantes)}">No hay donantes que coincidan con la búsqueda.</p>
             <div class="dt-tablewrap" th:unless="${#lists.isEmpty(donantes)}">
@@ -39,8 +43,8 @@
                     <caption class="sr-only">Donantes registrados</caption>
                     <thead>
                     <tr>
-                        <th scope="col">Donante</th>
-                        <th scope="col">Tipo</th>
+                        <th:block th:replace="~{fragments/orden :: columna(etiqueta='Donante', campo='nombre', o=${ordenamiento})}"/>
+                        <th:block th:replace="~{fragments/orden :: columna(etiqueta='Tipo', campo='tipo', o=${ordenamiento})}"/>
                         <th scope="col">Donaciones</th>
                         <th scope="col"><span class="sr-only">Acciones</span></th>
                     </tr>
@@ -50,6 +54,9 @@
                         <td>
                             <a th:href="@{/admin/donantes/{id}(id=${d.id})}" th:text="${d.nombre}">Arcos Plateados S.A.</a>
                             <div class="text-caption text-muted" th:text="${d.correo}">contacto@arcos.com</div>
+                            <th:block th:if="${d.dadoDeBaja()}">
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${'Dado de baja el ' + #temporals.format(d.fechaBaja, 'dd/MM/yyyy')}, tono='danger', estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                            </th:block>
                         </td>
                         <td>
                             <th:block th:replace="~{fragments/badge :: insignia(texto=${d.tipo}, tono=${d.juridica ? 'info' : 'neutral'}, estilo='soft', icono=${d.juridica ? 'building' : 'user'}, punto=${null}, clase=${null})}"/>
@@ -58,14 +65,23 @@
                         <td>
                             <div class="row wrap">
                                 <th:block th:replace="~{fragments/button :: boton(texto='Ver detalle', variante='ghost', tamano='sm', icono='eye', href=@{/admin/donantes/{id}(id=${d.id})}, ariaLabel=${'Ver detalle de ' + d.nombre})}"/>
-                                <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='ghost', tamano='sm', icono='edit', href=@{/admin/donantes/{id}/editar(id=${d.id})}, ariaLabel=${'Editar ' + d.nombre})}"/>
-                                <th:block th:replace="~{fragments/button :: boton(texto='Baja', variante='ghost', tamano='sm', icono='trash', href=@{/admin/donantes/{id}/baja(id=${d.id})}, ariaLabel=${'Dar de baja a ' + d.nombre})}"/>
+                                <th:block th:unless="${d.dadoDeBaja()}">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='ghost', tamano='sm', icono='edit', href=@{/admin/donantes/{id}/editar(id=${d.id})}, ariaLabel=${'Editar ' + d.nombre})}"/>
+                                    <th:block th:replace="~{fragments/confirmacion :: confirmar(idModal=${'baja-' + d.id}, botonTexto='Baja', botonVariante='ghost', botonTamano='sm', botonAria=${'Dar de baja a ' + d.nombre},
+                                              titulo=${'¿Dar de baja a ' + d.nombre + '?'}, texto='No va a poder ingresar ni registrar nuevas donaciones.', alerta=${null},
+                                              nota=${'Se conserva el historial: sus ' + d.donaciones + ' donaciones siguen visibles. Si fue un error, lo podés reactivar desde la pestaña «Dados de baja».'}, accion=@{/admin/donantes/{id}/baja(id=${d.id})}, confirmar='Confirmar baja')}"/>
+                                </th:block>
+                                <form th:if="${d.dadoDeBaja()}" method="post" th:action="@{/admin/donantes/{id}/reactivar(id=${d.id})}"
+                                      data-dt-cargando-texto="Reactivando al donante…">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='Reactivar', variante='outline', tamano='sm', tipo='submit', icono='check', ariaLabel=${'Reactivar a ' + d.nombre})}"/>
+                                </form>
                             </div>
                         </td>
                     </tr>
                     </tbody>
                 </table>
             </div>
+            <th:block th:replace="~{fragments/paginacion :: paginacion(p=${paginacion})}"/>
         </div>
     </main>
     <th:block th:replace="~{admin/fragmentos :: pie}"/>

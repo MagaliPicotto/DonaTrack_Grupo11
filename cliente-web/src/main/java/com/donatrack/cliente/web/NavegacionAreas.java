@@ -35,7 +35,7 @@ public class NavegacionAreas {
         return List.of(
                 new EnlaceNav("Inicio", PanelesPorRol.DONANTE, "inicio".equals(activa)),
                 new EnlaceNav("Mis donaciones", "/donante/donaciones", "donaciones".equals(activa)),
-                new EnlaceNav("Entidades", "/entidades", "entidades".equals(activa)),
+                new EnlaceNav("Entidades", "/donante/entidades", "entidades".equals(activa)),
                 new EnlaceNav("Incentivos", "/donante/incentivos", "incentivos".equals(activa)),
                 new EnlaceNav("Mi impacto", "/donante/impacto", "impacto".equals(activa)),
                 new EnlaceNav("Mi perfil", "/donante/perfil", "perfil".equals(activa)));
@@ -55,25 +55,6 @@ public class NavegacionAreas {
     }
 
     // ------------------------------------------------------------ datos comunes del modelo
-
-    /** Página de notificaciones del área (la campana de la barra); null si el rol no tiene. */
-    @ModelAttribute("notificacionesArea")
-    public String notificacionesArea(HttpServletRequest request) {
-        return switch (rolDeLaRuta(request)) {
-            case "DONANTE" -> "/donante/notificaciones";
-            case "ENTIDAD" -> "/entidad/notificaciones";
-            default -> null;
-        };
-    }
-
-    /** Cantidad de notificaciones nuevas para la campana (datos de muestra). */
-    @ModelAttribute("notificacionesNuevas")
-    public int notificacionesNuevas(HttpServletRequest request) {
-        return switch (rolDeLaRuta(request)) {
-            case "DONANTE", "ENTIDAD" -> 1;
-            default -> 0;
-        };
-    }
 
     @ModelAttribute("inicioArea")
     public String inicioArea(HttpServletRequest request) {

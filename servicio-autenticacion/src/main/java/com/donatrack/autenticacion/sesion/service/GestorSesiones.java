@@ -53,6 +53,19 @@ public class GestorSesiones {
         return sesion(oidc.login(email, contrasena));
     }
 
+    /** Dirección a la que el front manda el navegador para iniciar sesión con Google. */
+    public String urlInicioConGoogle(String redirectUri, String state) {
+        return oidc.urlInicioConGoogle(redirectUri, state);
+    }
+
+    /**
+     * Vuelta de Google: cambia el código por los tokens. Si es la primera vez que entra y no tenía cuenta, el usuario
+     * no tiene rol (rol null en la respuesta): el front le pide que complete su registro como donante o entidad.
+     */
+    public SesionResponse loginConGoogle(String codigo, String redirectUri) {
+        return sesion(oidc.canjearCodigo(codigo, redirectUri));
+    }
+
     public SesionResponse refrescar(String refreshToken) {
         return sesion(oidc.refrescar(refreshToken));
     }

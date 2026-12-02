@@ -40,7 +40,7 @@ public class InicioController {
         // Cada sección se pide por separado: si un servicio falla (el aviso ya quedó registrado) solo esa sección queda vacía.
         model.addAttribute("estadisticas", estadisticas());
         model.addAttribute("destacadas", conFallback(() -> donaciones
-                .entregadasDesde(LocalDate.now().minusDays(DIAS_DESTACADAS)).stream().limit(MAX_DESTACADAS).toList()));
+                .entregadasDesde(LocalDate.now().minusDays(DIAS_DESTACADAS), MAX_DESTACADAS)));
         model.addAttribute("top3", conFallback(ranking::top3DelMes));
         model.addAttribute("fotos", conFallback(() -> donaciones.fotosEntregas(FOTOS_VISTA_PREVIA)));
         return "publico/inicio";

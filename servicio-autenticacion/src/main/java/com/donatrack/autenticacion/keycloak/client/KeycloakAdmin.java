@@ -35,6 +35,9 @@ public interface KeycloakAdmin {
     /** Baja lógica: deshabilita el usuario (enabled = false), que ya no puede iniciar sesión. */
     void darDeBaja(String idUsuario);
 
+    /** Deshace la baja: el usuario vuelve a poder iniciar sesión (enabled = true). */
+    void habilitar(String idUsuario);
+
     /** Usuario con ese email (sin importar mayúsculas), o vacío si no existe. */
     Optional<Usuario> buscarPorEmail(String email);
 

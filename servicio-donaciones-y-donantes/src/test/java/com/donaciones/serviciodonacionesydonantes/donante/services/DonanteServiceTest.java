@@ -112,6 +112,47 @@ class DonanteServiceTest {
     }
 
     @Test
+    void reactivar_dadoDeBaja_quedaActivoHabilitaElUsuarioYRecreaElPerfil() {
+        UUID id = servicio.crear(humana("12345678", "Ana", "Perez", 1234));
+        servicio.darDeBaja(id);
+        Donante donante = servicio.buscarPorId(id);
+
+        servicio.reactivar(id);
+
+        assertNull(donante.getFechaBaja());
+        assertFalse(donante.estaDadoDeBaja());
+        verify(sincronizador).alReactivar(donante.getPersona());
+        verify(incentivos, times(2)).crearPerfilIncentivo(id);
+    }
+
+    @Test
+    void reactivar_activo_409() {
+        UUID id = servicio.crear(humana("12345678", "Ana", "Perez", 1234));
+
+        assertThrows(ConflictoException.class, () -> servicio.reactivar(id));
+        verify(sincronizador, never()).alReactivar(any());
+    }
+
+    @Test
+    void reactivar_siAutenticacionFalla_sigueDadoDeBaja() {
+        UUID id = servicio.crear(humana("12345678", "Ana", "Perez", 1234));
+        servicio.darDeBaja(id);
+        Donante donante = servicio.buscarPorId(id);
+        doThrow(new RuntimeException("keycloak caído")).when(sincronizador).alReactivar(donante.getPersona());
+
+        assertThrows(RuntimeException.class, () -> servicio.reactivar(id));
+
+        assertNotNull(donante.getFechaBaja());
+        verify(incentivos, times(1)).crearPerfilIncentivo(id);
+    }
+
+    @Test
+    void reactivar_inexistente_404() {
+        assertThrows(com.donaciones.serviciodonacionesydonantes.excepciones.NoEncontradoException.class,
+                () -> servicio.reactivar(UUID.randomUUID()));
+    }
+
+    @Test
     void crear_tipoInvalido_noGuarda() {
         CrearDonanteDTO pedido = new CrearDonanteDTO(
             "OTRO",
@@ -262,13 +303,16 @@ class DonanteServiceTest {
         public List<Donante> buscarPagina(
                 String texto,
                 com.donaciones.serviciodonacionesydonantes.persona.models.TipoPersona tipo,
+                Boolean bajas,
+                com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado orden,
                 int pagina,
                 int tamanio) {
             throw new UnsupportedOperationException("No se usa en estos tests");
         }
 
         @Override
-        public long contar(String texto, com.donaciones.serviciodonacionesydonantes.persona.models.TipoPersona tipo) {
+        public long contar(String texto, com.donaciones.serviciodonacionesydonantes.persona.models.TipoPersona tipo,
+                Boolean bajas) {
             throw new UnsupportedOperationException("No se usa en estos tests");
         }
 

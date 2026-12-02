@@ -1,6 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.registro.services;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -27,6 +28,9 @@ import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.ClienteA
  * </ul>
  * Todo lo que se puede validar se valida antes de crear el usuario. Si después falla el alta de la persona, se borra el
  * usuario: no quedan usuarios sin persona.
+ * <p>
+ * Quien entra con Google por primera vez ya tiene usuario (sin rol): completa su registro con los mismos datos, sin
+ * contraseña ({@link #completarDonante}, {@link #completarEntidad}).
  */
 @Service
 public class GestorRegistro {
@@ -92,6 +96,75 @@ public class GestorRegistro {
         } catch (RuntimeException e) {
             autenticacion.eliminarUsuarioSinFallar(idUsuario);
             throw e;
+        }
+    }
+
+    // ------------------------------------------------------------ completar el registro (entró con Google)
+
+    /**
+     * Registro de quien entró con Google por primera vez: ya tiene usuario (el de Google, sin rol), así que no se crea
+     * otro. Se crea el donante con ese usuario y se le pide a autenticación que le dé el rol DONANTE. El contacto MAIL
+     * tiene que ser el email de su cuenta. Devuelve el id del donante.
+     */
+    public UUID completarDonante(String idUsuario, String emailCuenta, CrearDonanteDTO datos) {
+        Optional<UUID> anterior = personaDeUnIntentoAnterior(idUsuario);
+        if (anterior.isPresent()) {
+            return anterior.get();
+        }
+        if (datos == null || datos.personaGenerica() == null || datos.personaGenerica().documento() == null) {
+            throw new SolicitudInvalidaException("Faltan los datos del donante.");
+        }
+        String email = emailDe(datos.personaGenerica().contactos());
+        exigirEmailDeLaCuenta(email, emailCuenta);
+        validarEmailLibre(email);
+        if (donanteService.existeDocumento(datos)) {
+            throw new ConflictoException("Ya hay un donante registrado con ese documento.");
+        }
+        UUID id = donanteService.crear(datos, idUsuario);
+        if (id == null) {
+            throw new ConflictoException("Ya hay un donante registrado con ese documento.");
+        }
+        autenticacion.asignarRol(idUsuario, Rol.DONANTE);
+        return id;
+    }
+
+    /** Igual que {@link #completarDonante}, para una entidad beneficiaria (rol ENTIDAD_BENEFICIARIA). */
+    public UUID completarEntidad(String idUsuario, String emailCuenta, EntidadBeneficiariaDto datos) {
+        Optional<UUID> anterior = personaDeUnIntentoAnterior(idUsuario);
+        if (anterior.isPresent()) {
+            return anterior.get();
+        }
+        if (datos == null || datos.documento() == null) {
+            throw new SolicitudInvalidaException("Faltan los datos de la entidad.");
+        }
+        String email = emailDe(datos.contactos());
+        exigirEmailDeLaCuenta(email, emailCuenta);
+        validarEmailLibre(email);
+        if (gestorEntidades.existeCuit(datos.documento().detalle())) {
+            throw new ConflictoException("Ya hay una entidad registrada con ese CUIT.");
+        }
+        EntidadBeneficiaria entidad = gestorEntidades.desde(datos);
+        entidad.getPersonaJuridica().setIdUsuario(idUsuario);
+        UUID id = gestorEntidades.crear(entidad).getId();
+        autenticacion.asignarRol(idUsuario, Rol.ENTIDAD_BENEFICIARIA);
+        return id;
+    }
+
+    /**
+     * Si un intento anterior creó la persona pero falló al dar el rol (autenticación no respondió), el usuario sigue sin
+     * rol y vuelve a completar: se le da el rol que corresponde a esa persona y no se crea otra.
+     */
+    private Optional<UUID> personaDeUnIntentoAnterior(String idUsuario) {
+        return gestorPersonas.porUsuario(idUsuario).map(persona -> {
+            boolean donante = persona.idDonante() != null;
+            autenticacion.asignarRol(idUsuario, donante ? Rol.DONANTE : Rol.ENTIDAD_BENEFICIARIA);
+            return donante ? persona.idDonante() : persona.idEntidad();
+        });
+    }
+
+    private static void exigirEmailDeLaCuenta(String email, String emailCuenta) {
+        if (emailCuenta == null || !emailCuenta.equalsIgnoreCase(email)) {
+            throw new SolicitudInvalidaException("El contacto MAIL tiene que ser el email de tu cuenta: " + emailCuenta + ".");
         }
     }
 
