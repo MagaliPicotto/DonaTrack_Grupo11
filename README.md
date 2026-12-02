@@ -61,7 +61,29 @@ El mismo `INTERNAL_API_TOKEN` hay que cargarlo como variable de entorno en el se
 
 Keycloak importa `keycloak/donatrack-realm.json` **solo si el realm todavía no existe**. Si ya lo levantaron antes de estos cambios (cliente `donatrack-app`, rol `CHOFER`, atributo de contraseña temporal), hay que borrar el volumen de la base y volver a levantar: `docker compose down -v` (borra también los datos de donaciones e incentivos).
 
-Usuario inicial: `admin@donatrack.com` / `admin123`. El diseño completo está en [SEGURIDAD_ENTREGA6.md](SEGURIDAD_ENTREGA6.md).
+El diseño completo está en [SEGURIDAD_ENTREGA6.md](SEGURIDAD_ENTREGA6.md).
+
+### Usuarios de prueba
+
+Vienen en `keycloak/donatrack-realm.json`. Al arrancar, `servicio-donaciones` los vincula con los datos de ejemplo (puede tardar unos minutos, hasta que Keycloak y `servicio-autenticacion` estén listos):
+
+| Rol | Email | Contraseña | Entra como |
+|---|---|---|---|
+| Admin | `admin@donatrack.com` | `admin123` | Persona administradora |
+| Donante | `donante@donatrack.com` | `Donante123!` | Ana Pérez (DNI 40111222), con historial de donaciones de los últimos meses |
+| Entidad beneficiaria | `entidad@donatrack.com` | `Entidad123!` | Comedor Los Amigos (CUIT 30555555555), con necesidades cargadas |
+
+### Datos de ejemplo
+
+`servicio-donaciones` carga datos de ejemplo al arrancar (se desactiva con `SEED_DATOS_EJEMPLO=false`). Solo agrega lo que falta, así que se puede reiniciar sin duplicar nada:
+
+- Ubicaciones: las 23 provincias argentinas y CABA con sus ciudades principales, más algunas de Uruguay y Chile.
+- Categorías: Alimentos, Indumentaria, Higiene y Útiles escolares, con sus subcategorías.
+- 18 donantes (12 personas humanas y 6 jurídicas) de distintas provincias.
+- 10 entidades beneficiarias con necesidades recurrentes y extraordinarias.
+- Más de 30 donaciones repartidas en los últimos 6 meses. Las fechas son relativas al día en que arranca el servicio, así que siempre quedan al día (los vencimientos siempre caen en el futuro).
+
+Si la base es de antes de estos datos (Ana y el comedor tienen otro email), los usuarios de prueba de donante y entidad no quedan vinculados: hay que borrar el volumen y volver a levantar con `docker compose down -v`.
 
 Build y ejecución de todos los servicios:
 
