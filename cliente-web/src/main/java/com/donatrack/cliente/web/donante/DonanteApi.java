@@ -247,6 +247,54 @@ public class DonanteApi {
     }
 
     /** Ranking del último mes cerrado (incentivos lo guarda al cerrar el mes): top 3 y el puesto propio. */
+    // ---------------------------------------------------------------- impacto y perfil (estadísticas de incentivos)
+
+    /**
+     * Totales del donante: donaciones, bienes donados, organizaciones ayudadas y posición en el ranking
+     * (incentivos: GET /perfiles-incentivos/{id}/estadisticas). Sin perfil de incentivos, todo en cero.
+     */
+    public Analitica analitica() {
+        try {
+            JsonNode a = incentivos.sinAviso().getRequest("/perfiles-incentivos/" + idDonante() + "/estadisticas", null,
+                    JsonNode.class);
+            if (a == null) {
+                return Analitica.VACIA;
+            }
+            return new Analitica(a.path("totalDonaciones").asInt(), a.path("totalBienesDonados").asInt(),
+                    a.path("organizacionesAyudadas").asInt(),
+                    a.path("posicionRanking").isNumber() ? a.path("posicionRanking").asInt() : null);
+        } catch (ConexionException e) {
+            if (e.getEstado() == 404) {
+                return Analitica.VACIA;
+            }
+            throw e;
+        }
+    }
+
+    /**
+     * Donaciones, bienes y organizaciones por período (agrupacion: mes o semana) entre dos fechas, en una sola llamada
+     * (incentivos: GET /perfiles-incentivos/{id}/estadisticas/evolucion). Sin perfil de incentivos, lista vacía.
+     */
+    public List<PeriodoImpacto> evolucion(LocalDate desde, LocalDate hasta, String agrupacion) {
+        try {
+            JsonNode lista = incentivos.sinAviso().getRequest("/perfiles-incentivos/" + idDonante() + "/estadisticas/evolucion",
+                    Map.of("desde", desde.toString(), "hasta", hasta.toString(), "agrupacion", agrupacion), JsonNode.class);
+            List<PeriodoImpacto> periodos = new ArrayList<>();
+            if (lista != null) {
+                for (JsonNode p : lista) {
+                    periodos.add(new PeriodoImpacto(texto(p, "periodo"), p.path("cantidadDonaciones").asInt(),
+                            p.path("cantidadBienesDonados").asInt(), p.path("organizacionesAyudadas").asInt()));
+                }
+            }
+            return periodos;
+        } catch (ConexionException e) {
+            if (e.getEstado() == 404) {
+                return List.of();
+            }
+            throw e;
+        }
+    }
+
     public Ranking ranking() {
         YearMonth mes = YearMonth.now().minusMonths(1);
         UUID id = idDonante();
@@ -390,6 +438,15 @@ public class DonanteApi {
     }
 
     public record Posicion(int puesto, String donante, int misiones, boolean propio) {
+    }
+
+    /** posicion: puesto en el ranking, o null si no figura. */
+    public record Analitica(int donaciones, int bienes, int organizaciones, Integer posicion) {
+        public static final Analitica VACIA = new Analitica(0, 0, 0, null);
+    }
+
+    /** periodo: "2026-11" (mes) o "2026-11-02 al 2026-11-08" (semana), tal como lo arma incentivos. */
+    public record PeriodoImpacto(String periodo, int donaciones, int bienes, int organizaciones) {
     }
 
     /** puesto: posición propia en el ranking del período, o null si no figura (o no hay ranking guardado). */

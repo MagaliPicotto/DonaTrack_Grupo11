@@ -38,7 +38,8 @@ import com.donatrack.cliente.web.donante.DonanteInicioController;
 import com.donatrack.cliente.web.donante.DonantePerfilController;
 
 /** Inicio, incentivos (R7: categoría, misiones, insignias, ranking y visibilidad) y perfil del donante. */
-@WebMvcTest(controllers = {DonanteInicioController.class, DonanteIncentivosController.class, DonantePerfilController.class})
+@WebMvcTest(controllers = {DonanteInicioController.class, DonanteIncentivosController.class, DonantePerfilController.class,
+        com.donatrack.cliente.web.donante.DonanteImpactoController.class})
 @Import({ThymeleafAutoConfiguration.class, SeguridadDePrueba.class})
 class DonanteAreaTest {
 
@@ -61,6 +62,17 @@ class DonanteAreaTest {
                 new Posicion(2, "Ana Pérez", 12, true),
                 new Posicion(3, "Luis Gómez", 9, false))));
         when(api.esPersonaHumana()).thenReturn(true);
+        when(api.analitica()).thenReturn(new DonanteApi.Analitica(12, 58, 3, 4));
+        when(api.evolucion(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("mes")))
+                .thenReturn(List.of(
+                        new DonanteApi.PeriodoImpacto("2026-10", 2, 14, 1),
+                        new DonanteApi.PeriodoImpacto("2026-11", 3, 20, 2),
+                        new DonanteApi.PeriodoImpacto("2026-12", 1, 5, 1)));
+        when(api.evolucion(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("semana")))
+                .thenReturn(List.of(
+                        new DonanteApi.PeriodoImpacto("2026-11-16 al 2026-11-22", 2, 80, 1),
+                        new DonanteApi.PeriodoImpacto("2026-11-23 al 2026-11-29", 1, 28, 1),
+                        new DonanteApi.PeriodoImpacto("2026-11-30 al 2026-12-06", 0, 0, 0)));
     }
 
     private ResultActions pagina(String url) throws Exception {
@@ -130,8 +142,64 @@ class DonanteAreaTest {
     }
 
     @Test
-    void perfil() throws Exception {
+    void perfilConTotalesEvolucionComparacionOrganizacionesEInsignias() throws Exception {
+        when(api.donaciones(null, null, null)).thenReturn(List.of(
+                donacionA("Comedor Norte"), donacionA("Comedor Norte"), donacionA("Hogar Sur")));
         pagina("/donante/perfil")
-                .andExpect(content().string(containsString("Donaciones realizadas")));
+                .andExpect(content().string(containsString("Donaciones realizadas")))
+                .andExpect(content().string(containsString("58")))
+                .andExpect(content().string(containsString("#4")))
+                .andExpect(content().string(containsString("Noviembre 2026")))
+                .andExpect(content().string(containsString("Diciembre respecto de noviembre")))
+                .andExpect(content().string(containsString("Comedor Norte")))
+                .andExpect(content().string(containsString("2 donaciones")))
+                .andExpect(content().string(containsString("Hábil donador")));
+    }
+
+    @Test
+    void perfilSinDatosTodaviaNoRompe() throws Exception {
+        when(api.analitica()).thenReturn(DonanteApi.Analitica.VACIA);
+        when(api.evolucion(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(List.of());
+        when(api.incentivos()).thenReturn(Incentivos.SIN_PERFIL);
+        pagina("/donante/perfil")
+                .andExpect(content().string(containsString("Todavía no figurás en el ranking.")))
+                .andExpect(content().string(containsString("Todavía no hay datos para comparar.")))
+                .andExpect(content().string(containsString("Cuando tus donaciones se asignen")));
+    }
+
+    @Test
+    void impactoPorMesConBienesDonados() throws Exception {
+        pagina("/donante/impacto")
+                .andExpect(content().string(containsString("Bienes donados en los últimos 6 meses")))
+                .andExpect(content().string(containsString("Noviembre 2026")))
+                .andExpect(content().string(containsString("20 bienes · 3 donaciones")))
+                .andExpect(content().string(containsString("Organizaciones ayudadas")))
+                .andExpect(content().string(not(containsString(" kg"))));
+    }
+
+    @Test
+    void impactoPorSemanaComparaLaPasadaConEstaPorDefectoYLasQueSeElijan() throws Exception {
+        pagina("/donante/impacto?vista=semana")
+                .andExpect(content().string(containsString("Comparar semanas")))
+                .andExpect(content().string(containsString("16 al 22 nov")))
+                .andExpect(content().string(containsString("30 nov al 6 dic")))
+                .andExpect(content().string(containsString("−28 bienes (−100%)")));
+        pagina("/donante/impacto?vista=semana&base=2026-11-16 al 2026-11-22&comparar=2026-11-23 al 2026-11-29")
+                .andExpect(content().string(containsString("80 → 28")))
+                .andExpect(content().string(containsString("−52 bienes (−65%)")));
+    }
+
+    @Test
+    void impactoSinDatosMuestraElEstadoVacio() throws Exception {
+        when(api.evolucion(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(List.of());
+        pagina("/donante/impacto")
+                .andExpect(content().string(containsString("Todavía no hay datos para mostrar")));
+    }
+
+    private static DonanteApi.Donacion donacionA(String entidad) {
+        return new DonanteApi.Donacion("id", "D-1", "Arroz", "Alimentos", "Arroz", "01/12/2026", "entregada", "Entregada",
+                "success", entidad, "1", "kg", List.of(), java.time.LocalDate.of(2026, 12, 1));
     }
 }
