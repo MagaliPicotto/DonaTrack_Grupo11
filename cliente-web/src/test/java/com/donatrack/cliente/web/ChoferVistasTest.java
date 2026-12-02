@@ -136,12 +136,14 @@ class ChoferVistasTest {
     }
 
     @Test
-    void enCursoMuestraLaParadaActualConComoLlegarSiguienteYElRecorrido() throws Exception {
+    void enCursoMuestraLaParadaActualConMostrarDestinosSiguienteYElRecorrido() throws Exception {
         when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(enCurso(2, null)));
         pagina("/chofer/hoja-de-ruta", new MockHttpSession())
                 .andExpect(content().string(containsString("Parada 2 de 3")))
+                .andExpect(content().string(not(containsString("Pendiente de confirmación de entrega"))))
                 .andExpect(content().string(containsString("Estás yendo acá")))
-                .andExpect(content().string(containsString("https://www.google.com/maps/dir/?api=1&amp;destination=-34.61,-58.39")))
+                .andExpect(content().string(containsString("Mostrar destinos")))
+                .andExpect(content().string(not(containsString("google.com/maps"))))
                 .andExpect(content().string(containsString("action=\"/chofer/hoja-de-ruta/siguiente\"")))
                 .andExpect(content().string(containsString("name=\"desde\" value=\"2\"")))
                 .andExpect(content().string(containsString(">Siguiente parada<")))
@@ -155,7 +157,7 @@ class ChoferVistasTest {
         when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(enCurso(3, null)));
         pagina("/chofer/hoja-de-ruta", new MockHttpSession())
                 .andExpect(content().string(containsString("Parada 3 de 3")))
-                .andExpect(content().string(containsString("https://www.google.com/maps/search/")))
+                .andExpect(content().string(containsString("Pendiente de confirmación de entrega")))
                 .andExpect(content().string(containsString("action=\"/chofer/hoja-de-ruta/finalizar\"")))
                 .andExpect(content().string(containsString("Finalizar recorrido")))
                 .andExpect(content().string(not(containsString("action=\"/chofer/hoja-de-ruta/siguiente\""))));

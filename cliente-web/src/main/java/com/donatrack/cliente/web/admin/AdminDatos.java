@@ -264,6 +264,17 @@ public final class AdminDatos {
             return fechaFin == null ? null : fechaFin.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
         }
 
+        /** Una parada por la que el chofer ya pasó y que la entidad todavía no confirmó (ni informó que no recibió). */
+        public boolean pendienteDeConfirmar(ParadaRuta p) {
+            boolean yaPaso = finalizada() || (iniciada() && p.orden() < paradaActual);
+            return yaPaso && "EN_TRASLADO".equals(p.estado());
+        }
+
+        /** Estado de la parada en la hoja del chofer. */
+        public String etiquetaPara(ParadaRuta p) {
+            return pendienteDeConfirmar(p) ? "Pendiente de confirmación de entrega" : p.estadoEtiqueta();
+        }
+
         /** El chofer ya va a la última parada: el botón pasa a ser «Finalizar recorrido». */
         public boolean enLaUltima() {
             return paradaActual >= paradas.size();

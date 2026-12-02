@@ -48,7 +48,7 @@
                         <th:block th:replace="~{fragments/callout :: aviso(tono='success', titulo='Ruta terminada.', texto='Todas las paradas están cerradas. ¡Buen viaje de regreso al depósito!')}"/>
                     </th:block>
 
-                    <!-- Dónde va el chofer (logística guarda el avance): la parada actual con «Cómo llegar» y el botón para pasar
+                    <!-- Dónde va el chofer (logística guarda el avance): la parada actual con «Mostrar destinos» (baja al mapa) y el botón para pasar
                          a la siguiente; en la última, «Finalizar recorrido». Las entidades confirman aparte, cuando quieran. -->
                     <th:block th:if="${!deOtroChofer and ruta.finalizada()}">
                         <th:block th:replace="~{fragments/callout :: aviso(tono='success', titulo=${'Recorrido terminado a las ' + ruta.horaFin() + '.'}, texto='Las entidades que todavía no respondieron pueden confirmar la entrega o avisar que no la recibieron.')}"/>
@@ -66,10 +66,7 @@
                             </div>
                         </div>
                         <div class="row wrap">
-                            <a class="dt-btn dt-btn--ghost" target="_blank" rel="noopener"
-                               th:href="${sig.latitud() != null and sig.longitud() != null}
-                                        ? @{https://www.google.com/maps/dir/(api=1,destination=${sig.latitud() + ',' + sig.longitud()})}
-                                        : @{https://www.google.com/maps/search/(api=1,query=${sig.direccion()})}">Cómo llegar</a>
+                            <a class="dt-btn dt-btn--ghost" href="#recorrido-titulo" data-rutas-mostrar-destinos="true">Mostrar destinos</a>
                             <form th:if="${ruta.iniciada() and !ruta.enLaUltima()}" method="post" th:action="@{/chofer/hoja-de-ruta/siguiente}"
                                   data-dt-cargando-texto="Pasando a la siguiente parada…">
                                 <input type="hidden" name="desde" th:value="${ruta.paradaActual()}">
@@ -101,7 +98,7 @@
                                 </div>
                             </div>
                             <div class="dt-item__action">
-                                <th:block th:replace="~{fragments/badge :: insignia(texto=${p.estadoEtiqueta()}, tono=${p.tono()}, estilo='status', punto=true, icono=${null}, clase=${null})}"/>
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${ruta.etiquetaPara(p)}, tono=${p.tono()}, estilo='status', punto=true, icono=${null}, clase=${null})}"/>
                             </div>
                         </li>
                     </ol>

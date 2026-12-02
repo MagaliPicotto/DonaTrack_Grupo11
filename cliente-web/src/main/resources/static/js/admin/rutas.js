@@ -107,11 +107,8 @@
       var camion = document.createElement('span');
       camion.className = 'rutas-camion';
       camion.style.borderColor = color;
-      // Ícono de camión (SVG fijo) y la patente como texto.
-      camion.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>';
-      var textoPatente = document.createElement('span');
-      textoPatente.textContent = ruta.patente;
-      camion.appendChild(textoPatente);
+      // Solo el ícono de camión (SVG fijo); la patente va en el título y en el popup.
+      camion.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>';
       L.marker([ruta.latitud, ruta.longitud], { icon: icono(camion.outerHTML, 'rutas-icono'), title: 'Camión ' + ruta.patente, zIndexOffset: 1000 })
         .addTo(capa)
         .bindPopup(function () { return popup(['Camión ' + ruta.patente, 'Ruta: ' + ruta.estado]); });
@@ -194,6 +191,22 @@
     boton.addEventListener('click', function () { mostrarSolo(patente); });
   });
   if (verTodas) verTodas.addEventListener('click', mostrarTodas);
+
+  // «Mostrar destinos» (hoja de ruta del chofer): baja al mapa y lo encuadra en las paradas.
+  var destinos = [];
+  rutas.forEach(function (r) {
+    (r.paradas || []).forEach(function (p) {
+      if (typeof p.latitud === 'number' && typeof p.longitud === 'number') destinos.push([p.latitud, p.longitud]);
+    });
+  });
+  document.querySelectorAll('[data-rutas-mostrar-destinos]').forEach(function (boton) {
+    if (destinos.length === 0) { boton.hidden = true; return; }
+    boton.addEventListener('click', function (e) {
+      e.preventDefault();
+      contenedor.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      encuadrar(destinos);
+    });
+  });
 
   encuadrar(todos);
 })();
