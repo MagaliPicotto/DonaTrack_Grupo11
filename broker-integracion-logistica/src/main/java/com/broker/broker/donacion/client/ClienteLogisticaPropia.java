@@ -168,6 +168,11 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
         return reenviar(HttpMethod.GET, conChofer(urlRuta("/ruta/siguiente", patente, fecha), idChofer), null);
     }
 
+    /** Fin del recorrido; logística responde 409 si quedan paradas o la ruta la sigue otro chofer. */
+    public ResponseEntity<String> finalizarRuta(String patente, String fecha, String idChofer) {
+        return reenviar(HttpMethod.POST, conChofer(urlRuta("/ruta/finalizar", patente, fecha), idChofer), null);
+    }
+
     /** La ruta de un camión ya armada: paradas con dirección y estado, ubicación y quién la inició. */
     public ResponseEntity<String> obtenerDetalleRuta(String patente, String fecha) {
         return reenviar(HttpMethod.GET, urlRuta("/ruta/detalle", patente, fecha), null);

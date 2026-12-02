@@ -182,4 +182,29 @@ public class RutaController {
 
         return ResponseEntity.ok("Ruta iniciada correctamente.");
     }
+
+    @Operation(summary = "Finalizar el recorrido de una ruta",
+            description = "El chofer avisa que terminó el recorrido, después de pasar por la última parada. Las entregas no cambian: cada entidad confirma o informa que no recibió.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Recorrido finalizado."),
+        @ApiResponse(responseCode = "404", description = "No existe una ruta para ese camión en esa fecha."),
+        @ApiResponse(responseCode = "409", description = "La ruta no se inició, la sigue otro chofer o quedan paradas por recorrer.")
+    })
+    @PostMapping("/finalizar")
+    public ResponseEntity<String> finalizarRuta(
+            @Parameter(description = "Patente del camión.") @RequestParam String patente,
+            @Parameter(description = "Fecha de la ruta (yyyy-MM-dd).") @RequestParam LocalDate fecha,
+            @Parameter(description = "Chofer que la finaliza (lo informa el broker a partir del token).")
+                @RequestParam(required = false) String idChofer) {
+        Ruta ruta = gestorRuta.obtenerRuta(patente, fecha);
+        if (ruta == null) {
+            return ResponseEntity.notFound().build();
+        }
+        try {
+            gestorRuta.finalizar(ruta, idChofer);
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(e.getMessage());
+        }
+        return ResponseEntity.ok("Recorrido finalizado.");
+    }
 }

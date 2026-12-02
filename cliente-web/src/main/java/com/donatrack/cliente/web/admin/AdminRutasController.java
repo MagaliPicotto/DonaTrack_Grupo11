@@ -119,7 +119,8 @@ public class AdminRutasController {
     }
 
     /** Lo que necesita el mapa (js/admin/rutas.js) de cada ruta. */
-    private static Map<String, Object> paraMapa(RutaDetalle ruta) {
+    /** Datos de una ruta para el mapa (js/admin/rutas.js); también los usa la hoja de ruta del chofer. */
+    public static Map<String, Object> paraMapa(RutaDetalle ruta) {
         Map<String, Object> datos = new LinkedHashMap<>();
         datos.put("patente", ruta.patente());
         datos.put("estado", ruta.estado());

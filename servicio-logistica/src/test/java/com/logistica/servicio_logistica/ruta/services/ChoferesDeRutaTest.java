@@ -104,6 +104,50 @@ class ChoferesDeRutaTest {
         assertEquals(HttpStatus.CONFLICT, controller.obtenerSiguienteDireccion("AB123CD", HOY, "chofer-ana").getStatusCode());
     }
 
+    // ------------------------------------------------------------ fin del recorrido
+
+    @Test
+    void elRecorridoSeFinalizaRecienDespuesDeLaUltimaParada() {
+        Ruta ruta = new Ruta("AB123CD", HOY, List.of("e1", "e2"));
+        assertThrows(IllegalStateException.class, () -> ruta.finalizar("chofer-juan"));   // sin iniciar
+
+        ruta.setIdChofer("chofer-juan");
+        ruta.setFechaInicio(LocalDateTime.of(2026, 12, 2, 8, 0));
+        ruta.obtenerProximaEntregaId();
+        assertThrows(IllegalStateException.class, () -> ruta.finalizar("chofer-juan"));   // falta la 2
+        ruta.obtenerProximaEntregaId();
+        assertThrows(IllegalStateException.class, () -> ruta.finalizar("chofer-ana"));    // la sigue Juan
+
+        ruta.finalizar("chofer-juan");
+        assertNotNull(ruta.getFechaFin());
+        assertNull(ruta.obtenerProximaEntregaId());
+    }
+
+    @Test
+    void finalizarGuardaLaRuta() {
+        Ruta ruta = ruta();
+        ruta.setFechaInicio(LocalDateTime.of(2026, 12, 2, 8, 0));
+
+        gestorRuta.finalizar(ruta, "chofer-juan");
+
+        verify(rutas).save(ruta);
+    }
+
+    @Test
+    void elControllerDeFinalizarResponde404Y409() {
+        Ruta ruta = ruta();
+        GestorRuta gestor = mock(GestorRuta.class);
+        when(gestor.obtenerRuta("AB123CD", HOY)).thenReturn(ruta);
+        org.mockito.Mockito.doThrow(new IllegalStateException("Todavía quedan paradas por recorrer."))
+            .when(gestor).finalizar(ruta, "chofer-ana");
+        RutaController controller = new RutaController(gestor, mock(InicializadorParaGenerador.class),
+            mock(GestorEntregas.class), mock(ConsultaRutasDelDia.class));
+
+        assertEquals(HttpStatus.NOT_FOUND, controller.finalizarRuta("ZZ999ZZ", HOY, "chofer-ana").getStatusCode());
+        assertEquals(HttpStatus.CONFLICT, controller.finalizarRuta("AB123CD", HOY, "chofer-ana").getStatusCode());
+        assertEquals(HttpStatus.OK, controller.finalizarRuta("AB123CD", HOY, "chofer-juan").getStatusCode());
+    }
+
     // ------------------------------------------------------------ detalle de una ruta
 
     @Test
@@ -111,6 +155,7 @@ class ChoferesDeRutaTest {
         Ruta ruta = ruta();
         ruta.setIdChofer("chofer-juan");
         ruta.setFechaInicio(LocalDateTime.of(2026, 12, 2, 8, 15));
+        ruta.setFechaFin(LocalDateTime.of(2026, 12, 2, 13, 40));
         GestorRuta gestor = mock(GestorRuta.class);
         GestorEntregas entregas = mock(GestorEntregas.class);
         when(gestor.obtenerRuta("AB123CD", HOY)).thenReturn(ruta);
@@ -122,6 +167,8 @@ class ChoferesDeRutaTest {
 
         assertEquals("chofer-juan", detalle.idChofer());
         assertEquals(LocalDateTime.of(2026, 12, 2, 8, 15), detalle.fechaInicio());
+        assertEquals(LocalDateTime.of(2026, 12, 2, 13, 40), detalle.fechaFin());
+        assertEquals(0, detalle.paradaActual());
         assertNull(consulta.rutaDe("ZZ999ZZ", HOY));
     }
 

@@ -1,8 +1,11 @@
-/* DonaTrack · admin: mapa con las rutas de todos los camiones (Leaflet + OpenStreetMap).
+/* DonaTrack · mapa de rutas (Leaflet + OpenStreetMap): el del admin, con todos los camiones, y el de la hoja de ruta
+   del chofer, con la suya.
    Datos: window.rutasAdmin = [{patente, estado, latitud, longitud, paradas: [{orden, entidad, direccion, estado, cerrada, latitud, longitud}]}].
    Cada camión tiene un color y su propia capa: el botón "Ver en el mapa" de cada tarjeta muestra solo esa ruta y
    "Ver todas las rutas" vuelve a mostrarlas todas. Las paradas se numeran en el orden de la ruta y las cerradas se
-   ven en gris. Los popups se arman con textContent (nunca concatenando HTML con datos). */
+   ven en gris. La línea arranca en el camión y sigue el orden de las paradas. Varias paradas de la misma ruta en el
+   mismo lugar (la misma entidad) van en un solo marcador ("1·2") con todas en el popup; si rutas distintas pasan por
+   el mismo punto, sus marcadores se corren un poco para que se puedan tocar todos. Los popups se arman con textContent (nunca concatenando HTML con datos). */
 (function () {
   'use strict';
 
@@ -37,6 +40,31 @@
     return L.divIcon({ className: clase, html: html, iconSize: null });
   }
 
+  // Cuántos marcadores hay ya en cada punto (de todas las rutas), para correr los siguientes.
+  var ocupados = {};
+  function clave(lat, lng) { return lat.toFixed(5) + ',' + lng.toFixed(5); }
+  function corrimiento(lat, lng) {
+    var k = clave(lat, lng);
+    var n = ocupados[k] || 0;
+    ocupados[k] = n + 1;
+    return n * 18;
+  }
+
+  /** Paradas agrupadas por lugar, en el orden de la ruta: [{latitud, longitud, paradas: [...]}]. */
+  function porLugar(paradas) {
+    var lugares = [];
+    var indice = {};
+    paradas.forEach(function (p) {
+      var k = clave(p.latitud, p.longitud);
+      if (indice[k] === undefined) {
+        indice[k] = lugares.length;
+        lugares.push({ latitud: p.latitud, longitud: p.longitud, paradas: [] });
+      }
+      lugares[indice[k]].paradas.push(p);
+    });
+    return lugares;
+  }
+
   var leyenda = document.querySelector('[data-rutas-leyenda]');
   var capas = {};   // patente -> { capa, puntos }
   var todos = [];   // todos los puntos, para encuadrar el mapa completo
@@ -48,23 +76,34 @@
     var paradas = (ruta.paradas || []).filter(function (p) {
       return typeof p.latitud === 'number' && typeof p.longitud === 'number';
     });
-    var recorrido = paradas.map(function (p) { return [p.latitud, p.longitud]; });
+    var conCamion = typeof ruta.latitud === 'number' && typeof ruta.longitud === 'number';
+    // La línea sale del camión (o del depósito, antes de iniciar) y sigue las paradas en orden.
+    var recorrido = (conCamion ? [[ruta.latitud, ruta.longitud]] : [])
+      .concat(paradas.map(function (p) { return [p.latitud, p.longitud]; }));
     if (recorrido.length > 1) {
       L.polyline(recorrido, { color: color, weight: 4, opacity: 0.75 }).addTo(capa);
     }
-    paradas.forEach(function (p) {
+    porLugar(paradas).forEach(function (lugar) {
+      var todasCerradas = lugar.paradas.every(function (p) { return p.cerrada; });
       var numero = document.createElement('span');
-      numero.className = 'rutas-marcador' + (p.cerrada ? ' is-cerrada' : '');
-      numero.style.background = p.cerrada ? '' : color;
-      numero.textContent = String(p.orden);
-      L.marker([p.latitud, p.longitud], { icon: icono(numero.outerHTML, 'rutas-icono'), title: p.entidad })
+      numero.className = 'rutas-marcador' + (todasCerradas ? ' is-cerrada' : '');
+      numero.style.background = todasCerradas ? '' : color;
+      numero.style.marginLeft = (corrimiento(lugar.latitud, lugar.longitud) - 13) + 'px';
+      numero.textContent = lugar.paradas.map(function (p) { return String(p.orden); }).join('·');
+      var primera = lugar.paradas[0];
+      L.marker([lugar.latitud, lugar.longitud], { icon: icono(numero.outerHTML, 'rutas-icono'), title: primera.entidad })
         .addTo(capa)
         .bindPopup(function () {
-          return popup(['Parada ' + p.orden + ' · Camión ' + ruta.patente, p.entidad, p.direccion, 'Estado: ' + p.estado]);
+          var lineas = [(lugar.paradas.length > 1 ? 'Paradas ' : 'Parada ') + numero.textContent + ' · Camión ' + ruta.patente,
+            primera.entidad, primera.direccion];
+          lugar.paradas.forEach(function (p) {
+            lineas.push((lugar.paradas.length > 1 ? 'Parada ' + p.orden + ': ' : 'Estado: ') + p.estado);
+          });
+          return popup(lineas);
         });
-      puntos.push([p.latitud, p.longitud]);
+      puntos.push([lugar.latitud, lugar.longitud]);
     });
-    if (typeof ruta.latitud === 'number' && typeof ruta.longitud === 'number') {
+    if (conCamion) {
       var camion = document.createElement('span');
       camion.className = 'rutas-camion';
       camion.style.borderColor = color;

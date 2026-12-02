@@ -62,6 +62,13 @@ public class RutaController {
         return enrutadorRuta.obtenerSiguienteEntrega(patente, fecha, verificadorChofer.idChoferQueOpera());
     }
 
+    /** El chofer termina el recorrido después de la última parada (solo la logística propia lo registra). */
+    @PostMapping("/finalizar")
+    public ResponseEntity<String> finalizarRuta(@RequestParam String patente, @RequestParam String fecha) {
+        verificadorChofer.exigirHabilitado(patente);
+        return enrutadorRuta.finalizarRuta(patente, fecha, verificadorChofer.idChoferQueOpera());
+    }
+
     /** Inicia la ruta y registra qué chofer la arrancó (el del token). Si ya la inició otro, logística responde 409. */
     @PostMapping("/iniciar")
     public ResponseEntity<String> iniciarRuta(@RequestParam String patente, @RequestParam String fecha) {

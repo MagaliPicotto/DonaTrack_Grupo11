@@ -43,6 +43,11 @@ public class EnrutadorRuta {
                 ? clienteExtra.obtenerSiguienteEntrega(patente, fecha) : respuesta;
     }
 
+    /** Fin del recorrido (solo la logística propia lo registra). */
+    public ResponseEntity<String> finalizarRuta(String patente, String fecha, String idChofer) {
+        return clientePropia.finalizarRuta(patente, fecha, idChofer);
+    }
+
     /** Detalle de la ruta de un camión (solo la logística propia lo ofrece). */
     public ResponseEntity<String> obtenerDetalleRuta(String patente, String fecha) {
         return clientePropia.obtenerDetalleRuta(patente, fecha);

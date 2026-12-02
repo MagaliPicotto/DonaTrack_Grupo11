@@ -76,7 +76,8 @@ public class ConsultaRutasDelDia {
         }
         UbicacionCamionDto ubicacion = gestorUbicacion.ubicarEn(enOrden);
         return new RutaDelDiaDto(ruta.getPatenteCamion(), ruta.getFecha(), ubicacion.latitud(), ubicacion.longitud(),
-            paradas, ruta.getIdChofer(), ruta.getFechaInicio());
+            paradas, ruta.getIdChofer(), ruta.getFechaInicio(), Math.min(ruta.getProximaEntrega(), ids.size()),
+            ruta.getFechaFin());
     }
 
     private static RutaDelDiaDto.Parada parada(int orden, String idEntrega, Entrega entrega) {

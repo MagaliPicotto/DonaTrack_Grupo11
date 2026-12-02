@@ -224,8 +224,18 @@ public final class AdminDatos {
 
     /** Ruta de un camión para un día, con sus paradas en orden y la ubicación del camión (null si no se conoce). */
     /** idChofer y fechaInicio: quién inició la ruta y cuándo (null si todavía no se inició). */
+    /**
+     * paradaActual: número de la parada a la que va el chofer (avanza con «Siguiente parada»); 0 si todavía no salió
+     * hacia ninguna. fechaFin: cuándo terminó el recorrido, null si todavía no. Las dos las guarda logística.
+     */
     public record RutaDetalle(String patente, LocalDate fecha, List<ParadaRuta> paradas, Double latitud, Double longitud,
-                              String idChofer, java.time.LocalDateTime fechaInicio) {
+                              String idChofer, java.time.LocalDateTime fechaInicio, int paradaActual,
+                              java.time.LocalDateTime fechaFin) {
+
+        public RutaDetalle(String patente, LocalDate fecha, List<ParadaRuta> paradas, Double latitud, Double longitud,
+                           String idChofer, java.time.LocalDateTime fechaInicio) {
+            this(patente, fecha, paradas, latitud, longitud, idChofer, fechaInicio, 0, null);
+        }
 
         public RutaDetalle(String patente, LocalDate fecha, List<ParadaRuta> paradas, Double latitud, Double longitud) {
             this(patente, fecha, paradas, latitud, longitud, null, null);
@@ -242,6 +252,35 @@ public final class AdminDatos {
 
         public int total() {
             return paradas.size();
+        }
+
+        /** El chofer terminó el recorrido (las entidades pueden seguir confirmando). */
+        public boolean finalizada() {
+            return fechaFin != null;
+        }
+
+        /** Hora en que terminó el recorrido ("13:40"), o null. */
+        public String horaFin() {
+            return fechaFin == null ? null : fechaFin.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+        }
+
+        /** El chofer ya va a la última parada: el botón pasa a ser «Finalizar recorrido». */
+        public boolean enLaUltima() {
+            return paradaActual >= paradas.size();
+        }
+
+        /**
+         * La parada que se destaca en la hoja del chofer: la primera si todavía no salió hacia ninguna, si no la parada
+         * a la que va. Null si no hay paradas.
+         */
+        public ParadaRuta paradaEnFoco() {
+            if (paradas.isEmpty()) {
+                return null;
+            }
+            if (!iniciada() || paradaActual <= 0) {
+                return paradas.get(0);
+            }
+            return paradaActual <= paradas.size() ? paradas.get(paradaActual - 1) : null;
         }
 
         public long cerradas() {

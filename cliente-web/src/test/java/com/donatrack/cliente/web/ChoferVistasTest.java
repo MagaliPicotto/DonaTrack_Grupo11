@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -56,6 +57,13 @@ class ChoferVistasTest {
                 new ParadaRuta(2, "Belgrano 200, CABA", "—", "EN_TRASLADO", 1, -34.61, -58.39),
                 new ParadaRuta(3, "Mitre 50, Avellaneda", "—", "EN_TRASLADO", 1, null, null)),
                 -34.6, -58.4, idChofer, inicio);
+    }
+
+    /** Ruta iniciada por mí, yendo a la parada {@code actual}; {@code fin} = cuándo terminé el recorrido. */
+    private static RutaDetalle enCurso(int actual, LocalDateTime fin) {
+        RutaDetalle r = ruta(YO, LocalDateTime.of(2026, 12, 2, 8, 15));
+        return new RutaDetalle(r.patente(), r.fecha(), r.paradas(), r.latitud(), r.longitud(), r.idChofer(), r.fechaInicio(),
+                actual, fin);
     }
 
     @BeforeEach
@@ -116,22 +124,113 @@ class ChoferVistasTest {
     }
 
     @Test
-    void laHojaDeRutaMuestraLasParadasEnOrdenYLaProxima() throws Exception {
+    void antesDeIniciarMuestraLasParadasYLaPrimera() throws Exception {
         pagina("/chofer/hoja-de-ruta", new MockHttpSession())
                 .andExpect(content().string(containsString("Corrientes 1234, CABA")))
                 .andExpect(content().string(containsString("Mitre 50, Avellaneda")))
-                .andExpect(content().string(containsString("Próxima parada")))
+                .andExpect(content().string(containsString("Primera parada")))
                 .andExpect(content().string(containsString("1 de 3 paradas cerradas")))
                 .andExpect(content().string(containsString("action=\"/chofer/hoja-de-ruta/iniciar\"")))
-                .andExpect(content().string(containsString("La entidad confirma cada entrega")));
+                .andExpect(content().string(containsString("La entidad confirma cada entrega")))
+                .andExpect(content().string(not(containsString("action=\"/chofer/hoja-de-ruta/siguiente\""))));
     }
 
     @Test
-    void iniciarLaRuta() throws Exception {
+    void enCursoMuestraLaParadaActualConComoLlegarSiguienteYElRecorrido() throws Exception {
+        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(enCurso(2, null)));
+        pagina("/chofer/hoja-de-ruta", new MockHttpSession())
+                .andExpect(content().string(containsString("Parada 2 de 3")))
+                .andExpect(content().string(containsString("Estás yendo acá")))
+                .andExpect(content().string(containsString("https://www.google.com/maps/dir/?api=1&amp;destination=-34.61,-58.39")))
+                .andExpect(content().string(containsString("action=\"/chofer/hoja-de-ruta/siguiente\"")))
+                .andExpect(content().string(containsString("name=\"desde\" value=\"2\"")))
+                .andExpect(content().string(containsString(">Siguiente parada<")))
+                .andExpect(content().string(containsString("id=\"mapa-rutas\"")))
+                .andExpect(content().string(containsString("\"patente\":\"AB123CD\"")))
+                .andExpect(content().string(containsString("/js/admin/rutas.js")));
+    }
+
+    @Test
+    void enLaUltimaParadaElBotonEsFinalizarRecorrido() throws Exception {
+        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(enCurso(3, null)));
+        pagina("/chofer/hoja-de-ruta", new MockHttpSession())
+                .andExpect(content().string(containsString("Parada 3 de 3")))
+                .andExpect(content().string(containsString("https://www.google.com/maps/search/")))
+                .andExpect(content().string(containsString("action=\"/chofer/hoja-de-ruta/finalizar\"")))
+                .andExpect(content().string(containsString("Finalizar recorrido")))
+                .andExpect(content().string(not(containsString("action=\"/chofer/hoja-de-ruta/siguiente\""))));
+    }
+
+    @Test
+    void iniciadaSinParadaActualOfreceIrALaPrimera() throws Exception {
+        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(ruta(YO, LocalDateTime.of(2026, 12, 2, 8, 15))));
+        pagina("/chofer/hoja-de-ruta", new MockHttpSession())
+                .andExpect(content().string(containsString("Ir a la primera parada")))
+                .andExpect(content().string(containsString("name=\"desde\" value=\"0\"")));
+    }
+
+    @Test
+    void conElRecorridoTerminadoLoMuestraSinBotones() throws Exception {
+        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(enCurso(3, LocalDateTime.of(2026, 12, 2, 13, 40))));
+        pagina("/chofer/hoja-de-ruta", new MockHttpSession())
+                .andExpect(content().string(containsString("Recorrido terminado a las 13:40.")))
+                .andExpect(content().string(not(containsString("action=\"/chofer/hoja-de-ruta/finalizar\""))))
+                .andExpect(content().string(not(containsString("Estás yendo acá"))));
+    }
+
+    @Test
+    void siLaInicioOtroChoferNoLeDejaAvanzar() throws Exception {
+        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(ruta("otro-chofer", LocalDateTime.of(2026, 12, 2, 8, 15))));
+        pagina("/chofer/hoja-de-ruta", new MockHttpSession())
+                .andExpect(content().string(not(containsString("hoja-de-ruta/siguiente"))))
+                .andExpect(content().string(not(containsString("action=\"/chofer/hoja-de-ruta/finalizar\""))));
+    }
+
+    @Test
+    void iniciarLaRutaSaleHaciaLaPrimeraParada() throws Exception {
         mockMvc.perform(post("/chofer/hoja-de-ruta/iniciar").with(como("CHOFER")))
                 .andExpect(redirectedUrl("/chofer/hoja-de-ruta"))
                 .andExpect(flash().attribute("avisoTitulo", "Ruta del camión AB123CD iniciada."));
         verify(api).iniciar("AB123CD");
+        verify(api).siguiente("AB123CD");
+    }
+
+    @Test
+    void siguienteAvanzaUnaSolaVezAunqueSeMandeDosVeces() throws Exception {
+        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(enCurso(1, null)));
+        mockMvc.perform(post("/chofer/hoja-de-ruta/siguiente").with(como("CHOFER")).param("desde", "1"))
+                .andExpect(redirectedUrl("/chofer/hoja-de-ruta"));
+        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(enCurso(2, null)));
+        mockMvc.perform(post("/chofer/hoja-de-ruta/siguiente").with(como("CHOFER")).param("desde", "1"))
+                .andExpect(redirectedUrl("/chofer/hoja-de-ruta"));
+        verify(api, times(1)).siguiente("AB123CD");
+    }
+
+    @Test
+    void enLaUltimaSiguienteNoAvanza() throws Exception {
+        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(enCurso(3, null)));
+        mockMvc.perform(post("/chofer/hoja-de-ruta/siguiente").with(como("CHOFER")).param("desde", "3"));
+        verify(api, never()).siguiente("AB123CD");
+    }
+
+    @Test
+    void siguienteDeUnaRutaDeOtroChoferLoAvisa() throws Exception {
+        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(enCurso(1, null)));
+        doThrow(new ConexionException("broker", 409, "La ruta la sigue otro chofer.", null)).when(api).siguiente("AB123CD");
+        mockMvc.perform(post("/chofer/hoja-de-ruta/siguiente").with(como("CHOFER")).param("desde", "1"))
+                .andExpect(flash().attribute("avisoTitulo", "Esta ruta la sigue otro chofer."));
+    }
+
+    @Test
+    void finalizarElRecorrido() throws Exception {
+        mockMvc.perform(post("/chofer/hoja-de-ruta/finalizar").with(como("CHOFER")))
+                .andExpect(redirectedUrl("/chofer/hoja-de-ruta"))
+                .andExpect(flash().attribute("avisoTitulo", "Recorrido terminado."));
+        verify(api).finalizar("AB123CD");
+
+        doThrow(new ConexionException("broker", 409, "Todavía quedan paradas por recorrer.", null)).when(api).finalizar("AB123CD");
+        mockMvc.perform(post("/chofer/hoja-de-ruta/finalizar").with(como("CHOFER")))
+                .andExpect(flash().attribute("avisoTitulo", "Todavía no se puede finalizar el recorrido."));
     }
 
     @Test

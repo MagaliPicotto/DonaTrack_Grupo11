@@ -127,6 +127,29 @@ class AutorizacionBrokerTest {
     }
 
     @Test
+    void elChoferFinalizaSuRecorridoConSuId() throws Exception {
+        usuario("jwt-chofer", Rol.CHOFER);
+        camionConChoferes("u-CHOFER");
+        when(enrutadorRuta.finalizarRuta(any(), any(), any())).thenReturn(ResponseEntity.ok("ok"));
+
+        mvc.perform(post("/api/rutas/finalizar").servletPath("/api").header("Authorization", "Bearer jwt-chofer")
+                .param("patente", "AA123BB").param("fecha", "2026-12-02"))
+            .andExpect(status().isOk());
+        org.mockito.Mockito.verify(enrutadorRuta).finalizarRuta("AA123BB", "2026-12-02", "u-CHOFER");
+    }
+
+    @Test
+    void unChoferNoHabilitadoNoFinalizaElRecorrido_403() throws Exception {
+        usuario("jwt-chofer", Rol.CHOFER);
+        camionConChoferes("otro-chofer");
+
+        mvc.perform(post("/api/rutas/finalizar").servletPath("/api").header("Authorization", "Bearer jwt-chofer")
+                .param("patente", "AA123BB").param("fecha", "2026-12-02"))
+            .andExpect(status().isForbidden());
+        org.mockito.Mockito.verify(enrutadorRuta, org.mockito.Mockito.never()).finalizarRuta(any(), any(), any());
+    }
+
+    @Test
     void unChoferNoHabilitadoEnElCamionNoOperaSuRuta_403() throws Exception {
         usuario("jwt-chofer", Rol.CHOFER);
         camionConChoferes("otro-chofer");

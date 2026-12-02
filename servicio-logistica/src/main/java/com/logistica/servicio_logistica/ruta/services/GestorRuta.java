@@ -63,6 +63,12 @@ public class GestorRuta {
         iniciar(ruta);
     }
 
+    /** El chofer terminó el recorrido; ver {@link Ruta#finalizar}. */
+    public void finalizar(Ruta ruta, String idChofer) {
+        ruta.finalizar(idChofer);
+        rutaRepository.save(ruta);
+    }
+
     /** El admin pasa la ruta a otro chofer (por ejemplo, si el que la inició no puede terminarla). */
     public Ruta reasignar(Ruta ruta, String idChofer) {
         ruta.setIdChofer(idChofer);

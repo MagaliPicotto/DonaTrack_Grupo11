@@ -76,11 +76,14 @@ public class ChoferApi {
         }
         JsonNode chofer = r.path("idChofer");
         JsonNode inicio = r.path("fechaInicio");
+        JsonNode fin = r.path("fechaFin");
         return Optional.of(new RutaDetalle(patente, hoy, paradas,
                 r.path("latitudCamion").isNumber() ? r.path("latitudCamion").asDouble() : null,
                 r.path("longitudCamion").isNumber() ? r.path("longitudCamion").asDouble() : null,
                 chofer.isNull() || chofer.isMissingNode() ? null : chofer.asText(),
-                inicio.isNull() || inicio.isMissingNode() ? null : AdminApiRest.instante(inicio.asText())));
+                inicio.isNull() || inicio.isMissingNode() ? null : AdminApiRest.instante(inicio.asText()),
+                r.path("paradaActual").asInt(0),
+                fin.isNull() || fin.isMissingNode() ? null : AdminApiRest.instante(fin.asText())));
     }
 
     /**
@@ -89,6 +92,20 @@ public class ChoferApi {
      */
     public void iniciar(String patente) {
         broker.postRequest("/rutas/iniciar", Map.of("patente", patente, "fecha", LocalDate.now().toString()), null,
+                String.class);
+    }
+
+    /**
+     * Pasa a la siguiente parada (broker: GET /rutas/siguiente; logística avanza el recorrido cada vez que se llama, por
+     * eso solo se usa desde un botón). Si la ruta la sigue otro chofer, 409 (ConexionException).
+     */
+    public void siguiente(String patente) {
+        broker.getRequest("/rutas/siguiente", Map.of("patente", patente, "fecha", LocalDate.now().toString()), String.class);
+    }
+
+    /** Termina el recorrido (broker: POST /rutas/finalizar); 409 si quedan paradas o la sigue otro chofer. */
+    public void finalizar(String patente) {
+        broker.postRequest("/rutas/finalizar", Map.of("patente", patente, "fecha", LocalDate.now().toString()), null,
                 String.class);
     }
 }

@@ -33,6 +33,10 @@ public class Ruta {
     @Field("fecha_inicio")
     private java.time.LocalDateTime fechaInicio;
 
+    /** Cuándo el chofer terminó el recorrido (después de pasar por la última parada); null si todavía no. */
+    @Field("fecha_fin")
+    private java.time.LocalDateTime fechaFin;
+
     public Ruta() {
     }
 
@@ -60,6 +64,32 @@ public class Ruta {
     public void setIdChofer(String idChofer) { this.idChofer = idChofer; }
     public java.time.LocalDateTime getFechaInicio() { return fechaInicio; }
     public void setFechaInicio(java.time.LocalDateTime fechaInicio) { this.fechaInicio = fechaInicio; }
+    public java.time.LocalDateTime getFechaFin() { return fechaFin; }
+    public void setFechaFin(java.time.LocalDateTime fechaFin) { this.fechaFin = fechaFin; }
+
+    /** El chofer ya pasó por todas las paradas (pidió la última con «siguiente»). */
+    public boolean recorrida() {
+        return idsEntregas == null || proximaEntrega >= idsEntregas.size();
+    }
+
+    /**
+     * El chofer termina el recorrido. Solo si la ruta está iniciada, la sigue él y ya pasó por todas las paradas
+     * (IllegalStateException si no). Las entregas no cambian: cada entidad confirma o informa que no recibió.
+     */
+    public void finalizar(String idChofer) {
+        if (fechaInicio == null) {
+            throw new IllegalStateException("La ruta todavía no se inició.");
+        }
+        if (!laPuedeSeguir(idChofer)) {
+            throw new IllegalStateException("La ruta la sigue otro chofer.");
+        }
+        if (!recorrida()) {
+            throw new IllegalStateException("Todavía quedan paradas por recorrer.");
+        }
+        if (fechaFin == null) {
+            fechaFin = java.time.LocalDateTime.now();
+        }
+    }
 
     /** Una ruta iniciada por un chofer solo la sigue ese chofer (null = sin chofer: la puede seguir cualquiera). */
     public boolean laPuedeSeguir(String otroChofer) {
