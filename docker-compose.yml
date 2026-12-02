@@ -190,7 +190,21 @@ services:
     networks:
       - donatrack
 
-  # El servicio de logística está desplegado en Render, no se levanta como contenedor.
+  # Logística: entregas, rutas y camiones. Guarda sus datos en MongoDB (SPRING_DATA_MONGODB_URI del .env).
+  servicio-logistica:
+    build:
+      context: ./servicio-logistica
+    container_name: servicio-logistica
+    ports:
+      - "8083:8083"
+    environment:
+      PORT: 8083
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-donatrack-token-interno-dev}
+      SPRING_DATA_MONGODB_URI: ${SPRING_DATA_MONGODB_URI}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+    networks:
+      - donatrack
+
   broker:
     build:
       context: ./broker-integracion-logistica
@@ -199,10 +213,13 @@ services:
       - "8084:8084"
     environment:
       PORT: 8084
-      SERV_LOGISTICA_URL: ${LOGISTICA_URL:-https://donatrack-grupo11-7060.onrender.com/api}
+      SERV_LOGISTICA_URL: http://servicio-logistica:8083/api
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-donatrack-token-interno-dev}
       AUTENTICACION_URL: http://servicio-autenticacion:8086/api
       DONACIONES_URL: http://servicio-donaciones:8080/api
+    depends_on:
+      servicio-logistica:
+        condition: service_started
     networks:
       - donatrack
 
