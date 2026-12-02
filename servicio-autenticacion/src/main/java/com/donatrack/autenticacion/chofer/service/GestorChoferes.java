@@ -39,8 +39,13 @@ public class GestorChoferes {
 
     /** Choferes activos, ordenados por apellido y nombre. */
     public List<ChoferResponse> listar() {
+        return listar(false);
+    }
+
+    /** bajas: false = activos, true = dados de baja. Ordenados por apellido y nombre. */
+    public List<ChoferResponse> listar(boolean bajas) {
         return keycloak.listarConRol(Rol.CHOFER).stream()
-            .filter(Usuario::estaActivo)
+            .filter(u -> u.estaActivo() != bajas)
             .sorted(Comparator.comparing((Usuario u) -> textoOVacio(u.getApellido()))
                 .thenComparing(u -> textoOVacio(u.getNombre())))
             .map(ChoferResponse::de)
@@ -56,6 +61,15 @@ public class GestorChoferes {
             throw new ConflictoException("El chofer " + id + " está dado de baja.");
         }
         keycloak.actualizarDatos(id, pedido.email(), pedido.nombre(), pedido.apellido());
+        return ChoferResponse.de(chofer(id));
+    }
+
+    /** Deshace la baja: vuelve a habilitar el usuario (entra con su contraseña de siempre). 409 si no estaba de baja. */
+    public ChoferResponse reactivar(String id) {
+        if (chofer(id).estaActivo()) {
+            throw new ConflictoException("El chofer " + id + " no está dado de baja.");
+        }
+        keycloak.habilitar(id);
         return ChoferResponse.de(chofer(id));
     }
 

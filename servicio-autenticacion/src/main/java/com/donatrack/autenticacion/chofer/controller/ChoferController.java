@@ -44,8 +44,17 @@ public class ChoferController {
 
     @Operation(summary = "Listado de choferes activos")
     @GetMapping
-    public List<ChoferResponse> listar() {
-        return gestorChoferes.listar();
+    public List<ChoferResponse> listar(
+            @io.swagger.v3.oas.annotations.Parameter(description = "activos (por defecto) o bajas.")
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String estado) {
+        return gestorChoferes.listar("bajas".equalsIgnoreCase(estado));
+    }
+
+    @Operation(summary = "Reactivar", description = "Vuelve a habilitar a quien estaba dado de baja (entra con su "
+        + "contraseña de siempre). 409 si no estaba dado de baja.")
+    @org.springframework.web.bind.annotation.PatchMapping("/{id}/reactivar")
+    public ChoferResponse reactivar(@PathVariable String id) {
+        return gestorChoferes.reactivar(id);
     }
 
     @Operation(summary = "Detalle de un chofer")
