@@ -48,4 +48,9 @@ public class GestorCamiones{
     }
 
     public List<Camion> getCamiones() { return camionRepository.findAll(); }
+
+    /** Camiones que puede manejar un chofer. */
+    public List<Camion> camionesDeChofer(String idChofer) {
+        return idChofer == null || idChofer.isBlank() ? List.of() : camionRepository.findByIdsChoferes(idChofer);
+    }
 }

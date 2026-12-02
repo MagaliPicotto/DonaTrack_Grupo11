@@ -153,6 +153,37 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
         return reenviar(HttpMethod.GET, url + "/camiones/" + patente, null);
     }
 
+    /** Camiones en los que está habilitado un chofer (logística: GET /camiones/chofer/{idChofer}). */
+    public ResponseEntity<String> camionesDeChofer(String idChofer) {
+        return reenviar(HttpMethod.GET, url + "/camiones/chofer/" + idChofer, null);
+    }
+
+    /** Inicia la ruta registrando qué chofer la arrancó (null si la inicia el admin). */
+    public ResponseEntity<String> iniciarRuta(String patente, String fecha, String idChofer) {
+        return reenviar(HttpMethod.POST, conChofer(urlRuta("/ruta/iniciar", patente, fecha), idChofer), null);
+    }
+
+    /** Próxima parada; si la ruta la inició otro chofer, logística responde 409. */
+    public ResponseEntity<String> obtenerSiguienteEntrega(String patente, String fecha, String idChofer) {
+        return reenviar(HttpMethod.GET, conChofer(urlRuta("/ruta/siguiente", patente, fecha), idChofer), null);
+    }
+
+    /** La ruta de un camión ya armada: paradas con dirección y estado, ubicación y quién la inició. */
+    public ResponseEntity<String> obtenerDetalleRuta(String patente, String fecha) {
+        return reenviar(HttpMethod.GET, urlRuta("/ruta/detalle", patente, fecha), null);
+    }
+
+    /** El admin pasa la ruta a otro chofer. */
+    public ResponseEntity<String> reasignarChofer(String patente, String fecha, String idChofer) {
+        return reenviar(HttpMethod.PATCH, conChofer(urlRuta("/ruta/chofer", patente, fecha), idChofer), null);
+    }
+
+    private static String conChofer(String destino, String idChofer) {
+        return idChofer == null ? destino
+                : org.springframework.web.util.UriComponentsBuilder.fromUriString(destino)
+                        .queryParam("idChofer", idChofer).toUriString();
+    }
+
     public ResponseEntity<String> agregarCamion(String camionJson) {
         return reenviar(HttpMethod.POST, url + "/camiones/", json(camionJson));
     }

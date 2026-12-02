@@ -53,6 +53,18 @@ public class ConsultaRutasDelDia {
             .toList();
     }
 
+    /** La ruta de un camión ya armada (hoja de ruta del chofer); null si no tiene ruta esa fecha. */
+    public RutaDelDiaDto rutaDe(String patente, LocalDate fecha) {
+        Ruta ruta = gestorRuta.obtenerRuta(patente, fecha);
+        if (ruta == null) {
+            return null;
+        }
+        List<String> ids = ruta.getIdsEntregas() == null ? List.of() : ruta.getIdsEntregas();
+        Map<String, Entrega> entregas = gestorEntregas.buscarPorIds(ids).stream()
+            .collect(Collectors.toMap(Entrega::getId, Function.identity(), (a, b) -> a));
+        return armar(ruta, entregas);
+    }
+
     private RutaDelDiaDto armar(Ruta ruta, Map<String, Entrega> entregas) {
         List<String> ids = ruta.getIdsEntregas() == null ? List.of() : ruta.getIdsEntregas();
         List<Entrega> enOrden = new ArrayList<>();
@@ -64,7 +76,7 @@ public class ConsultaRutasDelDia {
         }
         UbicacionCamionDto ubicacion = gestorUbicacion.ubicarEn(enOrden);
         return new RutaDelDiaDto(ruta.getPatenteCamion(), ruta.getFecha(), ubicacion.latitud(), ubicacion.longitud(),
-            paradas);
+            paradas, ruta.getIdChofer(), ruta.getFechaInicio());
     }
 
     private static RutaDelDiaDto.Parada parada(int orden, String idEntrega, Entrega entrega) {

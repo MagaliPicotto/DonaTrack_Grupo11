@@ -15,7 +15,9 @@ public record RutaDelDiaDto(
     LocalDate fecha,
     double latitudCamion,
     double longitudCamion,
-    List<Parada> paradas
+    List<Parada> paradas,
+    String idChofer,
+    java.time.LocalDateTime fechaInicio
 ) {
 
     /** estado: estado actual de la entrega (PENDIENTE, EN_TRASLADO, ENTREGADA, NO_RECIBIDA...); null si no existe. */

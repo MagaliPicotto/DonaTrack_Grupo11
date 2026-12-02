@@ -42,6 +42,39 @@ public class RutaController {
         this.consultaRutasDelDia = consultaRutasDelDia;
     }
 
+    @Operation(summary = "Detalle de una ruta",
+            description = "La ruta de un camión ya armada: ubicación, paradas en orden con dirección y estado, y quién la inició.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Ruta encontrada."),
+        @ApiResponse(responseCode = "404", description = "No existe una ruta para ese camión en esa fecha.")
+    })
+    @GetMapping("/detalle")
+    public ResponseEntity<RutaDelDiaDto> obtenerDetalle(
+            @Parameter(description = "Patente del camión.") @RequestParam String patente,
+            @Parameter(description = "Fecha de la ruta (yyyy-MM-dd).") @RequestParam LocalDate fecha) {
+        RutaDelDiaDto ruta = consultaRutasDelDia.rutaDe(patente, fecha);
+        return ruta == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(ruta);
+    }
+
+    @Operation(summary = "Reasignar el chofer de una ruta",
+            description = "Pasa la ruta a otro chofer (por ejemplo, si el que la inició no puede terminarla).")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Ruta reasignada."),
+        @ApiResponse(responseCode = "404", description = "No existe una ruta para ese camión en esa fecha.")
+    })
+    @org.springframework.web.bind.annotation.PatchMapping("/chofer")
+    public ResponseEntity<String> reasignarChofer(
+            @Parameter(description = "Patente del camión.") @RequestParam String patente,
+            @Parameter(description = "Fecha de la ruta (yyyy-MM-dd).") @RequestParam LocalDate fecha,
+            @Parameter(description = "Chofer al que se pasa la ruta.") @RequestParam String idChofer) {
+        Ruta ruta = gestorRuta.obtenerRuta(patente, fecha);
+        if (ruta == null) {
+            return ResponseEntity.notFound().build();
+        }
+        gestorRuta.reasignar(ruta, idChofer);
+        return ResponseEntity.ok("Ruta reasignada.");
+    }
+
     @Operation(summary = "Rutas del día",
             description = "Todas las rutas de una fecha ya armadas: ubicación de cada camión y sus paradas en orden, "
                 + "con dirección (y coordenadas), estado de la entrega y donaciones. Sin rutas devuelve una lista vacía.")
@@ -92,11 +125,15 @@ public class RutaController {
     @GetMapping("/siguiente")
     public ResponseEntity<Entrega> obtenerSiguienteDireccion(
             @Parameter(description = "Patente del camión.") @RequestParam String patente,
-            @Parameter(description = "Fecha de la ruta (yyyy-MM-dd).") @RequestParam LocalDate fecha) {
+            @Parameter(description = "Fecha de la ruta (yyyy-MM-dd).") @RequestParam LocalDate fecha,
+            @Parameter(description = "Chofer que la consulta (lo informa el broker).") @RequestParam(required = false) String idChofer) {
         Ruta ruta = gestorRuta.obtenerRuta(patente, fecha);
 
         if (ruta == null) {
             return ResponseEntity.notFound().build();
+        }
+        if (!ruta.laPuedeSeguir(idChofer)) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).build();
         }
 
         String siguienteEntrega = ruta.obtenerProximaEntregaId();//id de prox entrega
@@ -126,14 +163,20 @@ public class RutaController {
     @PostMapping("/iniciar")
     public ResponseEntity<String> iniciarRuta(
             @Parameter(description = "Patente del camión.") @RequestParam String patente,
-            @Parameter(description = "Fecha de la ruta (yyyy-MM-dd).") @RequestParam LocalDate fecha) {
+            @Parameter(description = "Fecha de la ruta (yyyy-MM-dd).") @RequestParam LocalDate fecha,
+            @Parameter(description = "Chofer que la inicia (lo informa el broker a partir del token).")
+                @RequestParam(required = false) String idChofer) {
         Ruta ruta = gestorRuta.obtenerRuta(patente, fecha);
 
         if (ruta == null) {
             return ResponseEntity.notFound().build();
         }
 
-        gestorRuta.iniciar(ruta);
+        try {
+            gestorRuta.iniciar(ruta, idChofer);
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(e.getMessage());
+        }
 
         gestorRuta.agregarRuta(ruta); //guardamos los cambios de la ruta
 

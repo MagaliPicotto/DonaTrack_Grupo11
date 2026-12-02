@@ -35,8 +35,9 @@ import com.broker.broker.ruta.service.EnrutadorRuta;
  * El interceptor pide a autenticación los roles que declara cada endpoint ({@code @Roles}); autenticación decide.
  * Acá se simula esa decisión con el mock del cliente.
  */
-@WebMvcTest(controllers = {RutaController.class, CamionController.class})
-@Import(GestorUsuarioActual.class)
+@WebMvcTest(controllers = {RutaController.class, CamionController.class,
+        com.broker.broker.camion.controllers.ChoferController.class})
+@Import({GestorUsuarioActual.class, com.broker.broker.autorizacion.service.VerificadorChofer.class})
 @EnableConfigurationProperties(AutenticacionProperties.class)
 @TestPropertySource(properties = {"spring.mvc.servlet.path=/api", "app.autenticacion.token-interno=interno"})
 class AutorizacionBrokerTest {
@@ -53,6 +54,17 @@ class AutorizacionBrokerTest {
     @MockitoBean
     private EnrutadorCamion enrutadorCamion;
 
+    /** Logística: de acá sale qué choferes tiene habilitados cada camión. */
+    @MockitoBean
+    private com.broker.broker.donacion.client.ClienteLogisticaPropia logisticaPropia;
+
+    /** El camión AA123BB lo pueden manejar los choferes indicados (ids de usuario). */
+    private void camionConChoferes(String... ids) {
+        String lista = String.join(",", java.util.Arrays.stream(ids).map(id -> "\"" + id + "\"").toList());
+        when(logisticaPropia.obtenerCamion("AA123BB"))
+            .thenReturn(ResponseEntity.ok("{\"patente\":\"AA123BB\",\"idsChoferes\":[" + lista + "]}"));
+    }
+
     @Test
     void sinToken_401() throws Exception {
         mvc.perform(get("/api/rutas").servletPath("/api").param("patente", "AA123BB").param("fecha", "2026-11-12"))
@@ -62,7 +74,8 @@ class AutorizacionBrokerTest {
     @Test
     void choferPuedeIniciarRuta() throws Exception {
         usuario("jwt-chofer", Rol.CHOFER);
-        when(enrutadorRuta.iniciarRuta(any(), any())).thenReturn(ResponseEntity.ok("ok"));
+        camionConChoferes("u-CHOFER");
+        when(enrutadorRuta.iniciarRuta(any(), any(), any())).thenReturn(ResponseEntity.ok("ok"));
 
         mvc.perform(post("/api/rutas/iniciar").servletPath("/api").header("Authorization", "Bearer jwt-chofer")
                 .param("patente", "AA123BB").param("fecha", "2026-11-12"))
@@ -84,6 +97,7 @@ class AutorizacionBrokerTest {
         usuario("jwt-chofer", Rol.CHOFER);
         when(enrutadorRuta.obtenerRutasDelDia("2026-12-01")).thenReturn(ResponseEntity.ok("[]"));
         when(enrutadorRuta.obtenerRuta("AA123BB", "2026-12-01")).thenReturn(ResponseEntity.ok("{}"));
+        camionConChoferes("u-CHOFER");
 
         // Sin patente: todas las rutas del día, solo para administración.
         mvc.perform(get("/api/rutas").servletPath("/api").header("Authorization", "Bearer jwt-admin")
@@ -98,6 +112,73 @@ class AutorizacionBrokerTest {
             .andExpect(status().isOk());
         org.mockito.Mockito.verify(enrutadorRuta).obtenerRutasDelDia("2026-12-01");
         org.mockito.Mockito.verify(enrutadorRuta).obtenerRuta("AA123BB", "2026-12-01");
+    }
+
+    @Test
+    void elChoferQueIniciaLaRutaQuedaRegistrado() throws Exception {
+        usuario("jwt-chofer", Rol.CHOFER);
+        camionConChoferes("u-CHOFER");
+        when(enrutadorRuta.iniciarRuta(any(), any(), any())).thenReturn(ResponseEntity.ok("ok"));
+
+        mvc.perform(post("/api/rutas/iniciar").servletPath("/api").header("Authorization", "Bearer jwt-chofer")
+                .param("patente", "AA123BB").param("fecha", "2026-12-02"))
+            .andExpect(status().isOk());
+        org.mockito.Mockito.verify(enrutadorRuta).iniciarRuta("AA123BB", "2026-12-02", "u-CHOFER");
+    }
+
+    @Test
+    void unChoferNoHabilitadoEnElCamionNoOperaSuRuta_403() throws Exception {
+        usuario("jwt-chofer", Rol.CHOFER);
+        camionConChoferes("otro-chofer");
+
+        mvc.perform(post("/api/rutas/iniciar").servletPath("/api").header("Authorization", "Bearer jwt-chofer")
+                .param("patente", "AA123BB").param("fecha", "2026-12-02"))
+            .andExpect(status().isForbidden());
+        mvc.perform(get("/api/rutas/detalle").servletPath("/api").header("Authorization", "Bearer jwt-chofer")
+                .param("patente", "AA123BB").param("fecha", "2026-12-02"))
+            .andExpect(status().isForbidden());
+        org.mockito.Mockito.verify(enrutadorRuta, org.mockito.Mockito.never()).iniciarRuta(any(), any(), any());
+    }
+
+    @Test
+    void elAdminIniciaSinRegistrarseComoChofer() throws Exception {
+        usuario("jwt-admin", Rol.ADMIN);
+        when(enrutadorRuta.iniciarRuta(any(), any(), any())).thenReturn(ResponseEntity.ok("ok"));
+
+        mvc.perform(post("/api/rutas/iniciar").servletPath("/api").header("Authorization", "Bearer jwt-admin")
+                .param("patente", "AA123BB").param("fecha", "2026-12-02"))
+            .andExpect(status().isOk());
+        org.mockito.Mockito.verify(enrutadorRuta).iniciarRuta("AA123BB", "2026-12-02", null);
+    }
+
+    @Test
+    void camionesDeUnChofer_soloLosPropiosOElAdmin() throws Exception {
+        usuario("jwt-chofer", Rol.CHOFER);
+        usuario("jwt-admin", Rol.ADMIN);
+        when(enrutadorCamion.camionesDeChofer(any())).thenReturn(ResponseEntity.ok("[]"));
+
+        mvc.perform(get("/api/choferes/u-CHOFER/camiones").servletPath("/api").header("Authorization", "Bearer jwt-chofer"))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/choferes/otro-chofer/camiones").servletPath("/api").header("Authorization", "Bearer jwt-chofer"))
+            .andExpect(status().isForbidden());
+        mvc.perform(get("/api/choferes/otro-chofer/camiones").servletPath("/api").header("Authorization", "Bearer jwt-admin"))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void reasignarElChoferDeUnaRuta_soloAdmin() throws Exception {
+        usuario("jwt-chofer", Rol.CHOFER);
+        usuario("jwt-admin", Rol.ADMIN);
+        when(enrutadorRuta.reasignarChofer(any(), any(), any())).thenReturn(ResponseEntity.ok("ok"));
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/rutas/chofer")
+                .servletPath("/api").header("Authorization", "Bearer jwt-chofer")
+                .param("patente", "AA123BB").param("fecha", "2026-12-02").param("idChofer", "u-CHOFER"))
+            .andExpect(status().isForbidden());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/rutas/chofer")
+                .servletPath("/api").header("Authorization", "Bearer jwt-admin")
+                .param("patente", "AA123BB").param("fecha", "2026-12-02").param("idChofer", "u-CHOFER"))
+            .andExpect(status().isOk());
     }
 
     @Test
