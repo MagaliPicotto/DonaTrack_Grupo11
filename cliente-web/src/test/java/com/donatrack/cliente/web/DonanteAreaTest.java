@@ -100,6 +100,17 @@ class DonanteAreaTest {
     }
 
     @Test
+    void sinPerfilDeIncentivosLaPantallaAbreYExplicaQuePasa() throws Exception {
+        // Antes, el 404 de incentivos devolvía al donante a la página anterior con un error.
+        when(api.incentivos()).thenReturn(Incentivos.SIN_PERFIL);
+        pagina("/donante/incentivos")
+                .andExpect(content().string(containsString("Tu perfil de incentivos todavía no está listo.")))
+                .andExpect(content().string(containsString("Top 3 de noviembre 2026")))
+                .andExpect(content().string(not(containsString("Misión actual"))))
+                .andExpect(content().string(not(containsString("/donante/incentivos/visibilidad"))));
+    }
+
+    @Test
     void lasInsigniasSonSoloDePersonasHumanas() throws Exception {
         when(api.esPersonaHumana()).thenReturn(false);
         pagina("/donante/incentivos")

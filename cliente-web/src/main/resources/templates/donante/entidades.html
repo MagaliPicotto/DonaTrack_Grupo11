@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<!-- Entidades beneficiarias desde el área del donante (DonanteEntidadesController): mismo catálogo que el sitio público, con la barra del donante. -->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Entidades · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <link rel="stylesheet" th:href="@{/css/publico.css}">
+    <th:block th:replace="~{areas/comunes :: barra}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Entidades beneficiarias', subtitulo='Conocé las organizaciones que reciben donaciones y lo que necesitan hoy.')}"/>
+
+            <form class="pub-buscador" method="get" th:action="@{/donante/entidades}" role="search" aria-label="Buscar entidades">
+                <input type="hidden" name="tamanio" th:value="${paginacion.tamanio}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Buscar entidad', paraId='q', requerido=${null}, ayuda='Por nombre o ciudad, por ejemplo «Escobar» o «Merendero».', error=${null}, control=~{fragments/input :: entrada(id='q', nombre='q', tipo='search', valor=${q}, placeholder='Nombre o ciudad', autocomplete='off', icono='search', invalido=${null}, obligatorio=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Buscar', variante='primary', tamano='md', tipo='submit', href=${null}, bloque=${null}, deshabilitado=${null}, id=${null}, clase='mb-6', ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+            </form>
+
+            <p class="text-body-sm text-muted mb-4" role="status"
+               th:text="${paginacion.totalElementos == 1 ? '1 entidad' : paginacion.totalElementos + ' entidades'} + ${q != '' ? ' para «' + q + '»' : ''}">6 entidades</p>
+
+            <ul class="grid grid-3" th:if="${!#lists.isEmpty(entidades)}">
+                <li th:each="e : ${entidades}">
+                    <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{donante/entidades :: div#cuerpo-entidad}, banner=~{donante/entidades :: div#banner-entidad}, relleno=${null})}">
+                        <div id="banner-entidad" class="stack-sm">
+                            <div class="pub-fila">
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${etiquetas.tipoJuridico(e.tipoJuridico)}, tono='neutral', estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                                <span class="pub-entidad__necesidades text-label">
+                                    <th:block th:replace="~{fragments/icon :: icono(nombre='users', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                    <th:block th:text="${e.necesidadesVigentes + (e.necesidadesVigentes == 1 ? ' necesidad vigente' : ' necesidades vigentes')}">3 necesidades vigentes</th:block>
+                                </span>
+                            </div>
+                            <h2 class="text-card-title pub-cortar" th:text="${e.razonSocial}">Escuela Rural N°10</h2>
+                        </div>
+                        <div id="cuerpo-entidad" class="pub-tarjeta">
+                            <p class="text-body-sm text-muted" th:text="${e.rubro}">Educación primaria rural</p>
+                            <p class="pub-meta text-body-sm" th:if="${e.direccion != null}">
+                                <th:block th:replace="~{fragments/icon :: icono(nombre='map-pin', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                <span th:text="${e.direccion.ciudad + ', ' + e.direccion.provincia}">Escobar, Buenos Aires</span>
+                            </p>
+                            <div class="pub-tarjeta__pie">
+                                <span class="text-body-sm text-muted" th:text="${e.donacionesRecibidas + (e.donacionesRecibidas == 1 ? ' donación recibida' : ' donaciones recibidas')}">28 donaciones recibidas</span>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Ver detalle', variante='outline', tamano='md', tipo=${null}, href=@{/donante/entidades/{id}(id=${e.id})}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${'Ver detalle de ' + e.razonSocial}, icono=${null}, iconoDer='arrow-right')}"/>
+                            </div>
+                        </div>
+                    </th:block>
+                </li>
+            </ul>
+            <th:block th:replace="~{fragments/paginacion :: paginacion(p=${paginacion})}"/>
+
+            <th:block th:if="${#lists.isEmpty(entidades)}">
+                <th:block th:replace="~{fragments/empty-state :: vacio(icono='search', titulo=${q != '' ? 'No encontramos entidades para «' + q + '»' : 'Todavía no hay entidades'}, texto='Probá con otro nombre o ciudad.', accion=${null})}"/>
+            </th:block>
+        </div>
+    </main>
+
+    <th:block th:replace="~{areas/comunes :: pie}"/>
+</div>
+</body>
+</html>

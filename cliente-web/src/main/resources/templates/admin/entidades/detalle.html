@@ -19,7 +19,10 @@
                 </form>
                 <th:block th:unless="${entidad.dadaDeBaja()}">
                     <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='outline', icono='edit', href=@{/admin/entidades/{id}/editar(id=${entidad.id})})}"/>
-                    <th:block th:replace="~{fragments/button :: boton(texto='Dar de baja', variante='danger', icono='trash', href=@{/admin/entidades/{id}/baja(id=${entidad.id})})}"/>
+                    <th:block th:replace="~{fragments/confirmacion :: confirmar(idModal='baja-entidad', botonTexto='Dar de baja', botonVariante='danger', botonTamano='md', botonAria=${null},
+                              titulo=${'¿Dar de baja a ' + entidad.razonSocial + '?'}, texto='No va a poder ingresar ni recibir nuevas asignaciones.',
+                              alerta=${#lists.isEmpty(entidad.necesidades) ? null : 'Tiene ' + #lists.size(entidad.necesidades) + (#lists.size(entidad.necesidades) == 1 ? ' necesidad vigente que deja' : ' necesidades vigentes que dejan') + ' de considerarse en la asignación.'},
+                              nota=${'Se conserva el historial: sus ' + entidad.recibidas + ' donaciones recibidas siguen visibles. Si fue un error, la podés reactivar desde la pestaña «Dadas de baja».'}, accion=@{/admin/entidades/{id}/baja(id=${entidad.id})}, confirmar='Confirmar baja')}"/>
                 </th:block>
             </div>
         </th:block>

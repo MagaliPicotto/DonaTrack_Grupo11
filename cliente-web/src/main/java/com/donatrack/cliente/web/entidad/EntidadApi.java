@@ -161,6 +161,19 @@ public class EntidadApi {
     /** Subcategorías para el alta de necesidades: valor = nombre, etiqueta = «Categoría › Subcategoría». */
     public List<Opcion> subcategorias() {
         List<Opcion> opciones = new ArrayList<>();
+        JsonNode todas = null;
+        try {
+            // Una sola llamada: cada subcategoría trae su categoría.
+            todas = donaciones.sinAviso().getRequest("/subcategorias", null, JsonNode.class);
+        } catch (com.donatrack.cliente.conexiones.errores.ConexionException e) {
+            // Versión anterior de donaciones: se piden categoría por categoría.
+        }
+        if (todas != null && todas.isArray()) {
+            todas.forEach(s -> opciones.add(new Opcion(s.path("nombre").asText(),
+                    s.path("categoria").asText() + " › " + s.path("nombre").asText())));
+            opciones.sort(Comparator.comparing(Opcion::etiqueta, String.CASE_INSENSITIVE_ORDER));
+            return opciones;
+        }
         JsonNode categorias = donaciones.getRequest("/categorias", null, JsonNode.class);
         if (categorias == null) {
             return opciones;
@@ -301,33 +314,53 @@ public class EntidadApi {
      * "última actualización" es el último cambio de estado de la donación (logística no informa otra).
      */
     public List<Seguimiento> seguimientos(List<DonacionAsignada> enTraslado) {
-        List<Seguimiento> resultado = new ArrayList<>();
-        for (DonacionAsignada d : enTraslado) {
-            String patente = null;
-            try {
-                JsonNode s = broker.sinAviso().getRequest("/entregas/donaciones/" + d.id() + "/seguimiento", null,
-                        JsonNode.class);
-                patente = s == null ? null : texto(s, "patenteCamion");
-            } catch (ConexionException e) {
-                // Sin entrega en logística todavía: se muestra sin camión.
-            }
-            Double latitud = null;
-            Double longitud = null;
-            if (patente != null) {
-                try {
-                    JsonNode u = broker.sinAviso().getRequest("/camiones/" + patente + "/ubicacion", null, JsonNode.class);
-                    latitud = u == null ? null : numero(u, "latitud");
-                    longitud = u == null ? null : numero(u, "longitud");
-                } catch (ConexionException e) {
-                    // Sin ubicación: el camión se lista igual, sin marcador.
-                }
-            }
+        // Tanda 1, en paralelo: el camión y la última actualización de cada donación.
+        record Datos(String patente, String ultima) { }
+        List<Datos> datos = com.donatrack.cliente.conexiones.EnParalelo.mapear(enTraslado, d -> {
             List<Evento> historial = historial(d);
-            String ultima = historial.isEmpty() ? "—" : historial.get(historial.size() - 1).fecha();
-            resultado.add(new Seguimiento(d.codigo(), d.nombre(), patente, latitud, longitud, ultima));
+            return new Datos(patenteDe(d.id()), historial.isEmpty() ? "—" : historial.get(historial.size() - 1).fecha());
+        });
+        // Tanda 2, en paralelo: la ubicación de cada camión, una sola vez aunque lleve varias donaciones.
+        Map<String, Double[]> ubicacion = ubicaciones(datos.stream().map(Datos::patente).toList());
+        List<Seguimiento> resultado = new ArrayList<>();
+        for (int i = 0; i < enTraslado.size(); i++) {
+            DonacionAsignada d = enTraslado.get(i);
+            String patente = datos.get(i).patente();
+            Double[] c = patente == null ? new Double[] {null, null} : ubicacion.get(patente);
+            resultado.add(new Seguimiento(d.codigo(), d.nombre(), patente, c[0], c[1], datos.get(i).ultima()));
         }
         return resultado;
     }
+
+    /** Patente del camión que lleva la donación (broker); null si todavía no está en una entrega. */
+    private String patenteDe(String idDonacion) {
+        try {
+            JsonNode s = broker.sinAviso().getRequest("/entregas/donaciones/" + idDonacion + "/seguimiento", null,
+                    JsonNode.class);
+            return s == null ? null : texto(s, "patenteCamion");
+        } catch (ConexionException e) {
+            return null;
+        }
+    }
+
+    /** Ubicación de cada camión, pedida una sola vez por patente y todas en paralelo. */
+    private Map<String, Double[]> ubicaciones(java.util.Collection<String> patentes) {
+        List<String> distintas = patentes.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        List<Double[]> coordenadas = com.donatrack.cliente.conexiones.EnParalelo.mapear(distintas, patente -> {
+            try {
+                JsonNode u = broker.sinAviso().getRequest("/camiones/" + patente + "/ubicacion", null, JsonNode.class);
+                return u == null ? new Double[] {null, null} : new Double[] {numero(u, "latitud"), numero(u, "longitud")};
+            } catch (ConexionException e) {
+                return new Double[] {null, null};
+            }
+        });
+        Map<String, Double[]> porPatente = new java.util.HashMap<>();
+        for (int i = 0; i < distintas.size(); i++) {
+            porPatente.put(distintas.get(i), coordenadas.get(i));
+        }
+        return porPatente;
+    }
+
 
     // ---------------------------------------------------------------- utilidades
 

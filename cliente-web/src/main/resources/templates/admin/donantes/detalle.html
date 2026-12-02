@@ -19,7 +19,9 @@
                 </form>
                 <th:block th:unless="${donante.dadoDeBaja()}">
                     <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='outline', icono='edit', href=@{/admin/donantes/{id}/editar(id=${donante.id})})}"/>
-                    <th:block th:replace="~{fragments/button :: boton(texto='Dar de baja', variante='danger', icono='trash', href=@{/admin/donantes/{id}/baja(id=${donante.id})})}"/>
+                    <th:block th:replace="~{fragments/confirmacion :: confirmar(idModal='baja-donante', botonTexto='Dar de baja', botonVariante='danger', botonTamano='md', botonAria=${null},
+                              titulo=${'¿Dar de baja a ' + donante.nombre + '?'}, texto='No va a poder ingresar ni registrar nuevas donaciones.', alerta=${null},
+                              nota=${'Se conserva el historial: sus ' + donante.donaciones + ' donaciones siguen visibles. Si fue un error, lo podés reactivar desde la pestaña «Dados de baja».'}, accion=@{/admin/donantes/{id}/baja(id=${donante.id})}, confirmar='Confirmar baja')}"/>
                 </th:block>
             </div>
         </th:block>

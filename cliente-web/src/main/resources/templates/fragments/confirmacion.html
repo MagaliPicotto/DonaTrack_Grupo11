@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!--
+  Botón que abre una ventana de confirmación (para bajas y acciones que no se pueden deshacer), sin ir a otra página.
+  Uso:
+    <th:block th:replace="~{fragments/confirmacion :: confirmar(idModal=${'baja-' + d.id}, botonTexto='Baja', botonVariante='ghost',
+              botonTamano='sm', botonAria=${'Dar de baja a ' + d.nombre}, titulo=${'¿Dar de baja a ' + d.nombre + '?'},
+              texto='No va a poder ingresar.', alerta=${null}, nota='Se conserva el historial.',
+              accion=@{/admin/donantes/{id}/baja(id=${d.id})}, confirmar='Confirmar baja')}"/>
+  Props:
+    idModal       id único de la ventana (uno por fila).
+    botonTexto, botonVariante (ghost, danger...), botonTamano (sm, md), botonAria: el botón que la abre.
+    titulo        Pregunta en la ventana.   texto: consecuencia principal.
+    alerta        Opcional: advertencia en amarillo (por ejemplo, "Tiene necesidades vigentes").
+    nota          Opcional: información en azul (por ejemplo, "Se conserva el historial").
+    accion        URL del POST que confirma.   confirmar: texto del botón rojo (dice exactamente qué pasa).
+  Las ventanas se abren y cierran con data-dt-dialog-open (js/donatrack.js); Esc y "Cancelar" las cierran.
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<th:block th:fragment="confirmar(idModal, botonTexto, botonVariante, botonTamano, botonAria, titulo, texto, alerta, nota, accion, confirmar)">
+    <button type="button" aria-haspopup="dialog"
+            th:class="${'dt-btn dt-btn--' + (botonVariante ?: 'danger') + ' dt-btn--' + (botonTamano ?: 'md')}"
+            th:attr="data-dt-dialog-open=${idModal},aria-controls=${idModal},aria-label=${botonAria}">
+        <th:block th:replace="~{fragments/icon :: icono(nombre='trash', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+        <th:block th:text="${botonTexto}">Dar de baja</th:block>
+    </button>
+    <dialog class="dt-modal" th:id="${idModal}" th:attr="aria-labelledby=${idModal + '-titulo'}">
+        <div class="dt-modal__head">
+            <h2 class="dt-modal__title" th:id="${idModal + '-titulo'}" th:text="${titulo}">¿Confirmás?</h2>
+            <form method="dialog"><button type="submit" class="dt-iconbtn dt-modal__close" aria-label="Cerrar">
+                <th:block th:replace="~{fragments/icon :: icono(nombre='x', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
+            </button></form>
+        </div>
+        <div class="dt-modal__body stack">
+            <p th:text="${texto}">Consecuencia de la acción.</p>
+            <th:block th:if="${alerta != null}">
+                <th:block th:replace="~{fragments/callout :: aviso(tono='warning', titulo=${null}, texto=${alerta})}"/>
+            </th:block>
+            <th:block th:if="${nota != null}">
+                <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo=${null}, texto=${nota})}"/>
+            </th:block>
+        </div>
+        <div class="dt-modal__foot">
+            <form method="dialog"><button type="submit" class="dt-btn dt-btn--outline dt-btn--md">Cancelar</button></form>
+            <form method="post" th:action="${accion}">
+                <th:block th:replace="~{fragments/button :: boton(texto=${confirmar}, variante='danger', tamano='md', tipo='submit', href=${null}, bloque=${null}, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono='trash', iconoDer=${null})}"/>
+            </form>
+        </div>
+    </dialog>
+</th:block>
+
+</body>
+</html>

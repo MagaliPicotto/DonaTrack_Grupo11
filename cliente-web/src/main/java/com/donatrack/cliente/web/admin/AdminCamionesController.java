@@ -116,13 +116,6 @@ public class AdminCamionesController {
         return "redirect:/admin/camiones";
     }
 
-    @GetMapping("/admin/camiones/{patente}/baja")
-    public String confirmarBaja(@PathVariable String patente, Model model) {
-        AdminVista.preparar(model, AdminVista.CAMIONES);
-        model.addAttribute("camion", buscar(patente));
-        return "admin/camiones/baja";
-    }
-
     @PostMapping("/admin/camiones/{patente}/baja")
     public String darDeBaja(@PathVariable String patente, RedirectAttributes redirect) {
         Camion camion = buscar(patente);
@@ -130,6 +123,18 @@ public class AdminCamionesController {
         AdminVista.avisar(redirect, "success", "Camión " + camion.patente() + " dado de baja.",
                 "Ya no se le asignan nuevas rutas.");
         return "redirect:/admin/camiones";
+    }
+
+    /** Acción rápida del listado: marcar un camión como disponible o no disponible sin pasar por el formulario. */
+    @PostMapping("/admin/camiones/{patente}/disponibilidad")
+    public String cambiarDisponibilidad(@PathVariable String patente, @RequestParam boolean disponible,
+                                        RedirectAttributes redirect) {
+        Camion camion = buscar(patente);
+        api.modificarCamion(new Camion(camion.patente(), camion.volumen(), camion.altura(), camion.peso(), disponible));
+        AdminVista.avisar(redirect, "success",
+                "Camión " + camion.patente() + (disponible ? " disponible." : " no disponible."),
+                disponible ? "Vuelve a recibir rutas." : "Sigue en la flota, pero no recibe rutas nuevas.");
+        return "redirect:/admin/camiones" + (disponible ? "" : "?vista=no-disponibles");
     }
 
     private Camion buscar(String patente) {

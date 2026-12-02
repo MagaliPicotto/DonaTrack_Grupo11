@@ -6,6 +6,8 @@
     opciones      Lista de com.donatrack.cliente.ui.Ui.Opcion (valor, etiqueta).
     valor         Valor seleccionado.   placeholder   Opción inicial deshabilitada.
     id, nombre, invalido, obligatorio, deshabilitado.
+    buscable      true = se convierte en un solo campo donde se escribe para filtrar y se elige de la lista
+                  (js/donatrack.js). Las listas de más de 12 opciones lo hacen solas.
 -->
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
@@ -14,7 +16,7 @@
     <select th:id="${id}" th:name="${nombre}"
             th:required="${obligatorio == true}" th:disabled="${deshabilitado == true}"
             th:class="${'dt-input dt-select' + (invalido == true ? ' is-invalid' : '')}"
-            th:attr="aria-invalid=${invalido == true ? 'true' : null}">
+            th:attr="aria-invalid=${invalido == true ? 'true' : null},data-dt-con-buscador=${buscable == true ? 'true' : null}">
         <option value="" disabled="disabled" th:if="${placeholder != null}" th:selected="${valor == null}" th:text="${placeholder}">Seleccioná</option>
         <option th:each="op : ${opciones}" th:value="${op.valor}" th:selected="${op.valor == valor}" th:text="${op.etiqueta}">Opción</option>
     </select>

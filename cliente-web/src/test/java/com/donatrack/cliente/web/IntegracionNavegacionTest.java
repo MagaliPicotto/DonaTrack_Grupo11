@@ -64,8 +64,9 @@ class IntegracionNavegacionTest {
     /** Páginas de cada área, abiertas con un usuario de ese rol. */
     private static final Map<String, List<String>> POR_ROL = Map.of(
             "DONANTE", List.of("/donante", "/donante/donaciones", "/donante/seguimiento", "/donante/incentivos",
+                    "/donante/entidades",
                     "/donante/perfil", "/donante/notificaciones", "/donante/impacto"),
-            "ENTIDAD_BENEFICIARIA", List.of("/entidad", "/entidad/necesidades", "/entidad/necesidades?vista=inactivas",
+            "ENTIDAD_BENEFICIARIA", List.of("/entidad", "/entidad/necesidades", "/entidad/necesidades?vista=inactivas", "/entidad/necesidades/nueva",
                     "/entidad/donaciones", "/entidad/seguimiento", "/entidad/notificaciones"),
             "ADMIN", List.of("/admin", "/admin/donaciones", "/admin/donaciones/nueva",
                     "/admin/donaciones/11111111-1111-1111-1111-111111111111", "/admin/entregas-fallidas",
@@ -121,7 +122,9 @@ class IntegracionNavegacionTest {
                         .andExpect(status().isOk())
                         .andExpect(content().string(not(containsString("${"))))
                         // El modal de cuenta cierra la sesión de verdad (POST /logout con CSRF).
-                        .andExpect(content().string(containsString("action=\"/logout\"")));
+                        .andExpect(content().string(containsString("action=\"/logout\"")))
+                        // Desde cualquier área se puede volver a la página principal del sitio.
+                        .andExpect(content().string(containsString("aria-label=\"Ir a la página principal de DonaTrack\"")));
                 mockMvc.perform(get(pagina))
                         .andExpect(status().is3xxRedirection())
                         .andExpect(redirectedUrlPattern("**/login"));

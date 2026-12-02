@@ -68,13 +68,22 @@ public class DonacionesPublicasApiRest implements DonacionesPublicasApi {
 
     @Override
     public List<DonacionEntregada> entregadasDesde(LocalDate desde) {
+        return entregadasDesde(desde, TAMANIO_PAGINA);
+    }
+
+    /** Una sola página del tamaño pedido (máximo 100): para mostrar pocas no se descargan 100. */
+    @Override
+    public List<DonacionEntregada> entregadasDesde(LocalDate desde, int cantidad) {
+        if (cantidad <= 0) {
+            return List.of();
+        }
         Map<String, String> consulta = new LinkedHashMap<>();
         consulta.put("estado", "ENTREGADO");
         if (desde != null) {
             consulta.put("entregadaDesde", desde.toString());
         }
         consulta.put("pagina", "0");
-        consulta.put("tamanio", String.valueOf(TAMANIO_PAGINA));
+        consulta.put("tamanio", String.valueOf(Math.min(cantidad, TAMANIO_PAGINA)));
         Pagina pagina = donaciones.getRequest("/donaciones-independientes", consulta, Pagina.class);
         if (pagina == null || pagina.contenido() == null) {
             return List.of();
@@ -88,7 +97,9 @@ public class DonacionesPublicasApiRest implements DonacionesPublicasApi {
 
     @Override
     public List<FotoEntrega> fotosEntregas(int limite) {
-        return entregadasDesde(null).stream()
+        // Se piden el doble de las que se muestran, por si algunas no tienen foto (no hay filtro "con foto" en
+        // donaciones). Si faltan fotos, se muestran menos.
+        return entregadasDesde(null, Math.max(limite, 0) * 2).stream()
                 .filter(d -> d.fotoRecepcion() != null && !d.fotoRecepcion().isBlank())
                 .limit(Math.max(limite, 0))
                 .map(d -> new FotoEntrega(urlPublica + "/fotos/recepcion/" + d.fotoRecepcion(),
@@ -100,17 +111,11 @@ public class DonacionesPublicasApiRest implements DonacionesPublicasApi {
 
     /**
      * Entidades con al menos una donación entregada, ubicadas por ciudad (ver {@link CoordenadasCiudades}). La última
-     * entrega sale de las donaciones entregadas (fecha de asignación, igual que {@link #entregadasDesde}).
+     * entrega viene con cada entidad (donaciones la calcula), así que no se descargan donaciones.
      * Las entidades de una ciudad sin coordenadas conocidas no se muestran.
      */
     @Override
     public List<PuntoMapa> puntosMapa() {
-        Map<UUID, LocalDate> ultimaEntrega = new HashMap<>();
-        for (DonacionEntregada d : entregadasDesde(null)) {
-            if (d.idEntidad() != null && d.fechaEntrega() != null) {
-                ultimaEntrega.merge(d.idEntidad(), d.fechaEntrega(), (a, b) -> a.isAfter(b) ? a : b);
-            }
-        }
         Map<String, Integer> porCiudad = new HashMap<>();
         List<PuntoMapa> puntos = new ArrayList<>();
         for (Entidad e : new EntidadesPublicasApiRest(donaciones).listar(null)) {
@@ -123,7 +128,7 @@ public class DonacionesPublicasApiRest implements DonacionesPublicasApi {
             }
             int k = porCiudad.merge(CoordenadasCiudades.normalizar(e.direccion().ciudad()), 1, Integer::sum) - 1;
             var c = CoordenadasCiudades.desplazada(centro.get(), k);
-            LocalDate ultima = ultimaEntrega.get(e.id());
+            LocalDate ultima = e.fechaUltimaEntrega();
             puntos.add(new PuntoMapa(e.id(), e.razonSocial(), e.tipoJuridico(), e.rubro(), e.direccion().ciudad(),
                     c.latitud(), c.longitud(), e.donacionesRecibidas(), ultima == null ? null : ultima.toString()));
         }

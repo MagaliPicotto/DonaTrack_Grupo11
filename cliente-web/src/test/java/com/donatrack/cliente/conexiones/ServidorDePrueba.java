@@ -27,6 +27,7 @@ public final class ServidorDePrueba implements AutoCloseable {
     private final HttpServer servidor;
     private final Map<String, Respuesta> respuestas = new ConcurrentHashMap<>();
     private volatile PeticionRecibida ultima;
+    private final java.util.List<PeticionRecibida> recibidas = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private ServidorDePrueba() throws IOException {
         servidor = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
@@ -52,6 +53,11 @@ public final class ServidorDePrueba implements AutoCloseable {
         respuestas.put(metodo + " " + ruta, new Respuesta(demoraMs, estado, "application/json", cuerpo));
     }
 
+    /** Cuántos pedidos llegaron con ese método y esa ruta (sin la consulta). */
+    public long cantidad(String metodo, String ruta) {
+        return recibidas.stream().filter(p -> p.metodo().equals(metodo) && p.ruta().equals(ruta)).count();
+    }
+
     public PeticionRecibida ultima() {
         return ultima;
     }
@@ -69,6 +75,7 @@ public final class ServidorDePrueba implements AutoCloseable {
             String cuerpo = new String(intercambio.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             ultima = new PeticionRecibida(metodo, ruta, consulta == null ? "" : consulta,
                     intercambio.getRequestHeaders().getFirst("Content-Type"), cuerpo);
+            recibidas.add(ultima);
 
             Respuesta respuesta = respuestas.getOrDefault(metodo + " " + ruta, new Respuesta(0, 404, null, ""));
             if (respuesta.demoraMs() > 0) {

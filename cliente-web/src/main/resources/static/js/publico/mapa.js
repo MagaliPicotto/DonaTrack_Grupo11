@@ -92,10 +92,20 @@
   window.setTimeout(ocultarCargando, 10000);
   capa.addTo(mapa);
 
+  // Pin de entidad: el mismo que en el seguimiento (estilo .dt-pin-entidad de donatrack.css).
+  var PIN_ENTIDAD = window.L.divIcon({
+    className: 'dt-icono-mapa',
+    html: '<span class="dt-pin-entidad"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">'
+      + '<path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Z" fill="currentColor" stroke="#fff" stroke-width="1.5"/>'
+      + '<circle cx="12" cy="9" r="2.6" fill="#fff"/></svg></span>',
+    iconSize: null,
+    popupAnchor: [0, -30]
+  });
+
   var marcadores = puntos
     .filter(function (p) { return isFinite(p.latitud) && isFinite(p.longitud); })
     .map(function (p) {
-      var marcador = window.L.marker([p.latitud, p.longitud], { title: p.razonSocial, alt: p.razonSocial, keyboard: true });
+      var marcador = window.L.marker([p.latitud, p.longitud], { icon: PIN_ENTIDAD, title: p.razonSocial, alt: p.razonSocial, keyboard: true });
       marcador.bindPopup(function () { return crearPopup(p); });
       return marcador.addTo(mapa);
     });

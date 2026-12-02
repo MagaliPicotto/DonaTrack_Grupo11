@@ -1,4 +1,8 @@
 <!DOCTYPE html>
+<!--
+  Inicio de sesión: tarjeta con el formulario a la izquierda y, en pantallas anchas, un panel de DonaTrack a la derecha
+  (qué hace el sistema, con las ilustraciones del sitio). En el celular queda solo la tarjeta.
+-->
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
 <head>
@@ -7,10 +11,10 @@
 <body>
 <div id="cuerpo">
     <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${null}, invitado=${usuarioActual == null}, usuario=${usuarioActual?.email}, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/})}"/>
-    <main class="container">
-        <section class="dt-auth stack">
+    <main class="container dt-login">
+        <section class="dt-auth dt-login__tarjeta stack" aria-labelledby="login-titulo">
             <div>
-                <h1 class="text-page-title dt-auth__titulo">Iniciar sesión</h1>
+                <h1 id="login-titulo" class="text-page-title dt-auth__titulo">Iniciar sesión</h1>
                 <p class="text-muted">Ingresá con el email y la contraseña de tu cuenta de DonaTrack.</p>
             </div>
             <div th:if="${exito != null}">
@@ -25,13 +29,37 @@
             <form th:action="@{/login}" method="post" class="stack" novalidate>
                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo electrónico', paraId='email', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='email', nombre='email', tipo='email', valor=${null}, icono='mail', placeholder='nombre@correo.com', autocomplete='username', obligatorio=true, invalido=${error != null}, deshabilitado=${null})})}"/>
                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Contraseña', paraId='contrasena', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entradaPassword(id='contrasena', nombre='contrasena', valor=${null}, icono='lock', placeholder=${null}, autocomplete='current-password', obligatorio=true, invalido=${error != null}, deshabilitado=${null})})}"/>
+                <p class="dt-login__olvido text-body-sm"><a th:href="@{/recuperar-contrasena}">Olvidé mi contraseña</a></p>
                 <th:block th:replace="~{fragments/button :: boton(texto='Ingresar', variante='primary', tamano='lg', tipo='submit', href=${null}, bloque=true, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer='arrow-right')}"/>
             </form>
-            <p class="dt-auth__pie text-body-sm">
-                <a th:href="@{/recuperar-contrasena}">Olvidé mi contraseña</a>
-                · ¿No tenés cuenta? <a th:href="@{/registro}">Registrate</a>
+            <p class="dt-auth__pie dt-login__registro text-body-sm">
+                ¿No tenés cuenta? <a th:href="@{/registro}">Registrate como donante o como entidad</a>
             </p>
         </section>
+
+        <aside class="dt-login__panel" aria-labelledby="login-panel-titulo">
+            <p class="dt-login__antetitulo">DonaTrack</p>
+            <h2 id="login-panel-titulo" class="dt-login__lema">Cada donación, de punta a punta</h2>
+            <ul class="dt-login__pasos">
+                <li>
+                    <th:block th:replace="~{fragments/icon :: icono(nombre='package', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                    <span>Registramos tu donación en el depósito, a tu nombre.</span>
+                </li>
+                <li>
+                    <th:block th:replace="~{fragments/icon :: icono(nombre='heart', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                    <span>La asignamos a la entidad que más la necesita.</span>
+                </li>
+                <li>
+                    <th:block th:replace="~{fragments/icon :: icono(nombre='map-pin', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                    <span>La seguís en el mapa hasta que llega a destino.</span>
+                </li>
+            </ul>
+            <div class="dt-login__ilustraciones" aria-hidden="true">
+                <img th:src="@{/img/publico/caja.svg}" alt="" width="400" height="300"/>
+                <img th:src="@{/img/publico/alimentos.svg}" alt="" width="400" height="300"/>
+                <img th:src="@{/img/publico/ropa.svg}" alt="" width="400" height="300"/>
+            </div>
+        </aside>
     </main>
 </div>
 </body>

@@ -138,13 +138,6 @@ public class AdminEntidadesController {
 
     // ------------------------------------------------------------ baja
 
-    @GetMapping("/admin/entidades/{id}/baja")
-    public String confirmarBaja(@PathVariable String id, Model model) {
-        AdminVista.preparar(model, AdminVista.ENTIDADES);
-        model.addAttribute("entidad", buscar(id));
-        return "admin/entidades/baja";
-    }
-
     @PostMapping("/admin/entidades/{id}/baja")
     public String darDeBaja(@PathVariable String id, RedirectAttributes redirect) {
         Entidad entidad = buscar(id);
@@ -173,7 +166,7 @@ public class AdminEntidadesController {
         Map<String, String> errores = new LinkedHashMap<>();
         if (!tieneValor(f.getRazonSocial())) {
             errores.put("razonSocial", "Ingresá la razón social.");
-        } else if (api.entidades().stream().anyMatch(e -> e.razonSocial().equalsIgnoreCase(f.getRazonSocial().trim())
+        } else if (api.entidades(f.getRazonSocial().trim()).stream().anyMatch(e -> e.razonSocial().equalsIgnoreCase(f.getRazonSocial().trim())
                 && (editada == null || !e.id().equals(editada.id())))) {
             errores.put("razonSocial", "Ya hay una entidad con ese nombre.");
         }

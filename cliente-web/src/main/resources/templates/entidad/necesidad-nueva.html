@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- Alta de una necesidad (EntidadNecesidadesController): página propia, con Frecuencia o Situación según el tipo. -->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
+<head>
+    <title>Nueva necesidad · Entidad · DonaTrack</title>
+</head>
+<body>
+<div id="contenido">
+    <th:block th:replace="~{areas/comunes :: barra}"/>
+
+    <main>
+        <div class="container">
+            <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Nueva necesidad',
+                      subtitulo='Completá los datos del pedido para que se considere en las próximas asignaciones.', volverHref=@{/entidad/necesidades})}"/>
+            <th:block th:replace="~{areas/comunes :: aviso}"/>
+
+            <section class="section">
+                <div class="dt-card">
+                    <div class="dt-card__body stack">
+                    <form method="post" th:action="@{/entidad/necesidades}" class="stack">
+                        <div class="grid grid-2">
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de necesidad', tooltip='Recurrente: se repite cada período (por ejemplo, 50 kg de arroz por mes). Extraordinaria: surge por una situación puntual.', paraId='tipo-necesidad', requerido=true, ayuda='Recurrente: se repite cada cierto tiempo. Extraordinaria: surge por una situación puntual.', control=~{fragments/select :: seleccion(id='tipo-necesidad', nombre='tipo', opciones=${tiposNecesidad}, obligatorio=true, placeholder='Elegí el tipo')})}"/>
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Subcategoría', tooltip='Las donaciones se asignan por subcategoría. La unidad (kg, litros, unidades) sale de ella.', paraId='subcategoria-necesidad', requerido=true, control=~{fragments/select :: seleccion(id='subcategoria-necesidad', nombre='subcategoria', opciones=${subcategorias}, obligatorio=true, buscable=true, placeholder='Escribí o elegí la subcategoría')})}"/>
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Cantidad objetivo', tooltip='Cuánto necesitás en total, o por período si es recurrente. Vas viendo cuánto se cubrió.', paraId='cantidad-necesidad', requerido=true, ayuda='En la unidad de la subcategoría (kg, litros, unidades…).', control=~{fragments/input :: entrada(id='cantidad-necesidad', nombre='cantidad', tipo='number', placeholder='Ej.: 20', obligatorio=true)})}"/>
+                            <div data-dt-mostrar-si="tipo=RECURRENTE" hidden="hidden">
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Frecuencia', tooltip='Cada cuánto se renueva. Al cerrar un período empieza otro con la misma cantidad.', paraId='periodo-necesidad', requerido=true, control=~{fragments/select :: seleccion(id='periodo-necesidad', nombre='periodo', opciones=${periodos}, obligatorio=true, placeholder='Seleccioná una frecuencia')})}"/>
+                            </div>
+                            <div data-dt-mostrar-si="tipo=EXTRAORDINARIA" hidden="hidden">
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Situación', tooltip='Contá brevemente qué la origina (por ejemplo, una inundación). Ayuda a priorizar la asignación.', paraId='situacion-necesidad', requerido=true, control=~{fragments/input :: entrada(id='situacion-necesidad', nombre='situacion', placeholder='Ej.: Inundación en el barrio', obligatorio=true)})}"/>
+                            </div>
+                        </div>
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Descripción', paraId='descripcion-necesidad', requerido=true, control=~{fragments/textarea :: areaTexto(id='descripcion-necesidad', nombre='descripcion', filas=3, placeholder='Describí para qué se necesita', obligatorio=true)})}"/>
+                        <div class="row wrap">
+                            <th:block th:replace="~{fragments/button :: boton(texto='Guardar necesidad', variante='primary', tipo='submit', icono='check')}"/>
+                            <th:block th:replace="~{fragments/button :: boton(texto='Cancelar', variante='outline', href=@{/entidad/necesidades})}"/>
+                        </div>
+                    </form>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <th:block th:replace="~{areas/comunes :: pie}"/>
+</div>
+</body>
+</html>

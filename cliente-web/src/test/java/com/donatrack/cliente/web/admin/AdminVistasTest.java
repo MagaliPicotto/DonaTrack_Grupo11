@@ -136,7 +136,15 @@ class AdminVistasTest {
         pagina("/admin/donantes").andExpect(content().string(containsString("Arcos Plateados S.A.")));
         pagina("/admin/donantes/" + DONANTE);
         pagina("/admin/donantes/" + DONANTE + "/editar");
-        pagina("/admin/donantes/" + DONANTE + "/baja");
+        // La baja se confirma en una ventana emergente del listado y del detalle, no en una página aparte.
+        pagina("/admin/donantes")
+                .andExpect(content().string(containsString("data-dt-dialog-open=\"baja-" + DONANTE + "\"")))
+                .andExpect(content().string(containsString("action=\"/admin/donantes/" + DONANTE + "/baja\"")))
+                .andExpect(content().string(containsString("¿Dar de baja a Arcos Plateados S.A.?")))
+                .andExpect(content().string(containsString("Confirmar baja")));
+        pagina("/admin/donantes/" + DONANTE)
+                .andExpect(content().string(containsString("data-dt-dialog-open=\"baja-donante\"")))
+                .andExpect(content().string(containsString("Se conserva el historial: sus 3 donaciones siguen visibles.")));
         pagina("/admin/donantes/nuevo?tipo=juridica");
         mockMvc.perform(post("/admin/donantes/" + DONANTE + "/baja")).andExpect(redirectedUrl("/admin/donantes"));
         mockMvc.perform(get("/admin/donantes/no-existe")).andExpect(status().isNotFound());
@@ -157,9 +165,30 @@ class AdminVistasTest {
         pagina("/admin/entidades").andExpect(content().string(containsString("/admin/entidades/nueva")));
         pagina("/admin/entidades/" + ENTIDAD);
         pagina("/admin/entidades/" + ENTIDAD + "/editar");
-        pagina("/admin/entidades/" + ENTIDAD + "/baja");
+        pagina("/admin/entidades")
+                .andExpect(content().string(containsString("data-dt-dialog-open=\"baja-" + ENTIDAD + "\"")))
+                .andExpect(content().string(containsString("action=\"/admin/entidades/" + ENTIDAD + "/baja\"")));
+        pagina("/admin/entidades/" + ENTIDAD)
+                .andExpect(content().string(containsString("data-dt-dialog-open=\"baja-entidad\"")))
+                .andExpect(content().string(containsString("Tiene 1 necesidad vigente que deja de considerarse en la asignación.")));
         mockMvc.perform(post("/admin/entidades/" + ENTIDAD + "/baja")).andExpect(redirectedUrl("/admin/entidades"));
         mockMvc.perform(get("/admin/entidades/no-existe")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void elAvisoDeErrorFlotaPeroNoSeCierraSolo() throws Exception {
+        // El contenedor programa el cierre; el JS no cierra los de error (dt-toast--danger), quedan hasta tocar la X.
+        pagina(get("/admin/donantes").flashAttr("avisoTono", "danger").flashAttr("avisoTitulo", "No se dio de baja."))
+                .andExpect(content().string(containsString("dt-toasts dt-toasts--arriba")))
+                .andExpect(content().string(containsString("dt-toast dt-toast--danger")))
+                .andExpect(content().string(containsString("role=\"alert\"")))
+                .andExpect(content().string(containsString("aria-label=\"Cerrar aviso\"")));
+    }
+
+    @Test
+    void registrarDonacionBuscaSubcategoriaEnUnSoloCampo() throws Exception {
+        pagina("/admin/donaciones/nueva?donante=" + DONANTE)
+                .andExpect(content().string(containsString("data-dt-con-buscador=\"true\"")));
     }
 
     @Test
@@ -217,8 +246,59 @@ class AdminVistasTest {
                 .andExpect(content().string(containsString("AB123CD")));
         pagina("/admin/camiones?vista=no-disponibles")
                 .andExpect(content().string(not(containsString("AB123CD/editar"))));
-        pagina("/admin/camiones/AB123CD/baja")
-                .andExpect(content().string(containsString("Borrar definitivamente")));
+        pagina("/admin/camiones")
+                .andExpect(content().string(containsString("data-dt-dialog-open=\"baja-AB123CD\"")))
+                .andExpect(content().string(containsString("action=\"/admin/camiones/AB123CD/baja\"")))
+                .andExpect(content().string(containsString("Borrar definitivamente")))
+                .andExpect(content().string(containsString("Mejor usá «Marcar no disponible»")));
+    }
+
+    @Test
+    void rutasConBotonParaVerUnaSolaYVolverATodas() throws Exception {
+        // Cada tarjeta tiene su "Ver en el mapa"; "Ver todas las rutas" arranca oculto y lo muestra el JS al filtrar.
+        pagina("/admin/rutas")
+                .andExpect(content().string(containsString("data-rutas-ver=\"AB123CD\"")))
+                .andExpect(content().string(containsString("data-rutas-tarjeta=\"AB123CD\"")))
+                .andExpect(content().string(containsString("Ver en el mapa")))
+                .andExpect(content().string(containsString("data-rutas-ver-todas=\"true\"")))
+                .andExpect(content().string(containsString("Ver todas las rutas")));
+    }
+
+    @Test
+    void rutasSeFiltranPorPatenteYEstadoYSePaginan() throws Exception {
+        pagina("/admin/rutas")
+                .andExpect(content().string(containsString("aria-label=\"Filtrar rutas\"")))
+                .andExpect(content().string(containsString("Estado de la ruta")))
+                .andExpect(content().string(containsString("Página 1 de 1 · 1 resultado")));
+        pagina("/admin/rutas?q=ab123")
+                .andExpect(content().string(containsString("data-rutas-tarjeta=\"AB123CD\"")));
+        pagina("/admin/rutas?q=ZZ999")
+                .andExpect(content().string(containsString("Ninguna ruta coincide con el filtro")))
+                .andExpect(content().string(not(containsString("data-rutas-tarjeta=\"AB123CD\""))))
+                // El resumen sigue siendo del día completo, aunque el filtro no deje ninguna.
+                .andExpect(content().string(containsString("Camiones con ruta")));
+        pagina("/admin/rutas?estado=terminada")
+                .andExpect(content().string(containsString("Ninguna ruta coincide con el filtro")));
+    }
+
+    @Test
+    void camionesAccionRapidaDeDisponibilidad() throws Exception {
+        // En la fila: un botón para cambiar la disponibilidad sin entrar a editar.
+        pagina("/admin/camiones")
+                .andExpect(content().string(containsString("action=\"/admin/camiones/AB123CD/disponibilidad\"")))
+                .andExpect(content().string(containsString("Marcar no disponible")))
+                .andExpect(content().string(containsString("name=\"disponible\" value=\"false\"")));
+
+        mockMvc.perform(post("/admin/camiones/AB123CD/disponibilidad").param("disponible", "false"))
+                .andExpect(redirectedUrl("/admin/camiones?vista=no-disponibles"));
+        org.junit.jupiter.api.Assertions.assertTrue(api.acciones.contains("modificar camion AB123CD disponible=false"));
+
+        mockMvc.perform(post("/admin/camiones/AB123CD/disponibilidad").param("disponible", "true"))
+                .andExpect(redirectedUrl("/admin/camiones"));
+        org.junit.jupiter.api.Assertions.assertTrue(api.acciones.contains("modificar camion AB123CD disponible=true"));
+
+        mockMvc.perform(post("/admin/camiones/NOEXISTE/disponibilidad").param("disponible", "true"))
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -229,7 +309,6 @@ class AdminVistasTest {
                         .param("altura", "2.5").param("peso", "3000").param("disponible", "true"))
                 .andExpect(redirectedUrl("/admin/camiones"));
         pagina("/admin/camiones/AB123CD/editar");
-        pagina("/admin/camiones/AB123CD/baja");
         pagina("/admin/rutas");
         pagina("/admin/ranking");
         pagina("/admin/ranking/historial?mes=1&anio=2025");

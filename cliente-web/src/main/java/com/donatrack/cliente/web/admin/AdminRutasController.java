@@ -28,7 +28,12 @@ public class AdminRutasController {
     }
 
     @GetMapping("/admin/rutas")
-    public String rutas(@RequestParam(required = false) String fecha, Model model) {
+    public String rutas(@RequestParam(required = false) String fecha,
+                        @RequestParam(required = false) String q,
+                        @RequestParam(defaultValue = "todas") String estado,
+                        @RequestParam(defaultValue = "0") int pagina,
+                        @RequestParam(required = false) Integer tamanio,
+                        Model model, jakarta.servlet.http.HttpServletRequest pedido) {
         AdminVista.preparar(model, AdminVista.CAMIONES);
         LocalDate dia = LocalDate.now();
         if (fecha != null && !fecha.isBlank()) {
@@ -38,22 +43,46 @@ public class AdminRutasController {
                 AdminVista.avisar(model, "warning", "Fecha inválida.", "Mostramos las rutas de hoy.");
             }
         }
+        // Todas las rutas del día en una sola consulta (son pocas: una por camión). El resumen es del día completo; el
+        // mapa muestra las que cumplen el filtro y las tarjetas se paginan acá.
         List<RutaDetalle> rutas = api.rutas(dia);
+        String busqueda = q == null ? "" : q.trim().toUpperCase().replace(" ", "");
+        String estadoValido = List.of("sin-iniciar", "en-curso", "terminada").contains(estado) ? estado : "todas";
+        List<RutaDetalle> filtradas = rutas.stream()
+                .filter(r -> busqueda.isEmpty() || (r.patente() != null && r.patente().toUpperCase().contains(busqueda)))
+                .filter(r -> "todas".equals(estadoValido) || estadoValido.equals(claveEstado(r.estado())))
+                .toList();
+        int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
         long paradas = rutas.stream().mapToLong(RutaDetalle::total).sum();
         long entregadas = rutas.stream().mapToLong(RutaDetalle::entregadas).sum();
         long noRecibidas = rutas.stream().mapToLong(RutaDetalle::noRecibidas).sum();
 
         model.addAttribute("fecha", dia.toString());
         model.addAttribute("esHoy", dia.equals(LocalDate.now()));
-        model.addAttribute("rutas", rutas);
+        model.addAttribute("hayRutas", !rutas.isEmpty());
+        model.addAttribute("rutas", com.donatrack.cliente.web.Paginacion.recortar(filtradas, pagina, porPagina));
+        model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.deLista(filtradas, pagina, porPagina, pedido));
+        model.addAttribute("q", q == null ? "" : q.trim());
+        model.addAttribute("estado", estadoValido);
+        model.addAttribute("estados", List.of(
+                new com.donatrack.cliente.ui.Ui.Opcion("todas", "Todos los estados"),
+                new com.donatrack.cliente.ui.Ui.Opcion("sin-iniciar", "Sin iniciar"),
+                new com.donatrack.cliente.ui.Ui.Opcion("en-curso", "En curso"),
+                new com.donatrack.cliente.ui.Ui.Opcion("terminada", "Terminada")));
         model.addAttribute("resumen", List.of(
                 new Resumen("truck", "info", rutas.size(), "Camiones con ruta"),
                 new Resumen("package", "neutral", paradas, "Entregas en total"),
                 new Resumen("check-circle", "success", entregadas, "Entregadas"),
                 new Resumen("clock", "orange", paradas - entregadas - noRecibidas, "Por entregar"),
                 new Resumen("x", "danger", noRecibidas, "No recibidas")));
-        model.addAttribute("datosMapa", rutas.stream().map(AdminRutasController::paraMapa).toList());
+        model.addAttribute("datosMapa", filtradas.stream().map(AdminRutasController::paraMapa).toList());
         return "admin/rutas";
+    }
+
+    /** "Sin iniciar" → "sin-iniciar" (valor del filtro). */
+    private static String claveEstado(String estado) {
+        return estado == null ? "" : java.text.Normalizer.normalize(estado, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toLowerCase().replace(' ', '-');
     }
 
     /** Lo que necesita el mapa (js/admin/rutas.js) de cada ruta. */

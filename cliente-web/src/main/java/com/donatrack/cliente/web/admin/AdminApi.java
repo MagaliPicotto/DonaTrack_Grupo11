@@ -85,8 +85,18 @@ public interface AdminApi {
         return donaciones().stream().filter(Donacion::pendienteDeAsignar).toList();
     }
 
+    /** Para el panel: las primeras {@code cantidad} pendientes y el total (una sola página). */
+    default Pagina<Donacion> pendientesDeAsignar(int cantidad) {
+        return Pagina.de(pendientesDeAsignar(), 0, cantidad);
+    }
+
     /** Donaciones con entrega fallida, con el motivo informado. */
     List<Donacion> entregasFallidas();
+
+    /** Para el panel: las primeras {@code cantidad} entregas fallidas y el total (una sola página). */
+    default Pagina<Donacion> entregasFallidas(int cantidad) {
+        return Pagina.de(entregasFallidas(), 0, cantidad);
+    }
 
     /** Cantidad de entregas fallidas (campana del admin). */
     int cantidadEntregasFallidas();

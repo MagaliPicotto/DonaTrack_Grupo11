@@ -1,16 +1,20 @@
 /* DonaTrack · admin: mapa con las rutas de todos los camiones (Leaflet + OpenStreetMap).
    Datos: window.rutasAdmin = [{patente, estado, latitud, longitud, paradas: [{orden, entidad, direccion, estado, cerrada, latitud, longitud}]}].
-   Cada camión tiene un color; las paradas se numeran en el orden de la ruta y las cerradas se ven en gris.
-   Los popups se arman con textContent (nunca concatenando HTML con datos). */
+   Cada camión tiene un color y su propia capa: el botón "Ver en el mapa" de cada tarjeta muestra solo esa ruta y
+   "Ver todas las rutas" vuelve a mostrarlas todas. Las paradas se numeran en el orden de la ruta y las cerradas se
+   ven en gris. Los popups se arman con textContent (nunca concatenando HTML con datos). */
 (function () {
   'use strict';
 
   var contenedor = document.getElementById('mapa-rutas');
   var rutas = Array.isArray(window.rutasAdmin) ? window.rutasAdmin : [];
-  if (!contenedor || typeof window.L === 'undefined') return;
+  var botonesVer = document.querySelectorAll('[data-rutas-ver]');
+  if (!contenedor || typeof window.L === 'undefined') {
+    botonesVer.forEach(function (b) { b.hidden = true; });
+    return;
+  }
 
   var COLORES = ['#00874f', '#2f6fd6', '#d9600a', '#8e44ad', '#b91c1c', '#0f766e', '#a16207', '#be185d'];
-  var puntos = [];
   var mapa = L.map(contenedor, { scrollWheelZoom: false });
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 18,
@@ -34,15 +38,19 @@
   }
 
   var leyenda = document.querySelector('[data-rutas-leyenda]');
+  var capas = {};   // patente -> { capa, puntos }
+  var todos = [];   // todos los puntos, para encuadrar el mapa completo
 
   rutas.forEach(function (ruta, i) {
     var color = COLORES[i % COLORES.length];
+    var capa = L.layerGroup().addTo(mapa);
+    var puntos = [];
     var paradas = (ruta.paradas || []).filter(function (p) {
       return typeof p.latitud === 'number' && typeof p.longitud === 'number';
     });
     var recorrido = paradas.map(function (p) { return [p.latitud, p.longitud]; });
     if (recorrido.length > 1) {
-      L.polyline(recorrido, { color: color, weight: 4, opacity: 0.75 }).addTo(mapa);
+      L.polyline(recorrido, { color: color, weight: 4, opacity: 0.75 }).addTo(capa);
     }
     paradas.forEach(function (p) {
       var numero = document.createElement('span');
@@ -50,7 +58,7 @@
       numero.style.background = p.cerrada ? '' : color;
       numero.textContent = String(p.orden);
       L.marker([p.latitud, p.longitud], { icon: icono(numero.outerHTML, 'rutas-icono'), title: p.entidad })
-        .addTo(mapa)
+        .addTo(capa)
         .bindPopup(function () {
           return popup(['Parada ' + p.orden + ' · Camión ' + ruta.patente, p.entidad, p.direccion, 'Estado: ' + p.estado]);
         });
@@ -60,14 +68,21 @@
       var camion = document.createElement('span');
       camion.className = 'rutas-camion';
       camion.style.borderColor = color;
-      camion.textContent = ruta.patente;
+      // Ícono de camión (SVG fijo) y la patente como texto.
+      camion.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>';
+      var textoPatente = document.createElement('span');
+      textoPatente.textContent = ruta.patente;
+      camion.appendChild(textoPatente);
       L.marker([ruta.latitud, ruta.longitud], { icon: icono(camion.outerHTML, 'rutas-icono'), title: 'Camión ' + ruta.patente, zIndexOffset: 1000 })
-        .addTo(mapa)
+        .addTo(capa)
         .bindPopup(function () { return popup(['Camión ' + ruta.patente, 'Ruta: ' + ruta.estado]); });
       puntos.push([ruta.latitud, ruta.longitud]);
     }
+    capas[ruta.patente] = { capa: capa, puntos: puntos };
+    todos = todos.concat(puntos);
     if (leyenda) {
       var item = document.createElement('li');
+      item.setAttribute('data-rutas-leyenda-item', ruta.patente);
       var muestra = document.createElement('span');
       muestra.className = 'rutas-leyenda__color';
       muestra.style.background = color;
@@ -78,15 +93,68 @@
     }
   });
 
-  if (puntos.length === 0) {
+  if (todos.length === 0) {
     contenedor.hidden = true;
     var aviso = document.querySelector('[data-rutas-sin-mapa]');
     if (aviso) aviso.hidden = false;
+    botonesVer.forEach(function (b) { b.hidden = true; });
     return;
   }
-  if (puntos.length === 1) {
-    mapa.setView(puntos[0], 14);
-  } else {
-    mapa.fitBounds(puntos, { padding: [32, 32] });
+
+  function encuadrar(puntos) {
+    if (puntos.length === 1) {
+      mapa.setView(puntos[0], 14);
+    } else {
+      mapa.fitBounds(puntos, { padding: [32, 32] });
+    }
   }
+
+  var verTodas = document.querySelector('[data-rutas-ver-todas]');
+  var estado = document.querySelector('[data-rutas-filtro]');
+
+  function marcar(patente) {
+    document.querySelectorAll('[data-rutas-tarjeta]').forEach(function (t) {
+      t.classList.toggle('is-seleccionada', t.getAttribute('data-rutas-tarjeta') === patente);
+    });
+    document.querySelectorAll('[data-rutas-leyenda-item]').forEach(function (li) {
+      li.classList.toggle('is-atenuado', patente !== null && li.getAttribute('data-rutas-leyenda-item') !== patente);
+    });
+    botonesVer.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-rutas-ver') === patente ? 'true' : 'false');
+    });
+  }
+
+  function mostrarSolo(patente) {
+    Object.keys(capas).forEach(function (p) {
+      if (p === patente) { capas[p].capa.addTo(mapa); } else { mapa.removeLayer(capas[p].capa); }
+    });
+    encuadrar(capas[patente].puntos);
+    marcar(patente);
+    if (verTodas) verTodas.hidden = false;
+    if (estado) estado.textContent = 'Mostrando solo la ruta del camión ' + patente + '.';
+    contenedor.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function mostrarTodas() {
+    Object.keys(capas).forEach(function (p) { capas[p].capa.addTo(mapa); });
+    encuadrar(todos);
+    marcar(null);
+    if (verTodas) verTodas.hidden = true;
+    if (estado) estado.textContent = '';
+  }
+
+  // Un camión sin ubicación ni paradas con coordenadas no tiene nada que mostrar en el mapa.
+  botonesVer.forEach(function (boton) {
+    var patente = boton.getAttribute('data-rutas-ver');
+    if (!capas[patente] || capas[patente].puntos.length === 0) {
+      boton.disabled = true;
+      boton.title = 'Este camión no tiene direcciones con coordenadas para mostrar en el mapa.';
+      return;
+    }
+    boton.setAttribute('aria-pressed', 'false');
+    boton.addEventListener('click', function () { mostrarSolo(patente); });
+  });
+  if (verTodas) verTodas.addEventListener('click', mostrarTodas);
+
+  encuadrar(todos);
 })();

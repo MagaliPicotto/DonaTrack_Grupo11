@@ -21,7 +21,7 @@
 
         <div class="stack">
             <th:block th:replace="~{fragments/tabs :: pestanas(items=${pestanasCamiones}, activo=${vista})}"/>
-            <p class="text-body-sm text-muted" th:if="${vista == 'no-disponibles'}">Siguen en la flota pero no reciben rutas nuevas. Para volver a usarlos, editalos y marcalos como disponibles.</p>
+            <p class="text-body-sm text-muted" th:if="${vista == 'no-disponibles'}">Siguen en la flota pero no reciben rutas nuevas. Para volver a usarlos, tocá «Marcar disponible».</p>
             <h2 th:text="${(vista == 'no-disponibles' ? 'Camiones no disponibles (' : 'Camiones disponibles (') + paginacion.totalElementos + ')'}">Flota</h2>
             <div class="dt-tablewrap" th:unless="${#lists.isEmpty(camiones)}">
                 <table class="dt-table">
@@ -48,8 +48,17 @@
                         </td>
                         <td>
                             <div class="row wrap">
+                                <form method="post" th:action="@{/admin/camiones/{p}/disponibilidad(p=${c.patente})}">
+                                    <input type="hidden" name="disponible" th:value="${!c.disponible}"/>
+                                    <th:block th:replace="~{fragments/button :: boton(texto=${c.disponible ? 'Marcar no disponible' : 'Marcar disponible'}, variante=${c.disponible ? 'ghost' : 'outline'}, tamano='sm', tipo='submit',
+                                              icono=${c.disponible ? 'clock' : 'check'}, ariaLabel=${(c.disponible ? 'Marcar como no disponible el camión ' : 'Marcar como disponible el camión ') + c.patente})}"/>
+                                </form>
                                 <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='ghost', tamano='sm', icono='edit', href=@{/admin/camiones/{p}/editar(p=${c.patente})}, ariaLabel=${'Editar camión ' + c.patente})}"/>
-                                <th:block th:replace="~{fragments/button :: boton(texto='Baja', variante='ghost', tamano='sm', icono='trash', href=@{/admin/camiones/{p}/baja(p=${c.patente})}, ariaLabel=${'Dar de baja camión ' + c.patente})}"/>
+                                <th:block th:replace="~{fragments/confirmacion :: confirmar(idModal=${'baja-' + c.patente}, botonTexto='Baja', botonVariante='ghost', botonTamano='sm', botonAria=${'Dar de baja camión ' + c.patente},
+                                          titulo=${'¿Borrar el camión ' + c.patente + '?'}, texto='La baja es definitiva: el camión se borra de la flota y no se puede recuperar.',
+                                          alerta=${c.disponible ? null : 'Si tiene una ruta en curso, esperá a que termine antes de borrarlo.'},
+                                          nota=${c.disponible ? '¿Es algo temporal (taller, sin chofer)? Mejor usá «Marcar no disponible»: deja de recibir rutas y lo volvés a usar cuando quieras.' : null},
+                                          accion=@{/admin/camiones/{p}/baja(p=${c.patente})}, confirmar='Borrar definitivamente')}"/>
                             </div>
                         </td>
                     </tr>

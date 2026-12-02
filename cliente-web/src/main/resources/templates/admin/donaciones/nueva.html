@@ -71,7 +71,7 @@
                             <div class="grid grid-2">
                                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Categoría y subcategoría', tooltip='Las entidades piden por subcategoría: elegir la correcta permite asignar la donación a quien la necesita.', paraId='subcategoria', requerido=true, error=${errores['subcategoria']},
                                           control=~{fragments/select :: seleccion(id='subcategoria', nombre='subcategoria', opciones=${opcionesSubcategoria}, valor=${datos['subcategoria']},
-                                                    obligatorio=true, invalido=${errores['subcategoria'] != null}, placeholder='Elegí qué se dona')})}"/>
+                                                    obligatorio=true, buscable=true, invalido=${errores['subcategoria'] != null}, placeholder='Escribí o elegí qué se dona')})}"/>
                                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Descripción', paraId='descripcion', requerido=true, error=${errores['descripcion']},
                                           ayuda='Hasta 50 caracteres. Ej.: Arroz largo fino en paquetes de 1 kg.',
                                           control=~{fragments/input :: entrada(id='descripcion', nombre='descripcion', valor=${datos['descripcion']}, obligatorio=true,

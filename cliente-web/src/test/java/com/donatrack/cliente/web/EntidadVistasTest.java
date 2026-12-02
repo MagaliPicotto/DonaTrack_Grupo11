@@ -125,9 +125,35 @@ class EntidadVistasTest {
                 .andExpect(content().string(containsString("32 de 50 kg")))
                 .andExpect(content().string(containsString("data-dt-dialog-open=\"baja-N-22222222\"")))
                 .andExpect(content().string(containsString("Historial de períodos · Abastecimiento de la despensa")))
-                .andExpect(content().string(containsString("Nueva necesidad")))
-                .andExpect(content().string(containsString("action=\"/entidad/necesidades\"")))
+                // El alta está en su propia página: el listado solo tiene el botón que lleva ahí.
+                .andExpect(content().string(containsString("href=\"/entidad/necesidades/nueva\"")))
+                .andExpect(content().string(not(containsString("action=\"/entidad/necesidades\""))))
                 .andExpect(content().string(not(containsString("Camperas de abrigo"))));
+    }
+
+    @Test
+    void elFormularioMuestraFrecuenciaOSituacionSegunElTipoYBuscaSubcategorias() throws Exception {
+        pagina("/entidad/necesidades/nueva")
+                .andExpect(content().string(containsString("Nueva necesidad")))
+                .andExpect(content().string(containsString("Mis necesidades")))
+                .andExpect(content().string(containsString("action=\"/entidad/necesidades\"")))
+                .andExpect(content().string(containsString("Arroz (kg)")))
+                // Frecuencia solo para recurrentes y Situación solo para extraordinarias (las muestra el JS al elegir el tipo).
+                .andExpect(content().string(containsString("data-dt-mostrar-si=\"tipo=RECURRENTE\"")))
+                .andExpect(content().string(containsString("data-dt-mostrar-si=\"tipo=EXTRAORDINARIA\"")))
+                // Subcategoría: un solo campo donde se escribe para buscar.
+                .andExpect(content().string(containsString("data-dt-con-buscador=\"true\"")))
+                .andExpect(content().string(containsString("Escribí o elegí la subcategoría")));
+    }
+
+    @Test
+    void elAvisoDelResultadoFlotaYSeCierraSolo() throws Exception {
+        mockMvc.perform(get("/entidad/necesidades").with(como("ENTIDAD_BENEFICIARIA"))
+                        .flashAttr("avisoTono", "success").flashAttr("avisoTitulo", "Necesidad «Mesas» registrada."))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("dt-toasts dt-toasts--arriba")))
+                .andExpect(content().string(containsString("data-dt-autocierre=\"6000\"")))
+                .andExpect(content().string(containsString("Necesidad «Mesas» registrada.")));
     }
 
     @Test
@@ -161,7 +187,7 @@ class EntidadVistasTest {
         // Recurrente sin frecuencia: no se crea y vuelve al formulario con el error.
         mockMvc.perform(post("/entidad/necesidades").with(como("ENTIDAD_BENEFICIARIA")).param("tipo", "RECURRENTE")
                         .param("descripcion", "Leche").param("subcategoria", "Lácteos").param("cantidad", "5"))
-                .andExpect(redirectedUrl("/entidad/necesidades#nueva-necesidad"))
+                .andExpect(redirectedUrl("/entidad/necesidades/nueva"))
                 .andExpect(flash().attribute("avisoTono", "danger"));
         verify(api, never()).crearRecurrente(anyString(), eq("Leche"), anyFloat(), any());
     }
@@ -173,7 +199,7 @@ class EntidadVistasTest {
         mockMvc.perform(post("/entidad/necesidades").with(como("ENTIDAD_BENEFICIARIA")).param("tipo", "EXTRAORDINARIA")
                         .param("descripcion", "Mesas").param("subcategoria", "Mobiliario").param("cantidad", "10")
                         .param("situacion", "Inundación"))
-                .andExpect(redirectedUrl("/entidad/necesidades#nueva-necesidad"))
+                .andExpect(redirectedUrl("/entidad/necesidades/nueva"))
                 .andExpect(flash().attribute("avisoTono", "danger"));
     }
 

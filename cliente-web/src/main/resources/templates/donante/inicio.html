@@ -21,6 +21,15 @@
                 </th:block>
             </section>
 
+            <section class="section stack" aria-labelledby="atajos-titulo">
+                <h2 id="atajos-titulo">Accesos rápidos</h2>
+                <div class="grid grid-3">
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='package', texto='Mis donaciones', href=@{/donante/donaciones})}"/>
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='trending-up', texto='Incentivos y ranking', href=@{/donante/incentivos})}"/>
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='building', texto='Entidades beneficiarias', href=@{/donante/entidades})}"/>
+                </div>
+            </section>
+
             <section class="section stack" aria-labelledby="historial-titulo">
                 <div class="row-between wrap">
                     <h2 id="historial-titulo">Últimas donaciones</h2>
@@ -55,15 +64,6 @@
                     <th:block th:replace="~{fragments/empty-state :: vacio(icono='package', titulo='Todavía no registraste donaciones',
                               texto='Cuando el depósito reciba tu primera donación la vas a ver acá.', accion=${null})}"/>
                 </th:block>
-            </section>
-
-            <section class="section stack" aria-labelledby="atajos-titulo">
-                <h2 id="atajos-titulo">Accesos rápidos</h2>
-                <div class="grid grid-3">
-                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='package', texto='Mis donaciones', href=@{/donante/donaciones})}"/>
-                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='trending-up', texto='Incentivos y ranking', href=@{/donante/incentivos})}"/>
-                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='building', texto='Entidades beneficiarias', href=@{/entidades})}"/>
-                </div>
             </section>
         </div>
     </main>

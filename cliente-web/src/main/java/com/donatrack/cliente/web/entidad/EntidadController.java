@@ -15,7 +15,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.donatrack.cliente.ui.Ui.EnlaceNav;
 import com.donatrack.cliente.ui.Ui.ItemTab;
-import com.donatrack.cliente.ui.Ui.Opcion;
 import com.donatrack.cliente.web.NavegacionAreas;
 import com.donatrack.cliente.web.entidad.EntidadApi.DonacionAsignada;
 import com.donatrack.cliente.web.entidad.EntidadApi.Necesidad;
@@ -59,11 +58,6 @@ public class EntidadController {
                 new Estadistica("package", vigentes.size(), "Necesidades vigentes"),
                 new Estadistica("clock", vigentes.size() - satisfechas, "Necesidades en progreso"),
                 new Estadistica("check-circle", satisfechas, "Necesidades satisfechas")));
-        model.addAttribute("tiposNecesidad", List.of(
-                new Opcion("RECURRENTE", "Recurrente"),
-                new Opcion("EXTRAORDINARIA", "Extraordinaria")));
-        model.addAttribute("subcategorias", api.subcategorias());
-        model.addAttribute("periodos", EntidadApi.opcionesPeriodo());
         return "entidad/necesidades";
     }
 

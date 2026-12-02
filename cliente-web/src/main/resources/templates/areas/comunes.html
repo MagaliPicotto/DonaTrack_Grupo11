@@ -19,7 +19,7 @@
 </th:block>
 
 <th:block th:fragment="aviso">
-    <div class="mb-6" th:if="${avisoTitulo != null or avisoTexto != null}">
+    <div class="dt-toasts dt-toasts--arriba" data-dt-autocierre="6000" th:if="${avisoTitulo != null or avisoTexto != null}">
         <th:block th:replace="~{fragments/toast :: avisoToast(texto=${avisoTexto ?: ''}, tono=${avisoTono}, titulo=${avisoTitulo})}"/>
     </div>
 </th:block>

@@ -158,13 +158,6 @@ public class AdminDonantesController {
 
     // ------------------------------------------------------------ baja
 
-    @GetMapping("/admin/donantes/{id}/baja")
-    public String confirmarBaja(@PathVariable String id, Model model) {
-        AdminVista.preparar(model, AdminVista.DONANTES);
-        model.addAttribute("donante", buscar(id));
-        return "admin/donantes/baja";
-    }
-
     @PostMapping("/admin/donantes/{id}/baja")
     public String darDeBaja(@PathVariable String id, RedirectAttributes redirect) {
         Donante donante = buscar(id);

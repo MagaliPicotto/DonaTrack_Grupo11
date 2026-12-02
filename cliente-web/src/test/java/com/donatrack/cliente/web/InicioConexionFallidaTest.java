@@ -39,6 +39,7 @@ class InicioConexionFallidaTest {
         ConexionException caido = new ConexionException("donaciones", 0, "No se pudo conectar", null);
         when(donaciones.estadisticas()).thenThrow(caido);
         when(donaciones.entregadasDesde(any())).thenThrow(caido);
+        when(donaciones.entregadasDesde(any(), anyInt())).thenThrow(caido);
         when(donaciones.fotosEntregas(anyInt())).thenThrow(caido);
         when(ranking.top3DelMes()).thenThrow(caido);
 

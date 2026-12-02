@@ -66,10 +66,19 @@ Este documento resume los cambios de interfaz y experiencia de uso hechos para c
   - Las entidades dadas de baja solo las ve el administrador; en el sitio público no aparecen.
 - **Necesidades (entidad):** pestañas **"Vigentes"** e **"Inactivas"**. Antes las inactivas quedaban en una sección al pie de la página. Cada inactiva tiene su botón **"Reactivar"**.
 - **Camiones (administrador):** pestañas **"Disponibles"** y **"No disponibles"**.
-  - Un camión no disponible sigue en la flota pero no recibe rutas; se vuelve a habilitar editándolo.
+  - Un camión no disponible sigue en la flota pero no recibe rutas.
+  - **Acción rápida:** cada fila tiene un botón **"Marcar disponible"** o **"Marcar no disponible"** que cambia el estado al instante, sin entrar a editar el camión.
   - La baja de un camión **borra el camión para siempre**. La confirmación ahora lo dice claramente, sugiere marcarlo como "No disponible" si es algo temporal y el botón dice **"Borrar definitivamente"**.
 
 En todas las pestañas se conservan la búsqueda, el orden y la cantidad por página.
+
+**La baja se confirma en una ventana emergente**, sin ir a otra página. Antes, "Baja" llevaba a una pantalla aparte solo para confirmar.
+- Ahora se abre una ventana sobre el listado (o sobre el detalle) con:
+  - la pregunta y la consecuencia;
+  - una advertencia si corresponde (por ejemplo, que la entidad tiene necesidades vigentes);
+  - el botón rojo que dice exactamente qué pasa ("Confirmar baja", "Borrar definitivamente").
+- "Cancelar" o Esc la cierran.
+- Así funciona en donantes, entidades y camiones, igual que ya funcionaba en las necesidades.
 
 ---
 
@@ -141,13 +150,20 @@ Al revisar las pantallas encontramos que **el ranking mensual del administrador 
 ## 9. Buscadores en listas largas
 
 - **Registrar donación, paso "¿Quién dona?":** antes había una lista desplegable con todos los donantes, inmanejable con miles. Ahora hay un **buscador**: se escriben al menos 2 letras del nombre, la razón social o el número de documento, aparecen hasta 10 resultados y se elige uno con el botón "Elegir". Si no hay coincidencias, lo avisa.
-- **Todas las listas desplegables con más de 12 opciones** del sitio (subcategorías, ciudades, donaciones pendientes en Asignación, etc.) tienen ahora un **campo para filtrar escribiendo**. No distingue mayúsculas ni acentos: escribir "cordoba" encuentra "Córdoba". Si las opciones se cargan después (por ejemplo las ciudades al elegir la provincia), el filtro aparece en ese momento.
+- **Listas desplegables con búsqueda en un solo campo:** en lugar de la lista común aparece **un único campo**. Se escribe y debajo se ven solo las opciones que coinciden; se elige con el mouse, con el dedo o con las flechas y Enter.
+  - No distingue mayúsculas ni acentos: escribir "cordoba" encuentra "Córdoba".
+  - Si lo escrito no coincide con ninguna opción, lo avisa ("No hay opciones que coincidan") y no deja guardar un valor inventado.
+  - Se usa en todas las listas de más de 12 opciones (ciudades, donaciones pendientes en Asignación, etc.) y siempre en la **subcategoría** de "Registrar donación" y de "Nueva necesidad".
+  - Si las opciones se cargan después (por ejemplo, las ciudades al elegir la provincia), el campo se arma en ese momento.
+  - La lista de opciones se muestra por encima de todo, así que ninguna tarjeta la recorta.
 
 ---
 
 ## 10. Tooltips (ayudas "?")
 
 Se agregó un botón **"?"** que, al pasar el mouse, al tocarlo en el celular o al llegar con el teclado, muestra una breve explicación. Se cierra con Esc o tocando afuera. Su zona para tocar mide 48 × 48 px, como pide el enunciado para pantallas táctiles.
+
+La explicación aparece **por encima de todo**: antes, si el "?" estaba cerca del borde de una tarjeta, la burbuja quedaba cortada. Si no entra arriba del "?", se muestra abajo.
 
 ### Dónde están
 
@@ -263,7 +279,29 @@ Repasamos las pantallas que no se habían tocado y corregimos lo que se veía ma
 - **"No tenés permiso" ahora aparece de verdad:** si alguien con una cuenta entraba a una sección de otro tipo de cuenta (por ejemplo, un donante en la administración), veía el error técnico. Ahora ve esta página.
 - **"Tu sesión expiró":** pedía estar logueado para verla, justo cuando la sesión ya no existe. Ahora se puede abrir siempre.
 - **Mapa público:** dos entidades de la misma ciudad escrita distinto ("Córdoba" y "cordoba") quedaban en el mismo punto y una tapaba a la otra. Ahora se reconocen como la misma ciudad y los marcadores se separan.
-- **Sin cambios, porque ya estaban bien:** inicio de sesión, recuperar contraseña, galería, legales y página de entidad no encontrada.
+- **Aviso del resultado de cada acción (flotante):** antes el aviso ("Necesidad registrada", "No se pudo guardar…") ocupaba un lugar fijo arriba del contenido y quedaba ahí.
+  - Ahora aparece como un **globo flotante arriba a la derecha**, debajo de la barra.
+  - Los de **éxito, información y advertencia se cierran solos a los 6 segundos**. Si se pasa el mouse o el foco por encima, esperan.
+  - Los de **error quedan hasta que se cierran con la X**, para que no se pierdan.
+  - En cada pantalla se ve un solo aviso: el de la última acción.
+  - Los errores de conexión con los servicios aparecen **abajo a la derecha**, uno debajo del otro, así no se tapan con el de la acción.
+- **Botón "Página principal" en la barra de todas las áreas** (donante, entidad, administrador y chofer). Lleva al sitio público. En el celular se ve solo el ícono de la casa.
+- **Entidades dentro del área del donante:** en la barra del donante, "Entidades" lo llevaba al sitio público y perdía su menú.
+  - Ahora el catálogo y el detalle de cada entidad se ven **dentro de su área**, con su barra y sus migas ("Inicio › Entidades › Nombre").
+  - Tiene la misma búsqueda por nombre o ciudad y las necesidades vigentes con su avance.
+- **Nueva necesidad (entidad):** el formulario mostraba juntos "Frecuencia" y "Situación".
+  - Ahora **"Frecuencia" aparece solo si la necesidad es recurrente** y **"Situación" solo si es extraordinaria**.
+  - El campo que se muestra es obligatorio.
+  - La subcategoría se busca escribiendo, en un solo campo.
+- **Inicio de sesión:** antes era un formulario suelto.
+  - Ahora es una **tarjeta con el formulario a la izquierda** y, en pantallas anchas, un **panel verde de DonaTrack a la derecha**: "Cada donación, de punta a punta", tres pasos de cómo funciona y las ilustraciones del sitio.
+  - "Olvidé mi contraseña" quedó debajo de la contraseña, y la invitación a registrarse, al pie de la tarjeta.
+  - En el celular queda solo la tarjeta.
+  - Usamos el panel de color y no una foto de fondo porque el proyecto no tiene fotos propias, y una foto detrás del formulario baja el contraste del texto.
+- **Accesos rápidos primero:** en el inicio del donante y de la entidad, los accesos rápidos pasaron arriba, justo debajo del resumen, antes de las últimas donaciones.
+- **Nueva necesidad en su propia página:** el formulario de alta estaba al pie del listado de necesidades. Ahora el botón "Cargar necesidad" lleva a la página **"Nueva necesidad"**, con sus migas ("Inicio › Mis necesidades › Nueva necesidad"). Si falta un dato, vuelve a esa página con el aviso.
+- **Incentivos sin perfil:** si un donante todavía no tiene perfil de incentivos, la pantalla de Incentivos lo devolvía a la página anterior con un error técnico. Ahora la pantalla abre igual, explica que el perfil no está listo y muestra el ranking. El perfil lo crea el sistema al registrar la cuenta: si falta, hay que pedir que lo activen.
+- **Sin cambios, porque ya estaban bien:** recuperar contraseña, galería, legales y página de entidad no encontrada.
 
 ---
 
@@ -274,7 +312,10 @@ Repasamos las pantallas que no se habían tocado y corregimos lo que se veía ma
 3. **Bajas y reactivación:** dar de baja un donante y una entidad, verlos en la pestaña "Dados de baja" y reactivarlos; probar que puedan volver a iniciar sesión. Revisar también las pestañas de Necesidades (como entidad) y de Camiones.
 4. **Importación:** importar un CSV con alguna fila mal cargada y revisar los cuatro números y la lista de filas no importadas.
 5. **Línea de tiempo:** abrir el detalle de una donación que haya pasado por varios estados.
-6. **Buscadores:** en Registrar donación, buscar un donante por nombre o documento; en una lista larga, escribir para filtrar.
+6. **Buscadores:**
+    - En Registrar donación, buscar un donante por nombre o documento.
+    - En la subcategoría, escribir parte del nombre y elegir con las flechas y Enter.
+    - Escribir algo que no existe y salir del campo: tiene que volver a la opción elegida.
 7. **Tooltips:** pasar el mouse (o tocar en el celular) los "?" de los formularios listados en la sección 10.
 8. **Guías:** entrar al inicio de cada área por primera vez; tocar "Entendido" y recargar.
 9. **Mapa:** en la página de inicio, tocar una entidad del mapa.
@@ -283,7 +324,11 @@ Repasamos las pantallas que no se habían tocado y corregimos lo que se veía ma
 12. **Errores y permisos:**
     - Con sesión iniciada, escribir una dirección que no existe (por ejemplo, el final de la dirección de un donante cambiado). Tiene que aparecer "No encontramos esa página" con el botón "Ir a mi panel".
     - Entrar como donante y abrir la dirección de la administración. Tiene que aparecer "No tenés permiso".
-13. **Celular:** repetir algunos pasos con la ventana angosta o desde un teléfono.
+13. **Avisos flotantes:** guardar algo. El aviso verde aparece arriba a la derecha y se va solo. Provocar un error: el aviso rojo queda hasta tocar la X.
+14. **Donante:** tocar "Entidades" en su barra. Tiene que seguir dentro de su área. Probar también el botón "Página principal".
+15. **Nueva necesidad:** cambiar el tipo entre recurrente y extraordinaria y ver que aparezca el campo que corresponde.
+16. **Camiones:** usar "Marcar no disponible" y "Marcar disponible" desde el listado.
+17. **Celular:** repetir algunos pasos con la ventana angosta o desde un teléfono.
 
 ---
 
@@ -338,17 +383,21 @@ En el celular todo pasa a una sola columna, y las tablas se deslizan de costado 
 
 ### 16.3 Reglas de comportamiento
 
-- **Toda acción avisa cómo terminó.** Después de guardar, borrar, importar o asignar, aparece un aviso arriba, verde si salió bien y rojo si no, con el motivo en palabras claras. Nunca se vuelve a la pantalla en silencio.
+- **Toda acción avisa cómo terminó.** Después de guardar, borrar, importar o asignar, aparece un aviso flotante arriba a la derecha, verde si salió bien y rojo si no, con el motivo en palabras claras. Los verdes se van solos a los 6 segundos; los rojos quedan hasta cerrarlos. Nunca se vuelve a la pantalla en silencio.
+- **Lo que aparece encima de todo** (avisos, explicaciones "?", listas de opciones) **nunca queda cortado** por una tarjeta.
+- **Los campos que no aplican no se muestran.** Si un dato depende de otro (por ejemplo, "Frecuencia" solo para necesidades recurrentes), aparece recién cuando corresponde.
+- **Las acciones frecuentes están a un toque.** Lo que se hace seguido (marcar un camión disponible, reactivar algo dado de baja) tiene su botón en la fila del listado, sin pasar por un formulario.
+- **Nadie se pierde de su área.** Lo que un usuario consulta (por ejemplo, las entidades para el donante) se ve dentro de su panel, con su barra. Para ir al sitio público está el botón "Página principal".
 - **Si algo tarda, se avisa.** El indicador "Cargando…" aparece solo cuando la respuesta tarda más de 300 ms. Las acciones lentas tienen un texto propio que dice qué está pasando ("Importando donantes…").
 - **Nada queda vacío sin explicación.** Una lista sin resultados muestra un mensaje que dice por qué y qué se puede hacer ("No encontramos donaciones. Probá cambiar los filtros").
-- **Lo que no se puede deshacer se confirma.** Las bajas abren una ventana que explica la consecuencia. El botón dice exactamente qué va a pasar ("Borrar definitivamente", no "Aceptar").
+- **Lo que no se puede deshacer se confirma.** Las bajas abren una ventana emergente (nunca una página aparte) que explica la consecuencia. El botón dice exactamente qué va a pasar ("Borrar definitivamente", no "Aceptar").
 - **Lo que se puede deshacer, se puede deshacer.** Lo dado de baja va a una pestaña aparte con un botón "Reactivar", en lugar de desaparecer.
 - **Se muestra solo lo que tiene sentido.** Si algo está dado de baja no se ofrece "Editar". Si una donación no está en camino no se ofrece "Ver seguimiento".
 - **Los datos que faltan se dicen.** Se escribe "Sin correo cargado" o "Sin motivo informado", nunca un hueco, un "null" ni un código interno.
 - **Listas largas:**
   - van por páginas (10, 20, 50 o 100 por página);
   - se ordenan tocando la columna;
-  - las listas desplegables con más de 12 opciones tienen un campo para filtrar escribiendo;
+  - las listas desplegables con más de 12 opciones (y siempre las de subcategoría) son un solo campo donde se escribe para buscar y se elige;
   - al buscar o cambiar de página se conserva todo lo elegido.
 - **Ayuda en el lugar:** un "?" al lado de un campo cuyo significado no es obvio, con una explicación de una o dos oraciones. La primera vez que se entra al inicio de un área aparece una guía de pasos básicos que se puede cerrar.
 - **Errores con la misma cara del sitio:** las páginas "No encontramos esa página", "No tenés permiso" y "Algo salió mal" siempre ofrecen un camino de vuelta (al inicio o al panel).
@@ -403,9 +452,13 @@ Esta es la única parte técnica del documento, pensada para quien siga con el c
   - el sitio público suma `publico.css`;
   - `estilos.css` es de la primera versión y ya no se usa.
 - **Componentes:** están en la carpeta `templates/fragments`, uno por archivo (botón, etiqueta, aviso, campo, pestañas, paginación, línea de tiempo, ayuda "?", guía de primeros pasos, etc.). Cada archivo explica arriba cómo se usa.
+- **Confirmar una baja:** el componente `fragments/confirmacion` dibuja el botón y la ventana emergente con el formulario que confirma.
 - **Avisos después de una acción:** el controlador los deja con `Avisos.avisar` (el administrador usa `AdminVista.avisar`). Indica el tono (verde, rojo o amarillo), un título y un texto.
 - **Pestañas que cambian un dato del listado** (como Activos y Dados de baja): `Pestanas.pestana`. Conservan la búsqueda, el orden y la cantidad por página.
 - **Listados:** `Paginacion` para las páginas y `Ordenamiento` para el orden por columna.
+- **Lista con búsqueda en un solo campo:** pasar buscable=true al componente de lista desplegable (`fragments/select`). Las de más de 12 opciones lo hacen solas.
+- **Campo que depende de otro:** envolverlo en un bloque con el atributo `data-dt-mostrar-si="nombreDelCampo=VALOR"`. Oculto queda deshabilitado y no se envía.
+- **Algo que flota sobre la página** (como una lista o una burbuja): usar la función `dtUbicarFlotante` de `js/donatrack.js`, que lo ubica con posición fija para que ninguna tarjeta lo corte.
 - **Texto propio del indicador de carga** en un formulario lento: atributo `data-dt-cargando-texto`. Para que no aparezca: `data-dt-sin-cargando`.
 - **Páginas de error:** una sola plantilla (`publico/error`) que arma `ErroresController` según el código.
 - **Pruebas:**

@@ -121,7 +121,7 @@ class DonacionesPublicasApiRestTest {
         String entidades = """
                 {"contenido":[
                  {"id":"b0000000-0000-4000-8000-000000000001","razonSocial":"Comedor Sol","tipoJuridico":"ONG","rubro":"Comedor",
-                  "direccion":{"ciudad":"Córdoba"},"necesidadesVigentes":1,"donacionesRecibidas":2},
+                  "direccion":{"ciudad":"Córdoba"},"necesidadesVigentes":1,"donacionesRecibidas":2,"fechaUltimaEntrega":"2026-10-20"},
                  {"id":"b0000000-0000-4000-8000-000000000002","razonSocial":"Hogar Luz","tipoJuridico":"ONG","rubro":"Hogar",
                   "direccion":{"ciudad":"cordoba"},"necesidadesVigentes":0,"donacionesRecibidas":1},
                  {"id":"b0000000-0000-4000-8000-000000000003","razonSocial":"Sin entregas","tipoJuridico":"ONG","rubro":"Otro",
@@ -140,6 +140,25 @@ class DonacionesPublicasApiRestTest {
         assertEquals("Hogar Luz", puntos.get(1).razonSocial());
         // misma ciudad: el segundo marcador se corre para no taparse con el primero
         assertNotEquals(puntos.get(0).latitud(), puntos.get(1).latitud());
+        // Sin fecha en la respuesta (Hogar Luz) no se muestra; y el mapa ya no descarga donaciones.
+        assertEquals(null, puntos.get(1).ultimaEntrega());
+        assertEquals(0, servidor.cantidad("GET", "/api/donaciones-independientes"));
+    }
+
+    @Test
+    void fotosPideSoloElDobleDeLasQueMuestra() {
+        api.fotosEntregas(4);
+
+        assertTrue(servidor.ultima().consulta().contains("tamanio=8"), servidor.ultima().consulta());
+        assertEquals(1, servidor.cantidad("GET", "/api/donaciones-independientes"));
+    }
+
+    @Test
+    void destacadasPideSoloLasQueMuestra() {
+        api.entregadasDesde(LocalDate.of(2026, 11, 1), 6);
+
+        assertTrue(servidor.ultima().consulta().contains("tamanio=6"), servidor.ultima().consulta());
+        assertTrue(servidor.ultima().consulta().contains("entregadaDesde=2026-11-01"), servidor.ultima().consulta());
     }
 
     @Test

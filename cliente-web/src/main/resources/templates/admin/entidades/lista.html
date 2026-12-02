@@ -68,7 +68,10 @@
                                 </form>
                                 <th:block th:unless="${e.dadaDeBaja()}">
                                 <th:block th:replace="~{fragments/button :: boton(texto='Editar', variante='ghost', tamano='sm', icono='edit', href=@{/admin/entidades/{id}/editar(id=${e.id})}, ariaLabel=${'Editar ' + e.razonSocial})}"/>
-                                <th:block th:replace="~{fragments/button :: boton(texto='Baja', variante='ghost', tamano='sm', icono='trash', href=@{/admin/entidades/{id}/baja(id=${e.id})}, ariaLabel=${'Dar de baja a ' + e.razonSocial})}"/>
+                                <th:block th:replace="~{fragments/confirmacion :: confirmar(idModal=${'baja-' + e.id}, botonTexto='Baja', botonVariante='ghost', botonTamano='sm', botonAria=${'Dar de baja a ' + e.razonSocial},
+                                          titulo=${'¿Dar de baja a ' + e.razonSocial + '?'}, texto='No va a poder ingresar ni recibir nuevas asignaciones.',
+                                          alerta=${#lists.isEmpty(e.necesidades) ? null : 'Tiene ' + #lists.size(e.necesidades) + (#lists.size(e.necesidades) == 1 ? ' necesidad vigente que deja' : ' necesidades vigentes que dejan') + ' de considerarse en la asignación.'},
+                                          nota=${'Se conserva el historial: sus ' + e.recibidas + ' donaciones recibidas siguen visibles. Si fue un error, la podés reactivar desde la pestaña «Dadas de baja».'}, accion=@{/admin/entidades/{id}/baja(id=${e.id})}, confirmar='Confirmar baja')}"/>
                                 </th:block>
                             </div>
                         </td>

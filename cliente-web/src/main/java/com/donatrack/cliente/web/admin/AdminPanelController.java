@@ -18,6 +18,8 @@ public class AdminPanelController {
         this.api = api;
     }
 
+    private static final int PRIMERAS = 5;
+
     @GetMapping("/admin")
     public String panel(Model model) {
         AdminVista.preparar(model, AdminVista.PANEL);
@@ -29,8 +31,13 @@ public class AdminPanelController {
         int maximo = Math.max(1, donadas.stream().mapToInt(MesCantidad::cantidad).max().orElse(1));
 
         model.addAttribute("kpiDonacionesMes", donadas.get(donadas.size() - 1).cantidad());
-        model.addAttribute("pendientes", api.pendientesDeAsignar());
-        model.addAttribute("fallidas", api.entregasFallidas());
+        // Una sola página de cada una (las primeras 5) con el total, en lugar de traerlas todas.
+        AdminApi.Pagina<AdminDatos.Donacion> pendientes = api.pendientesDeAsignar(PRIMERAS);
+        AdminApi.Pagina<AdminDatos.Donacion> fallidas = api.entregasFallidas(PRIMERAS);
+        model.addAttribute("pendientes", pendientes.contenido());
+        model.addAttribute("totalPendientes", pendientes.totalElementos());
+        model.addAttribute("fallidas", fallidas.contenido());
+        model.addAttribute("totalFallidas", fallidas.totalElementos());
         model.addAttribute("kpiEntidades", api.cantidadEntidades());
         List<AdminDatos.Camion> camiones = api.camiones();
         model.addAttribute("kpiCamionesDisponibles", camiones.stream().filter(AdminDatos.Camion::disponible).count());

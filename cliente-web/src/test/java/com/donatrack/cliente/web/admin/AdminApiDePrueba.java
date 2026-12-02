@@ -242,7 +242,7 @@ public class AdminApiDePrueba implements AdminApi {
 
     @Override
     public void modificarCamion(Camion camion) {
-        acciones.add("modificar camion " + camion.patente());
+        acciones.add("modificar camion " + camion.patente() + " disponible=" + camion.disponible());
     }
 
     @Override

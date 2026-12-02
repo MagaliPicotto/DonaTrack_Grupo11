@@ -21,8 +21,8 @@
                 <h2 id="titulo-kpis" class="sr-only">Indicadores</h2>
                 <div class="grid grid-4">
                     <th:block th:replace="~{fragments/stat-card :: estadistica(icono='package', tono='success', valor=${kpiDonacionesMes}, etiqueta='Donaciones este mes')}"/>
-                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='clock', tono='warning', valor=${#lists.size(pendientes)}, etiqueta='Pendientes de asignar')}"/>
-                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='alert-circle', tono='danger', valor=${#lists.size(fallidas)}, etiqueta='Entregas fallidas')}"/>
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='clock', tono='warning', valor=${totalPendientes}, etiqueta='Pendientes de asignar')}"/>
+                    <th:block th:replace="~{fragments/stat-card :: estadistica(icono='alert-circle', tono='danger', valor=${totalFallidas}, etiqueta='Entregas fallidas')}"/>
                     <th:block th:replace="~{fragments/stat-card :: estadistica(icono='truck', tono='info', valor=${kpiCamionesDisponibles + ' de ' + kpiCamionesTotal}, etiqueta='Camiones disponibles')}"/>
                 </div>
             </section>
@@ -31,26 +31,26 @@
                 <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/panel :: div#panel-pendientes})}">
                     <div id="panel-pendientes" class="stack">
                         <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='clock', tono='warning', titulo='Pendientes de asignar',
-                                  subtitulo='Donaciones en depósito esperando entidad', contador=${#lists.size(pendientes)}, tonoContador='warning')}"/>
+                                  subtitulo='Donaciones en depósito esperando entidad', contador=${totalPendientes}, tonoContador='warning')}"/>
                         <th:block th:each="d : ${pendientes}">
                             <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${d.codigo + ' · ' + d.descripcion}, meta=${d.donante + ' • ingresó ' + d.ingresoTexto()},
                                       accion=~{fragments/button :: boton(texto='Asignar', variante='outline', href=@{/admin/asignacion(donacion=${d.id})}, ariaLabel=${'Asignar ' + d.codigo})})}"/>
                         </th:block>
                         <p class="text-muted text-body-sm" th:if="${#lists.isEmpty(pendientes)}">No hay donaciones esperando asignación.</p>
-                        <th:block th:replace="~{fragments/button :: boton(texto='Ir a Asignación', variante='link', href=@{/admin/asignacion}, iconoDer='arrow-right')}"/>
+                        <th:block th:replace="~{fragments/button :: boton(texto=${totalPendientes > #lists.size(pendientes) ? 'Ver las ' + totalPendientes + ' en Asignación' : 'Ir a Asignación'}, variante='link', href=@{/admin/asignacion}, iconoDer='arrow-right')}"/>
                     </div>
                 </th:block>
 
                 <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/panel :: div#panel-fallidas})}">
                     <div id="panel-fallidas" class="stack">
                         <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='alert-circle', tono='danger', titulo='Entregas fallidas',
-                                  subtitulo='Entregas que la entidad no recibió', contador=${#lists.size(fallidas)}, tonoContador='danger')}"/>
+                                  subtitulo='Entregas que la entidad no recibió', contador=${totalFallidas}, tonoContador='danger')}"/>
                         <th:block th:each="d : ${fallidas}">
                             <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${d.codigo + ' · ' + d.descripcion}, meta=${d.entidad}, peligro=true,
                                       accion=~{fragments/button :: boton(texto='Revisar', variante='outline', href=@{/admin/entregas-fallidas}, ariaLabel=${'Revisar ' + d.codigo})})}"/>
                         </th:block>
                         <p class="text-muted text-body-sm" th:if="${#lists.isEmpty(fallidas)}">No hay entregas fallidas para revisar.</p>
-                        <th:block th:replace="~{fragments/button :: boton(texto='Ver entregas fallidas', variante='link', href=@{/admin/entregas-fallidas}, iconoDer='arrow-right')}"/>
+                        <th:block th:replace="~{fragments/button :: boton(texto=${totalFallidas > #lists.size(fallidas) ? 'Ver las ' + totalFallidas + ' entregas fallidas' : 'Ver entregas fallidas'}, variante='link', href=@{/admin/entregas-fallidas}, iconoDer='arrow-right')}"/>
                     </div>
                 </th:block>
             </div>
