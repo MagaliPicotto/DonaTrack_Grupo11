@@ -1,11 +1,14 @@
 # Mejoras de experiencia e interfaz (Entrega 6)
 
-Este documento resume los cambios de interfaz y experiencia de uso hechos para cerrar la Entrega 6 y la devolución de la entrega anterior (trabajo del 1 de diciembre de 2026). Está ordenado por tema y cuenta qué cambió para quien usa DonaTrack.
+Este documento resume los cambios de interfaz y experiencia de uso hechos para cerrar la Entrega 6 y la devolución de la entrega anterior (trabajo del 1 y 2 de diciembre de 2026). Está ordenado por tema y cuenta qué cambió para quien usa DonaTrack.
 
 - **Secciones 1 a 13:** qué cambió en cada parte del sitio.
-- **Sección 14:** cómo probarlo.
-- **Sección 15:** qué falta.
-- **Sección 16:** la guía de experiencia e interfaz que seguimos. Hay que respetarla en las pantallas que faltan, para que el sitio se siga viendo y comportando igual.
+- **Sección 14:** el área del chofer y los usuarios internos (choferes y administradores).
+- **Sección 15:** "Mi impacto" y "Mi perfil" del donante, con datos reales.
+- **Sección 16:** velocidad: pantallas que hacían muchas llamadas a los servicios y ahora hacen pocas.
+- **Sección 17:** cómo probarlo.
+- **Sección 18:** qué falta.
+- **Sección 19:** la guía de experiencia e interfaz que seguimos. Hay que respetarla en lo que falta, para que el sitio se siga viendo y comportando igual.
 
 ---
 
@@ -138,6 +141,11 @@ Se reorganizó la ventana que aparece al tocar una entidad en el mapa, con una *
   - **Barra de avance** ("3 de 5 paradas cerradas").
   - **Próxima parada** a visitar.
   - La **lista de paradas en orden**, cada una con la entidad, la dirección, la cantidad de donaciones y su estado (Pendiente, En camino, Entregada o No recibida).
+  - **Quién la inició:** "Iniciada por Juan Pérez a las 08:15", o "Todavía no se inició".
+  - **Pasar la ruta a otro chofer:** si el que la inició no puede terminarla, el administrador elige a otro de los choferes habilitados del camión.
+- **"Ver en el mapa"** en cada tarjeta: el mapa muestra solo la ruta de ese camión y se acerca a ella; "Ver todas las rutas" vuelve a mostrarlas todas.
+- **Filtros por patente y por estado de la ruta** (sin iniciar, en curso, terminada), y las tarjetas **de a 10 por página**. El mapa muestra todas las que cumplen el filtro y el resumen de arriba sigue siendo del día completo.
+- **Ícono de camión** con su patente en el mapa.
 
 ---
 
@@ -250,7 +258,7 @@ Muchas pruebas automáticas del front estaban rotas desde que se agregó el inic
   - el seguimiento;
   - los incentivos;
   - las páginas de error.
-- Resultado: **159 pruebas del front, todas pasan.** Encontraron errores reales, ya corregidos: el del ranking (sección 8) y los tres primeros de la lista de la sección 13 ("No tenés permiso", sesión expirada y el mapa).
+- Resultado al 2 de diciembre: **todas las pruebas pasan** en cada parte del sistema: front (224), donaciones (215), logística (78), autenticación (39) y broker (14). Encontraron errores reales, ya corregidos: el del ranking (sección 8) y los tres primeros de la lista de la sección 13 ("No tenés permiso", sesión expirada y el mapa).
 
 ---
 
@@ -305,9 +313,77 @@ Repasamos las pantallas que no se habían tocado y corregimos lo que se veía ma
 
 ---
 
-## 14. Cómo probarlo
+## 14. Área del chofer y usuarios internos
 
-1. Reconstruir el servicio de donaciones y el front, y entrar como administrador.
+**Antes:** el área del chofer mostraba una ruta inventada, y no había forma de crear choferes ni administradores desde el sitio.
+
+### Choferes habilitados en cada camión
+- En el formulario de cada camión, el administrador **tilda qué choferes pueden manejarlo**. Puede haber varios: si uno falta, maneja otro de la lista sin tocar nada.
+- En el listado de camiones, una columna muestra quién maneja cada uno.
+
+### Área del chofer
+- **Al entrar:**
+  - si está habilitado en **un** camión, ve directamente la ruta de hoy de ese camión;
+  - si está en **varios**, elige con cuál sale (solo entre los suyos) y puede cambiar después;
+  - si no tiene ninguno, se le indica que hable con el administrador.
+- **Hoja de ruta:** todas las paradas en orden, con dirección, cantidad de donaciones y estado; la próxima parada destacada y la barra de avance.
+- **"Iniciar ruta":** queda registrado **qué chofer la inició y a qué hora**. Si otro chofer intenta iniciarla o seguirla, ve "Esta ruta la inició otro chofer" y se le indica que pida al administrador que se la pase.
+- **Las entregas las confirma la entidad** al recibir, con una foto. El chofer ve en su hoja de ruta cómo avanzan.
+- **Seguridad:** el chofer solo ve y opera las rutas de los camiones en los que está habilitado.
+
+### Usuarios internos (nueva pestaña del administrador)
+- **Pestañas "Choferes" y "Administradores"**, cada una con "Activos" y "Dados de baja", y un buscador por nombre o email.
+- **En los choferes** se ve qué camiones maneja cada uno.
+- **Alta:** nombre, apellido y email. **Le llega por mail una contraseña temporal**, que cambia la primera vez que entra. El administrador nunca conoce la contraseña.
+- **Edición y baja**, esta última con confirmación en una ventana emergente. **Reactivar** a quien estaba dado de baja: entra con su contraseña de siempre.
+- **Un administrador no puede darse de baja a sí mismo** (su fila dice "Vos") y no se puede dar de baja al último administrador activo.
+
+---
+
+## 15. "Mi impacto" y "Mi perfil" del donante
+
+**Antes:** mostraban números inventados. **Ahora** salen de las estadísticas reales del donante.
+
+- **Mi impacto:**
+  - totales de **bienes donados, donaciones y organizaciones ayudadas**;
+  - gráfico de los **últimos 6 meses** o de las **últimas 8 semanas** ("20 bienes · 3 donaciones");
+  - **comparar dos semanas** (por defecto, la pasada contra esta).
+- **Mi perfil:**
+  - totales y **posición en el ranking**;
+  - evolución de los últimos 6 meses;
+  - **comparación del mes actual con el anterior**;
+  - **organizaciones a las que llegaron sus donaciones**, de la que más recibió a la que menos;
+  - **insignias** obtenidas.
+- **Se habla de "bienes donados" y no de kilos:** el sistema cuenta unidades, no kilos.
+- **Sin datos todavía** (o sin perfil de incentivos), las pantallas abren igual y lo explican.
+
+---
+
+## 16. Velocidad: pantallas que pedían datos de a uno
+
+Varias pantallas le pedían datos a los servicios **de a uno, en fila** (uno por camión, por donación, por categoría...). Con pocos datos no se notaba; con datos reales se volvían lentas. Las revisamos todas:
+
+| Pantalla | Antes | Ahora |
+|---|---|---|
+| Rutas de los camiones | unos 20 pedidos en fila (uno por camión, más la ubicación de cada uno) | **2** (las rutas del día ya armadas y los nombres de las entidades) |
+| Entregas fallidas | 1 + uno por cada entrega fallida, para el motivo | **1** (el motivo viene con cada donación) |
+| Panel del administrador | todas las pendientes y fallidas, con el historial de cada fallida | **una página de cada una con el total**; las entregadas por mes, en 1 pedido en lugar de 6 |
+| Categorías (registrar donación, nueva necesidad, categorías) | 1 + uno por categoría | **2** |
+| Alta y edición de entidad | todas las entidades, para ver si el nombre se repite | solo las que coinciden con ese nombre |
+| Inicio y galería públicos | 100 entregas para mostrar 4 a 12 | **solo las que se muestran** (el doble, por si alguna no tiene foto) |
+| Mapa público | 100 entregas para sacar la fecha de la última de cada entidad | **ninguna**: la fecha viene con cada entidad, y ya no queda vieja con más de 100 entregas |
+| Seguimiento (donante y entidad) | 3 pedidos en fila por cada donación en camino | **2 tandas en paralelo**, y la ubicación de cada camión una sola vez |
+| Mi perfil | 4 pedidos en fila | **los 4 a la vez** |
+
+También dentro de los servicios: los listados de donaciones y de entidades buscaban en la base de datos, **por cada fila**, la entidad asignada, las entregas o las necesidades. Ahora lo buscan **para toda la página de una vez**.
+
+Si algún servicio todavía es la versión anterior, cada pantalla lo detecta y vuelve a la forma de antes: no se rompe nada mientras se actualizan.
+
+---
+
+## 17. Cómo probarlo
+
+1. Reconstruir donaciones, autenticación, el broker y el front, **volver a desplegar logística en Render**, y entrar como administrador.
 2. **Listados:** en Donantes, Donaciones, Entidades y Camiones, cambiar la cantidad por página, pasar de página y tocar los títulos de las columnas.
 3. **Bajas y reactivación:** dar de baja un donante y una entidad, verlos en la pestaña "Dados de baja" y reactivarlos; probar que puedan volver a iniciar sesión. Revisar también las pestañas de Necesidades (como entidad) y de Camiones.
 4. **Importación:** importar un CSV con alguna fila mal cargada y revisar los cuatro números y la lista de filas no importadas.
@@ -328,29 +404,35 @@ Repasamos las pantallas que no se habían tocado y corregimos lo que se veía ma
 14. **Donante:** tocar "Entidades" en su barra. Tiene que seguir dentro de su área. Probar también el botón "Página principal".
 15. **Nueva necesidad:** cambiar el tipo entre recurrente y extraordinaria y ver que aparezca el campo que corresponde.
 16. **Camiones:** usar "Marcar no disponible" y "Marcar disponible" desde el listado.
-17. **Celular:** repetir algunos pasos con la ventana angosta o desde un teléfono.
+17. **Usuarios internos:** crear un chofer (revisar que le llegue el mail), darlo de baja y reactivarlo. Crear un administrador.
+18. **Chofer:** en Camiones, tildar al chofer en un camión. Entrar como ese chofer, abrir la hoja de ruta e iniciarla. Entrar con otro chofer del mismo camión y ver el aviso de que la inició otro. Como administrador, en Rutas, ver "Iniciada por…" y pasarla al otro chofer.
+19. **Rutas:** usar "Ver en el mapa" en una tarjeta, "Ver todas las rutas", y los filtros por patente y estado.
+20. **Mi impacto y Mi perfil:** con un donante que tenga donaciones, revisar los totales, el gráfico por mes y por semana y la comparación.
+21. **Celular:** repetir algunos pasos con la ventana angosta o desde un teléfono.
 
 ---
 
-## 15. Lo que sigue pendiente de la Entrega 6
+## 18. Lo que sigue pendiente de la Entrega 6
 
 - **Inicio de sesión con Google (SSO con login social):** es un entregable explícito y todavía no está hecho.
-- **Pantallas que todavía muestran datos de ejemplo:** el área del chofer, las notificaciones de donante y entidad, y "Mi impacto" y "Mi perfil" del donante.
+- **Notificaciones dentro del sitio (para más adelante):** se sacaron la campana y las pantallas de notificaciones de donante y entidad, que mostraban datos de ejemplo. El TP pide **enviar** notificaciones por mail, SMS o WhatsApp, y eso ya funciona. Si después se quiere una bandeja dentro del sitio, hay que hacerla desde cero. El administrador conserva su campana, que lleva a las entregas fallidas.
+- **Cargar los choferes de cada camión:** los camiones existentes no tienen choferes habilitados; hay que tildarlos en cada uno.
 - **Probar todo con el sistema levantado:** estos cambios pasaron las pruebas automáticas, pero algunas cosas solo se pueden comprobar con la base y los servicios reales:
   - el orden de los listados;
-  - que un donante o una entidad reactivados puedan volver a iniciar sesión;
-  - el mapa de rutas con datos reales;
+  - que un donante, una entidad o un usuario interno reactivados puedan volver a iniciar sesión;
+  - el mapa de rutas y la hoja de ruta del chofer con datos reales;
+  - "Mi impacto" y "Mi perfil" con datos reales;
   - que una dirección inexistente lleve a la página de error.
 - **Error al crear una necesidad** ("Ya existe un registro con esos datos"): falta el registro de errores del servicio de donaciones para ver la causa.
 - **Visitante sin sesión en una dirección inexistente:** lo lleva al inicio de sesión en lugar de "No encontramos esa página". Pasa porque la seguridad pide iniciar sesión para todo lo que no es público. Lo consideramos aceptable.
 
 ---
 
-## 16. Guía de experiencia e interfaz (para seguir con lo que falta)
+## 19. Guía de experiencia e interfaz (para seguir con lo que falta)
 
 Estas son las reglas que usamos en todo el sitio. Una pantalla nueva tiene que respetarlas para que no se note que la hizo otra persona.
 
-### 16.1 Estilo visual
+### 19.1 Estilo visual
 
 - **Una sola tipografía:** Instrument Sans. Los títulos usan tamaños fijos:
   - título de página grande (32 px);
@@ -369,7 +451,7 @@ Estas son las reglas que usamos en todo el sitio. Una pantalla nueva tiene que r
 - **Fondo crema claro y tarjetas blancas** con bordes redondeados. Los espacios siguen una escala fija (4, 8, 12, 16, 24, 32 y 48 px).
 - **Íconos de línea simples** del mismo juego en todo el sitio, siempre acompañados de texto. Un ícono solo no explica nada.
 
-### 16.2 Cómo se arma una pantalla
+### 19.2 Cómo se arma una pantalla
 
 Todas las pantallas de un área siguen el mismo orden, de arriba hacia abajo:
 
@@ -381,12 +463,13 @@ Todas las pantallas de un área siguen el mismo orden, de arriba hacia abajo:
 
 En el celular todo pasa a una sola columna, y las tablas se deslizan de costado en lugar de achicarse.
 
-### 16.3 Reglas de comportamiento
+### 19.3 Reglas de comportamiento
 
 - **Toda acción avisa cómo terminó.** Después de guardar, borrar, importar o asignar, aparece un aviso flotante arriba a la derecha, verde si salió bien y rojo si no, con el motivo en palabras claras. Los verdes se van solos a los 6 segundos; los rojos quedan hasta cerrarlos. Nunca se vuelve a la pantalla en silencio.
 - **Lo que aparece encima de todo** (avisos, explicaciones "?", listas de opciones) **nunca queda cortado** por una tarjeta.
 - **Los campos que no aplican no se muestran.** Si un dato depende de otro (por ejemplo, "Frecuencia" solo para necesidades recurrentes), aparece recién cuando corresponde.
 - **Las acciones frecuentes están a un toque.** Lo que se hace seguido (marcar un camión disponible, reactivar algo dado de baja) tiene su botón en la fila del listado, sin pasar por un formulario.
+- **Las pantallas no piden datos de a uno.** Si hay que mostrar una lista, se pide la lista entera en un solo pedido (o una página). Nunca "un pedido por fila". Si hace falta pedir varias cosas distintas, se piden a la vez.
 - **Nadie se pierde de su área.** Lo que un usuario consulta (por ejemplo, las entidades para el donante) se ve dentro de su panel, con su barra. Para ir al sitio público está el botón "Página principal".
 - **Si algo tarda, se avisa.** El indicador "Cargando…" aparece solo cuando la respuesta tarda más de 300 ms. Las acciones lentas tienen un texto propio que dice qué está pasando ("Importando donantes…").
 - **Nada queda vacío sin explicación.** Una lista sin resultados muestra un mensaje que dice por qué y qué se puede hacer ("No encontramos donaciones. Probá cambiar los filtros").
@@ -402,7 +485,7 @@ En el celular todo pasa a una sola columna, y las tablas se deslizan de costado 
 - **Ayuda en el lugar:** un "?" al lado de un campo cuyo significado no es obvio, con una explicación de una o dos oraciones. La primera vez que se entra al inicio de un área aparece una guía de pasos básicos que se puede cerrar.
 - **Errores con la misma cara del sitio:** las páginas "No encontramos esa página", "No tenés permiso" y "Algo salió mal" siempre ofrecen un camino de vuelta (al inicio o al panel).
 
-### 16.4 Cómo escribimos los textos
+### 19.4 Cómo escribimos los textos
 
 - **En español rioplatense y de "vos":** "Cargá", "Elegí", "Probá de nuevo".
 - **Botones con verbo y objeto:** "Registrar donación", "Reactivar entidad", "Ver seguimiento". Nunca "OK" ni "Enviar" a secas.
@@ -411,7 +494,7 @@ En el celular todo pasa a una sola columna, y las tablas se deslizan de costado 
 - **Fechas** como dd/mm/aaaa y, cuando importa el momento, con la hora (dd/mm/aaaa hh:mm).
 - **Singular y plural correctos:** "1 donación", "3 donaciones".
 
-### 16.5 Accesibilidad (obligatoria en todo lo nuevo)
+### 19.5 Accesibilidad (obligatoria en todo lo nuevo)
 
 - Todo se puede usar **solo con el teclado** y el foco se ve (contorno azul).
 - Las **zonas para tocar miden al menos 48 × 48 px**.
@@ -420,7 +503,7 @@ En el celular todo pasa a una sola columna, y las tablas se deslizan de costado 
 - **Un solo título principal por página**, y los demás títulos en orden.
 - El estado nunca se comunica **solo con color**: siempre hay también texto o ícono.
 
-### 16.6 Componentes que ya existen
+### 19.6 Componentes que ya existen
 
 Antes de hacer algo nuevo, conviene usar lo que ya está:
 
@@ -443,7 +526,7 @@ Antes de hacer algo nuevo, conviene usar lo que ya está:
   - la guía de primeros pasos (inicio de cada área);
   - el mapa de recorridos (Rutas).
 
-### 16.7 Referencia rápida para quien programe
+### 19.7 Referencia rápida para quien programe
 
 Esta es la única parte técnica del documento, pensada para quien siga con el código.
 
@@ -461,20 +544,19 @@ Esta es la única parte técnica del documento, pensada para quien siga con el c
 - **Algo que flota sobre la página** (como una lista o una burbuja): usar la función `dtUbicarFlotante` de `js/donatrack.js`, que lo ubica con posición fija para que ninguna tarjeta lo corte.
 - **Texto propio del indicador de carga** en un formulario lento: atributo `data-dt-cargando-texto`. Para que no aparezca: `data-dt-sin-cargando`.
 - **Páginas de error:** una sola plantilla (`publico/error`) que arma `ErroresController` según el código.
+- **Pedir varias cosas a la vez:** `EnParalelo.mapear` hace los pedidos en paralelo (como mucho 8 a la vez) llevando la sesión del usuario, para que cada pedido salga con su token.
+- **Si un servicio puede estar en la versión anterior:** probar el pedido nuevo y, si responde error, volver a la forma de antes (como hace `AdminApiRest.rutas`).
+- **Chofer:** `ChoferApi` (sus camiones, la hoja de ruta e iniciar). El broker verifica con el token que el camión sea suyo.
+- **Usuarios internos:** `AdminUsuariosController` contra autenticación (`/choferes` y `/admins`).
 - **Pruebas:**
   - cada pantalla nueva lleva su prueba automática;
   - para entrar con un usuario de cada tipo se usa `SeguridadDePrueba`;
   - los datos de los servicios se reemplazan por datos de prueba, como en `EntidadVistasTest` o `DonanteAreaTest`.
 - **Una trampa de las plantillas:** dentro de una página, no llamar `titulo` ni `contenido` a un dato propio. Esos nombres los usa el diseño general de la página y se pisan.
 
-### 16.8 Qué falta hacer con esta guía
+### 19.8 Qué falta hacer con esta guía
 
-Las pantallas pendientes son las de la sección 15:
-- chofer;
-- notificaciones de donante y entidad;
-- "Mi impacto" y "Mi perfil" del donante.
-
-Ya tienen el diseño hecho con datos de ejemplo, así que **lo que falta es conectarlas a los servicios reales**. En cada una hay que agregar:
+Todas las pantallas están conectadas a los servicios reales. Las notificaciones dentro del sitio se sacaron por ahora (ver la sección 18). Lo que se agregue de ahora en más tiene que llevar:
 - **el aviso** de cómo terminó cada acción;
 - **el mensaje** cuando no hay datos;
 - **la carga** cuando algo tarda;
