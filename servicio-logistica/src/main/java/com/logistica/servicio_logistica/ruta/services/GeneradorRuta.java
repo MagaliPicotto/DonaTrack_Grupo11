@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Queue;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.logistica.servicio_logistica.camion.models.Camion;
@@ -21,6 +23,7 @@ import com.logistica.servicio_logistica.ruta.models.Ruta;
 
 @Service
 public class GeneradorRuta {
+    private static final Logger log = LoggerFactory.getLogger(GeneradorRuta.class);
     private static final int MAX_ENTREGAS_POR_RUTA = 100;
 
     private final GestorEntregas gestorEntregas;
@@ -55,6 +58,13 @@ public class GeneradorRuta {
         }
 
         gestorRuta.agregarVariasRutas(rutasGeneradas);
+        // Una línea por camión: son pocas por ejecución.
+        for (Ruta ruta : rutasGeneradas) {
+            log.info("Ruta generada. Camión {}, fecha {}, entregas: {}.",
+                ruta.getPatenteCamion(), ruta.getFecha(), ruta.getIdsEntregas().size());
+        }
+        log.info("Generación de rutas: {} camiones disponibles, {} entregas pendientes, {} rutas generadas.",
+            camiones.size(), entregas.size(), rutasGeneradas.size());
         return rutasGeneradas;
     }
 

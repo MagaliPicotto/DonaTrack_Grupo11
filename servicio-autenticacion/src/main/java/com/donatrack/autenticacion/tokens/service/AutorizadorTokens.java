@@ -4,6 +4,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.donatrack.autenticacion.config.ServiciosProperties;
@@ -19,6 +21,8 @@ import com.donatrack.autenticacion.tokens.dto.AutorizacionResponse;
  */
 @Service
 public class AutorizadorTokens {
+
+    private static final Logger log = LoggerFactory.getLogger(AutorizadorTokens.class);
 
     private static final String SERVICIO = "SERVICIO";
     /** Usuario sin rol de DonaTrack: entró con Google y todavía no completó su registro. */
@@ -39,6 +43,7 @@ public class AutorizadorTokens {
     public AutorizacionResponse autorizar(String token, List<String> roles) {
         AutorizacionResponse quien = identificar(token);
         if (roles != null && !roles.isEmpty() && !roles.contains(quien.rol())) {
+            log.warn("Acceso denegado: usuario {} con rol {} no tiene ninguno de los roles {}", quien.idUsuario(), quien.rol(), roles);
             throw new AccesoDenegadoException("No tenés permiso para realizar esta operación.");
         }
         return quien;
@@ -50,6 +55,7 @@ public class AutorizadorTokens {
         }
         ResultadoValidacion resultado = validadorTokens.validar(token);
         if (!resultado.activo()) {
+            log.warn("Token inválido, vencido o de una sesión cerrada");
             throw new CredencialesInvalidasException("El token es inválido, venció o la sesión fue cerrada.");
         }
         String rol = resultado.rol() == null ? REGISTRO_PENDIENTE : resultado.rol();

@@ -52,8 +52,10 @@ public class NotificacionService {
             this.notificadorFactory.obtenerNotificador(contacto.getTipo())
                 .enviarNotificacion(notificacion);
             notificacion.setEstado(EstadoNotificacion.ENVIADA);
+            log.info("Notificación {} enviada por {}", notificacion.getId(), contacto.getTipo());
         } catch (RuntimeException e) {
-            log.warn("No se pudo enviar la notificación {} a {}: {}", notificacion.getId(), contacto.getDetalle(), e.getMessage());
+            log.error("No se pudo enviar la notificación {} por {}: {}", notificacion.getId(), contacto.getTipo(),
+                e.getCause() == null ? e.getClass().getSimpleName() : e.getCause().getClass().getSimpleName());
             notificacion.setEstado(EstadoNotificacion.FALLIDA);
         }
         return notificaciones.save(notificacion);

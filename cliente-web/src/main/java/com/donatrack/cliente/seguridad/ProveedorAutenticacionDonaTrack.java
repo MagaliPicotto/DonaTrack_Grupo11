@@ -3,6 +3,8 @@ package com.donatrack.cliente.seguridad;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.AuthenticationServiceException;
@@ -25,6 +27,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 @Component
 public class ProveedorAutenticacionDonaTrack implements AuthenticationProvider {
 
+    private static final Logger log = LoggerFactory.getLogger(ProveedorAutenticacionDonaTrack.class);
+
     private final ClienteAutenticacion autenticacion;
     private final RestClient donaciones;
 
@@ -43,14 +47,19 @@ public class ProveedorAutenticacionDonaTrack implements AuthenticationProvider {
             sesion = autenticacion.login(email, contrasena);
         } catch (ErrorServicioException e) {
             if (e.esNoAutorizado() || e.getEstado() == 400) {
+                log.warn("Login fallido: credenciales inválidas");
                 throw new BadCredentialsException("Email o contraseña incorrectos.");
             }
+            log.warn("Login fallido: autenticación respondió {}", e.getEstado());
             throw new AuthenticationServiceException(e.getMessage(), e);
         }
         if (sesion.rol() == null) {
+            log.warn("Login fallido: el usuario {} no tiene un rol de DonaTrack", sesion.idUsuario());
             throw new BadCredentialsException("El usuario no tiene un rol de DonaTrack.");
         }
-        return autenticacionDe(sesion);
+        Authentication autenticado = autenticacionDe(sesion);
+        log.info("Login exitoso: usuario {} con rol {}", sesion.idUsuario(), sesion.rol());
+        return autenticado;
     }
 
     /**

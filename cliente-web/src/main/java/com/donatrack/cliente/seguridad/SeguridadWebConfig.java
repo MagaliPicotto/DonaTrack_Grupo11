@@ -1,5 +1,7 @@
 package com.donatrack.cliente.seguridad;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationServiceException;
@@ -19,6 +21,8 @@ import com.donatrack.cliente.web.PanelesPorRol;
  */
 @Configuration
 public class SeguridadWebConfig {
+
+    private static final Logger log = LoggerFactory.getLogger(SeguridadWebConfig.class);
 
     @Bean
     public SecurityFilterChain cadenaSeguridadWeb(HttpSecurity http, ProveedorAutenticacionDonaTrack proveedor,
@@ -49,6 +53,7 @@ public class SeguridadWebConfig {
                     ruta.matcher("/vendor/**"),
                     ruta.matcher("/.well-known/**"),
                     ruta.matcher("/favicon.ico"),
+                    ruta.matcher("/actuator/health/**"),   // healthcheck de Docker (entrega 7)
                     ruta.matcher("/error")).permitAll()
                 .requestMatchers(ruta.matcher("/donante/**")).hasRole("DONANTE")
                 .requestMatchers(ruta.matcher("/entidad/**")).hasRole("ENTIDAD_BENEFICIARIA")
@@ -109,8 +114,11 @@ public class SeguridadWebConfig {
             if (autenticacionActual != null && autenticacionActual.getPrincipal() instanceof UsuarioWeb usuario) {
                 try {
                     autenticacion.logout(usuario.getTokens());
+                    log.info("Logout: usuario {} con rol {}", usuario.getIdUsuario(), usuario.getRol());
                 } catch (RuntimeException e) {
                     // La sesión del front se cierra igual; el token vence solo en pocos minutos.
+                    log.warn("Logout del usuario {}: no se pudo revocar la sesión en autenticación ({})",
+                        usuario.getIdUsuario(), e.getClass().getSimpleName());
                 }
             }
         };

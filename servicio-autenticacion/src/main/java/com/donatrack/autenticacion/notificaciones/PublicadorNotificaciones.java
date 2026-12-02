@@ -58,7 +58,7 @@ public class PublicadorNotificaciones {
         try {
             rabbitTemplate.convertAndSend(cola, NotificacionMail.a(email, mensaje));
         } catch (AmqpException e) {
-            log.error("No se pudo encolar el mail para {}: {}", email, e.getMessage());
+            log.error("No se pudo encolar el mail en la cola {}: {}", cola, e.getClass().getSimpleName());
         }
     }
 }

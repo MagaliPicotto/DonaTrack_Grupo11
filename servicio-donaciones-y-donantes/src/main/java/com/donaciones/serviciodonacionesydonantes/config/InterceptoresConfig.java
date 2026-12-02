@@ -20,6 +20,6 @@ public class InterceptoresConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registro) {
         // Swagger y la página de error no son controllers nuestros: no llevan @Roles ni @Publico.
         registro.addInterceptor(interceptorAutorizacion)
-            .excludePathPatterns("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/error");
+            .excludePathPatterns("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/error", "/actuator/**");
     }
 }

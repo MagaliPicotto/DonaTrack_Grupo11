@@ -1,0 +1,326 @@
+# Alertas de DonaTrack (Grafana las carga al arrancar; se ven en Alerting). Cada consulta devuelve un valor solo cuando
+# se cumple la condición; "for" es cuánto tiene que sostenerse antes de disparar. Sin datos = OK.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: Servicios
+    folder: DonaTrack
+    interval: 1m
+    rules:
+      - uid: caido-servicio-autenticacion
+        title: "Servicio caído: servicio-autenticacion"
+        condition: C
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          sistema: donatrack
+        annotations:
+          summary: "servicio-autenticacion no manda datos hace más de 2 minutos (caído o reiniciándose)."
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: "absent_over_time(target_info{job=\"servicio-autenticacion\"}[2m])"
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+      - uid: caido-servicio-notificaciones
+        title: "Servicio caído: servicio-notificaciones"
+        condition: C
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          sistema: donatrack
+        annotations:
+          summary: "servicio-notificaciones no manda datos hace más de 2 minutos (caído o reiniciándose)."
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: "absent_over_time(target_info{job=\"servicio-notificaciones\"}[2m])"
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+      - uid: caido-servicio-donaciones
+        title: "Servicio caído: servicio-donaciones"
+        condition: C
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          sistema: donatrack
+        annotations:
+          summary: "servicio-donaciones no manda datos hace más de 2 minutos (caído o reiniciándose)."
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: "absent_over_time(target_info{job=\"servicio-donaciones\"}[2m])"
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+      - uid: caido-servicio-logistica
+        title: "Servicio caído: servicio-logistica"
+        condition: C
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          sistema: donatrack
+        annotations:
+          summary: "servicio-logistica no manda datos hace más de 2 minutos (caído o reiniciándose)."
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: "absent_over_time(target_info{job=\"servicio-logistica\"}[2m])"
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+      - uid: caido-broker
+        title: "Servicio caído: broker"
+        condition: C
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          sistema: donatrack
+        annotations:
+          summary: "broker no manda datos hace más de 2 minutos (caído o reiniciándose)."
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: "absent_over_time(target_info{job=\"broker\"}[2m])"
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+      - uid: caido-servicio-incentivos
+        title: "Servicio caído: servicio-incentivos"
+        condition: C
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          sistema: donatrack
+        annotations:
+          summary: "servicio-incentivos no manda datos hace más de 2 minutos (caído o reiniciándose)."
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: "absent_over_time(target_info{job=\"servicio-incentivos\"}[2m])"
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+      - uid: caido-cliente-web
+        title: "Servicio caído: cliente-web"
+        condition: C
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          sistema: donatrack
+        annotations:
+          summary: "cliente-web no manda datos hace más de 2 minutos (caído o reiniciándose)."
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: "absent_over_time(target_info{job=\"cliente-web\"}[2m])"
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+      - uid: errores-500
+        title: "Muchos errores 500"
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          sistema: donatrack
+        annotations:
+          summary: "Un servicio responde más de 6 errores 500 por minuto."
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: "sum by (job) (rate(http_server_request_duration_seconds_count{http_response_status_code=~\"5..\"}[5m])) > 0.1"
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+      - uid: memoria-java
+        title: "Memoria de Java alta"
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          sistema: donatrack
+        annotations:
+          summary: "Un servicio usa más del 90% de su memoria de Java."
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: "100 * sum by (job) (jvm_memory_used_bytes{jvm_memory_type=\"heap\"}) / sum by (job) (jvm_memory_limit_bytes{jvm_memory_type=\"heap\"}) > 90"
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+  - orgId: 1
+    name: Maquina
+    folder: DonaTrack
+    interval: 1m
+    rules:
+      - uid: disco
+        title: "Disco casi lleno"
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          sistema: donatrack
+        annotations:
+          summary: "El disco de la máquina está a más del 85%."
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: "100 * (1 - node_filesystem_avail_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\"} / node_filesystem_size_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\"}) > 85"
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+      - uid: ram
+        title: "RAM de la máquina alta"
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          sistema: donatrack
+        annotations:
+          summary: "La máquina usa más del 90% de la RAM."
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90"
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+      - uid: cpu
+        title: "CPU de la máquina alta"
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          sistema: donatrack
+        annotations:
+          summary: "La CPU de la máquina está arriba del 85% hace 5 minutos."
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: "100 - 100 * avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) > 85"
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }

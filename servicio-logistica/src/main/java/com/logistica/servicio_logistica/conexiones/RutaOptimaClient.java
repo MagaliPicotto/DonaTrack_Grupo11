@@ -5,6 +5,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -17,6 +19,7 @@ import com.logistica.servicio_logistica.donacionAsignada.models.Direccion;
 
 @Service
 public class RutaOptimaClient {
+    private static final Logger log = LoggerFactory.getLogger(RutaOptimaClient.class);
     private static final String COMPUTE_ROUTES_URL = "https://routes.googleapis.com/directions/v2:computeRoutes";
     // El proveedor (Google Routes API) procesa como maximo 100 direcciones por ejecucion.
     private static final int TAMANIO_LOTE = 100;
@@ -74,14 +77,26 @@ public class RutaOptimaClient {
         headers.set("X-Goog-Api-Key", apiKey);
         headers.set("X-Goog-FieldMask", "routes.optimizedIntermediateWaypointIndex");
 
-        JsonNode respuesta = restTemplate.postForObject(
-                COMPUTE_ROUTES_URL,
-                new HttpEntity<>(cuerpo, headers),
-                JsonNode.class
-        );
+        long inicio = System.currentTimeMillis();
+        JsonNode respuesta;
+        try {
+            respuesta = restTemplate.postForObject(
+                    COMPUTE_ROUTES_URL,
+                    new HttpEntity<>(cuerpo, headers),
+                    JsonNode.class
+            );
+        } catch (RuntimeException e) {
+            // Sin el mensaje: el cuerpo de error del proveedor podría repetir direcciones.
+            String estado = e instanceof org.springframework.web.client.RestClientResponseException r
+                    ? String.valueOf(r.getStatusCode().value()) : e.getClass().getSimpleName();
+            log.error("Falló la llamada al optimizador de rutas externo ({} paradas, {} ms). Estado: {}.",
+                    intermedias.size(), System.currentTimeMillis() - inicio, estado);
+            throw e;
+        }
 
         JsonNode rutas = respuesta == null ? null : respuesta.path("routes");
         if (rutas == null || !rutas.isArray() || rutas.isEmpty()) {
+            log.warn("El optimizador de rutas externo no devolvió rutas ({} paradas).", intermedias.size());
             throw new IllegalStateException("No se pudo calcular la ruta optima.");
         }
 
@@ -95,6 +110,7 @@ public class RutaOptimaClient {
         } else {
             resultado.addAll(intermedias);
         }
+        log.info("Optimizador de rutas externo: {} paradas ordenadas en {} ms.", resultado.size(), System.currentTimeMillis() - inicio);
         return resultado;
     }
 }

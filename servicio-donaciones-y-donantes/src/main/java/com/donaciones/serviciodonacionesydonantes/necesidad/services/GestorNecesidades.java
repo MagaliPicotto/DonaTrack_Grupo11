@@ -5,6 +5,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.GestorAsignacion;
@@ -32,6 +34,8 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.repositories.Necesid
  */
 @Service
 public class GestorNecesidades {
+    private static final Logger log = LoggerFactory.getLogger(GestorNecesidades.class);
+
     private final NecesidadRepository necesidadRepository;
     private final GestorEntidadesBeneficiarias gestorEntidades;
     private final GestorCategoria gestorCategoria;
@@ -83,7 +87,9 @@ public class GestorNecesidades {
         }
 
         entidad.agregarNecesidad(necesidad);
-        return this.necesidadRepository.guardar(necesidad);
+        Necesidad guardada = this.necesidadRepository.guardar(necesidad);
+        log.info("Necesidad creada: id={}, entidad={}, tipo={}", id, idEntidad, necesidad.getClass().getSimpleName());
+        return guardada;
     }
 
     /** Modifica descripción, cantidad y (opcionalmente) tipo de período de una recurrente. */
@@ -116,12 +122,14 @@ public class GestorNecesidades {
         Necesidad necesidad = obtenerNecesidad(id);
         necesidad.desactivar();
         this.necesidadRepository.guardar(necesidad);
+        log.info("Necesidad finalizada (desactivada): id={}", id);
     }
 
     public void reactivarNecesidad(UUID id) {
         Necesidad necesidad = obtenerNecesidad(id);
         necesidad.reactivar();
         this.necesidadRepository.guardar(necesidad);
+        log.info("Necesidad reactivada: id={}", id);
     }
 
     public Necesidad obtenerNecesidad(UUID id) {
@@ -168,7 +176,18 @@ public class GestorNecesidades {
 
     /** Lo que corre el job: cierra los períodos vencidos de las recurrentes y guarda las que cambiaron. */
     public void finalizarPeriodosVencidos() {
-        this.necesidadRepository.buscarRecurrentes().forEach(this::verificarPeriodo);
+        List<NecesidadRecurrente> recurrentes = this.necesidadRepository.buscarRecurrentes();
+        int cerrados = 0;
+        for (NecesidadRecurrente recurrente : recurrentes) {
+            PeriodoNecesidad antes = recurrente.getPeriodoActual();
+            verificarPeriodo(recurrente);
+            if (recurrente.getPeriodoActual() != antes) {
+                cerrados++;
+                log.debug("Período cerrado de la necesidad {}", recurrente.getId());
+            }
+        }
+        log.info("Períodos de necesidades verificados: {} recurrentes revisadas, {} con período cerrado",
+            recurrentes.size(), cerrados);
     }
 
     // Helpers

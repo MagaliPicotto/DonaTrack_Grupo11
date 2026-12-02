@@ -2,6 +2,8 @@ package com.donatrack.autenticacion.excepciones;
 
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -11,6 +13,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 /** Traduce las excepciones a respuestas HTTP. */
 @RestControllerAdvice
 public class ManejadorExcepciones {
+
+    private static final Logger log = LoggerFactory.getLogger(ManejadorExcepciones.class);
 
     @ExceptionHandler(NoEncontradoException.class)
     public ProblemDetail noEncontrado(NoEncontradoException e) {
@@ -47,6 +51,8 @@ public class ManejadorExcepciones {
 
     @ExceptionHandler(ServicioExternoException.class)
     public ProblemDetail servicioExterno(ServicioExternoException e) {
+        log.error("Keycloak falló o no respondió, se responde 502: {}",
+            e.getCause() == null ? "respuesta inválida" : e.getCause().getClass().getSimpleName());
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, e.getMessage());
     }
 }

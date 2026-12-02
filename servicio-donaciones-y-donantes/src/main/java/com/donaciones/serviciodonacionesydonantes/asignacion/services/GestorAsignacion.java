@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.donaciones.serviciodonacionesydonantes.asignacion.models.Asignacion;
@@ -23,6 +25,8 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 
 @Service
 public class GestorAsignacion {
+
+    private static final Logger log = LoggerFactory.getLogger(GestorAsignacion.class);
 
     private final AsignacionPosibleRepository posibles;
     private final AsignacionRepository realizadas;
@@ -56,22 +60,31 @@ public class GestorAsignacion {
             .findFirst()
             .orElseThrow(() -> new SolicitudInvalidaException(
                 "La necesidad " + idNecesidad + " no es una opción válida para esta donación."));
+        UUID idEntidad = elegida.getEntidad() == null ? null : elegida.getEntidad().getId();
         if (elegida.getEntidad() != null && elegida.getEntidad().estaDadaDeBaja()) {
+            log.info("Asignación rechazada: donación {}, necesidad {}, entidad {} dada de baja",
+                idDonacion, idNecesidad, idEntidad);
             throw new ConflictoException("La entidad beneficiaria de esa necesidad está dada de baja.");
         }
 
         Asignacion realizada = elegida.asignar();
         DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(idDonacion);
         if (donacion.getDonacion() != null && donacion.getDonacion().estaDadaDeBaja()) {
+            log.info("Asignación rechazada: donación {} dada de baja (necesidad {}, entidad {})",
+                idDonacion, idNecesidad, idEntidad);
             throw new ConflictoException("La donación está dada de baja, no se puede asignar.");
         }
         if (!(donacion.estadoActual() instanceof EnDeposito enDeposito)) {
+            log.info("Asignación rechazada: donación {} en estado {}, no en depósito (necesidad {}, entidad {})",
+                idDonacion, donacion.getTipoEstadoDonacion(), idNecesidad, idEntidad);
             throw new ConflictoException("La donación no está en depósito, no se puede asignar.");
         }
         enDeposito.asignar(donacion);
         avisador.alAsignar(realizada);
         guardarRealizada(realizada);
         gestorDonaciones.guardar(donacion);
+        log.info("Asignación confirmada: donación {}, necesidad {}, entidad {}; estado EN_DEPOSITO -> ASIGNADO",
+            idDonacion, idNecesidad, idEntidad);
         return realizada;
     }
 

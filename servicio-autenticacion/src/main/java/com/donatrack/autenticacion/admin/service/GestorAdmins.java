@@ -3,6 +3,8 @@ package com.donatrack.autenticacion.admin.service;
 import java.util.Comparator;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.donatrack.autenticacion.admin.dto.AdminResponse;
@@ -21,6 +23,8 @@ import com.donatrack.autenticacion.usuario.service.GestorUsuarios;
 /** ABML de las personas administradoras. Todo vive en Keycloak: usuarios con el rol ADMIN. */
 @Service
 public class GestorAdmins {
+
+    private static final Logger log = LoggerFactory.getLogger(GestorAdmins.class);
 
     private final KeycloakAdmin keycloak;
     private final GestorUsuarios gestorUsuarios;
@@ -41,10 +45,12 @@ public class GestorAdmins {
             UsuarioCreado creado = gestorUsuarios.crearConContrasenaTemporal(
                 pedido.email(), pedido.nombre(), pedido.apellido(), Rol.ADMIN);
             notificaciones.enviarBienvenida(creado.email(), creado.contrasenaTemporal());
+            log.info("Alta de admin {} con contraseña temporal", creado.idUsuario());
             return AdminResponse.de(admin(creado.idUsuario()));
         }
         String id = gestorUsuarios.crear(
             new NuevoUsuario(pedido.email(), pedido.nombre(), pedido.apellido(), pedido.contrasena()), Rol.ADMIN);
+        log.info("Alta de admin {}", id);
         return AdminResponse.de(admin(id));
     }
 
@@ -73,6 +79,7 @@ public class GestorAdmins {
             throw new ConflictoException("El admin " + id + " está dado de baja.");
         }
         keycloak.actualizarDatos(id, pedido.email(), pedido.nombre(), pedido.apellido());
+        log.info("Admin {} modificado", id);
         return AdminResponse.de(admin(id));
     }
 
@@ -82,6 +89,7 @@ public class GestorAdmins {
             throw new ConflictoException("El admin " + id + " no está dado de baja.");
         }
         keycloak.habilitar(id);
+        log.info("Admin {} reactivado", id);
         return AdminResponse.de(admin(id));
     }
 
@@ -95,6 +103,7 @@ public class GestorAdmins {
             throw new ConflictoException("No se puede dar de baja al último admin activo.");
         }
         keycloak.darDeBaja(id);
+        log.info("Admin {} dado de baja", id);
     }
 
     private Usuario admin(String id) {

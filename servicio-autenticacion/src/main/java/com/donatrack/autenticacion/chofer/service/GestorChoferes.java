@@ -3,6 +3,8 @@ package com.donatrack.autenticacion.chofer.service;
 import java.util.Comparator;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.donatrack.autenticacion.chofer.dto.ChoferResponse;
@@ -20,6 +22,8 @@ import com.donatrack.autenticacion.usuario.service.UsuarioCreado;
 @Service
 public class GestorChoferes {
 
+    private static final Logger log = LoggerFactory.getLogger(GestorChoferes.class);
+
     private final KeycloakAdmin keycloak;
     private final GestorUsuarios gestorUsuarios;
     private final PublicadorNotificaciones notificaciones;
@@ -34,6 +38,7 @@ public class GestorChoferes {
         UsuarioCreado creado = gestorUsuarios.crearConContrasenaTemporal(
             pedido.email(), pedido.nombre(), pedido.apellido(), Rol.CHOFER);
         notificaciones.enviarBienvenida(creado.email(), creado.contrasenaTemporal());
+        log.info("Alta de chofer {}", creado.idUsuario());
         return ChoferResponse.de(chofer(creado.idUsuario()));
     }
 
@@ -61,6 +66,7 @@ public class GestorChoferes {
             throw new ConflictoException("El chofer " + id + " está dado de baja.");
         }
         keycloak.actualizarDatos(id, pedido.email(), pedido.nombre(), pedido.apellido());
+        log.info("Chofer {} modificado", id);
         return ChoferResponse.de(chofer(id));
     }
 
@@ -70,6 +76,7 @@ public class GestorChoferes {
             throw new ConflictoException("El chofer " + id + " no está dado de baja.");
         }
         keycloak.habilitar(id);
+        log.info("Chofer {} reactivado", id);
         return ChoferResponse.de(chofer(id));
     }
 
@@ -78,6 +85,7 @@ public class GestorChoferes {
             throw new ConflictoException("El chofer " + id + " ya está dado de baja.");
         }
         keycloak.darDeBaja(id);
+        log.info("Chofer {} dado de baja", id);
     }
 
     private Usuario chofer(String id) {

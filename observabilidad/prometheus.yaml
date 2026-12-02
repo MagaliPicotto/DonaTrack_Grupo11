@@ -1,0 +1,27 @@
+# Prometheus del contenedor "observabilidad" (grafana/otel-lgtm): reemplaza /otel-lgtm/prometheus.yaml.
+# Mantiene lo de la imagen (recibir métricas por OpenTelemetry) y suma la lectura de node-exporter.
+global:
+  scrape_interval: 15s
+  scrape_native_histograms: true
+
+otlp:
+  keep_identifying_resource_attributes: true
+  # Atributos de cada servicio que pasan a ser etiquetas de sus métricas.
+  promote_resource_attributes:
+    - service.instance.id
+    - service.name
+    - service.namespace
+    - service.version
+    - deployment.environment
+    - deployment.environment.name
+    - host.name
+    - container.name
+
+storage:
+  tsdb:
+    out_of_order_time_window: 10m
+
+scrape_configs:
+  - job_name: node-exporter
+    static_configs:
+      - targets: ["node-exporter:9100"]

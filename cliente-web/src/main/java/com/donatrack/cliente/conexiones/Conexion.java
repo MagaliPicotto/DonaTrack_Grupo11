@@ -150,12 +150,13 @@ public abstract class Conexion {
     }
 
     /**
-     * Deja constancia en el log (servicio, método, ruta y estado; sin query params ni body), deja el aviso listo
+     * Deja constancia en el log (servicio, método, ruta, estado y tipo de falla; sin query params, body ni mensaje), deja el aviso listo
      * (salvo {@link #sinAviso()}) y arma la excepción que el llamador lanza.
      */
     private ConexionException fallar(HttpMethod metodo, String url, int estado, String mensaje, Throwable causa) {
+        // Sin el mensaje ni la causa completa: pueden traer el cuerpo de la respuesta (con datos personales).
         LOG.warn("Falló la conexión con {}: {} {} -> {} ({})", servicio, metodo, url,
-                estado == 0 ? "sin respuesta" : estado, mensaje, causa);
+                estado == 0 ? "sin respuesta" : estado, causa == null ? "URL no configurada" : causa.getClass().getSimpleName());
         if (mostrarAviso) {
             AvisosConexion.agregar(mensaje);
         }

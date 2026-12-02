@@ -1,5 +1,8 @@
 package com.donatrack.cliente.publico.web;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.web.servlet.error.DefaultErrorAttributes;
 import org.springframework.boot.web.servlet.error.ErrorController;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -19,9 +22,19 @@ import jakarta.servlet.http.HttpServletResponse;
 @Controller
 public class ErroresController implements ErrorController {
 
+    private static final Logger log = LoggerFactory.getLogger(ErroresController.class);
+
     @RequestMapping("/error")
     public String error(HttpServletRequest pedido, HttpServletResponse respuesta, Model model) {
         int estado = estado(pedido);
+        if (estado >= 500) {
+            Object excepcion = pedido.getAttribute(RequestDispatcher.ERROR_EXCEPTION);
+            if (excepcion == null) {
+                excepcion = pedido.getAttribute(DefaultErrorAttributes.class.getName() + ".ERROR");
+            }
+            log.error("Error {} al atender {}", estado, pedido.getAttribute(RequestDispatcher.ERROR_REQUEST_URI),
+                excepcion instanceof Throwable causa ? causa : null);
+        }
         respuesta.setStatus(estado);
         Error error = Error.de(estado);
         model.addAttribute("errorEstado", estado);

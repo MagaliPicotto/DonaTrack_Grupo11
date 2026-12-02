@@ -6,9 +6,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 
 import com.donaciones.serviciodonacionesydonantes.plugins.InterceptorTokenInterno;
@@ -19,6 +22,8 @@ import com.donaciones.serviciodonacionesydonantes.plugins.broker.dto.EntregaDeDo
 
 @Service
 public class BrokerLogisticaClient {
+    private static final Logger log = LoggerFactory.getLogger(BrokerLogisticaClient.class);
+
     private final RestTemplate restTemplate;
 
     @Value("${app.broker.url}")
@@ -36,7 +41,7 @@ public class BrokerLogisticaClient {
         try {
             restTemplate.postForEntity(endpoint, body, Void.class);
         } catch (RestClientException e) {
-            System.err.println("Error al enviar asignación al servicio de logística: " + e.getMessage());
+            log.error("Falló la llamada al broker de logística: operación=cargarAsignacion, donación={}, estado={}", id, estado(e));
             throw new RuntimeException("No se pudo enviar la asignación a logística", e);
         }
     }
@@ -56,6 +61,7 @@ public class BrokerLogisticaClient {
                 .filter(entrega -> entrega.idsDonaciones() != null && entrega.idsDonaciones().contains(idDonacion))
                 .findFirst();
         } catch (RestClientException e) {
+            log.error("Falló la llamada al broker de logística: operación=buscarEntregaPorDonacion, donación={}, estado={}", idDonacion, estado(e));
             throw new ServicioExternoException("No se pudo consultar la entrega en logística", e);
         }
     }
@@ -65,6 +71,7 @@ public class BrokerLogisticaClient {
         try {
             restTemplate.postForEntity(url + "/entregas/" + idEntrega + "/recibida", Map.of("foto", foto), String.class);
         } catch (RestClientException e) {
+            log.error("Falló la llamada al broker de logística: operación=confirmarRecepcion, entrega={}, estado={}", idEntrega, estado(e));
             throw new ServicioExternoException("No se pudo confirmar la recepción en logística", e);
         }
     }
@@ -74,6 +81,7 @@ public class BrokerLogisticaClient {
         try {
             restTemplate.postForEntity(url + "/entregas/" + idEntrega + "/pendiente", null, String.class);
         } catch (RestClientException e) {
+            log.error("Falló la llamada al broker de logística: operación=marcarPendiente, entrega={}, estado={}", idEntrega, estado(e));
             throw new ServicioExternoException("No se pudo devolver la entrega a pendiente en logística", e);
         }
     }
@@ -83,6 +91,7 @@ public class BrokerLogisticaClient {
         try {
             restTemplate.postForEntity(url + "/entregas/" + idEntrega + "/no-recibida", null, String.class);
         } catch (RestClientException e) {
+            log.error("Falló la llamada al broker de logística: operación=marcarNoRecibida, entrega={}, estado={}", idEntrega, estado(e));
             throw new ServicioExternoException("No se pudo marcar la entrega como no recibida en logística", e);
         }
     }
@@ -94,8 +103,15 @@ public class BrokerLogisticaClient {
             UUID[] ids = restTemplate.getForObject(endpoint, UUID[].class);
             return ids == null ? List.of() : List.of(ids);
         } catch (RestClientException e) {
-            System.err.println("Error al consultar donaciones listas para entrega: " + e.getMessage());
+            log.error("Falló la llamada al broker de logística: operación=buscarDonacionesListasParaEntrega, estado={}", estado(e));
             throw new RuntimeException("No se pudo consultar las donaciones listas para entrega", e);
         }
+    }
+
+    /** Estado HTTP de la respuesta del broker, o "sin respuesta" si no se pudo conectar. */
+    private static String estado(RestClientException e) {
+        return e instanceof RestClientResponseException respuesta
+            ? String.valueOf(respuesta.getStatusCode().value())
+            : "sin respuesta (" + e.getClass().getSimpleName() + ")";
     }
 }

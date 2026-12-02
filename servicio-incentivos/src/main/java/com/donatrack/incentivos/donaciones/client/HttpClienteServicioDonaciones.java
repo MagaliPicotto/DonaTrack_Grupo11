@@ -14,18 +14,26 @@ import com.donatrack.incentivos.donaciones.dominio.TipoContacto;
 import com.donatrack.incentivos.perfil.dominio.Documento;
 import com.donatrack.incentivos.perfil.dominio.TipoDocumento;
 import com.donatrack.incentivos.config.InterceptorTokenInterno;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpRequest;
+import org.springframework.http.client.ClientHttpRequestExecution;
+import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 @Component
 public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones {
+
+    private static final Logger log = LoggerFactory.getLogger(HttpClienteServicioDonaciones.class);
 
     // Máximo que acepta donaciones por página.
     private static final int TAMANIO_PAGINA_SISTEMA = 100;
@@ -42,7 +50,27 @@ public class HttpClienteServicioDonaciones implements ClienteServicioDonaciones 
         this.restClient = restClientBuilder.clone()
             .baseUrl(properties.getUrl())
             .requestInterceptor(tokenInterno)
+            .requestInterceptor(HttpClienteServicioDonaciones::registrarFallas)
             .build();
+    }
+
+    /** Deja en el log las llamadas a donaciones que fallan (sin cambiar la respuesta ni la excepción). */
+    private static ClientHttpResponse registrarFallas(HttpRequest pedido, byte[] cuerpo,
+            ClientHttpRequestExecution ejecucion) throws IOException {
+        try {
+            ClientHttpResponse respuesta = ejecucion.execute(pedido, cuerpo);
+            int estado = respuesta.getStatusCode().value();
+            if (estado >= 500) {
+                log.warn("Donaciones respondió {} a {} {}", estado, pedido.getMethod(), pedido.getURI().getPath());
+            } else if (estado >= 400) {
+                log.debug("Donaciones respondió {} a {} {}", estado, pedido.getMethod(), pedido.getURI().getPath());
+            }
+            return respuesta;
+        } catch (IOException e) {
+            log.error("Donaciones no respondió a {} {}: {}", pedido.getMethod(), pedido.getURI().getPath(),
+                e.getClass().getSimpleName());
+            throw e;
+        }
     }
 
     @Override
