@@ -34,6 +34,14 @@ public class AsignacionRepositoryEnMemoria implements AsignacionRepository {
     }
 
     @Override
+    public List<Asignacion> buscarPorDonaciones(java.util.Collection<UUID> idsDonaciones) {
+        return this.realizadas.stream()
+                .filter(asignacion -> asignacion.getDonacion() != null
+                        && idsDonaciones.contains(asignacion.getDonacion().getId()))
+                .toList();
+    }
+
+    @Override
     public List<Asignacion> listarPorNecesidad(UUID idNecesidad) {
         return this.realizadas.stream()
                 .filter(asignacion -> asignacion.getNecesidad() != null

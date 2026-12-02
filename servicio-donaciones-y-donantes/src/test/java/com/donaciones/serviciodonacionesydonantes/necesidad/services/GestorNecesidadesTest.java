@@ -72,6 +72,22 @@ class GestorNecesidadesTest {
         return new NecesidadExtraordinariaDto(subcategoria, "Abrigos por ola de frío", cantidad, "Emergencia");
     }
 
+    // --- Listado de entidades
+
+    @Test
+    void contarVigentesPorEntidad_unaSolaBusquedaParaTodasYSinVolverABuscarLaEntidad() {
+        gestor.crearNecesidad(recurrente(null), ID_ENTIDAD);
+        gestor.crearNecesidad(extraordinaria("Leche", 30f), ID_ENTIDAD);
+        UUID otra = UUID.randomUUID();
+        org.mockito.Mockito.clearInvocations(gestorEntidades);
+
+        java.util.Map<UUID, Long> vigentes = gestor.contarVigentesPorEntidad(List.of(ID_ENTIDAD, otra));
+
+        assertEquals(2L, vigentes.get(ID_ENTIDAD));
+        assertFalse(vigentes.containsKey(otra));
+        org.mockito.Mockito.verifyNoInteractions(gestorEntidades);
+    }
+
     // --- Crear
 
     @Test
@@ -320,6 +336,13 @@ class GestorNecesidadesTest {
         @Override
         public List<Necesidad> buscarTodas() {
             return List.copyOf(porId.values());
+        }
+
+        @Override
+        public List<Necesidad> buscarPorEntidades(java.util.Collection<UUID> idsEntidades) {
+            return porId.values().stream()
+                .filter(n -> n.entidadBeneficiaria() != null && idsEntidades.contains(n.entidadBeneficiaria().getId()))
+                .toList();
         }
 
         @Override

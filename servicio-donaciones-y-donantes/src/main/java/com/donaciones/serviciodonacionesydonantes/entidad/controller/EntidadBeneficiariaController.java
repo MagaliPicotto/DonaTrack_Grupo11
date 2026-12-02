@@ -110,8 +110,14 @@ public class EntidadBeneficiariaController {
             @Parameter(description = "Número de página, empieza en 0.") @RequestParam(defaultValue = "0") int pagina,
             @Parameter(description = "Elementos por página (1 a 100).") @RequestParam(defaultValue = "20") int tamanio) {
         PaginaResponse.validar(pagina, tamanio);
-        List<EntidadResponse> contenido = gestorEntidadesBeneficiarias.buscarPagina(q, bajas(estado), OrdenListado.de(orden, direccion), pagina, tamanio).stream()
-            .map(this::respuesta)
+        List<EntidadBeneficiaria> entidades = gestorEntidadesBeneficiarias.buscarPagina(q, bajas(estado), OrdenListado.de(orden, direccion), pagina, tamanio);
+        // Las entregas y las necesidades de toda la página en una consulta cada una (antes, por entidad).
+        List<UUID> ids = entidades.stream().map(EntidadBeneficiaria::getId).toList();
+        var entregas = gestorDonaciones.entregasPorEntidad(ids);
+        var vigentes = gestorNecesidades.contarVigentesPorEntidad(ids);
+        List<EntidadResponse> contenido = entidades.stream()
+            .map(entidad -> respuesta(entidad, vigentes.getOrDefault(entidad.getId(), 0L), entregas.getOrDefault(entidad.getId(),
+                com.donaciones.serviciodonacionesydonantes.donaciones.repositories.EntregasDeEntidad.NINGUNA)))
             .toList();
         return PaginaResponse.de(contenido, pagina, tamanio, gestorEntidadesBeneficiarias.contar(q, bajas(estado)));
     }
@@ -123,12 +129,18 @@ public class EntidadBeneficiariaController {
         return ResponseEntity.ok(respuesta(gestorEntidadesBeneficiarias.obtenerPorId(id)));
     }
 
-    /** Arma la respuesta con los contadores: necesidades activas sin cubrir y donaciones ya entregadas. */
+    /** Respuesta de una sola entidad (detalle, alta, edición). */
     private EntidadResponse respuesta(EntidadBeneficiaria entidad) {
-        long necesidadesVigentes = gestorNecesidades.listarNecesidadesDeEntidad(entidad.getId(), true, false).size();
-        long donacionesRecibidas = gestorDonaciones.contarDonacionesIndependientes(new FiltroDonaciones(
-            null, entidad.getId(), TipoEstadoDonacion.ENTREGADO, null, null, null, null, null, null, null));
-        return EntidadResponse.de(entidad, necesidadesVigentes, donacionesRecibidas);
+        List<UUID> id = List.of(entidad.getId());
+        return respuesta(entidad, gestorNecesidades.contarVigentesPorEntidad(id).getOrDefault(entidad.getId(), 0L),
+            gestorDonaciones.entregasPorEntidad(id).getOrDefault(entidad.getId(),
+                com.donaciones.serviciodonacionesydonantes.donaciones.repositories.EntregasDeEntidad.NINGUNA));
+    }
+
+    /** Arma la respuesta: necesidades activas sin cubrir, donaciones ya entregadas y fecha de la última entrega. */
+    private EntidadResponse respuesta(EntidadBeneficiaria entidad, long necesidadesVigentes,
+                                      com.donaciones.serviciodonacionesydonantes.donaciones.repositories.EntregasDeEntidad entregas) {
+        return EntidadResponse.de(entidad, necesidadesVigentes, entregas.cantidad(), entregas.ultimaEntrega());
     }
 
     @Roles({Rol.ADMIN, Rol.ENTIDAD_BENEFICIARIA})

@@ -99,6 +99,28 @@ public class GestorAsignacion {
         return this.realizadas.buscarPorDonacion(idDonacion);
     }
 
+    /**
+     * Asignación de cada donación (una sola consulta para todas). Si una donación se asignó más de una vez (por
+     * ejemplo, después de una entrega fallida), queda la más reciente. Las que no tienen asignación no aparecen.
+     */
+    public java.util.Map<UUID, Asignacion> buscarRealizadas(java.util.Collection<UUID> idsDonaciones) {
+        java.util.Map<UUID, Asignacion> porDonacion = new java.util.HashMap<>();
+        for (Asignacion asignacion : this.realizadas.buscarPorDonaciones(idsDonaciones)) {
+            porDonacion.merge(asignacion.getDonacion().getId(), asignacion, GestorAsignacion::masReciente);
+        }
+        return porDonacion;
+    }
+
+    private static Asignacion masReciente(Asignacion a, Asignacion b) {
+        if (a.getFecha() == null) {
+            return b;
+        }
+        if (b.getFecha() == null) {
+            return a;
+        }
+        return b.getFecha().isAfter(a.getFecha()) ? b : a;
+    }
+
     /** Suma lo asignado a esta necesidad. desde/hasta (inclusivos) pueden ser null para no acotar. */
     public float cantidadAsignada(Necesidad necesidad, LocalDate desde, LocalDate hasta) {
         if (necesidad == null || necesidad.getId() == null) {

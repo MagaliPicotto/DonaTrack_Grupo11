@@ -29,11 +29,18 @@ public class DonacionResponseMapper {
         this.gestorAsignacion = gestorAsignacion;
     }
 
+    /** Una sola donación (detalle): busca su asignación. Para listas usar {@link #de(List)}. */
     public DonacionResponse de(DonacionIndependiente donacion) {
+        return de(donacion, gestorAsignacion.buscarRealizada(donacion.getId()).orElse(null));
+    }
+
+    private DonacionResponse de(DonacionIndependiente donacion, Asignacion asignacion) {
         Subcategoria subcategoria = donacion.getSubcategoria();
-        Asignacion asignacion = gestorAsignacion.buscarRealizada(donacion.getId()).orElse(null);
         EntidadBeneficiaria entidad = asignacion == null ? null : asignacion.getEntidad();
         Entregado entregado = donacion.estadoActual() instanceof Entregado e ? e : null;
+        // El estado actual ya está cargado: el motivo de una entrega fallida no requiere otra consulta.
+        String motivoFallida = donacion.estadoActual()
+            instanceof com.donaciones.serviciodonacionesydonantes.donaciones.models.EntregaFallida f ? f.getJustificacion() : null;
 
         return new DonacionResponse(
             donacion.getId(),
@@ -52,12 +59,22 @@ public class DonacionResponseMapper {
             entidad == null ? null : entidad.getPersonaJuridica().getRazonSocial(),
             entidad == null ? null : entidad.getPersonaJuridica().getDocumento().getDetalle(),
             entregado == null ? null : entregado.getRutaFotoEntrega(),
-            bienes(donacion.getBienes())
+            bienes(donacion.getBienes()),
+            motivoFallida
         );
     }
 
+    /**
+     * Una lista de donaciones: las asignaciones de todas se buscan en una sola consulta (antes era una consulta por
+     * donación).
+     */
     public List<DonacionResponse> de(List<DonacionIndependiente> donaciones) {
-        return donaciones.stream().map(this::de).toList();
+        if (donaciones.isEmpty()) {
+            return List.of();
+        }
+        java.util.Map<java.util.UUID, Asignacion> asignaciones = gestorAsignacion.buscarRealizadas(
+            donaciones.stream().map(DonacionIndependiente::getId).toList());
+        return donaciones.stream().map(d -> de(d, asignaciones.get(d.getId()))).toList();
     }
 
     public List<BienResponse> bienes(List<Bien> bienes) {

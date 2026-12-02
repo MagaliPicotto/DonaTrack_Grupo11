@@ -13,7 +13,7 @@ import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica
 /**
  * Entidad beneficiaria para la API. Las necesidades se consultan en /entidades/{id}/necesidades.
  * necesidadesVigentes: activas y sin cubrir. donacionesRecibidas: asignadas a la entidad y ya entregadas.
- * fechaBaja: null si está activa.
+ * fechaBaja: null si está activa. fechaUltimaEntrega: la última vez que recibió una donación (null si nunca).
  */
 public record EntidadResponse(
     UUID id,
@@ -25,10 +25,16 @@ public record EntidadResponse(
     List<ContactoDto> contactos,
     long necesidadesVigentes,
     long donacionesRecibidas,
-    LocalDate fechaBaja
+    LocalDate fechaBaja,
+    LocalDate fechaUltimaEntrega
 ) {
 
     public static EntidadResponse de(EntidadBeneficiaria entidad, long necesidadesVigentes, long donacionesRecibidas) {
+        return de(entidad, necesidadesVigentes, donacionesRecibidas, null);
+    }
+
+    public static EntidadResponse de(EntidadBeneficiaria entidad, long necesidadesVigentes, long donacionesRecibidas,
+                                     LocalDate fechaUltimaEntrega) {
         PersonaJuridica persona = entidad.getPersonaJuridica();
         return new EntidadResponse(
             entidad.getId(),
@@ -40,7 +46,8 @@ public record EntidadResponse(
             ContactoDto.de(persona),
             necesidadesVigentes,
             donacionesRecibidas,
-            entidad.getFechaBaja()
+            entidad.getFechaBaja(),
+            fechaUltimaEntrega
         );
     }
 }

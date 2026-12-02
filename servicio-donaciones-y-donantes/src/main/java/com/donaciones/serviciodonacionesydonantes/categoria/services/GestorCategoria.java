@@ -60,6 +60,11 @@ public class GestorCategoria {
         return subcategoriaRepository.guardar(subcategoria);
     }
 
+    /** Todas las subcategorías de todas las categorías (cada una con su categoría y unidad de medida). */
+    public List<Subcategoria> obtenerTodasLasSubcategorias() {
+        return subcategoriaRepository.listarTodas();
+    }
+
     public List<Subcategoria> obtenerSubcategorias(String nombreCategoria) {
         if (obtenerPorNombre(nombreCategoria) == null) {
             return null;

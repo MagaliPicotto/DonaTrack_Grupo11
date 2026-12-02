@@ -143,9 +143,7 @@ public class DonacionesController {
         // agregarDonacion actualiza ultimaInteraccion y limpia notificadoPorInactividad: hay que persistirlo.
         donanteService.guardar(donante);
 
-        List<DonacionResponse> donacionesIndependientes = donacion.getSegmentaciones().stream()
-            .map(segmento -> donacionResponseMapper.de(segmento))
-            .toList();
+        List<DonacionResponse> donacionesIndependientes = donacionResponseMapper.de(donacion.getSegmentaciones());
         DonacionRegistradaResponse respuesta = new DonacionRegistradaResponse(
             donacion.getId(),
             idDonante,
@@ -168,10 +166,8 @@ public class DonacionesController {
     ) {
         verificadorPropiedad.exigirDonante(idDonante);
         Donante donante = donanteService.buscarPorId(idDonante);
-        return gestorDonaciones.obtenerDonacionesIndependientes(
-                donante, fechaDesde, fechaHasta, estado, categoria, subcategoria).stream()
-            .map(donacion -> donacionResponseMapper.de(donacion))
-            .toList();
+        return donacionResponseMapper.de(gestorDonaciones.obtenerDonacionesIndependientes(
+                donante, fechaDesde, fechaHasta, estado, categoria, subcategoria));
     }
 
     @Publico
@@ -204,8 +200,8 @@ public class DonacionesController {
             idDonante, idEntidad, estado, categoria, subcategoria, fechaDesde, fechaHasta, entregadaDesde, entregadaHasta, ids,
             vencimientoDesde, vencimientoHasta, sinVencimiento, OrdenListado.de(orden, direccion));
         boolean conDonante = puedeVerTodasLasDonaciones();
-        List<DonacionResponse> contenido = gestorDonaciones.buscarDonacionesIndependientes(filtro, pagina, tamanio).stream()
-            .map(donacion -> donacionResponseMapper.de(donacion))
+        List<DonacionResponse> contenido = donacionResponseMapper.de(
+                gestorDonaciones.buscarDonacionesIndependientes(filtro, pagina, tamanio)).stream()
             // El nombre del donante solo lo ven el admin y los servicios (el listado es público para la landing).
             .map(respuesta -> conDonante ? respuesta : respuesta.sinNombreDonante())
             .toList();

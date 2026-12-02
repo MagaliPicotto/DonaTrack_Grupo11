@@ -28,6 +28,9 @@ public interface NecesidadRepository {
     /** Necesidades (activas o no) de una entidad, por id de entidad. */
     List<Necesidad> buscarPorEntidad(UUID idEntidad);
 
+    /** Necesidades de varias entidades en una sola consulta. */
+    List<Necesidad> buscarPorEntidades(java.util.Collection<UUID> idsEntidades);
+
     /** Para el job que cierra períodos vencidos. */
     List<NecesidadRecurrente> buscarRecurrentes();
 }
