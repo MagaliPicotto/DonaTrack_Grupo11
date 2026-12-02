@@ -32,6 +32,8 @@
                 <p class="dt-login__olvido text-body-sm"><a th:href="@{/recuperar-contrasena}">Olvidé mi contraseña</a></p>
                 <th:block th:replace="~{fragments/button :: boton(texto='Ingresar', variante='primary', tamano='lg', tipo='submit', href=${null}, bloque=true, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer='arrow-right')}"/>
             </form>
+            <p class="dt-login__separador text-body-sm text-muted"><span>o</span></p>
+            <th:block th:replace="~{fragments/button :: boton(texto='Continuar con Google', variante='outline', tamano='lg', tipo=null, href=@{/login/google}, bloque=true, deshabilitado=null, id='ingresar-google', clase=null, ariaLabel=null, icono=null, iconoDer=null)}"/>
             <p class="dt-auth__pie dt-login__registro text-body-sm">
                 ¿No tenés cuenta? <a th:href="@{/registro}">Registrate como donante o como entidad</a>
             </p>

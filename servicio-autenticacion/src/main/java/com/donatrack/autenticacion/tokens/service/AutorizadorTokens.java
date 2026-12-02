@@ -21,6 +21,8 @@ import com.donatrack.autenticacion.tokens.dto.AutorizacionResponse;
 public class AutorizadorTokens {
 
     private static final String SERVICIO = "SERVICIO";
+    /** Usuario sin rol de DonaTrack: entró con Google y todavía no completó su registro. */
+    static final String REGISTRO_PENDIENTE = "REGISTRO_PENDIENTE";
 
     private final byte[] tokenInterno;
     private final ValidadorTokens validadorTokens;
@@ -47,10 +49,11 @@ public class AutorizadorTokens {
             return new AutorizacionResponse(null, null, SERVICIO);
         }
         ResultadoValidacion resultado = validadorTokens.validar(token);
-        if (!resultado.activo() || resultado.rol() == null) {
+        if (!resultado.activo()) {
             throw new CredencialesInvalidasException("El token es inválido, venció o la sesión fue cerrada.");
         }
-        return new AutorizacionResponse(resultado.idUsuario(), resultado.email(), resultado.rol());
+        String rol = resultado.rol() == null ? REGISTRO_PENDIENTE : resultado.rol();
+        return new AutorizacionResponse(resultado.idUsuario(), resultado.email(), rol);
     }
 
     /** Comparación en tiempo constante, para no dar pistas del token interno por el tiempo de respuesta. */

@@ -2,6 +2,8 @@ package com.donatrack.autenticacion.keycloak.client;
 
 import java.util.List;
 
+import org.springframework.web.util.UriComponentsBuilder;
+
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
@@ -12,6 +14,7 @@ import org.springframework.web.client.RestClientException;
 
 import com.donatrack.autenticacion.config.KeycloakProperties;
 import com.donatrack.autenticacion.excepciones.CredencialesInvalidasException;
+import com.donatrack.autenticacion.excepciones.NoEncontradoException;
 import com.donatrack.autenticacion.excepciones.ServicioExternoException;
 import com.donatrack.autenticacion.keycloak.client.dto.Introspeccion;
 import com.donatrack.autenticacion.keycloak.client.dto.TokensKeycloak;
@@ -40,6 +43,34 @@ public class HttpKeycloakOidc implements KeycloakOidc {
         formulario.add("password", contrasena);
         formulario.add("scope", "openid");
         return pedirTokens(formulario, "Email o contraseña incorrectos.");
+    }
+
+    @Override
+    public String urlInicioConGoogle(String redirectUri, String state) {
+        if (!propiedades.googleConfigurado()) {
+            throw new NoEncontradoException("El inicio de sesión con Google no está configurado.");
+        }
+        return UriComponentsBuilder.fromUriString(propiedades.urlPublica())
+            .path("/realms/{realm}/protocol/openid-connect/auth")
+            .queryParam("client_id", propiedades.loginClientId())
+            .queryParam("redirect_uri", redirectUri)
+            .queryParam("response_type", "code")
+            .queryParam("scope", "openid email profile")
+            .queryParam("state", state)
+            // Va directo a Google, sin mostrar la pantalla de login de Keycloak.
+            .queryParam("kc_idp_hint", "google")
+            .encode()
+            .buildAndExpand(propiedades.realm())
+            .toUriString();
+    }
+
+    @Override
+    public TokensKeycloak canjearCodigo(String codigo, String redirectUri) {
+        MultiValueMap<String, String> formulario = formularioCliente();
+        formulario.add("grant_type", "authorization_code");
+        formulario.add("code", codigo);
+        formulario.add("redirect_uri", redirectUri);
+        return pedirTokens(formulario, "No se pudo iniciar sesión con Google. Probá de nuevo.");
     }
 
     @Override

@@ -24,6 +24,12 @@ public record RegistroDonanteForm(
     String confirmacion
 ) {
 
+    /** El mismo formulario con el email de la cuenta (al completar el registro no se puede cambiar). */
+    public RegistroDonanteForm conEmail(String emailCuenta) {
+        return new RegistroDonanteForm(nombre, apellido, fechaNacimiento, genero, tipoDocumento, documento, emailCuenta,
+            telefono, calle, numero, ciudad, provincia, codigoPostal, null, null);
+    }
+
     public Map<String, Object> datos() {
         Map<String, Object> humana = new HashMap<>();
         humana.put("nombre", nombre);

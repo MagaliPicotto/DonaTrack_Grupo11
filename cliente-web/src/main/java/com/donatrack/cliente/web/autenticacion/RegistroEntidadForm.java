@@ -20,6 +20,12 @@ public record RegistroEntidadForm(
     String confirmacion
 ) {
 
+    /** El mismo formulario con el email de la cuenta (al completar el registro no se puede cambiar). */
+    public RegistroEntidadForm conEmail(String emailCuenta) {
+        return new RegistroEntidadForm(razonSocial, tipoJuridico, rubro, cuit, emailCuenta, telefono, calle, numero,
+            ciudad, provincia, codigoPostal, null, null);
+    }
+
     public Map<String, Object> datos() {
         Map<String, Object> datos = new HashMap<>();
         datos.put("razonSocial", razonSocial);

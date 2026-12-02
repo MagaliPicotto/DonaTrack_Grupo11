@@ -8,6 +8,7 @@ import com.donatrack.autenticacion.autorizacion.models.Rol;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.DeleteMapping;
 
 import com.donatrack.autenticacion.usuario.dto.AltaUsuarioLote;
+import com.donatrack.autenticacion.usuario.dto.AsignacionRolRequest;
 import com.donatrack.autenticacion.usuario.dto.AltaUsuarioRequest;
 import com.donatrack.autenticacion.usuario.dto.AltaUsuarioResponse;
 import com.donatrack.autenticacion.usuario.dto.CambioEmailRequest;
@@ -79,6 +81,15 @@ public class UsuariosInternosController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void habilitar(@PathVariable String id) {
         gestor.habilitar(id);
+    }
+
+    @Operation(summary = "Asignar el rol al completar el registro (uso interno)",
+        description = "Lo usa donaciones cuando alguien que entró con Google completa sus datos. Solo DONANTE o "
+            + "ENTIDAD_BENEFICIARIA y solo a un usuario sin rol (409 si ya tiene otro; si tiene el mismo, no hace nada).")
+    @PutMapping("/{id}/rol")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void asignarRol(@PathVariable String id, @Valid @RequestBody AsignacionRolRequest pedido) {
+        gestor.asignarRolDeRegistro(id, pedido.rol());
     }
 
     @Operation(summary = "Cambiar el email de un usuario (uso interno)", description = "409 si el email ya lo usa otro.")

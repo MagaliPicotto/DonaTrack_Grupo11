@@ -657,6 +657,9 @@ label.dt-btn { cursor: pointer; }
 .dt-login { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 48px; align-items: stretch; padding-block: 48px; }
 .dt-login__tarjeta { padding: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-card); }
 .dt-login__olvido { margin-top: -8px; text-align: right; }
+/* "o" entre el formulario y "Continuar con Google". */
+.dt-login__separador { display: flex; align-items: center; gap: 12px; margin: 0; }
+.dt-login__separador::before, .dt-login__separador::after { content: ""; flex: 1; border-top: 1px solid var(--dt-border, #e5e7eb); }
 .dt-login__olvido a, .dt-login__registro a { display: inline-flex; align-items: center; min-height: 48px; }
 .dt-login__registro { padding-top: 16px; border-top: 1px solid var(--border); text-align: center; }
 .dt-login__panel { display: flex; flex-direction: column; justify-content: center; gap: 24px; padding: 40px; border-radius: var(--radius-xl); background: var(--primary-strong); color: #fff; }

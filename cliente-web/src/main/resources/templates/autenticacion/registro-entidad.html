@@ -10,13 +10,15 @@
     <main class="container">
         <section class="dt-auth dt-auth--ancho stack">
             <div>
-                <h1 class="text-page-title dt-auth__titulo">Registro de entidad beneficiaria</h1>
+                <h1 class="text-page-title dt-auth__titulo" th:text="${completando == true ? 'Terminá de crear tu cuenta: entidad beneficiaria' : 'Registro de entidad beneficiaria'}">Registro de entidad beneficiaria</h1>
                 <p class="text-muted">Completá los datos de la organización. El email de contacto va a ser el usuario para ingresar.</p>
             </div>
             <div role="alert" th:if="${error != null}">
                 <th:block th:replace="~{fragments/callout :: aviso(tono='danger', titulo=${null}, texto=${error})}"/>
             </div>
-            <form th:action="@{/registro/entidad}" method="post" class="stack" novalidate>
+            <form th:action="${completando == true} ? @{/registro/completar/entidad} : @{/registro/entidad}" method="post" class="stack" novalidate>
+                <!-- Al completar el registro tras entrar con Google, el email es el de la cuenta y no se cambia. -->
+                <input type="hidden" name="email" th:if="${completando == true}" th:value="${emailCuenta}"/>
                 <h2 class="text-card-title">Datos de la organización</h2>
                 <div class="grid grid-2">
                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Razón social', paraId='razonSocial', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='razonSocial', nombre='razonSocial', tipo='text', valor=${form?.razonSocial()}, icono=${null}, placeholder=${null}, autocomplete='organization', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
@@ -26,7 +28,7 @@
                 </div>
                 <h2 class="text-card-title mt-4">Contacto</h2>
                 <div class="grid grid-2">
-                <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo electrónico', paraId='email', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='email', nombre='email', tipo='email', valor=${form?.email()}, icono='mail', placeholder=${null}, autocomplete='email', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo electrónico', paraId='email', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='email', nombre='email', tipo='email', valor=${completando == true ? emailCuenta : form?.email()}, icono='mail', placeholder=${null}, autocomplete='email', obligatorio=true, invalido=${null}, deshabilitado=${completando == true})})}"/>
                 <th:block th:replace="~{fragments/field :: campo(etiqueta='WhatsApp (opcional)', tooltip='Si lo cargás, podés recibir los avisos por WhatsApp además del mail.', paraId='telefono', requerido=false, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='telefono', nombre='telefono', tipo='tel', valor=${form?.telefono()}, icono='phone', placeholder=${null}, autocomplete='tel', obligatorio=false, invalido=${null}, deshabilitado=${null})})}"/>
                 </div>
                 <h2 class="text-card-title mt-4">Dirección</h2>
@@ -36,12 +38,15 @@
                 <th:block th:replace="~{fragments/ubicacion :: provinciaCiudad(provincia=${form?.provincia()}, ciudad=${form?.ciudad()}, nombreCiudad='ciudad', etiquetaCiudad='Ciudad', error=${null})}"/>
                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Código postal', paraId='codigoPostal', requerido=false, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='codigoPostal', nombre='codigoPostal', tipo='text', valor=${form?.codigoPostal()}, icono=${null}, placeholder=${null}, autocomplete='postal-code', obligatorio=false, invalido=${null}, deshabilitado=${null})})}"/>
                 </div>
+                <th:block th:unless="${completando == true}">
                 <h2 class="text-card-title mt-4">Contraseña</h2>
                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Contraseña', tooltip='Al menos 8 caracteres. Te recomendamos combinar letras y números.', paraId='contrasena', requerido=true, ayuda='Al menos 8 caracteres.', error=${null}, control=~{fragments/input :: entradaPassword(id='contrasena', nombre='contrasena', valor=${null}, icono='lock', placeholder=${null}, autocomplete='new-password', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Repetí la contraseña', paraId='confirmacion', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entradaPassword(id='confirmacion', nombre='confirmacion', valor=${null}, icono='lock', placeholder=${null}, autocomplete='new-password', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
-                <th:block th:replace="~{fragments/button :: boton(texto='Registrar entidad', variante='primary', tamano='lg', tipo='submit', href=${null}, bloque=true, deshabilitado=${null}, id=${null}, clase='mt-4', ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+                </th:block>
+                <th:block th:replace="~{fragments/button :: boton(texto=${completando == true ? 'Terminar y entrar' : 'Registrar entidad'}, variante='primary', tamano='lg', tipo='submit', href=${null}, bloque=true, deshabilitado=${null}, id=${null}, clase='mt-4', ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
             </form>
-            <p class="dt-auth__pie text-body-sm">¿Ya tenés cuenta? <a th:href="@{/login}">Iniciá sesión</a></p>
+            <p class="dt-auth__pie text-body-sm" th:unless="${completando == true}">¿Ya tenés cuenta? <a th:href="@{/login}">Iniciá sesión</a></p>
+            <p class="dt-auth__pie text-body-sm" th:if="${completando == true}"><a th:href="@{/registro/completar}">Volver a elegir</a></p>
         </section>
     </main>
 </div>

@@ -125,6 +125,28 @@ public class ClienteAutenticacion {
         return new UsuarioLogueado(respuesta.idUsuario(), respuesta.email(), respuesta.rol());
     }
 
+    /**
+     * Le da el rol a un usuario que entró con Google y completó su registro (DONANTE o ENTIDAD_BENEFICIARIA). Si ya
+     * tiene ese rol no pasa nada. ConflictoException (409) si ya tiene otro.
+     */
+    public void asignarRol(String idUsuario, Rol rol) {
+        try {
+            restClient.put()
+                .uri("/usuarios/{id}/rol", idUsuario)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("rol", rol.name()))
+                .retrieve()
+                .toBodilessEntity();
+        } catch (HttpClientErrorException e) {
+            if (e.getStatusCode() == HttpStatus.CONFLICT) {
+                throw new ConflictoException("Tu usuario ya tiene otro rol en DonaTrack.");
+            }
+            throw new ServicioExternoException("El servicio de autenticación rechazó el rol del usuario", e);
+        } catch (RestClientException e) {
+            throw new ServicioExternoException("No se pudo asignar el rol en el servicio de autenticación", e);
+        }
+    }
+
     /** Deshabilita el usuario de una persona dada de baja. */
     public void deshabilitarUsuario(String idUsuario) {
         try {

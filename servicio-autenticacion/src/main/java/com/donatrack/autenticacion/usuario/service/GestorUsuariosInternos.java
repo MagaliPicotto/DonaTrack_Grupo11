@@ -115,6 +115,26 @@ public class GestorUsuariosInternos {
         }
     }
 
+    /**
+     * Rol de un usuario que entró con Google y acaba de completar su registro en donaciones. Solo DONANTE o
+     * ENTIDAD_BENEFICIARIA (400 si no), y solo si todavía no tiene rol: si ya tiene ese mismo no hace nada (donaciones
+     * puede reintentar), y si tiene otro → 409.
+     */
+    public void asignarRolDeRegistro(String idUsuario, com.donatrack.autenticacion.usuario.dominio.Rol rol) {
+        if (!rol.permiteRegistro()) {
+            throw new IllegalArgumentException("Al completar el registro solo se puede ser DONANTE o ENTIDAD_BENEFICIARIA.");
+        }
+        Usuario usuario = keycloak.buscar(idUsuario)
+            .orElseThrow(() -> new NoEncontradoException("No existe el usuario " + idUsuario));
+        if (usuario.getRol() == rol) {
+            return;
+        }
+        if (usuario.getRol() != null) {
+            throw new ConflictoException("El usuario ya tiene el rol " + usuario.getRol() + ".");
+        }
+        keycloak.asignarRol(idUsuario, rol);
+    }
+
     /** La persona cambió su contacto MAIL: pasa a ser su email de ingreso. ConflictoException si ya lo usa otro. */
     public void cambiarEmail(String idUsuario, String email) {
         keycloak.buscar(idUsuario).orElseThrow(() -> new NoEncontradoException("No existe el usuario " + idUsuario));

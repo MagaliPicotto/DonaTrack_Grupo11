@@ -27,9 +27,12 @@ public class SeguridadWebConfig {
         return http
             .authenticationProvider(proveedor)
             .authorizeHttpRequests(permisos -> permisos
+                // Completar el registro: solo quien entró con Google y todavía no tiene rol (va antes de /registro/**).
+                .requestMatchers(ruta.matcher("/registro/completar/**")).hasRole("REGISTRO_PENDIENTE")
                 .requestMatchers(
                     ruta.matcher("/"),
                     ruta.matcher("/login"),
+                    ruta.matcher("/login/google/**"),
                     ruta.matcher("/registro/**"),
                     ruta.matcher("/recuperar-contrasena"),
                     ruta.matcher("/restablecer-contrasena"),
@@ -67,6 +70,7 @@ public class SeguridadWebConfig {
                 .addLogoutHandler(cerrarSesionEnAutenticacion(autenticacion))
                 .logoutSuccessUrl("/?salio"))
             .addFilterAfter(new FiltroCambioContrasena(), SecurityContextHolderFilter.class)
+            .addFilterAfter(new FiltroRegistroPendiente(), FiltroCambioContrasena.class)
             .build();
     }
 
