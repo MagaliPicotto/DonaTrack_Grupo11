@@ -37,6 +37,11 @@ public class GestorRuta {
         return rutasEncontradas.isEmpty() ? null : rutasEncontradas.get(0);
         }
     
+    /** Todas las rutas de una fecha (una por camión). */
+    public List<Ruta> obtenerDelDia(LocalDate fecha) {
+        return rutaRepository.findByFecha(fecha);
+    }
+
     public List<Ruta> obtenerTodas() {
         return rutaRepository.findAll();
     }

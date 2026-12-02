@@ -21,9 +21,20 @@ public class RutaController {
         this.enrutadorRuta = enrutadorRuta;
     }
 
-    @GetMapping
+    /** Ruta de un camión: GET /rutas?patente=&fecha= (administración y chofer). */
+    @GetMapping(params = "patente")
     public ResponseEntity<String> obtenerRuta(@RequestParam String patente, @RequestParam String fecha) {
         return enrutadorRuta.obtenerRuta(patente, fecha);
+    }
+
+    /**
+     * Todas las rutas de una fecha, ya armadas (ubicación de cada camión y sus paradas con dirección, estado y
+     * donaciones): GET /rutas?fecha=. Solo administración: el chofer consulta únicamente la suya.
+     */
+    @Roles(Rol.ADMIN)
+    @GetMapping(params = "!patente")
+    public ResponseEntity<String> obtenerRutasDelDia(@RequestParam String fecha) {
+        return enrutadorRuta.obtenerRutasDelDia(fecha);
     }
 
     @GetMapping("/siguiente")

@@ -34,6 +34,13 @@ public class GestorEntregas {
         return entregaRepository.findAll();
     }
 
+    /** Varias entregas en una sola consulta a la base (las que no existen no vienen). */
+    public List<Entrega> buscarPorIds(java.util.Collection<String> ids) {
+        List<Entrega> entregas = new java.util.ArrayList<>();
+        entregaRepository.findAllById(ids).forEach(entregas::add);
+        return entregas;
+    }
+
     public Entrega buscarEntregaPorId(String id) {
         Objects.requireNonNull(id, "El id de la entrega no puede ser null");
         return entregaRepository.findById(id).orElse(null);

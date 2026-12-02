@@ -28,6 +28,11 @@ public class EnrutadorRuta {
         return conRespaldo(cliente -> cliente.obtenerRuta(patente, fecha));
     }
 
+    /** Rutas del día de la logística propia (la externa no ofrece esta consulta). */
+    public ResponseEntity<String> obtenerRutasDelDia(String fecha) {
+        return clientePropia.obtenerRutasDelDia(fecha);
+    }
+
     public ResponseEntity<String> obtenerSiguienteEntrega(String patente, String fecha) {
         return conRespaldo(cliente -> cliente.obtenerSiguienteEntrega(patente, fecha));
     }

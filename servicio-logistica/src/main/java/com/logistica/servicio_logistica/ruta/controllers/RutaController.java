@@ -12,7 +12,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
+import com.logistica.servicio_logistica.ruta.dto.RutaDelDiaDto;
 import com.logistica.servicio_logistica.ruta.dto.RutaDto;
+import com.logistica.servicio_logistica.ruta.services.ConsultaRutasDelDia;
 import com.logistica.servicio_logistica.ruta.jobs.InicializadorParaGenerador;
 import com.logistica.servicio_logistica.ruta.models.Ruta;
 import com.logistica.servicio_logistica.ruta.services.GestorRuta;
@@ -30,11 +32,24 @@ public class RutaController {
     private final GestorRuta gestorRuta;
     private final InicializadorParaGenerador inicializadorParaGenerador;
     private final GestorEntregas gestorEntregas;
+    private final ConsultaRutasDelDia consultaRutasDelDia;
 
-    public RutaController(GestorRuta gestorRuta, InicializadorParaGenerador inicializadorParaGenerador, GestorEntregas gestorEntregas) {
+    public RutaController(GestorRuta gestorRuta, InicializadorParaGenerador inicializadorParaGenerador, GestorEntregas gestorEntregas,
+            ConsultaRutasDelDia consultaRutasDelDia) {
         this.gestorRuta = gestorRuta;
         this.inicializadorParaGenerador = inicializadorParaGenerador;
         this.gestorEntregas = gestorEntregas;
+        this.consultaRutasDelDia = consultaRutasDelDia;
+    }
+
+    @Operation(summary = "Rutas del día",
+            description = "Todas las rutas de una fecha ya armadas: ubicación de cada camión y sus paradas en orden, "
+                + "con dirección (y coordenadas), estado de la entrega y donaciones. Sin rutas devuelve una lista vacía.")
+    @ApiResponse(responseCode = "200", description = "Rutas de la fecha, ordenadas por patente.")
+    @GetMapping("/del-dia")
+    public ResponseEntity<List<RutaDelDiaDto>> obtenerRutasDelDia(
+            @Parameter(description = "Fecha de las rutas (yyyy-MM-dd).") @RequestParam LocalDate fecha) {
+        return ResponseEntity.ok(consultaRutasDelDia.rutasDelDia(fecha));
     }
 
     @Operation(summary = "Generar rutas",

@@ -114,6 +114,14 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
         return reenviar(HttpMethod.GET, urlRuta("/ruta/", patente, fecha), null);
     }
 
+    /** Todas las rutas de una fecha ya armadas (logística: GET /ruta/del-dia). */
+    public ResponseEntity<String> obtenerRutasDelDia(String fecha) {
+        String destino = org.springframework.web.util.UriComponentsBuilder.fromUriString(url + "/ruta/del-dia")
+                .queryParam("fecha", fecha)
+                .toUriString();
+        return reenviar(HttpMethod.GET, destino, null);
+    }
+
     @Override
     public ResponseEntity<String> obtenerSiguienteEntrega(String patente, String fecha) {
         return reenviar(HttpMethod.GET, urlRuta("/ruta/siguiente", patente, fecha), null);
