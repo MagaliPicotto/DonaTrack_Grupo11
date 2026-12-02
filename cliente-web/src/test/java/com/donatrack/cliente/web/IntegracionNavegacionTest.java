@@ -68,9 +68,9 @@ class IntegracionNavegacionTest {
     private static final Map<String, List<String>> POR_ROL = Map.of(
             "DONANTE", List.of("/donante", "/donante/donaciones", "/donante/seguimiento", "/donante/incentivos",
                     "/donante/entidades",
-                    "/donante/perfil", "/donante/notificaciones", "/donante/impacto"),
+                    "/donante/perfil", "/donante/impacto"),
             "ENTIDAD_BENEFICIARIA", List.of("/entidad", "/entidad/necesidades", "/entidad/necesidades?vista=inactivas", "/entidad/necesidades/nueva",
-                    "/entidad/donaciones", "/entidad/seguimiento", "/entidad/notificaciones"),
+                    "/entidad/donaciones", "/entidad/seguimiento"),
             "ADMIN", List.of("/admin", "/admin/donaciones", "/admin/donaciones/nueva",
                     "/admin/donaciones/11111111-1111-1111-1111-111111111111", "/admin/entregas-fallidas",
                     "/admin/asignacion", "/admin/donantes", "/admin/donantes?estado=bajas", "/admin/donantes/nuevo",
@@ -157,6 +157,15 @@ class IntegracionNavegacionTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"/registro/donante\"")))
                 .andExpect(content().string(containsString("href=\"/registro/entidad\"")));
+    }
+
+    @Test
+    void donanteYEntidadNoTienenCampanaDeNotificaciones() throws Exception {
+        for (String[] p : new String[][] {{"/donante", "DONANTE"}, {"/entidad", "ENTIDAD_BENEFICIARIA"}}) {
+            mockMvc.perform(get(p[0]).with(como(p[1])))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("dt-bell"))));
+        }
     }
 
     @Test

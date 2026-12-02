@@ -56,25 +56,6 @@ public class NavegacionAreas {
 
     // ------------------------------------------------------------ datos comunes del modelo
 
-    /** Página de notificaciones del área (la campana de la barra); null si el rol no tiene. */
-    @ModelAttribute("notificacionesArea")
-    public String notificacionesArea(HttpServletRequest request) {
-        return switch (rolDeLaRuta(request)) {
-            case "DONANTE" -> "/donante/notificaciones";
-            case "ENTIDAD" -> "/entidad/notificaciones";
-            default -> null;
-        };
-    }
-
-    /** Cantidad de notificaciones nuevas para la campana (datos de muestra). */
-    @ModelAttribute("notificacionesNuevas")
-    public int notificacionesNuevas(HttpServletRequest request) {
-        return switch (rolDeLaRuta(request)) {
-            case "DONANTE", "ENTIDAD" -> 1;
-            default -> 0;
-        };
-    }
-
     @ModelAttribute("inicioArea")
     public String inicioArea(HttpServletRequest request) {
         return PanelesPorRol.inicio(rolDeLaRuta(request));

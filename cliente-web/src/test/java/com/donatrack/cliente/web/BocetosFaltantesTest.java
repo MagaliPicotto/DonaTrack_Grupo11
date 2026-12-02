@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Pantallas de los bocetos que todavía muestran datos de ejemplo (notificaciones) y el admin. */
+/** Pantallas de los bocetos del admin, y que donante y entidad no tienen bandeja de notificaciones. */
 @SpringBootTest
 @Import({DonacionesPublicasApiMock.class, RankingPublicoApiMock.class, EntidadesPublicasApiMock.class,
         com.donatrack.cliente.web.admin.AdminApiDePrueba.class})
@@ -40,22 +40,19 @@ class BocetosFaltantesTest {
                 .andExpect(content().string(not(containsString("${"))));
     }
 
-    // ------------------------------------------------------------ donante
+    // ------------------------------------------------------------ sin notificaciones en la app
 
     @Test
-    void donanteNotificaciones() throws Exception {
-        pagina(get("/donante/notificaciones").with(como("DONANTE")))
-                .andExpect(content().string(containsString("Tu donación DT-2026-033 está en traslado")))
-                .andExpect(content().string(containsString("dt-badge dt-badge--solid dt-badge--success")))
-                .andExpect(content().string(containsString("href=\"/donante/notificaciones\"")));
+    void donanteYEntidadSinBandejaDeNotificaciones() throws Exception {
+        mockMvc.perform(get("/donante/notificaciones").with(como("DONANTE"))).andExpect(status().isNotFound());
+        mockMvc.perform(get("/entidad/notificaciones").with(como("ENTIDAD_BENEFICIARIA"))).andExpect(status().isNotFound());
     }
 
-    // ------------------------------------------------------------ entidad
-
     @Test
-    void entidadNotificaciones() throws Exception {
-        pagina(get("/entidad/notificaciones").with(como("ENTIDAD_BENEFICIARIA")))
-                .andExpect(content().string(containsString("La donación DT-2026-033 está en camino")));
+    void adminConservaLaCampanaDeEntregasFallidas() throws Exception {
+        pagina(get("/admin").with(como("ADMIN")))
+                .andExpect(content().string(containsString("dt-bell")))
+                .andExpect(content().string(containsString("href=\"/admin/entregas-fallidas\"")));
     }
 
     // ------------------------------------------------------------ admin
