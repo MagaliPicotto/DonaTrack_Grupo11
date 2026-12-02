@@ -127,7 +127,41 @@ public final class AdminDatos {
         }
     }
 
-    public record Camion(String patente, double volumen, double altura, double peso, boolean disponible) {
+    /**
+     * idsChoferes: ids de usuario de los choferes habilitados para manejarlo. null = no se informa (por ejemplo, en la
+     * acción rápida de disponibilidad): logística deja la lista como estaba.
+     */
+    public record Camion(String patente, double volumen, double altura, double peso, boolean disponible,
+                         List<String> idsChoferes) {
+
+        public Camion(String patente, double volumen, double altura, double peso, boolean disponible) {
+            this(patente, volumen, altura, peso, disponible, null);
+        }
+
+        public List<String> choferes() {
+            return idsChoferes == null ? List.of() : idsChoferes;
+        }
+    }
+
+    /**
+     * Usuario interno (autenticación: choferes y administradores). tipo: "choferes" o "admins", como en la URL de
+     * autenticación. fechaAlta puede venir vacía.
+     */
+    public record UsuarioInterno(String tipo, String id, String nombre, String apellido, String email, LocalDate fechaAlta,
+                                 boolean activo) {
+
+        public String nombreCompleto() {
+            String completo = ((nombre == null ? "" : nombre) + " " + (apellido == null ? "" : apellido)).trim();
+            return completo.isBlank() ? email : completo;
+        }
+
+        public String fechaAltaTexto() {
+            return fechaAlta == null ? "—" : fechaAlta.format(FECHA);
+        }
+    }
+
+    /** Chofer (autenticación: GET /choferes). id: el mismo id de usuario que se guarda en el camión. */
+    public record Chofer(String id, String nombre, String email, boolean activo) {
     }
 
     /** {@code categoria} es la categoría de incentivos (Colaborador, Sostenedor, Transformador). */
@@ -189,7 +223,22 @@ public final class AdminDatos {
     }
 
     /** Ruta de un camión para un día, con sus paradas en orden y la ubicación del camión (null si no se conoce). */
-    public record RutaDetalle(String patente, LocalDate fecha, List<ParadaRuta> paradas, Double latitud, Double longitud) {
+    /** idChofer y fechaInicio: quién inició la ruta y cuándo (null si todavía no se inició). */
+    public record RutaDetalle(String patente, LocalDate fecha, List<ParadaRuta> paradas, Double latitud, Double longitud,
+                              String idChofer, java.time.LocalDateTime fechaInicio) {
+
+        public RutaDetalle(String patente, LocalDate fecha, List<ParadaRuta> paradas, Double latitud, Double longitud) {
+            this(patente, fecha, paradas, latitud, longitud, null, null);
+        }
+
+        public boolean iniciada() {
+            return fechaInicio != null;
+        }
+
+        /** Hora de inicio ("08:15"), o null si no se inició. */
+        public String horaInicio() {
+            return fechaInicio == null ? null : fechaInicio.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+        }
 
         public int total() {
             return paradas.size();

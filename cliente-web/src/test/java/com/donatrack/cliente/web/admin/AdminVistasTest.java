@@ -44,7 +44,8 @@ import static com.donatrack.cliente.web.admin.AdminApiDePrueba.PENDIENTE;
 @WebMvcTest(controllers = {
         AdminPanelController.class, AdminDonacionesController.class, AdminAsignacionController.class,
         AdminDonantesController.class, AdminEntidadesController.class, AdminCamionesController.class,
-        AdminRankingController.class, AdminRutasController.class, AdminCategoriasController.class})
+        AdminRankingController.class, AdminRutasController.class, AdminCategoriasController.class,
+        AdminUsuariosController.class})
 @Import({ThymeleafAutoConfiguration.class, AdminApiDePrueba.class})
 class AdminVistasTest {
 
@@ -279,6 +280,138 @@ class AdminVistasTest {
                 .andExpect(content().string(containsString("Camiones con ruta")));
         pagina("/admin/rutas?estado=terminada")
                 .andExpect(content().string(containsString("Ninguna ruta coincide con el filtro")));
+    }
+
+    @Test
+    void usuariosInternosChoferesConSusCamiones() throws Exception {
+        pagina("/admin/usuarios")
+                .andExpect(content().string(containsString("Usuarios internos")))
+                .andExpect(content().string(containsString("Juan Pérez")))
+                .andExpect(content().string(containsString("AB123CD")))
+                .andExpect(content().string(containsString("Ninguno todavía")))
+                .andExpect(content().string(containsString("Agregar chofer")))
+                .andExpect(content().string(containsString("data-dt-dialog-open=\"baja-" + AdminApiDePrueba.JUAN + "\"")));
+        pagina("/admin/usuarios?q=gomez")
+                .andExpect(content().string(containsString("Ana Gómez")))
+                .andExpect(content().string(not(containsString("Juan Pérez"))));
+    }
+
+    @Test
+    void usuariosInternosAdministradoresSinPoderDarseDeBajaASiMismo() throws Exception {
+        pagina("/admin/usuarios?tipo=admins")
+                .andExpect(content().string(containsString("Carla Méndez")))
+                .andExpect(content().string(containsString("Agregar administrador")))
+                .andExpect(content().string(containsString("data-dt-dialog-open=\"baja-u-otro-admin\"")))
+                .andExpect(content().string(not(containsString("data-dt-dialog-open=\"baja-u-admin\""))));
+        mockMvc.perform(post("/admin/usuarios/admins/u-admin/baja"))
+                .andExpect(redirectedUrl("/admin/usuarios?tipo=admins"));
+        org.junit.jupiter.api.Assertions.assertFalse(api.acciones.contains("baja admins u-admin"));
+        mockMvc.perform(post("/admin/usuarios/admins/u-otro-admin/baja"))
+                .andExpect(redirectedUrl("/admin/usuarios?tipo=admins"));
+        org.junit.jupiter.api.Assertions.assertTrue(api.acciones.contains("baja admins u-otro-admin"));
+    }
+
+    @Test
+    void altaDeChoferYDeAdminSinContrasena() throws Exception {
+        pagina("/admin/usuarios/nuevo?tipo=choferes")
+                .andExpect(content().string(containsString("Nuevo chofer")))
+                .andExpect(content().string(containsString("contraseña temporal")))
+                .andExpect(content().string(not(containsString("name=\"contrasena\""))));
+        mockMvc.perform(post("/admin/usuarios/nuevo").param("tipo", "choferes").param("nombre", "Pedro")
+                        .param("apellido", "Ruiz").param("email", "pedro2@donatrack.com"))
+                .andExpect(redirectedUrl("/admin/usuarios?tipo=choferes"));
+        org.junit.jupiter.api.Assertions.assertTrue(api.acciones.contains("crear chofer Pedro Ruiz pedro2@donatrack.com"));
+
+        // Al admin tampoco se le pide contraseña: le llega una temporal por mail.
+        pagina("/admin/usuarios/nuevo?tipo=admins")
+                .andExpect(content().string(containsString("Nuevo administrador")))
+                .andExpect(content().string(not(containsString("name=\"contrasena\""))));
+        mockMvc.perform(post("/admin/usuarios/nuevo").param("tipo", "admins").param("nombre", "Lía").param("apellido", "Paz")
+                        .param("email", "lia@donatrack.com"))
+                .andExpect(redirectedUrl("/admin/usuarios?tipo=admins"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash()
+                        .attribute("avisoTexto", "Le enviamos a lia@donatrack.com una contraseña temporal; la cambia al entrar."));
+        org.junit.jupiter.api.Assertions.assertTrue(api.acciones.contains("crear admin lia@donatrack.com"));
+    }
+
+    @Test
+    void altaConEmailRepetidoOInvalidoVuelveAlFormulario() throws Exception {
+        pagina(post("/admin/usuarios/nuevo").param("tipo", "choferes").param("nombre", "Pedro").param("apellido", "Ruiz")
+                        .param("email", "repetido@donatrack.com"))
+                .andExpect(content().string(containsString("Ya hay un usuario con ese email.")));
+        pagina(post("/admin/usuarios/nuevo").param("tipo", "choferes").param("nombre", "").param("apellido", "Ruiz")
+                        .param("email", "no-es-email"))
+                .andExpect(content().string(containsString("Ingresá el nombre.")))
+                .andExpect(content().string(containsString("Ingresá un email válido")));
+    }
+
+    @Test
+    void usuariosDadosDeBajaEnSuPestanaConReactivar() throws Exception {
+        pagina("/admin/usuarios?tipo=choferes&estado=bajas")
+                .andExpect(content().string(containsString("Dados de baja")))
+                .andExpect(content().string(containsString("Luis Vega")))
+                .andExpect(content().string(containsString("action=\"/admin/usuarios/choferes/u-chofer-baja/reactivar\"")))
+                .andExpect(content().string(not(containsString("/admin/usuarios/choferes/u-chofer-baja/editar"))))
+                .andExpect(content().string(not(containsString("Juan Pérez"))));
+        mockMvc.perform(post("/admin/usuarios/choferes/u-chofer-baja/reactivar"))
+                .andExpect(redirectedUrl("/admin/usuarios?tipo=choferes"));
+        org.junit.jupiter.api.Assertions.assertTrue(api.acciones.contains("reactivar choferes u-chofer-baja"));
+        pagina("/admin/usuarios?tipo=admins&estado=bajas")
+                .andExpect(content().string(containsString("No hay usuarios dados de baja")));
+    }
+
+    @Test
+    void edicionDeUnUsuarioInterno() throws Exception {
+        pagina("/admin/usuarios/choferes/" + AdminApiDePrueba.ANA + "/editar")
+                .andExpect(content().string(containsString("Editar a Ana Gómez")))
+                .andExpect(content().string(containsString("value=\"ana@donatrack.com\"")));
+        mockMvc.perform(post("/admin/usuarios/choferes/" + AdminApiDePrueba.ANA + "/editar").param("nombre", "Ana")
+                        .param("apellido", "Gómez").param("email", "ana.gomez@donatrack.com"))
+                .andExpect(redirectedUrl("/admin/usuarios?tipo=choferes"));
+        org.junit.jupiter.api.Assertions.assertTrue(api.acciones.contains("modificar choferes " + AdminApiDePrueba.ANA + " ana.gomez@donatrack.com"));
+        mockMvc.perform(get("/admin/usuarios/choferes/no-existe/editar")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void camionesConSusChoferesHabilitados() throws Exception {
+        pagina("/admin/camiones")
+                .andExpect(content().string(containsString("Juan Pérez, ")))
+                .andExpect(content().string(containsString("Ana Gómez")));
+        // El formulario lista los choferes y marca los habilitados.
+        pagina("/admin/camiones/AB123CD/editar")
+                .andExpect(content().string(containsString("Choferes habilitados")))
+                .andExpect(content().string(containsString("name=\"conChoferes\"")))
+                .andExpect(content().string(containsString("value=\"" + AdminApiDePrueba.ANA + "\" checked=\"checked\"")));
+
+        mockMvc.perform(post("/admin/camiones/AB123CD/editar").param("volumen", "16").param("altura", "2.5")
+                        .param("peso", "3000").param("disponible", "true")
+                        .param("conChoferes", "true").param("choferes", AdminApiDePrueba.ANA))
+                .andExpect(redirectedUrl("/admin/camiones"));
+        org.junit.jupiter.api.Assertions.assertTrue(api.acciones.contains(
+                "modificar camion AB123CD disponible=true choferes=[" + AdminApiDePrueba.ANA + "]"));
+
+        // Sin la lista en el formulario (por ejemplo, autenticación no respondió), los choferes no se tocan.
+        mockMvc.perform(post("/admin/camiones/AB123CD/editar").param("volumen", "16").param("altura", "2.5")
+                        .param("peso", "3000").param("disponible", "true"))
+                .andExpect(redirectedUrl("/admin/camiones"));
+        org.junit.jupiter.api.Assertions.assertTrue(api.acciones.contains("modificar camion AB123CD disponible=true"));
+    }
+
+    @Test
+    void rutasMuestranQuienLasInicioYSePuedenReasignar() throws Exception {
+        pagina("/admin/rutas")
+                .andExpect(content().string(containsString("Iniciada por Juan Pérez a las 08:15.")))
+                .andExpect(content().string(containsString("action=\"/admin/rutas/reasignar\"")))
+                // Solo se ofrece pasarla a los otros choferes habilitados del camión.
+                .andExpect(content().string(containsString(">Ana Gómez</option>")))
+                .andExpect(content().string(not(containsString(">Juan Pérez</option>"))));
+
+        mockMvc.perform(post("/admin/rutas/reasignar").param("patente", "AB123CD").param("fecha", "2026-12-02")
+                        .param("idChofer", AdminApiDePrueba.ANA))
+                .andExpect(redirectedUrl("/admin/rutas?fecha=2026-12-02"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash()
+                        .attribute("avisoTitulo", "La ruta del camión AB123CD pasó a Ana Gómez."));
+        org.junit.jupiter.api.Assertions.assertTrue(api.acciones.contains("reasignar AB123CD 2026-12-02 " + AdminApiDePrueba.ANA));
     }
 
     @Test

@@ -153,6 +153,40 @@ class AdminApiRestLlamadasTest {
         assertEquals(0, servidor.cantidad("GET", "/api/categorias"));
     }
 
+    // ------------------------------------------------------------ usuarios internos
+
+    @Test
+    void altasSinContrasenaYReactivacion() {
+        servidor.responder("POST", "/api/choferes", 201, JSON, "{\"id\":\"u-1\"}");
+        api.crearChofer("Juan", "Pérez", "juan@donatrack.com");
+        assertTrue(servidor.ultima().cuerpo().contains("\"email\":\"juan@donatrack.com\""), servidor.ultima().cuerpo());
+        assertTrue(!servidor.ultima().cuerpo().contains("contrasena"), servidor.ultima().cuerpo());
+
+        servidor.responder("POST", "/api/admins", 201, JSON, "{\"id\":\"u-2\"}");
+        api.crearAdmin("Carla", "Méndez", "carla@donatrack.com");
+        assertTrue(!servidor.ultima().cuerpo().contains("contrasena"), servidor.ultima().cuerpo());
+
+        servidor.responder("PATCH", "/api/choferes/u-1/reactivar", 200, JSON, "{\"id\":\"u-1\"}");
+        api.reactivarUsuarioInterno("choferes", "u-1");
+        assertEquals("PATCH", servidor.ultima().metodo());
+
+        servidor.responder("GET", "/api/admins", 200, JSON, "[]");
+        api.usuariosInternos("admins", true);
+        assertTrue(servidor.ultima().consulta().contains("estado=bajas"), servidor.ultima().consulta());
+    }
+
+    @Test
+    void listadoDeChoferesConFechaDeAlta() {
+        servidor.responder("GET", "/api/choferes", 200, JSON,
+                "[{\"id\":\"u-1\",\"email\":\"juan@donatrack.com\",\"nombre\":\"Juan\",\"apellido\":\"Pérez\",\"fechaAlta\":\"2026-11-02\",\"activo\":true}]");
+
+        AdminDatos.UsuarioInterno juan = api.usuariosInternos("choferes").get(0);
+
+        assertEquals("Juan Pérez", juan.nombreCompleto());
+        assertEquals("02/11/2026", juan.fechaAltaTexto());
+        assertEquals("choferes", juan.tipo());
+    }
+
     // ------------------------------------------------------------ entregadas por mes
 
     @Test

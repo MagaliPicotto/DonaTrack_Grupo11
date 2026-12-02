@@ -33,6 +33,7 @@
                         <th:block th:replace="~{fragments/orden :: columna(etiqueta='Altura', campo='altura', o=${ordenamiento})}"/>
                         <th:block th:replace="~{fragments/orden :: columna(etiqueta='Peso máximo', campo='peso', o=${ordenamiento})}"/>
                         <th:block th:replace="~{fragments/orden :: columna(etiqueta='Disponibilidad', campo='disponible', o=${ordenamiento})}"/>
+                        <th scope="col">Choferes</th>
                         <th scope="col"><span class="sr-only">Acciones</span></th>
                     </tr>
                     </thead>
@@ -45,6 +46,11 @@
                         <td>
                             <th:block th:replace="~{fragments/badge :: insignia(texto=${c.disponible ? 'Disponible' : 'No disponible'}, tono=${c.disponible ? 'success' : 'neutral'},
                                       estilo='status', punto=true, icono=${null}, clase=${null})}"/>
+                        </td>
+                        <td class="text-body-sm">
+                            <span th:if="${#lists.isEmpty(c.choferes())}" class="text-muted">Sin choferes</span>
+                            <span th:each="id, st : ${c.choferes()}"
+                                  th:text="${(nombresChoferes.get(id) ?: 'Chofer sin datos') + (st.last ? '' : ', ')}">Juan Pérez</span>
                         </td>
                         <td>
                             <div class="row wrap">

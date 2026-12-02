@@ -63,25 +63,28 @@ public class AdminCamionesController {
         int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
         model.addAttribute("camiones", com.donatrack.cliente.web.Paginacion.recortar(camiones, pagina, porPagina));
         model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.deLista(camiones, pagina, porPagina, pedido));
+        model.addAttribute("nombresChoferes", nombresChoferes());
         return "admin/camiones/lista";
     }
 
     @GetMapping("/admin/camiones/nuevo")
     public String nuevo(Model model) {
-        prepararFormulario(model, Map.of("disponible", "true"), null);
+        prepararFormulario(model, Map.of("disponible", "true"), null, List.of());
         return "admin/camiones/formulario";
     }
 
     @PostMapping("/admin/camiones/nuevo")
-    public String crear(@RequestParam Map<String, String> datos, Model model, RedirectAttributes redirect) {
+    public String crear(@RequestParam Map<String, String> datos,
+                        @RequestParam(name = "choferes", required = false) List<String> choferes,
+                        Model model, RedirectAttributes redirect) {
         Map<String, String> errores = validar(datos, null);
         if (!errores.isEmpty()) {
-            prepararFormulario(model, datos, null);
+            prepararFormulario(model, datos, null, choferes);
             model.addAttribute("errores", errores);
             AdminVista.avisar(model, "danger", "No se agregó el camión.", "Revisá los campos marcados.");
             return "admin/camiones/formulario";
         }
-        api.agregarCamion(desde(datos.get("patente").trim().toUpperCase(), datos));
+        api.agregarCamion(desde(datos.get("patente").trim().toUpperCase(), datos, choferes));
         AdminVista.avisar(redirect, "success", "Camión " + datos.get("patente").toUpperCase() + " agregado a la flota.", null);
         return "redirect:/admin/camiones";
     }
@@ -94,24 +97,25 @@ public class AdminCamionesController {
                 "volumen", numero(camion.volumen()),
                 "altura", numero(camion.altura()),
                 "peso", numero(camion.peso()),
-                "disponible", String.valueOf(camion.disponible())), camion);
+                "disponible", String.valueOf(camion.disponible())), camion, camion.choferes());
         return "admin/camiones/formulario";
     }
 
     @PostMapping("/admin/camiones/{patente}/editar")
     public String guardar(@PathVariable String patente, @RequestParam Map<String, String> datos,
+                          @RequestParam(name = "choferes", required = false) List<String> choferes,
                           Model model, RedirectAttributes redirect) {
         Camion camion = buscar(patente);
         Map<String, String> conPatente = new LinkedHashMap<>(datos);
         conPatente.put("patente", camion.patente());
         Map<String, String> errores = validar(conPatente, camion);
         if (!errores.isEmpty()) {
-            prepararFormulario(model, conPatente, camion);
+            prepararFormulario(model, conPatente, camion, choferes);
             model.addAttribute("errores", errores);
             AdminVista.avisar(model, "danger", "No se guardaron los cambios.", "Revisá los campos marcados.");
             return "admin/camiones/formulario";
         }
-        api.modificarCamion(desde(camion.patente(), datos));
+        api.modificarCamion(desde(camion.patente(), datos, choferes));
         AdminVista.avisar(redirect, "success", "Camión " + camion.patente() + " actualizado.", null);
         return "redirect:/admin/camiones";
     }
@@ -141,8 +145,17 @@ public class AdminCamionesController {
         return api.camion(patente).orElseThrow(() -> noEncontrado("No se encontró el camión."));
     }
 
-    private void prepararFormulario(Model model, Map<String, String> datos, Camion editado) {
+    /** Id → nombre de cada chofer (para mostrar quién maneja cada camión). */
+    private Map<String, String> nombresChoferes() {
+        Map<String, String> nombres = new LinkedHashMap<>();
+        api.choferes().forEach(c -> nombres.put(c.id(), c.nombre()));
+        return nombres;
+    }
+
+    private void prepararFormulario(Model model, Map<String, String> datos, Camion editado, List<String> seleccionados) {
         AdminVista.preparar(model, AdminVista.CAMIONES);
+        model.addAttribute("choferes", api.choferes());
+        model.addAttribute("choferesSeleccionados", seleccionados == null ? List.of() : seleccionados);
         model.addAttribute("datos", datos);
         model.addAttribute("camionEditado", editado);
         model.addAttribute("accionFormulario", editado == null
@@ -175,9 +188,14 @@ public class AdminCamionesController {
         }
     }
 
-    private static Camion desde(String patente, Map<String, String> datos) {
+    /**
+     * Los choferes solo se mandan si el formulario los mostró (campo oculto conChoferes): si autenticación no respondió
+     * y no se pudieron listar, la lista del camión queda como estaba en lugar de borrarse.
+     */
+    private static Camion desde(String patente, Map<String, String> datos, List<String> choferes) {
+        List<String> idsChoferes = datos.containsKey("conChoferes") ? (choferes == null ? List.of() : choferes) : null;
         return new Camion(patente, decimal(datos.get("volumen")), decimal(datos.get("altura")), decimal(datos.get("peso")),
-                !"false".equals(datos.get("disponible")));
+                !"false".equals(datos.get("disponible")), idsChoferes);
     }
 
     private static double decimal(String texto) {

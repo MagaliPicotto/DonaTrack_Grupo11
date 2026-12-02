@@ -1,4 +1,8 @@
 <!DOCTYPE html>
+<!--
+  Inicio del chofer (ChoferController): sus camiones y la ruta de hoy del camión con el que sale. Con varios camiones
+  habilitados, primero elige uno (solo entre los suyos).
+-->
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
 <head>
@@ -10,24 +14,59 @@
 
     <main>
         <div class="container">
-            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Rutas del día', subtitulo=${'Hola, ' + usuarioArea + '. Estas son las rutas que tenés asignadas para hoy.'})}"/>
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Rutas del día', subtitulo=${'Hola, ' + usuarioArea + '. Esta es la ruta de hoy de tu camión.'})}"/>
             <th:block th:replace="~{areas/comunes :: aviso}"/>
 
-            <article class="dt-card">
+            <!-- Sin camiones: el admin todavía no lo habilitó en ninguno. -->
+            <th:block th:if="${#lists.isEmpty(patentes)}">
+                <th:block th:replace="~{fragments/empty-state :: vacio(icono='truck', titulo='Todavía no tenés camiones asignados',
+                          texto='Pedile al administrador que te habilite en el camión que vas a manejar.', accion=${null})}"/>
+            </th:block>
+
+            <!-- Varios camiones y ninguno elegido: elige con cuál sale hoy. -->
+            <section class="stack" th:if="${!#lists.isEmpty(patentes) and patente == null}" aria-labelledby="elegir-titulo">
+                <h2 id="elegir-titulo">¿Con qué camión salís hoy?</h2>
+                <p class="text-muted">Estás habilitado en varios camiones. Elegí el que vas a manejar.</p>
+                <div class="grid grid-3">
+                    <form method="post" th:action="@{/chofer/camion}" th:each="p : ${patentes}">
+                        <input type="hidden" name="patente" th:value="${p}"/>
+                        <button type="submit" class="dt-btn dt-btn--outline dt-btn--lg dt-btn--full" th:attr="aria-label=${'Salir con el camión ' + p}">
+                            <th:block th:replace="~{fragments/icon :: icono(nombre='truck', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                            <span th:text="${p}">AB123CD</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Camión elegido: su ruta de hoy. -->
+            <article class="dt-card" th:if="${patente != null}">
                 <div class="dt-card__body stack">
                     <div class="row-between wrap">
                         <div class="row wrap">
-                            <h2 th:text="${'Ruta ' + ruta.codigo}">Ruta RUT-118</h2>
-                            <th:block th:replace="~{fragments/badge :: insignia(texto=${estado.etiqueta}, tono=${estado.tono}, estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                            <h2 th:text="${'Camión ' + patente}">Camión AB123CD</h2>
+                            <th:block th:if="${ruta != null}">
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${ruta.estado()}, tono=${ruta.estadoTono()}, estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                            </th:block>
                         </div>
-                        <th:block th:replace="~{fragments/button :: boton(texto='Ver hoja de ruta', icono='map-pin', href=@{/chofer/hoja-de-ruta})}"/>
+                        <div class="row wrap">
+                            <th:block th:if="${ruta != null}">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Ver hoja de ruta', icono='map-pin', href=@{/chofer/hoja-de-ruta})}"/>
+                            </th:block>
+                            <form method="post" th:action="@{/chofer/camion/cambiar}" th:if="${#lists.size(patentes) > 1}">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Cambiar de camión', variante='ghost', tipo='submit', icono='truck')}"/>
+                            </form>
+                        </div>
                     </div>
-                    <div class="grid grid-3">
-                        <th:block th:replace="~{fragments/stat-card :: estadistica(icono='truck', tono='info', valor=${ruta.camion}, etiqueta='Camión')}"/>
-                        <th:block th:replace="~{fragments/stat-card :: estadistica(icono='clock', tono='warning', valor=${ruta.salida}, etiqueta='Salida del depósito')}"/>
-                        <th:block th:replace="~{fragments/stat-card :: estadistica(icono='package', tono='success', valor=${#lists.size(ruta.paradas)}, etiqueta='Entregas')}"/>
-                    </div>
-                    <p class="text-body-sm text-muted" th:text="${'Recorrido: ' + ruta.recorrido()}">Recorrido</p>
+                    <th:block th:if="${ruta != null}">
+                        <div class="grid grid-3">
+                            <th:block th:replace="~{fragments/stat-card :: estadistica(icono='package', tono='success', valor=${ruta.total()}, etiqueta='Paradas')}"/>
+                            <th:block th:replace="~{fragments/stat-card :: estadistica(icono='check-circle', tono='info', valor=${ruta.cerradas()}, etiqueta='Cerradas')}"/>
+                            <th:block th:replace="~{fragments/stat-card :: estadistica(icono='clock', tono='warning', valor=${ruta.iniciada() ? ruta.horaInicio() : 'Sin iniciar'}, etiqueta='Inicio de la ruta')}"/>
+                        </div>
+                    </th:block>
+                    <th:block th:if="${ruta == null}">
+                        <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo='Este camión no tiene ruta para hoy.', texto='Las rutas se arman con las donaciones listas para entregar. Si esperabas una, consultalo con el administrador.')}"/>
+                    </th:block>
                 </div>
             </article>
         </div>

@@ -234,6 +234,58 @@ public interface AdminApi {
 
     void eliminarCamion(String patente);
 
+    /** autenticación: GET /choferes (para elegir los choferes habilitados de cada camión). */
+    default List<AdminDatos.Chofer> choferes() {
+        return List.of();
+    }
+
+    // ---------------------------------------------------------------- usuarios internos (choferes y administradores)
+
+    /** autenticación: GET /choferes o GET /admins (solo los activos). tipo: "choferes" o "admins". */
+    default List<AdminDatos.UsuarioInterno> usuariosInternos(String tipo) {
+        return usuariosInternos(tipo, false);
+    }
+
+    /** bajas: false = activos, true = dados de baja (autenticación: ?estado=bajas). */
+    default List<AdminDatos.UsuarioInterno> usuariosInternos(String tipo, boolean bajas) {
+        throw new UnsupportedOperationException("usuariosInternos");
+    }
+
+    /** autenticación: PATCH /{tipo}/{id}/reactivar (vuelve a poder iniciar sesión). */
+    default void reactivarUsuarioInterno(String tipo, String id) {
+        throw new UnsupportedOperationException("reactivarUsuarioInterno");
+    }
+
+    /** autenticación: GET /{tipo}/{id}; vacío si no existe. */
+    default Optional<AdminDatos.UsuarioInterno> usuarioInterno(String tipo, String id) {
+        return usuariosInternos(tipo).stream().filter(u -> u.id().equals(id)).findFirst();
+    }
+
+    /** autenticación: POST /choferes (le llega por mail una contraseña temporal). */
+    default void crearChofer(String nombre, String apellido, String email) {
+        throw new UnsupportedOperationException("crearChofer");
+    }
+
+    /** autenticación: POST /admins (le llega por mail una contraseña temporal, igual que a los choferes). */
+    default void crearAdmin(String nombre, String apellido, String email) {
+        throw new UnsupportedOperationException("crearAdmin");
+    }
+
+    /** autenticación: PUT /{tipo}/{id} (email, nombre y apellido). */
+    default void modificarUsuarioInterno(String tipo, String id, String nombre, String apellido, String email) {
+        throw new UnsupportedOperationException("modificarUsuarioInterno");
+    }
+
+    /** autenticación: DELETE /{tipo}/{id} (baja lógica: ya no puede iniciar sesión). */
+    default void darDeBajaUsuarioInterno(String tipo, String id) {
+        throw new UnsupportedOperationException("darDeBajaUsuarioInterno");
+    }
+
+    /** broker: PATCH /rutas/chofer (pasa la ruta de un día a otro chofer). */
+    default void reasignarChofer(String patente, LocalDate fecha, String idChofer) {
+        throw new UnsupportedOperationException("reasignarChofer");
+    }
+
     /** broker: GET /rutas?patente&fecha de cada camión, para hoy; los camiones sin ruta no aparecen. */
     List<RutaCamion> rutasDelDia();
 

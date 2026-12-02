@@ -99,6 +99,24 @@
                             </div>
                             <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta='Avance de la ruta', valor=${ruta.cerradas()}, maximo=${ruta.total()},
                                       textoValor=${ruta.cerradas() + ' de ' + ruta.total() + ' paradas cerradas'}, textoCompleto=${'Ruta terminada'})}"/>
+                            <p class="text-body-sm" th:if="${ruta.iniciada()}"
+                               th:text="${'Iniciada por ' + (ruta.idChofer() != null and choferes[ruta.idChofer()] != null ? choferes[ruta.idChofer()].nombre() : (ruta.idChofer() == null ? 'el administrador' : 'un chofer')) + ' a las ' + ruta.horaInicio() + '.'}">Iniciada por Juan Pérez a las 08:15.</p>
+                            <p class="text-body-sm text-muted" th:unless="${ruta.iniciada()}">Todavía no se inició.</p>
+                            <th:block th:with="otros=${reasignables[ruta.patente] ?: {}}">
+                                <form th:if="${ruta.iniciada() and !#lists.isEmpty(otros)}" method="post" th:action="@{/admin/rutas/reasignar}" class="row wrap">
+                                    <input type="hidden" name="patente" th:value="${ruta.patente}"/>
+                                    <input type="hidden" name="fecha" th:value="${fecha}"/>
+                                    <div>
+                                        <label class="text-label" th:for="${'reasignar-' + ruta.patente}">Pasar la ruta a</label>
+                                        <select class="dt-input dt-select" name="idChofer" required="required" th:id="${'reasignar-' + ruta.patente}">
+                                            <option th:each="c : ${otros}" th:value="${c.id}" th:text="${c.nombre}">Ana Gómez</option>
+                                        </select>
+                                    </div>
+                                    <div class="rutas-filtro__acciones">
+                                        <th:block th:replace="~{fragments/button :: boton(texto='Reasignar', variante='outline', tamano='md', tipo='submit', icono='user')}"/>
+                                    </div>
+                                </form>
+                            </th:block>
                             <p class="text-body-sm" th:if="${ruta.proxima() != null}">
                                 <strong>Próxima parada:</strong>
                                 <span th:text="${'#' + ruta.proxima().orden() + ' · ' + ruta.proxima().entidad()}">#2 · Comedor Los Amigos</span>

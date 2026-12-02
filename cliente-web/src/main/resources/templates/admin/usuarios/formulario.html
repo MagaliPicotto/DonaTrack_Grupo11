@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- Alta y edición de un usuario interno (AdminUsuariosController). No se pide contraseña: le llega una temporal por mail. -->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#cuerpo})}">
+<head>
+    <title>Usuario interno · Administración · DonaTrack</title>
+</head>
+<body>
+<div id="cuerpo">
+    <th:block th:replace="~{admin/fragmentos :: encabezado}"/>
+
+    <main th:with="editando=${usuarioEditado != null}, choferes=${tipo == 'choferes'}">
+        <th:block th:replace="~{fragments/page-header :: encabezadoPagina(
+                  titulo=${editando ? 'Editar a ' + usuarioEditado.nombreCompleto() : (choferes ? 'Nuevo chofer' : 'Nuevo administrador')},
+                  subtitulo=${choferes ? 'Maneja los camiones y sigue la hoja de ruta del día.' : 'Gestiona todo el sistema.'},
+                  volverHref=@{/admin/usuarios(tipo=${tipo})})}"/>
+
+        <th:block th:replace="~{admin/fragmentos :: aviso}"/>
+
+        <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/usuarios/formulario :: div#form-usuario})}">
+            <div id="form-usuario">
+                <form method="post" th:action="${accionFormulario}" class="stack-lg">
+                    <div class="grid grid-2">
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Nombre', paraId='nombre', requerido=true, error=${errores['nombre']},
+                                  control=~{fragments/input :: entrada(id='nombre', nombre='nombre', valor=${datos['nombre']}, obligatorio=true,
+                                            autocomplete='off', invalido=${errores['nombre'] != null})})}"/>
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Apellido', paraId='apellido', requerido=true, error=${errores['apellido']},
+                                  control=~{fragments/input :: entrada(id='apellido', nombre='apellido', valor=${datos['apellido']}, obligatorio=true,
+                                            autocomplete='off', invalido=${errores['apellido'] != null})})}"/>
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Email', paraId='email', requerido=true, error=${errores['email']},
+                                  ayuda=${!editando ? 'Le llega ahí una contraseña temporal para entrar; la cambia la primera vez.' : 'Es su usuario para iniciar sesión.'},
+                                  control=~{fragments/input :: entrada(id='email', nombre='email', tipo='email', valor=${datos['email']}, obligatorio=true,
+                                            autocomplete='off', placeholder='nombre@donatrack.com', invalido=${errores['email'] != null})})}"/>
+                    </div>
+                    <div class="row wrap">
+                        <th:block th:replace="~{fragments/button :: boton(texto=${editando ? 'Guardar cambios' : (choferes ? 'Crear chofer' : 'Crear administrador')}, tipo='submit', icono='check')}"/>
+                        <th:block th:replace="~{fragments/button :: boton(texto='Cancelar', variante='ghost', href=@{/admin/usuarios(tipo=${tipo})})}"/>
+                    </div>
+                </form>
+            </div>
+        </th:block>
+    </main>
+    <th:block th:replace="~{admin/fragmentos :: pie}"/>
+</div>
+</body>
+</html>

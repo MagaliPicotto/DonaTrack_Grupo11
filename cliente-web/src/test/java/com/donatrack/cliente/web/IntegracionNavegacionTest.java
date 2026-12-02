@@ -56,6 +56,9 @@ class IntegracionNavegacionTest {
     @MockitoBean
     private EntidadApi entidadApi;
 
+    @MockitoBean
+    private com.donatrack.cliente.web.chofer.ChoferApi choferApi;
+
     /** Páginas públicas que se abren por GET sin sesión. */
     private static final List<String> PUBLICAS = List.of(
             "/", "/mapa", "/galeria", "/legal", "/entidades", "/entidades/6f1c2a10-1d4e-4c51-9a10-000000000010",
@@ -84,10 +87,16 @@ class IntegracionNavegacionTest {
         when(donanteApi.incentivos()).thenReturn(new DonanteApi.Incentivos("Colaborador", true, null, List.of(),
                 List.of(), List.of()));
         when(donanteApi.ranking()).thenReturn(new DonanteApi.Ranking("noviembre 2026", null, List.of()));
+        when(donanteApi.analitica()).thenReturn(DonanteApi.Analitica.VACIA);
+        when(donanteApi.evolucion(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any())).thenReturn(List.of());
         when(entidadApi.necesidades(true)).thenReturn(List.of());
         when(entidadApi.necesidades(false)).thenReturn(List.of());
         when(entidadApi.donaciones()).thenReturn(List.of());
         when(entidadApi.subcategorias()).thenReturn(List.of());
+        when(choferApi.idChofer()).thenReturn("u-chofer");
+        when(choferApi.patentes()).thenReturn(List.of("AB123CD"));
+        when(choferApi.rutaDeHoy("AB123CD")).thenReturn(java.util.Optional.empty());
         when(entidadApi.datosEntidad()).thenReturn(new EntidadApi.DatosEntidad("Comedor Norte", null, null, null));
     }
 

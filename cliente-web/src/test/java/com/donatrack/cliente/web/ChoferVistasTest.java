@@ -1,0 +1,162 @@
+package com.donatrack.cliente.web;
+
+import static com.donatrack.cliente.SeguridadDePrueba.como;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.thymeleaf.ThymeleafAutoConfiguration;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import com.donatrack.cliente.SeguridadDePrueba;
+import com.donatrack.cliente.conexiones.errores.ConexionException;
+import com.donatrack.cliente.web.admin.AdminDatos.ParadaRuta;
+import com.donatrack.cliente.web.admin.AdminDatos.RutaDetalle;
+import com.donatrack.cliente.web.chofer.ChoferApi;
+import com.donatrack.cliente.web.chofer.ChoferController;
+
+/** Panel y hoja de ruta del chofer con sus camiones reales (ChoferApi simulada). */
+@WebMvcTest(controllers = ChoferController.class)
+@Import({ThymeleafAutoConfiguration.class, SeguridadDePrueba.class})
+class ChoferVistasTest {
+
+    private static final String YO = "u-chofer";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private ChoferApi api;
+
+    private static RutaDetalle ruta(String idChofer, LocalDateTime inicio) {
+        return new RutaDetalle("AB123CD", LocalDate.now(), List.of(
+                new ParadaRuta(1, "Corrientes 1234, CABA", "—", "ENTREGADA", 2, -34.6, -58.4),
+                new ParadaRuta(2, "Belgrano 200, CABA", "—", "EN_TRASLADO", 1, -34.61, -58.39),
+                new ParadaRuta(3, "Mitre 50, Avellaneda", "—", "EN_TRASLADO", 1, null, null)),
+                -34.6, -58.4, idChofer, inicio);
+    }
+
+    @BeforeEach
+    void datos() {
+        when(api.idChofer()).thenReturn(YO);
+        when(api.patentes()).thenReturn(List.of("AB123CD"));
+        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(ruta(null, null)));
+    }
+
+    private ResultActions pagina(String url, MockHttpSession sesion) throws Exception {
+        return mockMvc.perform(get(url).session(sesion).with(como("CHOFER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("${"))))
+                .andExpect(content().string(not(containsString(" th:"))));
+    }
+
+    @Test
+    void conUnSoloCamionVaDirectoASuRutaDeHoy() throws Exception {
+        pagina("/chofer", new MockHttpSession())
+                .andExpect(content().string(containsString("Camión AB123CD")))
+                .andExpect(content().string(containsString("Sin iniciar")))
+                .andExpect(content().string(containsString("href=\"/chofer/hoja-de-ruta\"")))
+                .andExpect(content().string(not(containsString("¿Con qué camión salís hoy?"))));
+    }
+
+    @Test
+    void sinCamionesLePideAlAdminQueLoHabilite() throws Exception {
+        when(api.patentes()).thenReturn(List.of());
+        pagina("/chofer", new MockHttpSession())
+                .andExpect(content().string(containsString("Todavía no tenés camiones asignados")));
+        mockMvc.perform(get("/chofer/hoja-de-ruta").with(como("CHOFER"))).andExpect(redirectedUrl("/chofer"));
+    }
+
+    @Test
+    void conVariosCamionesEligeSoloEntreLosSuyos() throws Exception {
+        when(api.patentes()).thenReturn(List.of("AB123CD", "CD456EF"));
+        MockHttpSession sesion = new MockHttpSession();
+        pagina("/chofer", sesion)
+                .andExpect(content().string(containsString("¿Con qué camión salís hoy?")))
+                .andExpect(content().string(containsString("CD456EF")));
+
+        mockMvc.perform(post("/chofer/camion").session(sesion).with(como("CHOFER")).param("patente", "ZZ999ZZ"))
+                .andExpect(flash().attribute("avisoTono", "danger"));
+        mockMvc.perform(post("/chofer/camion").session(sesion).with(como("CHOFER")).param("patente", "AB123CD"))
+                .andExpect(redirectedUrl("/chofer"));
+        pagina("/chofer", sesion)
+                .andExpect(content().string(containsString("Camión AB123CD")))
+                .andExpect(content().string(containsString("Cambiar de camión")));
+    }
+
+    @Test
+    void sinRutaHoyLoAvisa() throws Exception {
+        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.empty());
+        pagina("/chofer", new MockHttpSession())
+                .andExpect(content().string(containsString("Este camión no tiene ruta para hoy.")));
+        pagina("/chofer/hoja-de-ruta", new MockHttpSession())
+                .andExpect(content().string(containsString("no tiene ruta para hoy")));
+    }
+
+    @Test
+    void laHojaDeRutaMuestraLasParadasEnOrdenYLaProxima() throws Exception {
+        pagina("/chofer/hoja-de-ruta", new MockHttpSession())
+                .andExpect(content().string(containsString("Corrientes 1234, CABA")))
+                .andExpect(content().string(containsString("Mitre 50, Avellaneda")))
+                .andExpect(content().string(containsString("Próxima parada")))
+                .andExpect(content().string(containsString("1 de 3 paradas cerradas")))
+                .andExpect(content().string(containsString("action=\"/chofer/hoja-de-ruta/iniciar\"")))
+                .andExpect(content().string(containsString("La entidad confirma cada entrega")));
+    }
+
+    @Test
+    void iniciarLaRuta() throws Exception {
+        mockMvc.perform(post("/chofer/hoja-de-ruta/iniciar").with(como("CHOFER")))
+                .andExpect(redirectedUrl("/chofer/hoja-de-ruta"))
+                .andExpect(flash().attribute("avisoTitulo", "Ruta del camión AB123CD iniciada."));
+        verify(api).iniciar("AB123CD");
+    }
+
+    @Test
+    void siYaLaInicioOtroChoferLoExplicaYNoLaDejaOperar() throws Exception {
+        doThrow(new ConexionException("broker", 409, "La ruta ya la inició otro chofer.", null)).when(api).iniciar("AB123CD");
+        mockMvc.perform(post("/chofer/hoja-de-ruta/iniciar").with(como("CHOFER")))
+                .andExpect(flash().attribute("avisoTitulo", "Esta ruta ya la inició otro chofer."));
+
+        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(ruta("otro-chofer", LocalDateTime.of(2026, 12, 2, 8, 15))));
+        pagina("/chofer/hoja-de-ruta", new MockHttpSession())
+                .andExpect(content().string(containsString("Esta ruta la inició otro chofer.")))
+                .andExpect(content().string(containsString("iniciada a las 08:15")))
+                .andExpect(content().string(not(containsString("action=\"/chofer/hoja-de-ruta/iniciar\""))));
+    }
+
+    @Test
+    void laRutaQueInicioElMismoChoferNoMuestraElAviso() throws Exception {
+        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(ruta(YO, LocalDateTime.of(2026, 12, 2, 8, 15))));
+        pagina("/chofer/hoja-de-ruta", new MockHttpSession())
+                .andExpect(content().string(not(containsString("Esta ruta la inició otro chofer."))));
+        verify(api, never()).iniciar("AB123CD");
+    }
+
+    @Test
+    void soloParaChoferes() throws Exception {
+        mockMvc.perform(get("/chofer").with(como("DONANTE"))).andExpect(status().isForbidden());
+    }
+}

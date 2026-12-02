@@ -58,7 +58,77 @@ public class AdminApiDePrueba implements AdminApi {
             "Rosario", "Santa Fe", "341 555 1111", "norte@comedor.org", null, 4, List.of(),
             List.of(new NecesidadEntidad("Arroz", "Para viandas", "Recurrente", 10, 40, "KILOGRAMO")));
 
-    private static final Camion UN_CAMION = new Camion("AB123CD", 16, 2.5, 3000, true);
+    public static final String JUAN = "u-chofer-juan";
+    public static final String ANA = "u-chofer-ana";
+
+    private static final Camion UN_CAMION = new Camion("AB123CD", 16, 2.5, 3000, true, List.of(JUAN, ANA));
+
+    @Override
+    public List<AdminDatos.Chofer> choferes() {
+        return List.of(new AdminDatos.Chofer(ANA, "Ana Gómez", "ana@donatrack.com", true),
+                new AdminDatos.Chofer(JUAN, "Juan Pérez", "juan@donatrack.com", true));
+    }
+
+    @Override
+    public List<AdminDatos.UsuarioInterno> usuariosInternos(String tipo, boolean bajas) {
+        if (bajas) {
+            return "admins".equals(tipo) ? List.of()
+                    : List.of(new AdminDatos.UsuarioInterno("choferes", "u-chofer-baja", "Luis", "Vega", "luis@donatrack.com", null, false));
+        }
+        return "admins".equals(tipo)
+                ? List.of(new AdminDatos.UsuarioInterno("admins", "u-admin", "Carla", "Méndez", "admin@donatrack.com", LocalDate.of(2026, 1, 10), true),
+                        new AdminDatos.UsuarioInterno("admins", "u-otro-admin", "Raúl", "Sosa", "raul@donatrack.com", null, true))
+                : List.of(new AdminDatos.UsuarioInterno("choferes", JUAN, "Juan", "Pérez", "juan@donatrack.com", LocalDate.of(2026, 11, 2), true),
+                        new AdminDatos.UsuarioInterno("choferes", ANA, "Ana", "Gómez", "ana@donatrack.com", LocalDate.of(2026, 11, 5), true),
+                        new AdminDatos.UsuarioInterno("choferes", "u-chofer-pedro", "Pedro", "Ruiz", "pedro@donatrack.com", null, true));
+    }
+
+    @Override
+    public void crearChofer(String nombre, String apellido, String email) {
+        if ("repetido@donatrack.com".equals(email)) {
+            throw new com.donatrack.cliente.conexiones.errores.ConexionException("autenticacion", 409, "Ya existe.", null);
+        }
+        acciones.add("crear chofer " + nombre + " " + apellido + " " + email);
+    }
+
+    @Override
+    public void crearAdmin(String nombre, String apellido, String email) {
+        acciones.add("crear admin " + email);
+    }
+
+    @Override
+    public Optional<AdminDatos.UsuarioInterno> usuarioInterno(String tipo, String id) {
+        return java.util.stream.Stream.concat(usuariosInternos(tipo, false).stream(), usuariosInternos(tipo, true).stream())
+                .filter(u -> u.id().equals(id)).findFirst();
+    }
+
+    @Override
+    public void reactivarUsuarioInterno(String tipo, String id) {
+        acciones.add("reactivar " + tipo + " " + id);
+    }
+
+    @Override
+    public void modificarUsuarioInterno(String tipo, String id, String nombre, String apellido, String email) {
+        acciones.add("modificar " + tipo + " " + id + " " + email);
+    }
+
+    @Override
+    public void darDeBajaUsuarioInterno(String tipo, String id) {
+        acciones.add("baja " + tipo + " " + id);
+    }
+
+    @Override
+    public void reasignarChofer(String patente, LocalDate fecha, String idChofer) {
+        acciones.add("reasignar " + patente + " " + fecha + " " + idChofer);
+    }
+
+    /** Una ruta en curso, iniciada por Juan a las 8:15. */
+    @Override
+    public List<AdminDatos.RutaDetalle> rutas(LocalDate fecha) {
+        return List.of(new AdminDatos.RutaDetalle("AB123CD", fecha,
+                List.of(new AdminDatos.ParadaRuta(1, "Belgrano 200, Rosario", "Comedor Norte", "EN_TRASLADO", 2, -32.9, -60.6)),
+                -32.95, -60.65, JUAN, java.time.LocalDateTime.of(fecha, java.time.LocalTime.of(8, 15))));
+    }
 
     @Override
     public List<Donacion> donaciones() {
@@ -242,7 +312,8 @@ public class AdminApiDePrueba implements AdminApi {
 
     @Override
     public void modificarCamion(Camion camion) {
-        acciones.add("modificar camion " + camion.patente() + " disponible=" + camion.disponible());
+        acciones.add("modificar camion " + camion.patente() + " disponible=" + camion.disponible()
+                + (camion.idsChoferes() == null ? "" : " choferes=" + camion.idsChoferes()));
     }
 
     @Override

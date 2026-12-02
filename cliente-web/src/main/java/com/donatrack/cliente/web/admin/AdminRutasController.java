@@ -9,14 +9,17 @@ import java.util.Map;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.donatrack.cliente.web.admin.AdminDatos.ParadaRuta;
 import com.donatrack.cliente.web.admin.AdminDatos.RutaDetalle;
 
 /**
  * Rutas de todos los camiones para un día (por defecto hoy): resumen del día, mapa con el recorrido de cada camión y
- * su ubicación, y el detalle de cada ruta con sus paradas en orden. Solo consulta: el admin no inicia rutas.
+ * su ubicación, y el detalle de cada ruta con sus paradas en orden. Muestra qué chofer inició cada ruta y permite
+ * pasársela a otro chofer habilitado (por ejemplo, si el que la inició no puede terminarla).
  */
 @Controller
 public class AdminRutasController {
@@ -76,7 +79,37 @@ public class AdminRutasController {
                 new Resumen("clock", "orange", paradas - entregadas - noRecibidas, "Por entregar"),
                 new Resumen("x", "danger", noRecibidas, "No recibidas")));
         model.addAttribute("datosMapa", filtradas.stream().map(AdminRutasController::paraMapa).toList());
+
+        // Choferes: el nombre de quien inició cada ruta y, para reasignar, los habilitados de cada camión.
+        Map<String, AdminDatos.Chofer> choferes = new LinkedHashMap<>();
+        api.choferes().forEach(c -> choferes.put(c.id(), c));
+        Map<String, List<AdminDatos.Chofer>> habilitados = new LinkedHashMap<>();
+        if (!rutas.isEmpty()) {
+            api.camiones().forEach(c -> habilitados.put(c.patente(),
+                    c.choferes().stream().map(choferes::get).filter(java.util.Objects::nonNull).toList()));
+        }
+        // A quién se puede pasar cada ruta ya iniciada: los habilitados del camión, menos el que la inició.
+        Map<String, List<AdminDatos.Chofer>> reasignables = new LinkedHashMap<>();
+        for (RutaDetalle r : rutas) {
+            reasignables.put(r.patente(), habilitados.getOrDefault(r.patente(), List.of()).stream()
+                    .filter(c -> !c.id().equals(r.idChofer())).toList());
+        }
+        model.addAttribute("choferes", choferes);
+        model.addAttribute("reasignables", reasignables);
         return "admin/rutas";
+    }
+
+    /** Pasa la ruta del día a otro chofer habilitado. */
+    @PostMapping("/admin/rutas/reasignar")
+    public String reasignar(@RequestParam String patente, @RequestParam String fecha, @RequestParam String idChofer,
+                            RedirectAttributes redirect) {
+        LocalDate dia = LocalDate.parse(fecha);
+        api.reasignarChofer(patente, dia, idChofer);
+        String nombre = api.choferes().stream().filter(c -> c.id().equals(idChofer)).map(AdminDatos.Chofer::nombre)
+                .findFirst().orElse("el chofer elegido");
+        AdminVista.avisar(redirect, "success", "La ruta del camión " + patente + " pasó a " + nombre + ".",
+                "Desde ahora la sigue ese chofer.");
+        return "redirect:/admin/rutas?fecha=" + fecha;
     }
 
     /** "Sin iniciar" → "sin-iniciar" (valor del filtro). */

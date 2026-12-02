@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Pantallas de los bocetos que todavía muestran datos de ejemplo (notificaciones, impacto, chofer) y el admin. */
+/** Pantallas de los bocetos que todavía muestran datos de ejemplo (notificaciones) y el admin. */
 @SpringBootTest
 @Import({DonacionesPublicasApiMock.class, RankingPublicoApiMock.class, EntidadesPublicasApiMock.class,
         com.donatrack.cliente.web.admin.AdminApiDePrueba.class})
@@ -50,50 +50,12 @@ class BocetosFaltantesTest {
                 .andExpect(content().string(containsString("href=\"/donante/notificaciones\"")));
     }
 
-    @Test
-    void donanteImpactoPorMesYPorSemanaConComparacion() throws Exception {
-        pagina(get("/donante/impacto").with(como("DONANTE")))
-                .andExpect(content().string(containsString("Kilos donados por mes")))
-                .andExpect(content().string(containsString("271 kg")));
-        pagina(get("/donante/impacto").with(como("DONANTE")).param("vista", "semana").param("base", "S42").param("comparar", "S46"))
-                .andExpect(content().string(containsString("Comparar semanas")))
-                .andExpect(content().string(containsString("80 kg → 28 kg")))
-                .andExpect(content().string(containsString("−52 kg (−65%)")));
-    }
-
     // ------------------------------------------------------------ entidad
 
     @Test
     void entidadNotificaciones() throws Exception {
         pagina(get("/entidad/notificaciones").with(como("ENTIDAD_BENEFICIARIA")))
                 .andExpect(content().string(containsString("La donación DT-2026-033 está en camino")));
-    }
-
-    // ------------------------------------------------------------ chofer
-
-    @Test
-    void choferIniciaRutaMarcaEntregasYFinaliza() throws Exception {
-        MockHttpSession sesion = new MockHttpSession();
-        pagina(get("/chofer").with(como("CHOFER")).session(sesion))
-                .andExpect(content().string(containsString("Ruta RUT-118")))
-                .andExpect(content().string(containsString("Programada")));
-        pagina(get("/chofer/hoja-de-ruta").with(como("CHOFER")).session(sesion))
-                .andExpect(content().string(containsString("Iniciar ruta")))
-                .andExpect(content().string(containsString("disabled=\"disabled\"")));
-        mockMvc.perform(post("/chofer/hoja-de-ruta/paradas/1/entregada").with(como("CHOFER")).session(sesion))
-                .andExpect(flash().attribute("avisoTitulo", "Primero iniciá la ruta."));
-        mockMvc.perform(post("/chofer/hoja-de-ruta/iniciar").with(como("CHOFER")).session(sesion))
-                .andExpect(flash().attribute("avisoTitulo", "Ruta RUT-118 iniciada."));
-        mockMvc.perform(post("/chofer/hoja-de-ruta/finalizar").with(como("CHOFER")).session(sesion))
-                .andExpect(flash().attribute("avisoTono", "warning"));
-        mockMvc.perform(post("/chofer/hoja-de-ruta/paradas/1/entregada").with(como("CHOFER")).session(sesion));
-        mockMvc.perform(post("/chofer/hoja-de-ruta/paradas/2/entregada").with(como("CHOFER")).session(sesion));
-        pagina(get("/chofer/hoja-de-ruta").with(como("CHOFER")).session(sesion))
-                .andExpect(content().string(containsString("Finalizar ruta")));
-        mockMvc.perform(post("/chofer/hoja-de-ruta/finalizar").with(como("CHOFER")).session(sesion))
-                .andExpect(flash().attribute("avisoTitulo", "Ruta RUT-118 finalizada."));
-        pagina(get("/chofer/hoja-de-ruta").with(como("CHOFER")).session(sesion))
-                .andExpect(content().string(containsString("Ruta finalizada.")));
     }
 
     // ------------------------------------------------------------ admin

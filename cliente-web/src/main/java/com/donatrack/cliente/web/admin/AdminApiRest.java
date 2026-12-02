@@ -717,8 +717,10 @@ public class AdminApiRest implements AdminApi {
     // Alta, modificación y baja de camiones: logística responde texto plano ("Camión agregado exitosamente."), no JSON.
 
     private static Camion camion(JsonNode n) {
+        List<String> choferes = new ArrayList<>();
+        n.path("idsChoferes").forEach(id -> choferes.add(id.asText()));
         return new Camion(n.path("patente").asText(), n.path("volumen").asDouble(), n.path("altura").asDouble(),
-                n.path("peso").asDouble(), n.path("disponible").asBoolean());
+                n.path("peso").asDouble(), n.path("disponible").asBoolean(), choferes);
     }
 
     private static Map<String, Object> cuerpo(Camion c) {
@@ -728,6 +730,9 @@ public class AdminApiRest implements AdminApi {
         m.put("altura", c.altura());
         m.put("peso", c.peso());
         m.put("disponible", c.disponible());
+        if (c.idsChoferes() != null) {
+            m.put("idsChoferes", c.idsChoferes());
+        }
         return m;
     }
 
@@ -763,6 +768,104 @@ public class AdminApiRest implements AdminApi {
     @Override
     public void modificarCamion(Camion camion) {
         broker.patchRequest("/camiones/" + camion.patente(), null, cuerpo(camion), String.class);
+    }
+
+    /** autenticación: GET /choferes. Si autenticación no responde, lista vacía (el formulario lo avisa). */
+    @Override
+    public List<AdminDatos.Chofer> choferes() {
+        try {
+            JsonNode lista = autenticacion.sinAviso().getRequest("/choferes", null, JsonNode.class);
+            List<AdminDatos.Chofer> choferes = new ArrayList<>();
+            if (lista != null) {
+                for (JsonNode c : lista) {
+                    String nombre = ((c.path("nombre").asText("") + " " + c.path("apellido").asText("")).trim());
+                    choferes.add(new AdminDatos.Chofer(c.path("id").asText(), nombre.isBlank() ? texto(c, "email") : nombre,
+                            texto(c, "email"), c.path("activo").asBoolean(true)));
+                }
+            }
+            choferes.sort(java.util.Comparator.comparing(AdminDatos.Chofer::nombre, String.CASE_INSENSITIVE_ORDER));
+            return choferes;
+        } catch (ConexionException e) {
+            return List.of();
+        }
+    }
+
+    @Override
+    public List<AdminDatos.UsuarioInterno> usuariosInternos(String tipo, boolean bajas) {
+        JsonNode lista = autenticacion.getRequest("/" + tipoValido(tipo), bajas ? Map.of("estado", "bajas") : null,
+                JsonNode.class);
+        List<AdminDatos.UsuarioInterno> usuarios = new ArrayList<>();
+        if (lista != null) {
+            lista.forEach(u -> usuarios.add(usuarioInterno(tipo, u)));
+        }
+        return usuarios;
+    }
+
+    @Override
+    public Optional<AdminDatos.UsuarioInterno> usuarioInterno(String tipo, String id) {
+        try {
+            JsonNode u = autenticacion.sinAviso().getRequest("/" + tipoValido(tipo) + "/" + id, null, JsonNode.class);
+            return Optional.ofNullable(u).map(n -> usuarioInterno(tipo, n));
+        } catch (ConexionException e) {
+            if (e.getEstado() == 404) {
+                return Optional.empty();
+            }
+            throw e;
+        }
+    }
+
+    @Override
+    public void crearChofer(String nombre, String apellido, String email) {
+        autenticacion.postRequest("/choferes", null, Map.of("nombre", nombre, "apellido", apellido, "email", email),
+                JsonNode.class);
+    }
+
+    @Override
+    public void crearAdmin(String nombre, String apellido, String email) {
+        // Sin contraseña: autenticación genera una temporal y la manda por mail.
+        autenticacion.postRequest("/admins", null, Map.of("nombre", nombre, "apellido", apellido, "email", email),
+                JsonNode.class);
+    }
+
+    @Override
+    public void reactivarUsuarioInterno(String tipo, String id) {
+        autenticacion.patchRequest("/" + tipoValido(tipo) + "/" + id + "/reactivar", null, null, JsonNode.class);
+    }
+
+    @Override
+    public void modificarUsuarioInterno(String tipo, String id, String nombre, String apellido, String email) {
+        autenticacion.putRequest("/" + tipoValido(tipo) + "/" + id, null,
+                Map.of("nombre", nombre, "apellido", apellido, "email", email), JsonNode.class);
+    }
+
+    @Override
+    public void darDeBajaUsuarioInterno(String tipo, String id) {
+        autenticacion.deleteRequest("/" + tipoValido(tipo) + "/" + id, null, String.class);
+    }
+
+    private static String tipoValido(String tipo) {
+        if (!"choferes".equals(tipo) && !"admins".equals(tipo)) {
+            throw new IllegalArgumentException("tipo es choferes o admins");
+        }
+        return tipo;
+    }
+
+    private static AdminDatos.UsuarioInterno usuarioInterno(String tipo, JsonNode u) {
+        LocalDate alta = null;
+        try {
+            String texto = texto(u, "fechaAlta");
+            alta = texto == null ? null : LocalDate.parse(texto.length() > 10 ? texto.substring(0, 10) : texto);
+        } catch (java.time.format.DateTimeParseException e) {
+            // Sin fecha legible: se muestra «—».
+        }
+        return new AdminDatos.UsuarioInterno(tipo, texto(u, "id"), texto(u, "nombre"), texto(u, "apellido"),
+                texto(u, "email"), alta, u.path("activo").asBoolean(true));
+    }
+
+    @Override
+    public void reasignarChofer(String patente, LocalDate fecha, String idChofer) {
+        broker.patchRequest("/rutas/chofer", Map.of("patente", patente, "fecha", fecha.toString(), "idChofer", idChofer),
+                null, String.class);
     }
 
     @Override
@@ -808,13 +911,23 @@ public class AdminApiRest implements AdminApi {
             }
             rutas.add(new AdminDatos.RutaDetalle(texto(r, "patenteCamion"), fecha, paradas,
                     r.path("latitudCamion").isNumber() ? r.path("latitudCamion").asDouble() : null,
-                    r.path("longitudCamion").isNumber() ? r.path("longitudCamion").asDouble() : null));
+                    r.path("longitudCamion").isNumber() ? r.path("longitudCamion").asDouble() : null,
+                    texto(r, "idChofer"), instante(texto(r, "fechaInicio"))));
         }
         return rutas;
     }
 
+    /** "2026-12-02T08:15:30" → LocalDateTime; null si no viene o no se entiende. */
+    public static java.time.LocalDateTime instante(String texto) {
+        try {
+            return texto == null ? null : java.time.LocalDateTime.parse(texto);
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
+    }
+
     /** Una parada: dirección legible ("Calle 123, Ciudad"), entidad (por su primera donación), estado y coordenadas. */
-    private static AdminDatos.ParadaRuta parada(int orden, JsonNode dir, String estado, JsonNode donaciones,
+    public static AdminDatos.ParadaRuta parada(int orden, JsonNode dir, String estado, JsonNode donaciones,
                                                 Map<String, String> entidadPorDonacion) {
         if (dir == null || dir.isMissingNode() || dir.isNull()) {
             return new AdminDatos.ParadaRuta(orden, "—", "—", estado, donaciones.size(), null, null);

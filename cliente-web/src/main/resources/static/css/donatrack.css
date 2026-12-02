@@ -672,3 +672,12 @@ label.dt-btn { cursor: pointer; }
   .dt-login__tarjeta { width: 100%; max-width: 480px; margin-inline: auto; padding: 24px; }
   .dt-login__panel { display: none; }
 }
+
+/* Casilla con su texto (por ejemplo, los choferes de un camión): toda la fila se puede tocar (48 px de alto). */
+.dt-check { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; }
+.dt-check:hover { background: var(--surface-muted); }
+.dt-check input { width: 20px; height: 20px; accent-color: var(--primary); flex: none; }
+.dt-check > span { display: flex; flex-direction: column; }
+
+/* Hoja de ruta del chofer: la próxima parada se destaca. */
+.dt-item.is-proxima { border-left: 4px solid var(--primary); padding-left: 12px; background: var(--primary-soft); border-radius: var(--radius-md); }

@@ -17,6 +17,7 @@ final class AdminVista {
     static final String ENTIDADES = "entidades";
     static final String CAMIONES = "camiones";
     static final String RANKING = "ranking";
+    static final String USUARIOS = "usuarios";
     static final String PANEL = "panel";
 
     private AdminVista() {
@@ -31,7 +32,8 @@ final class AdminVista {
                 new EnlaceNav("Donantes", "/admin/donantes", DONANTES.equals(seccion)),
                 new EnlaceNav("Entidades", "/admin/entidades", ENTIDADES.equals(seccion)),
                 new EnlaceNav("Camiones", "/admin/camiones", CAMIONES.equals(seccion)),
-                new EnlaceNav("Ranking", "/admin/ranking", RANKING.equals(seccion))));
+                new EnlaceNav("Ranking", "/admin/ranking", RANKING.equals(seccion)),
+                new EnlaceNav("Usuarios internos", "/admin/usuarios", USUARIOS.equals(seccion))));
         if (!model.containsAttribute("errores")) {
             model.addAttribute("errores", Map.of());
         }
