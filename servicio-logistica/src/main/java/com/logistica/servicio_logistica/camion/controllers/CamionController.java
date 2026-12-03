@@ -3,6 +3,8 @@ package com.logistica.servicio_logistica.camion.controllers;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -29,6 +31,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/camiones")
 @Tag(name = "Camiones", description = "Alta, baja, modificación y consulta de la flota de camiones.")
 public class CamionController {
+    private static final Logger log = LoggerFactory.getLogger(CamionController.class);
     private final GestorCamiones gestorCamiones;
     private final GestorUbicacionCamion gestorUbicacion;
 
@@ -101,8 +104,11 @@ public class CamionController {
     public ResponseEntity<String> agregarCamion(@RequestBody Camion camion) {
         try {
             gestorCamiones.agregarCamion(camion);
+            log.info("Camión {} dado de alta. Choferes habilitados: {}.", camion.getPatente(),
+                camion.getIdsChoferes() == null ? 0 : camion.getIdsChoferes().size());
             return ResponseEntity.ok("Camión agregado exitosamente.");
     } catch (IllegalStateException e) {
+            log.warn("Alta de camión rechazada: ya existe la patente {}.", camion.getPatente());
             return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
     }
 }
@@ -124,6 +130,7 @@ public class CamionController {
 
         camion.setDisponible(!camion.estaDisponible());
         gestorCamiones.guardarCamion(camion); // Guardar los cambios en el repositorio
+        log.info("Camión {} cambia de disponibilidad. Disponible: {}.", patente, camion.estaDisponible());
         String mensaje = camion.estaDisponible() ? "El camión pasa a estar disponible." : "El camion deja de estar disponible.";
         return ResponseEntity.ok(mensaje);
     }
@@ -163,8 +170,11 @@ public class CamionController {
         // Choferes habilitados: se reemplaza la lista si viene en el pedido (sin el campo, no se toca).
         if (camionModificado.choferesInformados()) {
             camion.setIdsChoferes(camionModificado.getIdsChoferes());
+            log.info("Camión {}: se actualizan los choferes habilitados. Cantidad: {}.", patente,
+                camion.getIdsChoferes() == null ? 0 : camion.getIdsChoferes().size());
         }
         gestorCamiones.guardarCamion(camion); // Guardar los cambios en el repositorio
+        log.info("Camión {} modificado. Disponible: {}.", patente, camion.estaDisponible());
         return ResponseEntity.ok("Camión modificado exitosamente.");
     }
 
@@ -183,6 +193,7 @@ public class CamionController {
         }
 
         gestorCamiones.eliminarCamion(patente);
+        log.info("Camión {} dado de baja.", patente);
         return ResponseEntity.ok("Camión eliminado exitosamente.");
     }
 }

@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.donaciones.serviciodonacionesydonantes.autorizacion.models.Rol;
@@ -34,6 +36,8 @@ import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.ClienteA
  */
 @Service
 public class GestorRegistro {
+
+    private static final Logger log = LoggerFactory.getLogger(GestorRegistro.class);
 
     private final ClienteAutenticacion autenticacion;
     private final DonanteService donanteService;
@@ -72,6 +76,8 @@ public class GestorRegistro {
             }
             return id;
         } catch (RuntimeException e) {
+            log.warn("Falló el alta del donante después de crear el usuario {}: se deshace ({})", idUsuario,
+                e.getClass().getSimpleName());
             autenticacion.eliminarUsuarioSinFallar(idUsuario);
             throw e;
         }
@@ -94,6 +100,8 @@ public class GestorRegistro {
             entidad.getPersonaJuridica().setIdUsuario(idUsuario);
             return gestorEntidades.crear(entidad);
         } catch (RuntimeException e) {
+            log.warn("Falló el alta de la entidad después de crear el usuario {}: se deshace ({})", idUsuario,
+                e.getClass().getSimpleName());
             autenticacion.eliminarUsuarioSinFallar(idUsuario);
             throw e;
         }
@@ -125,6 +133,7 @@ public class GestorRegistro {
             throw new ConflictoException("Ya hay un donante registrado con ese documento.");
         }
         autenticacion.asignarRol(idUsuario, Rol.DONANTE);
+        log.info("Registro con Google completado como donante: donante={}, usuario={}", id, idUsuario);
         return id;
     }
 
@@ -147,6 +156,7 @@ public class GestorRegistro {
         entidad.getPersonaJuridica().setIdUsuario(idUsuario);
         UUID id = gestorEntidades.crear(entidad).getId();
         autenticacion.asignarRol(idUsuario, Rol.ENTIDAD_BENEFICIARIA);
+        log.info("Registro con Google completado como entidad beneficiaria: entidad={}, usuario={}", id, idUsuario);
         return id;
     }
 
@@ -158,7 +168,10 @@ public class GestorRegistro {
         return gestorPersonas.porUsuario(idUsuario).map(persona -> {
             boolean donante = persona.idDonante() != null;
             autenticacion.asignarRol(idUsuario, donante ? Rol.DONANTE : Rol.ENTIDAD_BENEFICIARIA);
-            return donante ? persona.idDonante() : persona.idEntidad();
+            UUID id = donante ? persona.idDonante() : persona.idEntidad();
+            log.info("Registro con Google completado (reintento, la persona ya existía): {}={}, usuario={}",
+                donante ? "donante" : "entidad", id, idUsuario);
+            return id;
         });
     }
 

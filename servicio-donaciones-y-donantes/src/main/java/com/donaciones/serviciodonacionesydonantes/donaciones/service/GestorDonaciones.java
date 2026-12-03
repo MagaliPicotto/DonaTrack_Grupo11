@@ -59,11 +59,15 @@ public class GestorDonaciones {
             donacion.getDonante().setNotificadoPorInactividad(false);
         }
         donacionRepository.guardar(donacion);
+        log.info("Donación registrada: id={}, donante={}, segmentadas={}", donacion.getId(),
+            donacion.getDonante() == null ? null : donacion.getDonante().getId(),
+            donacion.getSegmentaciones() == null ? 0 : donacion.getSegmentaciones().size());
         actualizarProgresoMisionDonante(donacion);
     }
 
     public void guardar(DonacionIndependiente segmento) {
         donacionIndependienteRepository.guardar(segmento);
+        log.debug("Donación {} guardada en estado {}", segmento.getId(), segmento.getTipoEstadoDonacion());
     }
 
     /** Confirma la entrega de las donaciones en traslado y avisa al donante y a la entidad. */
@@ -74,6 +78,8 @@ public class GestorDonaciones {
             if (donacion.estadoActual() instanceof EnTraslado enTraslado) {
                 EstadoDonacion nuevoEstado = enTraslado.confirmarEntrega(donacion, patenteCamion);
                 guardar(donacion);
+                log.info("Cambio de estado de donación {}: {} -> {}", id, TipoEstadoDonacion.EN_TRASLADO,
+                    TipoEstadoDonacion.ENTREGADO);
 
                 String comprobante = comprobante(nuevoEstado.getFechaCambio(), patenteCamion);
                 donacion.getDonacion().getDonante().notificar(
@@ -99,6 +105,8 @@ public class GestorDonaciones {
                 entregaFallida.retornarAsignado(donacion);
                 guardar(donacion);
                 devueltas.add(id);
+                log.info("Cambio de estado de donación {}: {} -> {} (devuelta al depósito)", id,
+                    TipoEstadoDonacion.ENTREGA_FALLIDA, TipoEstadoDonacion.ASIGNADO);
             }
         }
         return devueltas;
@@ -116,6 +124,8 @@ public class GestorDonaciones {
             if (donacion.estadoActual() instanceof EnTraslado enTraslado) {
                 enTraslado.marcarEntregaFallida(donacion, justificacion);
                 guardar(donacion);
+                log.info("Cambio de estado de donación {}: {} -> {}, motivo: {}", id, TipoEstadoDonacion.EN_TRASLADO,
+                    TipoEstadoDonacion.ENTREGA_FALLIDA, justificacion);
 
                 donacion.getDonacion().getDonante().notificar(
                     notificaciones,
@@ -181,6 +191,7 @@ public class GestorDonaciones {
                 "La donación " + idDonacion + " no se puede dar de baja: alguna de sus partes ya salió del depósito.");
         }
         donacionRepository.darDeBaja(idDonacion, LocalDate.now());
+        log.info("Donación dada de baja: id={}", idDonacion);
     }
 
     /** Cambia la descripción general. 404 si no existe; 409 si está dada de baja. */
@@ -239,6 +250,7 @@ public class GestorDonaciones {
         }
         entregado.setRutaFotoEntrega(nombreFoto);
         donacionIndependienteRepository.actualizarEstado(entregado);
+        log.info("Foto de recepción registrada para la donación {}", idDonacion);
     }
 
     /** Historial de estados de la donación. 404 si la donación no existe. */

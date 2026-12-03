@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -22,6 +24,8 @@ import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaE
  */
 @Service
 public class FotoService {
+
+    private static final Logger log = LoggerFactory.getLogger(FotoService.class);
 
     static final long TAMANIO_MAXIMO = 5L * 1024 * 1024;
 
@@ -52,8 +56,10 @@ public class FotoService {
             Files.createDirectories(carpeta);
             Files.copy(contenido, carpeta.resolve(nombre));
         } catch (IOException e) {
+            log.error("No se pudo guardar la foto de tipo {}: {}", tipo, e.getClass().getSimpleName());
             throw new IllegalStateException("No se pudo guardar la foto", e);
         }
+        log.info("Foto subida: tipo={}, nombre={}, bytes={}", tipo, nombre, archivo.getSize());
         return nombre;
     }
 
@@ -64,8 +70,10 @@ public class FotoService {
         }
         try {
             Files.deleteIfExists(carpeta(tipo).resolve(nombre));
+            log.info("Foto borrada: tipo={}, nombre={}", tipo, nombre);
         } catch (IOException e) {
             // Queda un archivo sin usar: no afecta a los datos.
+            log.warn("No se pudo borrar la foto {} de tipo {}: queda sin usar", nombre, tipo);
         }
     }
 

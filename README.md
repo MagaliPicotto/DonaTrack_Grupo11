@@ -117,6 +117,26 @@ docker compose down
 | `cliente-web` | 8085 | Interfaz web (Thymeleaf). Consume las APIs; no tiene base propia |
 | `rabbitmq` | 5672 / 15672 | Cola de mensajes (panel web en el puerto 15672) |
 | `n8n` | 5678 | Orquesta la difusión de hitos en Instagram |
+| `observabilidad` | 3000 | Grafana con las métricas, trazas y logs de todos los servicios (admin / admin) |
+| `autoheal` | — | Reinicia los servicios que quedan sin responder |
+| `node-exporter` | — | RAM, disco y CPU de la máquina, para Grafana |
+
+## Observabilidad
+
+Grafana queda en http://localhost:3000 (usuario y contraseña: admin / admin, o los de `GRAFANA_ADMIN_USER` y `GRAFANA_ADMIN_PASS` del `.env`).
+
+- Cada servicio Java arranca con el agente de OpenTelemetry, que manda solo, sin cambios en el código, sus **métricas** (pedidos, tiempos, errores, memoria, CPU), sus **trazas** (el recorrido de cada pedido entre servicios, base de datos y RabbitMQ) y sus **logs** (con el identificador de la traza).
+- Todo llega al contenedor `observabilidad`, que guarda las métricas en Prometheus, las trazas en Tempo y los logs en Loki, y los muestra en Grafana.
+- En Grafana: **Explore** para buscar logs (fuente Loki), ver trazas (fuente Tempo) o graficar métricas (fuente Prometheus). Desde un log se salta a su traza.
+- La variable `AMBIENTE` del `.env` (local o ec2) distingue de dónde vienen los datos.
+
+### Salud y reinicio automático
+
+- Cada servicio informa si está sano. Docker lo consulta cada 30 segundos; si falla 3 veces seguidas, el servicio queda "unhealthy" (los primeros 90 segundos de arranque no cuentan).
+- Si un servicio se cae, Docker lo vuelve a levantar. Si sigue vivo pero no responde, lo reinicia **autoheal**.
+- Cada servicio tiene un límite de memoria; si Java se queda sin memoria, se cierra y Docker lo levanta de nuevo.
+- **node-exporter** mide la RAM, el disco y la CPU de la máquina.
+- Las alertas están en Grafana, sección **Alerting**, carpeta DonaTrack: servicio caído, muchos errores 500, memoria de Java alta, disco casi lleno, RAM alta y CPU alta. La configuración está en la carpeta `observabilidad/`.
 
 ## Build individual
 

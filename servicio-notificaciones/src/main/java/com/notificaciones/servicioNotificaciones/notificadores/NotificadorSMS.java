@@ -13,9 +13,8 @@ public class NotificadorSMS extends Notificador {
 
     @Override
     public void enviarNotificacion(Notificacion notificacion) {
-        String detalleContacto = notificacion.getContacto().getDetalle();
         String textoNotificacion = notificacion.getMensaje();
 
-        log.info("[FAKE SMS] Enviando a {}: {}", detalleContacto, textoNotificacion);
+        log.info("[FAKE SMS] Notificación {} enviada por SMS ({} caracteres)", notificacion.getId(), textoNotificacion.length());
     }
 }

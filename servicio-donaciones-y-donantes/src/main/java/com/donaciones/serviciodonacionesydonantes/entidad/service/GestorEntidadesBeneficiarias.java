@@ -6,6 +6,8 @@ import java.util.List;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.OrdenListado;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.donaciones.serviciodonacionesydonantes.donante.dto.DireccionDto;
@@ -25,6 +27,8 @@ import com.donaciones.serviciodonacionesydonantes.persona.services.GestorPersona
 
 @Service
 public class GestorEntidadesBeneficiarias {
+    private static final Logger log = LoggerFactory.getLogger(GestorEntidadesBeneficiarias.class);
+
     private final EntidadBeneficiariaRepository entidadRepository;
     // Las necesidades no son una columna de la entidad: viven en su tabla y se cargan en cada lectura.
     private final NecesidadRepository necesidadRepository;
@@ -65,7 +69,10 @@ public class GestorEntidadesBeneficiarias {
         gestorPersonas.validarUsuarioLibre(entidad.getPersonaJuridica().getIdUsuario(), null);
 
         entidad.setId(UUID.randomUUID());
-        return conNecesidades(entidadRepository.guardar(entidad));
+        EntidadBeneficiaria creada = conNecesidades(entidadRepository.guardar(entidad));
+        log.info("Entidad beneficiaria registrada: id={}, conUsuario={}", entidad.getId(),
+            entidad.getPersonaJuridica().getIdUsuario() != null);
+        return creada;
     }
 
     /** Persiste los cambios de una entidad ya existente (por ejemplo, tras modificar su persona jurídica). */
@@ -99,6 +106,7 @@ public class GestorEntidadesBeneficiarias {
         gestorPersonas.alDarDeBaja(entidad.getPersonaJuridica());
         entidad.darDeBaja();
         entidadRepository.guardar(entidad);
+        log.info("Entidad beneficiaria dada de baja: id={}", id);
     }
 
     /**
@@ -114,6 +122,7 @@ public class GestorEntidadesBeneficiarias {
         gestorPersonas.alReactivar(entidad.getPersonaJuridica());
         entidad.reactivar();
         entidadRepository.guardar(entidad);
+        log.info("Entidad beneficiaria reactivada: id={}", id);
     }
 
     public List<EntidadBeneficiaria> obtenerConNecesidadesInsatisfechas() {

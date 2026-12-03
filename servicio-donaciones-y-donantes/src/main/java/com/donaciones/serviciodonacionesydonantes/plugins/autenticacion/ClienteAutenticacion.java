@@ -3,6 +3,8 @@ package com.donaciones.serviciodonacionesydonantes.plugins.autenticacion;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -10,6 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import com.donaciones.serviciodonacionesydonantes.autorizacion.models.Rol;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.models.UsuarioLogueado;
@@ -30,6 +33,8 @@ import com.donaciones.serviciodonacionesydonantes.plugins.autenticacion.dto.Resu
  */
 @Component
 public class ClienteAutenticacion {
+
+    private static final Logger log = LoggerFactory.getLogger(ClienteAutenticacion.class);
 
     private final RestClient restClient;
 
@@ -71,8 +76,10 @@ public class ClienteAutenticacion {
             if (e.getStatusCode() == HttpStatus.BAD_REQUEST) {
                 throw new SolicitudInvalidaException("Autenticación rechazó los datos del usuario: " + detalle(e));
             }
+            log.warn("Falló la llamada al servicio de autenticación: operación=crearUsuario, estado={}", estado(e));
             throw new ServicioExternoException("El servicio de autenticación rechazó el alta del usuario", e);
         } catch (RestClientException e) {
+            log.error("Falló la llamada al servicio de autenticación: operación=crearUsuario, estado={}", estado(e));
             throw new ServicioExternoException("No se pudo crear el usuario en el servicio de autenticación", e);
         }
     }
@@ -82,9 +89,16 @@ public class ClienteAutenticacion {
         try {
             restClient.delete().uri("/usuarios/{id}", idUsuario).retrieve().toBodilessEntity();
         } catch (RestClientException e) {
-            org.slf4j.LoggerFactory.getLogger(ClienteAutenticacion.class)
-                .warn("No se pudo borrar el usuario {} al deshacer un alta: {}", idUsuario, e.getMessage());
+            log.warn("Falló la llamada al servicio de autenticación: operación=eliminarUsuario (deshacer alta), usuario={}, estado={}",
+                idUsuario, estado(e));
         }
+    }
+
+    /** Estado HTTP de la respuesta de autenticación, o "sin respuesta" si no se pudo conectar. */
+    private static String estado(RestClientException e) {
+        return e instanceof RestClientResponseException respuesta
+            ? String.valueOf(respuesta.getStatusCode().value())
+            : "sin respuesta (" + e.getClass().getSimpleName() + ")";
     }
 
     private static String detalle(HttpClientErrorException e) {
@@ -117,6 +131,7 @@ public class ClienteAutenticacion {
         } catch (HttpClientErrorException.Forbidden e) {
             throw new SinPermisoException("No tenés permiso para realizar esta operación.");
         } catch (RestClientException e) {
+            log.error("Falló la llamada al servicio de autenticación: operación=autorizar, estado={}", estado(e));
             throw new ServicioExternoException("No se pudo autorizar el pedido en el servicio de autenticación", e);
         }
         if (respuesta == null) {
@@ -141,8 +156,10 @@ public class ClienteAutenticacion {
             if (e.getStatusCode() == HttpStatus.CONFLICT) {
                 throw new ConflictoException("Tu usuario ya tiene otro rol en DonaTrack.");
             }
+            log.warn("Falló la llamada al servicio de autenticación: operación=asignarRol, usuario={}, estado={}", idUsuario, estado(e));
             throw new ServicioExternoException("El servicio de autenticación rechazó el rol del usuario", e);
         } catch (RestClientException e) {
+            log.error("Falló la llamada al servicio de autenticación: operación=asignarRol, usuario={}, estado={}", idUsuario, estado(e));
             throw new ServicioExternoException("No se pudo asignar el rol en el servicio de autenticación", e);
         }
     }
@@ -154,6 +171,7 @@ public class ClienteAutenticacion {
         } catch (HttpClientErrorException.NotFound e) {
             // El usuario ya no existe en Keycloak: no hay nada que deshabilitar.
         } catch (RestClientException e) {
+            log.error("Falló la llamada al servicio de autenticación: operación=deshabilitarUsuario, usuario={}, estado={}", idUsuario, estado(e));
             throw new ServicioExternoException("No se pudo deshabilitar el usuario en el servicio de autenticación", e);
         }
     }
@@ -165,6 +183,7 @@ public class ClienteAutenticacion {
         } catch (HttpClientErrorException.NotFound e) {
             // El usuario ya no existe en Keycloak: la persona queda activa sin usuario (se le puede dar uno nuevo).
         } catch (RestClientException e) {
+            log.error("Falló la llamada al servicio de autenticación: operación=habilitarUsuario, usuario={}, estado={}", idUsuario, estado(e));
             throw new ServicioExternoException("No se pudo habilitar el usuario en el servicio de autenticación", e);
         }
     }
@@ -182,8 +201,10 @@ public class ClienteAutenticacion {
             if (e.getStatusCode() == HttpStatus.CONFLICT) {
                 throw new ConflictoException("El email " + email + " ya lo usa otro usuario.");
             }
+            log.warn("Falló la llamada al servicio de autenticación: operación=cambiarEmail, usuario={}, estado={}", idUsuario, estado(e));
             throw new ServicioExternoException("El servicio de autenticación rechazó el cambio de email", e);
         } catch (RestClientException e) {
+            log.error("Falló la llamada al servicio de autenticación: operación=cambiarEmail, usuario={}, estado={}", idUsuario, estado(e));
             throw new ServicioExternoException("No se pudo cambiar el email en el servicio de autenticación", e);
         }
     }
@@ -199,6 +220,7 @@ public class ClienteAutenticacion {
                 .body(new ParameterizedTypeReference<List<ResultadoAltaLote>>() { });
             return resultados == null ? List.of() : resultados;
         } catch (RestClientException e) {
+            log.error("Falló la llamada al servicio de autenticación: operación=darUsuarios, lote={}, estado={}", personas.size(), estado(e));
             throw new ServicioExternoException("No se pudo dar usuarios en el servicio de autenticación", e);
         }
     }

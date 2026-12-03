@@ -50,7 +50,16 @@ public class GestorSesiones {
     }
 
     public SesionResponse login(String email, String contrasena) {
-        return sesion(oidc.login(email, contrasena));
+        TokensKeycloak tokens;
+        try {
+            tokens = oidc.login(email, contrasena);
+        } catch (CredencialesInvalidasException e) {
+            log.warn("Login fallido: credenciales inválidas");
+            throw e;
+        }
+        SesionResponse sesion = sesion(tokens);
+        log.info("Login exitoso: usuario {} con rol {}", sesion.idUsuario(), sesion.rol());
+        return sesion;
     }
 
     /** Dirección a la que el front manda el navegador para iniciar sesión con Google. */
@@ -63,7 +72,17 @@ public class GestorSesiones {
      * no tiene rol (rol null en la respuesta): el front le pide que complete su registro como donante o entidad.
      */
     public SesionResponse loginConGoogle(String codigo, String redirectUri) {
-        return sesion(oidc.canjearCodigo(codigo, redirectUri));
+        TokensKeycloak tokens;
+        try {
+            tokens = oidc.canjearCodigo(codigo, redirectUri);
+        } catch (CredencialesInvalidasException e) {
+            log.warn("Ingreso con Google fallido: código inválido o vencido");
+            throw e;
+        }
+        SesionResponse sesion = sesion(tokens);
+        log.info("Ingreso con Google: usuario {} con rol {} (registro pendiente: {})",
+            sesion.idUsuario(), sesion.rol(), sesion.rol() == null);
+        return sesion;
     }
 
     public SesionResponse refrescar(String refreshToken) {
@@ -82,6 +101,7 @@ public class GestorSesiones {
             throw new AccesoDenegadoException("El refresh token no corresponde al usuario autenticado.");
         }
         oidc.logout(refreshToken);
+        log.info("Logout: usuario {}", usuario.getIdUsuario());
     }
 
     public Usuario usuario(String idUsuario) {

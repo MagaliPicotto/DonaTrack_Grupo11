@@ -3,6 +3,8 @@ package com.donatrack.cliente.seguridad;
 import java.util.Map;
 import java.util.function.Supplier;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -18,6 +20,8 @@ import com.fasterxml.jackson.databind.JsonNode;
  */
 @Component
 public class ClienteAutenticacion {
+
+    private static final Logger log = LoggerFactory.getLogger(ClienteAutenticacion.class);
 
     private final RestClient restClient;
 
@@ -97,8 +101,15 @@ public class ClienteAutenticacion {
         try {
             return pedido.get();
         } catch (RestClientResponseException e) {
-            throw new ErrorServicioException(e.getStatusCode().value(), detalle(e));
+            int estado = e.getStatusCode().value();
+            if (estado >= 500) {
+                log.warn("Falló la llamada a autenticación: respondió {}", estado);
+            } else {
+                log.debug("Autenticación rechazó el pedido: respondió {}", estado);
+            }
+            throw new ErrorServicioException(estado, detalle(e));
         } catch (RestClientException e) {
+            log.warn("Falló la llamada a autenticación: sin respuesta ({})", e.getClass().getSimpleName());
             throw new ErrorServicioException(503, "El servicio de autenticación no está disponible. Probá de nuevo en unos minutos.");
         }
     }

@@ -3,6 +3,8 @@ package com.donatrack.cliente.seguridad;
 import java.security.SecureRandom;
 import java.util.Base64;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -27,6 +29,8 @@ import jakarta.servlet.http.HttpSession;
  */
 @Component
 public class IngresoConGoogle {
+
+    private static final Logger log = LoggerFactory.getLogger(IngresoConGoogle.class);
 
     static final String ESTADO = "dt.google.state";
     private static final String VUELTA = "/login/google/vuelta";
@@ -57,16 +61,27 @@ public class IngresoConGoogle {
             sesion.removeAttribute(ESTADO);
         }
         if (esperado == null || !esperado.equals(state)) {
+            log.warn("Ingreso con Google rechazado: el state no corresponde a este navegador");
             throw new EstadoInvalidoException();
         }
-        return guardar(proveedor.autenticacionDe(autenticacion.loginGoogle(codigo, vuelta(pedido))), pedido, respuesta);
+        UsuarioWeb usuario = guardar(proveedor.autenticacionDe(autenticacion.loginGoogle(codigo, vuelta(pedido))),
+            pedido, respuesta);
+        if (usuario != null) {
+            log.info("Ingreso con Google: usuario {} con rol {}", usuario.getIdUsuario(), usuario.getRol());
+        }
+        return usuario;
     }
 
     /** Tokens nuevos para el usuario logueado (después de completar el registro ya traen el rol). */
     public UsuarioWeb renovarSesion(HttpServletRequest pedido, HttpServletResponse respuesta) {
         UsuarioWeb actual = UsuarioActual.obtener();
-        return guardar(proveedor.autenticacionDe(autenticacion.refrescar(actual.getTokens().refreshToken())), pedido,
-            respuesta);
+        UsuarioWeb usuario = guardar(
+            proveedor.autenticacionDe(autenticacion.refrescar(actual.getTokens().refreshToken())), pedido, respuesta);
+        if (usuario != null) {
+            log.info("Sesión renovada tras completar el registro: usuario {} con rol {}", usuario.getIdUsuario(),
+                usuario.getRol());
+        }
+        return usuario;
     }
 
     private UsuarioWeb guardar(Authentication autenticado, HttpServletRequest pedido, HttpServletResponse respuesta) {

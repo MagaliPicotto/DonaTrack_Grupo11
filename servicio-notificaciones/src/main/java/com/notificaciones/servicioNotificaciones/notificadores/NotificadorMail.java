@@ -1,5 +1,7 @@
 package com.notificaciones.servicioNotificaciones.notificadores;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -16,6 +18,9 @@ import jakarta.mail.internet.MimeMessage;
 
 @Service
 public class NotificadorMail extends Notificador {
+
+    private static final Logger log = LoggerFactory.getLogger(NotificadorMail.class);
+
     @Autowired
     private JavaMailSender mailSender;
 
@@ -46,7 +51,7 @@ public class NotificadorMail extends Notificador {
             notificacion.setEstado(EstadoNotificacion.ENVIADA);
         } 
         catch (MessagingException e) {
-            System.err.println("Error al enviar el correo: " + e.getMessage());
+            log.error("Error al armar o enviar el mail de la notificación {}: {}", notificacion.getId(), e.getClass().getSimpleName());
             notificacion.setEstado(EstadoNotificacion.FALLIDA);
             throw new RuntimeException("No se pudo enviar el correo", e);
         }

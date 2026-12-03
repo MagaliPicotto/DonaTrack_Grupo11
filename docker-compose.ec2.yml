@@ -1,0 +1,62 @@
+# Solo para la EC2: se suma al docker-compose.yml. En la EC2 el .env tiene
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.ec2.yml
+# y así "docker compose up -d --build" usa los dos. En las PCs no se usa.
+#
+# - nginx como contenedor: única entrada desde internet (80 y 443), con HTTPS y rate limiting (carpeta nginx/).
+# - Ningún otro servicio publica puertos hacia afuera: nginx les llega por la red de Docker. Las consolas de
+#   administración quedan solo en 127.0.0.1 de la EC2, para entrar con un túnel SSH (ssh -L 8180:localhost:8180 ...).
+# - El certificado lo saca y renueva certbot en la EC2 (/etc/letsencrypt); nginx lo lee de ahí.
+
+services:
+  nginx:
+    image: nginx:1.30-alpine
+    container_name: nginx
+    restart: unless-stopped
+    labels:
+      autoheal: "true"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx:/etc/nginx/conf.d:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/salud || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - donatrack
+
+  # Sin puertos hacia afuera (los servicios se hablan por la red de Docker).
+  servicio-autenticacion:
+    ports: !reset []
+  servicio-notificaciones:
+    ports: !reset []
+  servicio-donaciones:
+    ports: !reset []
+  servicio-logistica:
+    ports: !reset []
+  broker:
+    ports: !reset []
+  servicio-incentivos:
+    ports: !reset []
+  cliente-web:
+    ports: !reset []
+  observabilidad:
+    ports: !reset []
+
+  # Consolas y bases: solo desde la propia EC2 (túnel SSH).
+  keycloak:
+    ports: !override
+      - "127.0.0.1:8180:8080"
+  rabbitmq:
+    ports: !override
+      - "127.0.0.1:15672:15672"
+  postgres:
+    ports: !override
+      - "127.0.0.1:5433:5432"
+  n8n:
+    ports: !override
+      - "127.0.0.1:5678:5678"

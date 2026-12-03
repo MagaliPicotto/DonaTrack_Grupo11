@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -37,6 +39,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  */
 @Component
 public class HttpKeycloakAdmin implements KeycloakAdmin {
+
+    private static final Logger log = LoggerFactory.getLogger(HttpKeycloakAdmin.class);
 
     // Se renueva el token un poco antes de que venza.
     private static final long MARGEN_RENOVACION_SEGUNDOS = 30;
@@ -362,6 +366,7 @@ public class HttpKeycloakAdmin implements KeycloakAdmin {
             this.vencimientoToken = Instant.now().plusSeconds(Math.max(0, respuesta.expiresIn() - MARGEN_RENOVACION_SEGUNDOS));
             return this.token;
         } catch (RestClientException e) {
+            log.error("Keycloak no respondió al pedir el token de servicio: {}", e.getClass().getSimpleName());
             throw new ServicioExternoException("No se pudo obtener un token de Keycloak", e);
         }
     }

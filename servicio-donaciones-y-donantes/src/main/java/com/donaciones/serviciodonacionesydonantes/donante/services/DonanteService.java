@@ -60,7 +60,7 @@ public class DonanteService {
 
     /** Alta sin usuario (por ejemplo, desde la importación CSV: el usuario se le da después, en segundo plano). */
     public UUID crear(CrearDonanteDTO request) {
-        return crear(request, null);
+        return registrar(request, null, true);
     }
 
     /**
@@ -76,6 +76,11 @@ public class DonanteService {
     }
 
     public UUID crear(CrearDonanteDTO request, String idUsuario) {
+        return registrar(request, idUsuario, false);
+    }
+
+    // masivo: fila de una importación (pueden ser miles), se loguea en DEBUG; el resumen lo deja el importador.
+    private UUID registrar(CrearDonanteDTO request, String idUsuario, boolean masivo) {
         Documento documento = construirDocumento(request.personaGenerica().documento());
         if (donanteRepository.existePorDocumento(documento.getTipo(), documento.getDetalle())) {
             return null;
@@ -87,6 +92,11 @@ public class DonanteService {
         persona.setIdUsuario(idUsuario);
         // Primero se guarda (puede fallar, p. ej. ubicación fuera del catálogo) y recién después se avisa a otros servicios.
         Donante donante = donanteRepository.guardar(new Donante(persona));
+        if (masivo) {
+            log.debug("Donante registrado por importación: id={}", donante.getId());
+        } else {
+            log.info("Donante registrado: id={}, conUsuario={}", donante.getId(), idUsuario != null);
+        }
         crearPerfilIncentivo(donante);
         enviarBienvenida(persona);
         return donante.getId();
@@ -194,6 +204,7 @@ public class DonanteService {
         gestorPersonas.alDarDeBaja(donante.getPersona());
         donante.darDeBaja();
         donanteRepository.guardar(donante);
+        log.info("Donante dado de baja: id={}", id);
         try {
             clienteServicioIncentivos.darDeBajaPerfil(id);
         } catch (RuntimeException e) {
@@ -214,6 +225,7 @@ public class DonanteService {
         gestorPersonas.alReactivar(donante.getPersona());
         donante.reactivar();
         donanteRepository.guardar(donante);
+        log.info("Donante reactivado: id={}", id);
         crearPerfilIncentivo(donante);
     }
 

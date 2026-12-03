@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.springframework.web.util.UriComponentsBuilder;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
@@ -24,6 +26,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 /** Implementación HTTP de {@link KeycloakOidc} sobre /realms/{realm}/protocol/openid-connect. */
 @Component
 public class HttpKeycloakOidc implements KeycloakOidc {
+
+    private static final Logger log = LoggerFactory.getLogger(HttpKeycloakOidc.class);
 
     private static final String BASE = "/realms/{realm}/protocol/openid-connect";
 
@@ -96,6 +100,7 @@ public class HttpKeycloakOidc implements KeycloakOidc {
             // Refresh token inválido o sesión ya cerrada: para quien hace logout el resultado es el mismo.
             throw new CredencialesInvalidasException("La sesión ya estaba cerrada o el refresh token es inválido.");
         } catch (RestClientException e) {
+            log.error("Keycloak no respondió al cerrar sesión: {}", e.getClass().getSimpleName());
             throw new ServicioExternoException("No se pudo cerrar la sesión en Keycloak", e);
         }
     }
@@ -120,6 +125,7 @@ public class HttpKeycloakOidc implements KeycloakOidc {
                 : respuesta.realmAccess().roles();
             return new Introspeccion(true, respuesta.sub(), respuesta.email(), roles);
         } catch (RestClientException e) {
+            log.error("Keycloak no respondió a la introspección de token: {}", e.getClass().getSimpleName());
             throw new ServicioExternoException("No se pudo validar el token con Keycloak", e);
         }
     }
@@ -141,6 +147,7 @@ public class HttpKeycloakOidc implements KeycloakOidc {
             // invalid_grant: credenciales incorrectas, usuario deshabilitado o refresh token vencido/revocado.
             throw new CredencialesInvalidasException(mensajeRechazo);
         } catch (RestClientException e) {
+            log.error("Keycloak no respondió al pedir tokens: {}", e.getClass().getSimpleName());
             throw new ServicioExternoException("No se pudo obtener un token de Keycloak", e);
         }
     }

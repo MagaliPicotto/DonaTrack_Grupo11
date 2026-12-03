@@ -3,6 +3,8 @@ package com.donaciones.serviciodonacionesydonantes.donaciones.service;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -24,6 +26,8 @@ import com.donaciones.serviciodonacionesydonantes.plugins.broker.dto.EntregaDeDo
  */
 @Service
 public class GestorRecepcion {
+
+    private static final Logger log = LoggerFactory.getLogger(GestorRecepcion.class);
 
     // Estados de la entrega en logística.
     private static final String ESTADO_EN_TRASLADO = "EN_TRASLADO";
@@ -54,12 +58,16 @@ public class GestorRecepcion {
         try {
             broker.confirmarRecepcion(entrega.idEntrega(), nombreFoto);
         } catch (RuntimeException e) {
+            log.warn("No se pudo confirmar en logística la recepción de la entrega {} (donación {}): se descarta la foto",
+                entrega.idEntrega(), idDonacion);
             fotoService.borrar(TipoFoto.RECEPCION, nombreFoto);
             throw e;
         }
 
         gestorDonaciones.confirmarEntrega(entrega.idsDonaciones(), entrega.patenteCamion());
         entrega.idsDonaciones().forEach(id -> gestorDonaciones.registrarFotoRecepcion(id, nombreFoto));
+        log.info("Recepción confirmada: entrega {}, donación {}, {} donaciones entregadas",
+            entrega.idEntrega(), idDonacion, entrega.idsDonaciones().size());
         return entrega.idsDonaciones();
     }
 
@@ -75,6 +83,8 @@ public class GestorRecepcion {
         EntregaDeDonacionDTO entrega = entregaEnTraslado(idDonacion);
         broker.marcarNoRecibida(entrega.idEntrega());
         gestorDonaciones.marcarEntregaFallida(entrega.idsDonaciones(), justificacion.trim());
+        log.info("Entrega {} informada como no recibida (donación {}): {} donaciones en entrega fallida",
+            entrega.idEntrega(), idDonacion, entrega.idsDonaciones().size());
         return entrega.idsDonaciones();
     }
 
@@ -92,7 +102,10 @@ public class GestorRecepcion {
             .orElseThrow(() -> new ConflictoException(
                 "La donación " + idDonacion + " no tiene una entrega marcada como no recibida en logística."));
         broker.marcarPendiente(entrega.idEntrega());
-        return gestorDonaciones.devolverAlDeposito(entrega.idsDonaciones());
+        List<UUID> devueltas = gestorDonaciones.devolverAlDeposito(entrega.idsDonaciones());
+        log.info("Entrega {} devuelta a pendiente (donación {}): {} donaciones vuelven a asignado",
+            entrega.idEntrega(), idDonacion, devueltas.size());
+        return devueltas;
     }
 
     private EntregaDeDonacionDTO entregaEnTraslado(UUID idDonacion) {

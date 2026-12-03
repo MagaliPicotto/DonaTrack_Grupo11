@@ -51,14 +51,21 @@ public class GestorMisionesService {
 
     @Scheduled(cron = "${app.progreso.cron}")
     public void actualizarProgresoMisionesPeriodico() {
-        for (PerfilIncentivo perfil : gestorPerfilesIncentivoService.getPerfilesIncentivos()) {
+        long inicio = System.currentTimeMillis();
+        List<PerfilIncentivo> perfiles = gestorPerfilesIncentivoService.getPerfilesIncentivos();
+        log.info("Inicio de la actualización periódica de progreso de misiones: {} perfiles", perfiles.size());
+        int fallidos = 0;
+        for (PerfilIncentivo perfil : perfiles) {
             // Un perfil que falla (p. ej. su donante ya no existe en donaciones) no corta al resto.
             try {
                 actualizarProgresoMisionActual(perfil.getIdPersona());
             } catch (RuntimeException e) {
+                fallidos++;
                 log.warn("No se pudo actualizar el progreso del perfil {}: {}", perfil.getIdPersona(), e.getMessage());
             }
         }
+        log.info("Fin de la actualización periódica de progreso de misiones: {} perfiles, {} fallidos, {} ms",
+            perfiles.size(), fallidos, System.currentTimeMillis() - inicio);
     }
 
     public EstadoMisionActualResponse actualizarProgresoMisionActual(UUID idPersona) {
@@ -87,6 +94,8 @@ public class GestorMisionesService {
             avanzarMision(perfil, mision);
             // Se guarda antes de notificar: si falla una notificación, la misión igual queda completada.
             perfil = gestorPerfilesIncentivoService.guardar(perfil);
+            log.info("Misión {} cumplida por la persona {}: insignia {} otorgada",
+                mision.getId(), idPersona, mision.getInsignia().getId());
 
             notificar(
                 idPersona,
@@ -96,6 +105,8 @@ public class GestorMisionesService {
             difundirHito(perfil, mision);
 
             if (!perfil.getCategoria().getNombre().equals(categoriaAnterior.getNombre())) {
+                log.info("La persona {} cambió de categoría: {} -> {}",
+                    idPersona, categoriaAnterior.getNombre(), perfil.getCategoria().getNombre());
                 notificar(
                     idPersona,
                     "Cambiaste a la categoria: " + perfil.getCategoria().getNombre().name()

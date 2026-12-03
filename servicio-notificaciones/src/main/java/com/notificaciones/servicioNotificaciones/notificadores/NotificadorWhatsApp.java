@@ -13,9 +13,8 @@ public class NotificadorWhatsApp extends Notificador {
 
     @Override
     public void enviarNotificacion(Notificacion notificacion) {
-        String detalleContacto = notificacion.getContacto().getDetalle();
         String textoNotificacion = notificacion.getMensaje();
 
-        log.info("[FAKE WHATSAPP] Enviando a {}: {}", detalleContacto, textoNotificacion);
+        log.info("[FAKE WHATSAPP] Notificación {} enviada por WhatsApp ({} caracteres)", notificacion.getId(), textoNotificacion.length());
     }
 }

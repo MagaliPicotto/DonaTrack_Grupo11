@@ -44,7 +44,11 @@ public class GestorUsuariosInternos {
      * persona que falla no corta el resto del lote.
      */
     public List<ResultadoAltaLote> darUsuarios(List<AltaUsuarioLote> personas) {
-        return personas.stream().map(this::darUsuario).toList();
+        List<ResultadoAltaLote> resultados = personas.stream().map(this::darUsuario).toList();
+        long creados = resultados.stream().filter(ResultadoAltaLote::creado).count();
+        long conError = resultados.stream().filter(r -> r.error() != null).count();
+        log.info("Alta de usuarios en lote: {} personas, {} creados, {} con error", personas.size(), creados, conError);
+        return resultados;
     }
 
     private ResultadoAltaLote darUsuario(AltaUsuarioLote persona) {
@@ -64,7 +68,7 @@ public class GestorUsuariosInternos {
             notificaciones.enviarBienvenida(creado.email(), creado.contrasenaTemporal());
             return new ResultadoAltaLote(persona.idPersona(), creado.idUsuario(), true, null);
         } catch (RuntimeException e) {
-            log.warn("No se pudo dar usuario a la persona {}: {}", persona.idPersona(), e.getMessage());
+            log.warn("No se pudo dar usuario a la persona {}: {}", persona.idPersona(), e.getClass().getSimpleName());
             return error(persona, e.getMessage());
         }
     }
@@ -84,11 +88,14 @@ public class GestorUsuariosInternos {
         String nombre = pedido.nombre() == null ? "" : pedido.nombre();
         String apellido = pedido.apellido() == null ? "" : pedido.apellido();
         if (pedido.contrasena() != null && !pedido.contrasena().isBlank()) {
-            return new AltaUsuarioResponse(gestorUsuarios.crear(
-                new NuevoUsuario(pedido.email(), nombre, apellido, pedido.contrasena()), pedido.rol()));
+            String idUsuario = gestorUsuarios.crear(
+                new NuevoUsuario(pedido.email(), nombre, apellido, pedido.contrasena()), pedido.rol());
+            log.info("Usuario {} creado con rol {}", idUsuario, pedido.rol());
+            return new AltaUsuarioResponse(idUsuario);
         }
         UsuarioCreado creado = gestorUsuarios.crearConContrasenaTemporal(pedido.email(), nombre, apellido, pedido.rol());
         notificaciones.enviarBienvenida(creado.email(), creado.contrasenaTemporal());
+        log.info("Usuario {} creado con rol {} y contraseña temporal", creado.idUsuario(), pedido.rol());
         return new AltaUsuarioResponse(creado.idUsuario());
     }
 
@@ -103,6 +110,7 @@ public class GestorUsuariosInternos {
             .orElseThrow(() -> new NoEncontradoException("No existe el usuario " + idUsuario));
         if (usuario.estaActivo()) {
             keycloak.darDeBaja(idUsuario);
+            log.info("Usuario {} deshabilitado por baja de su persona", idUsuario);
         }
     }
 
@@ -112,6 +120,7 @@ public class GestorUsuariosInternos {
             .orElseThrow(() -> new NoEncontradoException("No existe el usuario " + idUsuario));
         if (!usuario.estaActivo()) {
             keycloak.habilitar(idUsuario);
+            log.info("Usuario {} habilitado por reactivación de su persona", idUsuario);
         }
     }
 
@@ -133,6 +142,7 @@ public class GestorUsuariosInternos {
             throw new ConflictoException("El usuario ya tiene el rol " + usuario.getRol() + ".");
         }
         keycloak.asignarRol(idUsuario, rol);
+        log.info("Rol {} asignado al usuario {} al completar el registro", rol, idUsuario);
     }
 
     /** La persona cambió su contacto MAIL: pasa a ser su email de ingreso. ConflictoException si ya lo usa otro. */

@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -21,6 +23,8 @@ import com.donaciones.serviciodonacionesydonantes.necesidad.models.Necesidad;
 
 @Component
 public class GeneradorAsignacionesPosibles {
+
+    private static final Logger log = LoggerFactory.getLogger(GeneradorAsignacionesPosibles.class);
 
     private final GestorDonaciones gestorDonaciones;
     private final GestorAsignacion gestorAsignacion;
@@ -41,9 +45,14 @@ public class GeneradorAsignacionesPosibles {
     // Cuando lo ejecuta el scheduler el resultado se ignora; el endpoint manual lo devuelve.
     @Scheduled(cron = "${app.asignaciones.cron}")
     public List<Resultado> generarAsignacionesPosibles() {
+        long inicio = System.currentTimeMillis();
+        log.info("Job GeneradorAsignacionesPosibles: inicio");
         List<Resultado> generadas = new ArrayList<>();
+        int revisadas = 0;
+        int opcionesGeneradas = 0;
 
         for (DonacionIndependiente donacion : gestorDonaciones.obtenerTodasLasDonacionesIndependientes()) {
+            revisadas++;
             if (!(donacion.estadoActual() instanceof EnDeposito)) {
                 continue;
             }
@@ -54,8 +63,14 @@ public class GeneradorAsignacionesPosibles {
             List<AsignacionPosible> opciones = obtenerEntidadesPosibles(donacion);
             opciones.forEach(gestorAsignacion::guardarPosible);
             generadas.add(new Resultado(donacion.getId(), opciones));
+            opcionesGeneradas += opciones.size();
+            log.debug("Asignaciones posibles para la donación {}: {} opciones", donacion.getId(), opciones.size());
         }
 
+        log.info("Job GeneradorAsignacionesPosibles: fin en {} ms; {} donaciones revisadas, {} con opciones nuevas, "
+                + "{} asignaciones posibles generadas (algoritmos: {})",
+                System.currentTimeMillis() - inicio, revisadas, generadas.size(), opcionesGeneradas,
+                algoritmos.stream().map(a -> a.getClass().getSimpleName()).toList());
         return generadas;
     }
 

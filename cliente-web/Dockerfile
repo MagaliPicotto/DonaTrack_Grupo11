@@ -13,6 +13,10 @@ FROM eclipse-temurin:17-jre-alpine
 
 WORKDIR /app
 
+# Agente de OpenTelemetry (observabilidad): manda métricas, trazas y logs a Grafana. Solo se activa si el
+# docker-compose define JAVA_TOOL_OPTIONS=-javaagent:/otel/opentelemetry-javaagent.jar.
+ADD --chmod=644 https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/latest/download/opentelemetry-javaagent.jar /otel/opentelemetry-javaagent.jar
+
 RUN addgroup -S spring && adduser -S spring -G spring
 USER spring:spring
 

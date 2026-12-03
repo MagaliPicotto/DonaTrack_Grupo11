@@ -12,6 +12,7 @@ import com.broker.broker.donacion.client.ClienteLogisticaPropia;
 
 @Service
 public class EnrutadorRuta {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(EnrutadorRuta.class);
     private final ClienteLogisticaPropia clientePropia;
     private final ClienteLogisticaExtra clienteExtra;
 
@@ -21,11 +22,11 @@ public class EnrutadorRuta {
     }
 
     public ResponseEntity<String> iniciarRuta(String patente, String fecha) {
-        return conRespaldo(cliente -> cliente.iniciarRuta(patente, fecha));
+        return conRespaldo("iniciar la ruta del camión " + patente + " (" + fecha + ")", cliente -> cliente.iniciarRuta(patente, fecha));
     }
 
     public ResponseEntity<String> obtenerRuta(String patente, String fecha) {
-        return conRespaldo(cliente -> cliente.obtenerRuta(patente, fecha));
+        return conRespaldo("consultar la ruta del camión " + patente + " (" + fecha + ")", cliente -> cliente.obtenerRuta(patente, fecha));
     }
 
     /**
@@ -34,11 +35,17 @@ public class EnrutadorRuta {
      */
     public ResponseEntity<String> iniciarRuta(String patente, String fecha, String idChofer) {
         ResponseEntity<String> respuesta = clientePropia.iniciarRuta(patente, fecha, idChofer);
+        if (respuesta.getStatusCode() == HttpStatus.NOT_FOUND) {
+            log.info("La logística propia respondió 404 al iniciar la ruta del camión {} ({}): se usa la logística extra.", patente, fecha);
+        }
         return respuesta.getStatusCode() == HttpStatus.NOT_FOUND ? clienteExtra.iniciarRuta(patente, fecha) : respuesta;
     }
 
     public ResponseEntity<String> obtenerSiguienteEntrega(String patente, String fecha, String idChofer) {
         ResponseEntity<String> respuesta = clientePropia.obtenerSiguienteEntrega(patente, fecha, idChofer);
+        if (respuesta.getStatusCode() == HttpStatus.NOT_FOUND) {
+            log.info("La logística propia respondió 404 al pedir la siguiente parada del camión {} ({}): se usa la logística extra.", patente, fecha);
+        }
         return respuesta.getStatusCode() == HttpStatus.NOT_FOUND
                 ? clienteExtra.obtenerSiguienteEntrega(patente, fecha) : respuesta;
     }
@@ -63,14 +70,15 @@ public class EnrutadorRuta {
     }
 
     public ResponseEntity<String> obtenerSiguienteEntrega(String patente, String fecha) {
-        return conRespaldo(cliente -> cliente.obtenerSiguienteEntrega(patente, fecha));
+        return conRespaldo("pedir la siguiente parada del camión " + patente + " (" + fecha + ")", cliente -> cliente.obtenerSiguienteEntrega(patente, fecha));
     }
 
     // Si la ruta no existe en la logística propia, se busca en la extra.
-    private ResponseEntity<String> conRespaldo(Function<ClienteLogistica, ResponseEntity<String>> operacion) {
+    private ResponseEntity<String> conRespaldo(String descripcion, Function<ClienteLogistica, ResponseEntity<String>> operacion) {
         ResponseEntity<String> respuesta = operacion.apply(clientePropia);
 
         if (respuesta.getStatusCode() == HttpStatus.NOT_FOUND) {
+            log.info("La logística propia respondió 404 al {}: se usa la logística extra.", descripcion);
             return operacion.apply(clienteExtra);
         }
 

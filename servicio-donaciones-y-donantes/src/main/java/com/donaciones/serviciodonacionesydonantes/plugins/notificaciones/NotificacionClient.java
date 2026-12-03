@@ -1,5 +1,7 @@
 package com.donaciones.serviciodonacionesydonantes.plugins.notificaciones;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,6 +12,8 @@ import com.donaciones.serviciodonacionesydonantes.plugins.notificaciones.dto.Not
 
 @Service
 public class NotificacionClient {
+
+    private static final Logger log = LoggerFactory.getLogger(NotificacionClient.class);
 
     private final RabbitTemplate rabbitTemplate;
 
@@ -34,8 +38,10 @@ public class NotificacionClient {
 
         try {
             rabbitTemplate.convertAndSend(colaNotificaciones, mensajeCola);
+            log.debug("Notificación publicada en RabbitMQ: cola={}, medio={}", colaNotificaciones, tipoContacto);
         } catch (AmqpException e) {
-            System.err.println("Error al encolar la notificación: " + e.getMessage());
+            log.error("Falló la publicación de la notificación en RabbitMQ: cola={}, medio={}, error={}",
+                colaNotificaciones, tipoContacto, e.getClass().getSimpleName());
             throw new RuntimeException("No se pudo encolar la notificación", e);
         }
     }

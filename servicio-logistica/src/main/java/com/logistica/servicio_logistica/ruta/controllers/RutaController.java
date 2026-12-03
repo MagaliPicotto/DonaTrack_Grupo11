@@ -3,6 +3,8 @@ package com.logistica.servicio_logistica.ruta.controllers;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,6 +31,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/ruta")
 @Tag(name = "Rutas", description = "Consulta e inicio de las rutas de reparto generadas para cada camión.")
 public class RutaController {
+    private static final Logger log = LoggerFactory.getLogger(RutaController.class);
     private final GestorRuta gestorRuta;
     private final InicializadorParaGenerador inicializadorParaGenerador;
     private final GestorEntregas gestorEntregas;
@@ -69,6 +72,7 @@ public class RutaController {
             @Parameter(description = "Chofer al que se pasa la ruta.") @RequestParam String idChofer) {
         Ruta ruta = gestorRuta.obtenerRuta(patente, fecha);
         if (ruta == null) {
+            log.warn("No se puede reasignar: no hay ruta para el camión {} en la fecha {}.", patente, fecha);
             return ResponseEntity.notFound().build();
         }
         gestorRuta.reasignar(ruta, idChofer);
@@ -130,17 +134,23 @@ public class RutaController {
         Ruta ruta = gestorRuta.obtenerRuta(patente, fecha);
 
         if (ruta == null) {
+            log.warn("Siguiente parada pedida sin ruta: camión {}, fecha {}.", patente, fecha);
             return ResponseEntity.notFound().build();
         }
         if (!ruta.laPuedeSeguir(idChofer)) {
+            log.warn("Siguiente parada rechazada: la ruta del camión {} ({}) la sigue otro chofer. Chofer que la pidió: {}.",
+                patente, fecha, idChofer);
             return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).build();
         }
 
         String siguienteEntrega = ruta.obtenerProximaEntregaId();//id de prox entrega
-        
+
         if (siguienteEntrega == null) {
+        log.info("Siguiente parada pedida: el camión {} ({}) no tiene más paradas.", patente, fecha);
         return ResponseEntity.noContent().build();
         }
+        log.info("Siguiente parada pedida. Camión {}, fecha {}, parada número {}, entrega {}.",
+            patente, fecha, ruta.getProximaEntrega(), siguienteEntrega);
 
         gestorRuta.agregarRuta(ruta); 
 
@@ -148,6 +158,7 @@ public class RutaController {
         Entrega entrega = gestorEntregas.buscarEntregaPorId(siguienteEntrega);
 
         if (entrega == null) {
+            log.warn("La parada del camión {} ({}) apunta a la entrega {}, que no existe.", patente, fecha, siguienteEntrega);
             return ResponseEntity.notFound().build();
         }
 
@@ -169,12 +180,14 @@ public class RutaController {
         Ruta ruta = gestorRuta.obtenerRuta(patente, fecha);
 
         if (ruta == null) {
+            log.warn("No se puede iniciar: no hay ruta para el camión {} en la fecha {}.", patente, fecha);
             return ResponseEntity.notFound().build();
         }
 
         try {
             gestorRuta.iniciar(ruta, idChofer);
         } catch (IllegalStateException e) {
+            log.warn("Inicio de ruta rechazado. Camión {}, fecha {}, chofer {}: {}", patente, fecha, idChofer, e.getMessage());
             return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(e.getMessage());
         }
 
@@ -198,11 +211,13 @@ public class RutaController {
                 @RequestParam(required = false) String idChofer) {
         Ruta ruta = gestorRuta.obtenerRuta(patente, fecha);
         if (ruta == null) {
+            log.warn("No se puede finalizar: no hay ruta para el camión {} en la fecha {}.", patente, fecha);
             return ResponseEntity.notFound().build();
         }
         try {
             gestorRuta.finalizar(ruta, idChofer);
         } catch (IllegalStateException e) {
+            log.warn("Finalización de recorrido rechazada. Camión {}, fecha {}, chofer {}: {}", patente, fecha, idChofer, e.getMessage());
             return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(e.getMessage());
         }
         return ResponseEntity.ok("Recorrido finalizado.");

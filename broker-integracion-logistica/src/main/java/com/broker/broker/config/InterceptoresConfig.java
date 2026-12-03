@@ -19,6 +19,6 @@ public class InterceptoresConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registro) {
         // La página de error no es un controller nuestro: no lleva @Roles ni @Publico.
-        registro.addInterceptor(interceptorAutorizacion).excludePathPatterns("/error");
+        registro.addInterceptor(interceptorAutorizacion).excludePathPatterns("/error", "/actuator/**");
     }
 }

@@ -30,6 +30,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/donaciones")
 @Tag(name = "Donaciones asignadas", description = "Recepción de donaciones ya asignadas, pendientes de agrupar en entregas.")
 public class DonacionAsignadaController {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DonacionAsignadaController.class);
     private final GestorDonaciones gestorDonaciones;
     private final GestorEntregas gestorEntregas;
     private final inicializadorCargaDonaciones inicializadorCargaDonaciones;
@@ -68,8 +69,10 @@ public class DonacionAsignadaController {
         try {
             gestorDonaciones.agregarDonacion(donacion);
         } catch (IllegalStateException e) {
+            log.warn("Donación {} rechazada: no se pudo geocodificar la dirección.", donacion.getId());
             return ResponseEntity.unprocessableEntity().body(e.getMessage());
         }
+        log.info("Donación {} registrada como pendiente de entrega.", donacion.getId());
 
         return ResponseEntity.ok().build();
     }

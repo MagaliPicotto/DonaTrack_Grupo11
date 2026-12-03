@@ -8,10 +8,13 @@ import java.util.List;
 import java.util.Objects;
 import java.time.LocalDate;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 @Service
 public class GestorRuta {
+    private static final Logger log = LoggerFactory.getLogger(GestorRuta.class);
 
     private final RutaRepository rutaRepository;
     private final EntregaRepository entregaRepository;
@@ -61,18 +64,24 @@ public class GestorRuta {
             ruta.setIdChofer(idChofer);
         }
         iniciar(ruta);
+        log.info("Ruta iniciada. Camión {}, fecha {}, chofer {}.", ruta.getPatenteCamion(), ruta.getFecha(), ruta.getIdChofer());
     }
 
     /** El chofer terminó el recorrido; ver {@link Ruta#finalizar}. */
     public void finalizar(Ruta ruta, String idChofer) {
         ruta.finalizar(idChofer);
         rutaRepository.save(ruta);
+        log.info("Recorrido finalizado. Camión {}, fecha {}, chofer {}.", ruta.getPatenteCamion(), ruta.getFecha(), idChofer);
     }
 
     /** El admin pasa la ruta a otro chofer (por ejemplo, si el que la inició no puede terminarla). */
     public Ruta reasignar(Ruta ruta, String idChofer) {
+        String choferAnterior = ruta.getIdChofer();
         ruta.setIdChofer(idChofer);
-        return rutaRepository.save(ruta);
+        Ruta guardada = rutaRepository.save(ruta);
+        log.info("Ruta reasignada. Camión {}, fecha {}, chofer anterior {}, chofer nuevo {}.",
+            ruta.getPatenteCamion(), ruta.getFecha(), choferAnterior, idChofer);
+        return guardada;
     }
 
     public void iniciar(Ruta ruta) {

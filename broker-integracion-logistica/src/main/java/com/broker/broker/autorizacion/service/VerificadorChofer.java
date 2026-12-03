@@ -1,5 +1,7 @@
 package com.broker.broker.autorizacion.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +19,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @Component
 public class VerificadorChofer {
+    private static final Logger log = LoggerFactory.getLogger(VerificadorChofer.class);
 
     private static final String SIN_PERMISO = "No estás habilitado para manejar ese camión.";
 
@@ -41,6 +44,8 @@ public class VerificadorChofer {
             return;
         }
         if (usuario == null || usuario.getIdUsuario() == null || !usuario.getIdUsuario().equals(idChofer)) {
+            log.warn("Chofer {} rechazado (403): pidió los camiones del chofer {}.",
+                    usuario == null ? null : usuario.getIdUsuario(), idChofer);
             throw new SinPermisoException("Solo podés consultar tus propios camiones.");
         }
     }
@@ -52,10 +57,13 @@ public class VerificadorChofer {
             return;
         }
         if (usuario == null || usuario.getIdUsuario() == null) {
+            log.warn("Chofer sin id rechazado (403) para el camión {}.", patente);
             throw new SinPermisoException(SIN_PERMISO);
         }
         ResponseEntity<String> camion = logistica.obtenerCamion(patente);
         if (!camion.getStatusCode().is2xxSuccessful() || camion.getBody() == null) {
+            log.warn("Chofer {} rechazado (403): no se pudo obtener el camión {} (estado HTTP {}).",
+                    usuario.getIdUsuario(), patente, camion.getStatusCode().value());
             throw new SinPermisoException(SIN_PERMISO);
         }
         try {
@@ -65,7 +73,9 @@ public class VerificadorChofer {
             }
         } catch (Exception e) {
             // Respuesta ilegible: no se puede saber, se niega.
+            log.warn("Respuesta ilegible de logística para el camión {}: se niega el acceso.", patente);
         }
+        log.warn("Chofer {} rechazado (403): no está habilitado en el camión {}.", usuario.getIdUsuario(), patente);
         throw new SinPermisoException(SIN_PERMISO);
     }
 

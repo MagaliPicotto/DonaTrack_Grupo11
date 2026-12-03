@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.donatrack.incentivos.difusiones.client.ClienteServicioDifusiones;
@@ -19,6 +21,8 @@ import com.donatrack.incentivos.perfil.dominio.PerfilIncentivo;
 
 @Service
 public class GestorDifusiones {
+
+    private static final Logger log = LoggerFactory.getLogger(GestorDifusiones.class);
 
     private final PublicacionHitoRepository hitos;
     private final ClienteServicioDonaciones clienteServicioDonaciones;
@@ -75,9 +79,11 @@ public class GestorDifusiones {
         String mensajeError = null;
         try {
             clienteServicioDifusiones.enviarN8NHito(publicacion);
+            log.info("Difusión del hito {} (misión {}, red {}) enviada a n8n", publicacion.getId(), mision.getId(), redSocial);
         } catch (RuntimeException e) {
             estadoTrasEnvio = EstadoPublicacionHito.ERROR;
             mensajeError = "No se pudo enviar a n8n: " + e.getMessage();
+            log.error("No se pudo enviar a n8n la difusión del hito {}: {}", publicacion.getId(), e.getClass().getSimpleName());
         }
 
         // n8n responde al webhook recién al final de su flujo, después de llamar a los callbacks
@@ -107,6 +113,7 @@ public class GestorDifusiones {
     ) {
         PublicacionHito publicacion = buscarPublicacion(idHito);
         publicacion.registrarResultadoPublicacion(estado, mensajeError, urlPublicacion);
+        log.info("Resultado de la publicación del hito {}: {}", idHito, estado);
         return hitos.save(publicacion);
     }
 

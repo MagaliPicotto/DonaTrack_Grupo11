@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,6 +36,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/entrega")
 @Tag(name = "Entregas", description = "Confirmación y seguimiento del estado de las entregas.")
 public class EntregasController {
+    private static final Logger log = LoggerFactory.getLogger(EntregasController.class);
     private final GestorEntregas gestorEntregas;
 
     public EntregasController(GestorEntregas gestorEntregas) {
@@ -111,10 +114,12 @@ public class EntregasController {
         Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
 
         if (entrega == null) {
+            log.warn("No se puede confirmar la entrega {}: no existe.", idEntrega);
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Entrega no encontrada.");
         }
 
         if (entrega.getEstadoActual() != Estado.EN_TRASLADO) {
+            log.warn("No se puede confirmar la entrega {}: está en {}, no en traslado.", idEntrega, entrega.getEstadoActual());
             return ResponseEntity.status(HttpStatus.CONFLICT).body("La entrega no está en traslado.");
         }
 
@@ -126,6 +131,7 @@ public class EntregasController {
         }
 
         this.gestorEntregas.guardarEntrega(entrega);
+        log.info("Entrega {} confirmada como ENTREGADA. Con foto: {}.", idEntrega, foto != null && !foto.isBlank());
 
         return ResponseEntity.ok("Recepción confirmada.");
     }
@@ -175,15 +181,18 @@ public class EntregasController {
         Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
 
         if (entrega == null) {
+            log.warn("No se puede marcar como no recibida la entrega {}: no existe.", idEntrega);
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Entrega no encontrada.");
         }
 
         if (entrega.getEstadoActual() != Estado.EN_TRASLADO) {
+            log.warn("No se puede marcar como no recibida la entrega {}: está en {}, no en traslado.", idEntrega, entrega.getEstadoActual());
             return ResponseEntity.status(HttpStatus.CONFLICT).body("La entrega no está en traslado.");
         }
 
         entrega.marcarComoNoRecibida();
         this.gestorEntregas.guardarEntrega(entrega);
+        log.info("Entrega {} marcada como NO_RECIBIDA.", idEntrega);
         return ResponseEntity.ok("Entrega marcada como no recibida.");
     }
 
@@ -198,11 +207,14 @@ public class EntregasController {
         Entrega entrega = this.gestorEntregas.buscarEntregaPorId(idEntrega);
 
         if (entrega == null) {
+            log.warn("No se puede volver a pendiente la entrega {}: no existe.", idEntrega);
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Entrega no encontrada.");
         }
 
+        Estado estadoAnterior = entrega.getEstadoActual();
         entrega.marcarComoPendiente();
         this.gestorEntregas.guardarEntrega(entrega);
+        log.info("Entrega {} vuelve a PENDIENTE (estaba en {}).", idEntrega, estadoAnterior);
         return ResponseEntity.ok("Entrega marcada como pendiente.");
     }
 }

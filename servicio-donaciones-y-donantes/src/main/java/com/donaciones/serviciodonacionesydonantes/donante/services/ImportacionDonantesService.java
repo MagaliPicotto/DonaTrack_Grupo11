@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.donaciones.serviciodonacionesydonantes.donante.dto.ResultadoImportacionResponse;
@@ -15,6 +17,8 @@ import com.donaciones.serviciodonacionesydonantes.donante.dto.CrearDonanteDTO;
 
 @Service
 public class ImportacionDonantesService {
+
+    private static final Logger log = LoggerFactory.getLogger(ImportacionDonantesService.class);
 
     private final DonanteService donanteService;
     private final Map<String, Importador> importadores;
@@ -49,7 +53,11 @@ public class ImportacionDonantesService {
             );
         }
 
+        long inicio = System.currentTimeMillis();
         ResultadoImportacion resultado = importador.importarArchivo(archivo);
+        log.info("Importación de donantes ({}) en {} ms: {} filas leídas, {} agregados, {} existentes, {} omitidos, {} con error",
+                extension, System.currentTimeMillis() - inicio, resultado.getFilasLeidas(), resultado.getAgregados(),
+                resultado.getExistentes(), resultado.getOmitidos(), resultado.getConError());
         // Las personas ya quedaron guardadas; los usuarios (y sus mails con la contraseña temporal) se generan
         // en segundo plano porque con miles de filas tarda minutos.
         asignadorUsuarios.asignarEnSegundoPlano(resultado.procesados());

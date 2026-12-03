@@ -44,6 +44,7 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
             Boolean disponible = restTemplate.getForObject(url + "/disponible", Boolean.class);
             return Boolean.TRUE.equals(disponible);
         } catch (RestClientException e) {
+            log.warn("Logística propia no disponible (GET /disponible): {}", e.getClass().getSimpleName());
             return false;
         }
     }
@@ -52,9 +53,15 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
     public ResponseEntity<String> enviar(DonacionAsignada donacion) {
         try {
             ResponseEntity<String> respuesta = restTemplate.postForEntity(url + "/donaciones", donacion, String.class);
+            log.info("Donación {} enviada a la logística propia. Estado HTTP: {}.",
+                    donacion == null ? null : donacion.getId(), respuesta.getStatusCode().value());
             return ResponseEntity.status(respuesta.getStatusCode()).body(respuesta.getBody());
         } catch (HttpStatusCodeException e) {
+            registrarFalla("POST", "/donaciones", e.getStatusCode());
             return ResponseEntity.status(e.getStatusCode()).body(e.getResponseBodyAsString());
+        } catch (RestClientException e) {
+            log.error("Logística propia sin respuesta. Operación: POST /donaciones. Error: {}.", e.getClass().getSimpleName());
+            throw e;
         }
     }
 
@@ -226,8 +233,27 @@ public class ClienteLogisticaPropia implements ClienteLogistica {
             ResponseEntity<String> respuesta = restTemplate.exchange(destino, metodo, entidad, String.class);
             return construirRespuesta(respuesta.getStatusCode(), respuesta.getHeaders(), respuesta.getBody());
         } catch (HttpStatusCodeException e) {
+            registrarFalla(metodo.name(), operacion(destino), e.getStatusCode());
             return construirRespuesta(e.getStatusCode(), e.getResponseHeaders(), e.getResponseBodyAsString());
+        } catch (RestClientException e) {
+            log.error("Logística propia sin respuesta. Operación: {} {}. Error: {}.",
+                    metodo.name(), operacion(destino), e.getClass().getSimpleName());
+            throw e;
         }
+    }
+
+    // 5xx: falla de logística (ERROR). 4xx: rechazo de negocio o recurso inexistente (WARN; el 404 dispara el respaldo).
+    private void registrarFalla(String metodo, String operacion, HttpStatusCode estado) {
+        if (estado.is5xxServerError()) {
+            log.error("Logística propia falló. Operación: {} {}. Estado HTTP: {}.", metodo, operacion, estado.value());
+        } else {
+            log.warn("Logística propia rechazó el pedido. Operación: {} {}. Estado HTTP: {}.", metodo, operacion, estado.value());
+        }
+    }
+
+    // El destino sin el host: solo path y query (patente, fecha, ids).
+    private String operacion(String destino) {
+        return destino != null && destino.startsWith(url) ? destino.substring(url.length()) : destino;
     }
 
     private ResponseEntity<String> construirRespuesta(HttpStatusCode estado, HttpHeaders headers, String cuerpo) {

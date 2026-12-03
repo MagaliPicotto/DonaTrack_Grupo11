@@ -22,7 +22,8 @@ public class ClienteLogisticaExtra implements ClienteLogistica {
 
     @Override
     public ResponseEntity<String> enviar(DonacionAsignada donacion) {
-        log.info("Donación derivada al servicio de logística externo. Dirección: {}", describir(donacion));
+        log.info("Donación {} derivada al servicio de logística externo. Zona: {}",
+                donacion == null ? null : donacion.getId(), describir(donacion));
         return ResponseEntity.ok("Derivada a logística externa");
     }
 
@@ -79,8 +80,8 @@ public class ClienteLogisticaExtra implements ClienteLogistica {
             return "sin dirección";
         }
 
+        // Solo ciudad y provincia: calle y número son datos personales y no van a los logs.
         Direccion direccion = donacion.getDireccion();
-        return direccion.getCalle() + " " + direccion.getNumero() + ", "
-                + direccion.getCiudad() + ", " + direccion.getProvincia();
+        return direccion.getCiudad() + ", " + direccion.getProvincia();
     }
 }
