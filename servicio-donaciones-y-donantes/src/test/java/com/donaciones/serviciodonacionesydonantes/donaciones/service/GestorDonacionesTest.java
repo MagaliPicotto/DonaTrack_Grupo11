@@ -490,6 +490,12 @@ class GestorDonacionesTest {
             public List<com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion> historial(UUID idDonacion) {
                 throw new UnsupportedOperationException("No se usa en estos tests");
             }
+
+            @Override
+            public java.util.Map<UUID, List<com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion>> historiales(
+                    java.util.Collection<UUID> idsDonaciones) {
+                throw new UnsupportedOperationException("No se usa en estos tests");
+            }
         };
 
         DonacionRepository donaciones() {

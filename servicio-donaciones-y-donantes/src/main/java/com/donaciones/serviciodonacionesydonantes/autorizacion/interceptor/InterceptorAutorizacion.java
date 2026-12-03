@@ -11,6 +11,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.function.HandlerFunction;
 
 import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Publico;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Roles;
@@ -33,6 +34,7 @@ import jakarta.servlet.http.HttpServletResponse;
  *   <li>{@link Publico}: pasa. Si trae token se identifica a quien pide, pero un token inválido no lo frena.</li>
  *   <li>{@link Roles}: sin token → 401. Con token, autenticación responde quién es (pasa), 401 o 403.</li>
  *   <li>Ninguna: se rechaza (403). Así, un endpoint al que se le olvidó la anotación no queda abierto.</li>
+ *   <li>GraphQL (/graphql): como {@link Publico}. La autorización la hace cada query.</li>
  * </ul>
  * Quien pide queda en {@link GestorUsuarioActual} para el controller.
  */
@@ -55,6 +57,12 @@ public class InterceptorAutorizacion implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest pedido, HttpServletResponse respuesta, Object handler) {
+        if (handler instanceof HandlerFunction<?>) {
+            // Las únicas rutas funcionales son las de GraphQL (/graphql y /graphiql): se tratan como @Publico. Cada
+            // query decide qué ve quien pide (por ejemplo, AlcanceDonaciones).
+            usuarioActual.guardar(identificarSiSePuede(leerToken(pedido)));
+            return true;
+        }
         if (!(handler instanceof HandlerMethod metodo)) {
             return true;
         }

@@ -227,6 +227,8 @@ services:
       DB_USER: ${DB_USER:-postgres}
       DB_PASS: ${DB_PASS:-postgres}
       FOTOS_DIR: /app/uploads/donaciones
+      # Consola para probar queries GraphQL en http://localhost:8080/api/graphiql (solo en desarrollo).
+      GRAPHIQL_HABILITADO: ${GRAPHIQL_HABILITADO:-false}
     volumes:
       - fotos_data:/app/uploads/donaciones
     depends_on:
