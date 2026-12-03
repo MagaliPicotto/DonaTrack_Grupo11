@@ -62,16 +62,12 @@
                                 <th:block th:replace="~{fragments/button :: boton(texto='Cambiar donante', variante='outline', href=@{/admin/donaciones/nueva})}"/>
                             </div>
 
-                            <div class="grid grid-2">
+                            <div class="grid grid-2" th:if="${donanteElegido.juridica}">
                                 <th:block th:if="${donanteElegido.juridica}">
                                     <th:block th:replace="~{fragments/field :: campo(etiqueta='DNI del representante que entrega', tooltip='Las personas jurídicas donan a través de un representante: registramos quién trajo la donación al depósito.', paraId='representante', requerido=true, error=${errores?.get('representante')},
                                               control=~{fragments/input :: entrada(id='representante', nombre='representante', valor=${datos['representante']},
                                                         obligatorio=true, invalido=${errores?.get('representante') != null}, placeholder='DNI del representante')})}"/>
                                 </th:block>
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Descripción de la donación', paraId='descripcion', requerido=true, error=${errores?.get('descripcion')},
-                                          ayuda='Hasta 50 caracteres. Ej.: Mudanza de la oficina: muebles y alimentos.',
-                                          control=~{fragments/input :: entrada(id='descripcion', nombre='descripcion', valor=${datos['descripcion']}, obligatorio=true,
-                                                    invalido=${errores?.get('descripcion') != null}, placeholder='Qué trajo en general')})}"/>
                             </div>
 
                             <section class="stack" aria-labelledby="titulo-bienes">
@@ -93,6 +89,11 @@
                                     </li>
                                 </ul>
                             </section>
+
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Descripción de la donación', paraId='descripcion', requerido=true, error=${errores?.get('descripcion')},
+                                          ayuda='Hasta 50 caracteres. Ej.: Mudanza de la oficina: muebles y alimentos.',
+                                          control=~{fragments/input :: entrada(id='descripcion', nombre='descripcion', valor=${datos['descripcion']}, obligatorio=true,
+                                                    invalido=${errores?.get('descripcion') != null}, placeholder='Qué trajo en general')})}"/>
 
                             <section class="dt-carrito__resumen stack-sm" data-carrito-resumen="true" hidden="hidden" aria-live="polite">
                                 <h3>Cómo se va a separar</h3>
@@ -132,7 +133,6 @@
                                         <input id="bien-cantidad" class="dt-input grow" type="text" inputmode="decimal" placeholder="Ej.: 120" required="required"/>
                                         <span class="text-body-sm text-muted" data-bien-unidad="true">unidades</span>
                                     </div>
-                                    <p class="text-caption text-muted">Se divide en lotes de hasta 50.</p>
                                 </div>
                                 <div class="dt-field" data-bien-campo="VENCIMIENTO" hidden="hidden">
                                     <label class="dt-field__label text-label" for="bien-vencimiento">Fecha de vencimiento <span aria-hidden="true">*</span></label>
@@ -206,7 +206,7 @@
                 <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donaciones/nueva :: div#paso-resultado})}">
                     <div id="paso-resultado" class="stack">
                         <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='check-circle', tono='success', titulo='Donaciones independientes generadas',
-                                  subtitulo=${'Donación de ' + donanteRegistrado + ', dividida en lotes de hasta 50 unidades.'}, contador=${#lists.size(lotes)}, tonoContador='success')}"/>
+                                  subtitulo=${'Donación de ' + donanteRegistrado + ', separada por subcategoría.'}, contador=${#lists.size(lotes)}, tonoContador='success')}"/>
                         <th:block th:each="l : ${lotes}">
                             <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${l['codigo'] + ' · ' + l['bien']}, meta=${l['detalle']},
                                       accion=~{admin/fragmentos :: estado(e=${estadoInicial})})}"/>

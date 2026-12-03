@@ -17,13 +17,15 @@
         <div class="stack-lg">
             <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/categorias :: div#nueva-categoria})}">
                 <div id="nueva-categoria">
-                    <form method="post" th:action="@{/admin/categorias}" class="row wrap dt-catalogo__alta">
-                        <div class="grow">
-                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Nueva categoría', paraId='categoria', requerido=true,
-                                      ayuda='Después le agregás subcategorías desde su tarjeta.',
-                                      control=~{fragments/input :: entrada(id='categoria', nombre='categoria', obligatorio=true, placeholder='Ej.: Útiles escolares')})}"/>
+                    <form method="post" th:action="@{/admin/categorias}" class="stack-sm">
+                        <label class="dt-field__label" for="categoria">Nueva categoría<span class="dt-field__req" aria-hidden="true"> *</span></label>
+                        <div class="row wrap dt-catalogo__alta">
+                            <div class="grow">
+                                <th:block th:replace="~{fragments/input :: entrada(id='categoria', nombre='categoria', obligatorio=true, placeholder='Ej.: Útiles escolares')}"/>
+                            </div>
+                            <th:block th:replace="~{fragments/button :: boton(texto='Agregar categoría', tipo='submit', icono='plus')}"/>
                         </div>
-                        <th:block th:replace="~{fragments/button :: boton(texto='Agregar categoría', tipo='submit', icono='plus')}"/>
+                        <p class="text-caption text-muted">Después le agregás subcategorías desde su tarjeta.</p>
                     </form>
                 </div>
             </th:block>

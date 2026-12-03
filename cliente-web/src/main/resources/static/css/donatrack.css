@@ -696,9 +696,9 @@ label.dt-btn { cursor: pointer; }
 .dt-carrito { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 0; }
 .dt-carrito__item { display: flex; }
 .dt-carrito__bien { display: flex; flex-direction: column; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); overflow: hidden; }
-.dt-carrito__foto { display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; border-bottom: 1px solid var(--border); background: var(--surface-muted); cursor: pointer; }
-.dt-carrito__foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.dt-carrito__sin-foto { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background: #e5e7eb; color: #9ca3af; }
+.dt-carrito__foto { display: block; position: relative; overflow: hidden; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; border-bottom: 1px solid var(--border); background: var(--surface-muted); cursor: pointer; }
+.dt-carrito__foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.dt-carrito__sin-foto { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background: #e5e7eb; color: #9ca3af; }
 .dt-carrito__datos { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 4px; flex: 1; }
 .dt-carrito__datos [data-bien-descripcion] { overflow-wrap: anywhere; }
 .dt-carrito__acciones { display: flex; justify-content: space-between; gap: 8px; padding: 4px 6px 8px; }
@@ -723,7 +723,10 @@ label.dt-btn { cursor: pointer; }
 .dt-carga-foto:focus-within .dt-carga-foto__zona { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Catálogo de categorías: alta de categoría en una línea y subcategorías como filas con unidad y dato. */
-.dt-catalogo__alta { align-items: flex-end; }
+.dt-catalogo__alta { align-items: stretch; }
 .dt-catalogo__subs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .dt-catalogo__sub { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--border); }
 .dt-catalogo__sub:last-child { border-bottom: 0; }
+
+/* Lo que el script oculta con el atributo hidden no se muestra aunque su clase tenga display propio (ej.: .dt-field). */
+.dt-field[hidden], .dt-modal [hidden], .dt-carrito [hidden], .dt-carga-foto [hidden] { display: none !important; }
