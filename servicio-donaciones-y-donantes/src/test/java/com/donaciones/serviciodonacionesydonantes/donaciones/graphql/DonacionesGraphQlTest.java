@@ -62,6 +62,8 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.repositories.Filtro
 import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
 import com.donaciones.serviciodonacionesydonantes.excepciones.ErroresGraphQl;
+import com.donaciones.serviciodonacionesydonantes.excepciones.NoAutenticadoException;
+import com.donaciones.serviciodonacionesydonantes.excepciones.ServicioExternoException;
 import com.donaciones.serviciodonacionesydonantes.persona.dto.PersonaUsuarioResponse;
 import com.donaciones.serviciodonacionesydonantes.persona.models.PersonaJuridica;
 import com.donaciones.serviciodonacionesydonantes.persona.services.GestorPersonas;
@@ -156,13 +158,25 @@ class DonacionesGraphQlTest {
     }
 
     @Test
-    void unTokenInvalidoSeTrataComoAnonimo() throws Exception {
-        when(clienteAutenticacion.autorizar(eq("vencido"), anyList())).thenThrow(new RuntimeException("401"));
+    void unTokenInvalidoEs401YNoSeBusca() throws Exception {
+        when(clienteAutenticacion.autorizar(eq("vencido"), anyList()))
+            .thenThrow(new NoAutenticadoException("El token es inválido, venció o la sesión fue cerrada."));
 
-        consultar(LISTADO, Map.of("filtro", Map.of("estado", "EN_DEPOSITO")), "vencido")
-            .andExpect(jsonPath("$.data.donaciones.contenido[0].donante.nombre").value(nullValue()));
+        mvc.perform(pedido(LISTADO, null, "vencido"))
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.detail").value(containsString("sesión")));
 
-        assertThat(filtroBuscado().estado()).isEqualTo(TipoEstadoDonacion.ENTREGADO);
+        verify(gestorDonaciones, never()).buscarDonacionesIndependientes(any(), anyInt(), anyInt());
+    }
+
+    @Test
+    void siAutenticacionNoRespondeConTokenEs502() throws Exception {
+        when(clienteAutenticacion.autorizar(eq("token-admin"), anyList()))
+            .thenThrow(new ServicioExternoException("No se pudo autorizar el pedido en el servicio de autenticación", null));
+
+        mvc.perform(pedido(LISTADO, null, "token-admin")).andExpect(status().isBadGateway());
+
+        verify(gestorDonaciones, never()).buscarDonacionesIndependientes(any(), anyInt(), anyInt());
     }
 
     @Test
@@ -269,6 +283,14 @@ class DonacionesGraphQlTest {
 
     /** POST /graphql. La respuesta de GraphQL es asíncrona: se espera el despacho final. */
     private ResultActions consultar(String query, Map<String, Object> variables, String token) throws Exception {
+        ResultActions acciones = mvc.perform(pedido(query, variables, token));
+        MvcResult resultado = acciones.andReturn();
+        ResultActions fin = resultado.getRequest().isAsyncStarted() ? mvc.perform(asyncDispatch(resultado)) : acciones;
+        return fin.andExpect(status().isOk());
+    }
+
+    private MockHttpServletRequestBuilder pedido(String query, Map<String, Object> variables, String token)
+            throws Exception {
         Map<String, Object> cuerpo = new HashMap<>();
         cuerpo.put("query", query);
         if (variables != null) {
@@ -280,10 +302,7 @@ class DonacionesGraphQlTest {
         if (token != null) {
             pedido.header("Authorization", "Bearer " + token);
         }
-        ResultActions acciones = mvc.perform(pedido);
-        MvcResult resultado = acciones.andReturn();
-        ResultActions fin = resultado.getRequest().isAsyncStarted() ? mvc.perform(asyncDispatch(resultado)) : acciones;
-        return fin.andExpect(status().isOk());
+        return pedido;
     }
 
     private FiltroDonaciones filtroBuscado() {
