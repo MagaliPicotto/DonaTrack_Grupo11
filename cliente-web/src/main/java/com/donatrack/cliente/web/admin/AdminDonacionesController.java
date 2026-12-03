@@ -25,6 +25,9 @@ import com.donatrack.cliente.web.admin.AdminApi.FiltroDonaciones;
 import com.donatrack.cliente.web.admin.AdminApi.Pagina;
 import com.donatrack.cliente.web.admin.AdminDatos.Donacion;
 import com.donatrack.cliente.web.admin.AdminDatos.Donante;
+import com.donatrack.cliente.web.admin.AdminApi.SubcategoriaInfo;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.multipart.MultipartRequest;
 
 /**
  * Donaciones: listado con filtros, registro manual, detalle con historial, entrega fallida,
@@ -98,39 +101,76 @@ public class AdminDonacionesController {
             return "admin/donaciones/nueva";
         }
         Donante elegido = api.donante(donante).orElseThrow(() -> noEncontrado("No se encontró el donante."));
-        prepararPasoBien(model, elegido, Map.of(), new CatalogoCategorias(api.categorias()));
+        prepararPasoBien(model, elegido, Map.of(), List.of(), api.subcategoriasInfo());
         return "admin/donaciones/nueva";
     }
 
+    /**
+     * Registra la donación con todos sus bienes en una sola carga (el formulario los arma como un carrito). Los bienes
+     * llegan como bienes[i].campo y sus fotos como foto{i}; el servicio de donaciones la segmenta por subcategoría.
+     */
     @PostMapping("/admin/donaciones/nueva")
     public String registrar(@RequestParam String donante,
                             @RequestParam Map<String, String> datos,
+                            HttpServletRequest pedido,
                             Model model,
-                            HttpSession sesion,
                             RedirectAttributes redirect) {
         Donante elegido = api.donante(donante).orElseThrow(() -> noEncontrado("No se encontró el donante."));
-        Map<String, String> errores = validarBien(datos, elegido);
-        if (!errores.isEmpty()) {
+        List<SubcategoriaInfo> infos = api.subcategoriasInfo();
+        Map<String, SubcategoriaInfo> porClave = porClave(infos);
+        List<Map<String, String>> bienes = bienesDe(datos);
+        Map<String, String> errores = new LinkedHashMap<>();
+        List<String> erroresBienes = new ArrayList<>();
+        validarDonacion(datos, elegido, errores);
+        for (int i = 0; i < bienes.size(); i++) {
+            String error = validarBien(bienes.get(i), porClave);
+            if (error != null) {
+                erroresBienes.add("Bien " + (i + 1) + " (" + bienes.get(i).getOrDefault("descripcion", "") + "): " + error);
+            }
+        }
+        if (bienes.isEmpty()) {
+            erroresBienes.add("Agregá al menos un bien a la donación.");
+        }
+        if (!errores.isEmpty() || !erroresBienes.isEmpty()) {
             AdminVista.preparar(model, AdminVista.DONACIONES);
             model.addAttribute("errores", errores);
-            prepararPasoBien(model, elegido, datos, new CatalogoCategorias(api.categorias()));
-            AdminVista.avisar(model, "danger", "No se pudo registrar la donación.", "Revisá los campos marcados.");
+            model.addAttribute("erroresBienes", erroresBienes);
+            prepararPasoBien(model, elegido, datos, bienes, infos);
+            AdminVista.avisar(model, "danger", "No se pudo registrar la donación.",
+                    "Revisá los datos marcados. Si cargaste fotos, volvé a subirlas.");
             return "admin/donaciones/nueva";
         }
-        String[] sub = datos.get("subcategoria").split("\\|");
-        String unidad = tieneValor(datos.get("unidad")) ? datos.get("unidad") : "UNIDAD";
-        String vencimiento = tieneValor(datos.get("vencimiento")) ? datos.get("vencimiento") : null;
-        Boolean usado = tieneValor(datos.get("usado")) ? Boolean.valueOf(datos.get("usado")) : null;
-        float cantidad = Float.parseFloat(datos.get("cantidad").replace(',', '.'));
-        String documento = datos.get("representante");
-        List<Map<String, String>> generadas = api.registrarDonacion(elegido.id(), new AdminApi.NuevaDonacion(sub[0], sub[1],
-                unidad, datos.get("descripcion"), cantidad, vencimiento, usado, "DNI", documento));
+
+        // Spring Security envuelve el pedido: el multipart es el pedido original.
+        MultipartRequest archivos = org.springframework.web.util.WebUtils.getNativeRequest(pedido, MultipartRequest.class);
+        List<AdminApi.NuevoBien> nuevos = new ArrayList<>();
+        for (int i = 0; i < bienes.size(); i++) {
+            Map<String, String> b = bienes.get(i);
+            SubcategoriaInfo info = porClave.get(b.get("subcategoria"));
+            String dato = info.datoRequerido();
+            nuevos.add(new AdminApi.NuevoBien(info.categoria(), info.nombre(), info.unidad(), b.get("descripcion").trim(),
+                    Float.parseFloat(b.get("cantidad").replace(',', '.')),
+                    "VENCIMIENTO".equals(dato) ? b.get("vencimiento") : null,
+                    "ESTADO".equals(dato) ? Boolean.valueOf(b.get("usado")) : null,
+                    foto(archivos, "foto" + i)));
+        }
+        List<Map<String, String>> generadas = api.registrarDonacion(elegido.id(), new AdminApi.NuevaDonacion(
+                datos.get("descripcion").trim(), "DNI", datos.get("representante"), nuevos));
+
+        Map<String, String> unidades = new LinkedHashMap<>();
+        infos.forEach(i -> unidades.put(i.nombre(), i.unidad()));
         List<Map<String, String>> lotes = new ArrayList<>();
         for (Map<String, String> g : generadas) {
             String id = g.get("id");
-            lotes.add(Map.of("id", id, "codigo", "D-" + id.substring(0, 8).toUpperCase(), "bien", sub[0] + " · " + sub[1],
-                    "detalle", cantidad + " " + unidad.toLowerCase() + (vencimiento != null ? " · Vence " + LocalDate.parse(vencimiento)
-                            .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "")));
+            String sub = g.getOrDefault("subcategoria", "");
+            String bien = sub.isBlank() ? "Donación" : g.getOrDefault("categoria", "") + " · " + sub;
+            String detalle = g.getOrDefault("cantidad", "").isBlank() ? ""
+                    : AdminDatos.cantidad(g.get("cantidad")) + " " + AdminDatos.unidadEtiqueta(unidades.getOrDefault(sub, "UNIDAD"));
+            String vence = g.getOrDefault("vencimiento", "");
+            if (!vence.isBlank()) {
+                detalle += " · Vence " + LocalDate.parse(vence).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            }
+            lotes.add(Map.of("id", id, "codigo", "D-" + id.substring(0, 8).toUpperCase(), "bien", bien, "detalle", detalle));
         }
         redirect.addFlashAttribute("lotes", lotes);
         redirect.addFlashAttribute("donanteRegistrado", elegido.nombre());
@@ -150,54 +190,122 @@ public class AdminDonacionesController {
         return "admin/donaciones/nueva";
     }
 
-    private void prepararPasoBien(Model model, Donante elegido, Map<String, String> datos, CatalogoCategorias catalogo) {
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
+    private static final int LARGO_DESCRIPCION = 50;
+
+    private void prepararPasoBien(Model model, Donante elegido, Map<String, String> datos, List<Map<String, String>> bienes,
+                                  List<SubcategoriaInfo> infos) {
         model.addAttribute("paso", 2);
         model.addAttribute("donanteElegido", elegido);
         model.addAttribute("datos", datos);
-        model.addAttribute("opcionesSubcategoria", catalogo.opcionesSubcategoria());
+        model.addAttribute("opcionesSubcategoria", infos.stream()
+                .map(i -> new Opcion(clave(i), i.categoria() + " › " + i.nombre())).toList());
         model.addAttribute("opcionesUnidad", AdminDatos.opcionesUnidad());
         model.addAttribute("opcionesCondicion", List.of(new Opcion("false", "Nuevo"), new Opcion("true", "Usado")));
         model.addAttribute("vencimientoMinimo", LocalDate.now().plusDays(DIAS_MINIMOS_VENCIMIENTO));
+        // Lo que pide cada subcategoría (para mostrar solo los campos que hacen falta) y los bienes ya cargados.
+        Map<String, Map<String, String>> subcategorias = new LinkedHashMap<>();
+        infos.forEach(i -> subcategorias.put(clave(i), Map.of("etiqueta", i.categoria() + " › " + i.nombre(),
+                "subcategoria", i.nombre(), "unidad", i.unidad(), "unidadEtiqueta", AdminDatos.unidadEtiqueta(i.unidad()),
+                "dato", i.datoRequerido())));
+        model.addAttribute("subcategoriasJson", json(subcategorias));
+        model.addAttribute("bienesJson", json(bienes));
     }
 
-    /** Validaciones de formulario (las reglas de negocio las vuelve a aplicar el servicio de donaciones). */
-    private Map<String, String> validarBien(Map<String, String> datos, Donante elegido) {
-        Map<String, String> errores = new LinkedHashMap<>();
-        String subcategoria = datos.get("subcategoria");
-        if (!tieneValor(subcategoria) || !subcategoria.contains("|")) {
-            errores.put("subcategoria", "Elegí la subcategoría del bien.");
+    /** JSON seguro para incrustar en un script (sin cierres de etiqueta). */
+    private static String json(Object valor) {
+        try {
+            return JSON.writeValueAsString(valor).replace("<", "\\u003c");
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            return "null";
+        }
+    }
+
+    private static String clave(SubcategoriaInfo i) {
+        return i.categoria() + "|" + i.nombre();
+    }
+
+    private static Map<String, SubcategoriaInfo> porClave(List<SubcategoriaInfo> infos) {
+        Map<String, SubcategoriaInfo> mapa = new LinkedHashMap<>();
+        infos.forEach(i -> mapa.put(clave(i), i));
+        return mapa;
+    }
+
+    private static final java.util.regex.Pattern CAMPO_BIEN = java.util.regex.Pattern.compile("bienes\\[(\\d+)]\\.(\\w+)");
+
+    /** Los bienes del formulario (bienes[i].campo), en el orden en que se cargaron. */
+    static List<Map<String, String>> bienesDe(Map<String, String> datos) {
+        java.util.TreeMap<Integer, Map<String, String>> porIndice = new java.util.TreeMap<>();
+        datos.forEach((nombre, valor) -> {
+            java.util.regex.Matcher m = CAMPO_BIEN.matcher(nombre);
+            if (m.matches()) {
+                porIndice.computeIfAbsent(Integer.parseInt(m.group(1)), k -> new LinkedHashMap<>()).put(m.group(2), valor);
+            }
+        });
+        return new ArrayList<>(porIndice.values());
+    }
+
+    private static AdminApi.Foto foto(MultipartRequest archivos, String nombre) {
+        MultipartFile archivo = archivos == null ? null : archivos.getFile(nombre);
+        if (archivo == null || archivo.isEmpty()) {
+            return null;
+        }
+        try {
+            return new AdminApi.Foto(archivo.getOriginalFilename(), archivo.getContentType(), archivo.getBytes());
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
+    /** Validaciones de la donación en general (las reglas de negocio las vuelve a aplicar el servicio de donaciones). */
+    private static void validarDonacion(Map<String, String> datos, Donante elegido, Map<String, String> errores) {
+        String descripcion = datos.get("descripcion");
+        if (!tieneValor(descripcion) || descripcion.trim().length() > LARGO_DESCRIPCION) {
+            errores.put("descripcion", "Contá en pocas palabras qué se dona (hasta " + LARGO_DESCRIPCION + " caracteres).");
         }
         if (elegido.juridica() && !tieneValor(datos.get("representante"))) {
             errores.put("representante", "Ingresá el DNI del representante que entrega la donación.");
         }
-        String descripcion = datos.get("descripcion");
-        if (!tieneValor(descripcion) || descripcion.length() > 50) {
-            errores.put("descripcion", "La descripción es obligatoria y puede tener hasta 50 caracteres.");
+    }
+
+    /** Validaciones de un bien según lo que pide su subcategoría; null si está bien. */
+    private static String validarBien(Map<String, String> bien, Map<String, SubcategoriaInfo> porClave) {
+        SubcategoriaInfo info = porClave.get(bien.get("subcategoria"));
+        if (info == null) {
+            return "elegí la subcategoría.";
+        }
+        String descripcion = bien.get("descripcion");
+        if (!tieneValor(descripcion) || descripcion.trim().length() > LARGO_DESCRIPCION) {
+            return "la descripción es obligatoria y puede tener hasta " + LARGO_DESCRIPCION + " caracteres.";
         }
         try {
-            if (Double.parseDouble(datos.getOrDefault("cantidad", "").replace(',', '.')) <= 0) {
-                errores.put("cantidad", "La cantidad tiene que ser mayor a cero.");
+            double cantidad = Double.parseDouble(bien.getOrDefault("cantidad", "").replace(',', '.'));
+            if (cantidad <= 0) {
+                return "la cantidad tiene que ser mayor a cero.";
+            }
+            if ("UNIDAD".equals(info.unidad()) && cantidad != Math.floor(cantidad)) {
+                return "en unidades la cantidad tiene que ser un número entero.";
             }
         } catch (NumberFormatException e) {
-            errores.put("cantidad", "Ingresá la cantidad en números.");
+            return "ingresá la cantidad en números.";
         }
-        if (tieneValor(subcategoria) && subcategoria.startsWith("Alimentos|")) {
-            String fecha = datos.get("vencimiento");
+        if ("VENCIMIENTO".equals(info.datoRequerido())) {
+            String fecha = bien.get("vencimiento");
             if (!tieneValor(fecha)) {
-                errores.put("vencimiento", "Los alimentos necesitan fecha de vencimiento.");
-            } else {
-                try {
-                    if (LocalDate.parse(fecha).isBefore(LocalDate.now().plusDays(DIAS_MINIMOS_VENCIMIENTO))) {
-                        errores.put("vencimiento", "Los alimentos tienen que vencer en " + DIAS_MINIMOS_VENCIMIENTO + " días o más.");
-                    }
-                } catch (java.time.format.DateTimeParseException e) {
-                    errores.put("vencimiento", "Ingresá una fecha válida.");
-                }
+                return "falta la fecha de vencimiento.";
             }
-        } else if (!tieneValor(datos.get("usado"))) {
-            errores.put("usado", "Indicá si el bien es nuevo o usado.");
+            try {
+                if (LocalDate.parse(fecha).isBefore(LocalDate.now().plusDays(DIAS_MINIMOS_VENCIMIENTO))) {
+                    return "tiene que vencer en " + DIAS_MINIMOS_VENCIMIENTO + " días o más.";
+                }
+            } catch (java.time.format.DateTimeParseException e) {
+                return "la fecha de vencimiento no es válida.";
+            }
         }
-        return errores;
+        if ("ESTADO".equals(info.datoRequerido()) && !tieneValor(bien.get("usado"))) {
+            return "indicá si es nuevo o usado.";
+        }
+        return null;
     }
 
     // ------------------------------------------------------------ detalle, entrega fallida y vencida

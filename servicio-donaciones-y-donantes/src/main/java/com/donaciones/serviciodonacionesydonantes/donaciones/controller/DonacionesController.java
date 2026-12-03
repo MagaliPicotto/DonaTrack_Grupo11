@@ -403,22 +403,9 @@ public class DonacionesController {
         Subcategoria subcategoria = gestorCategoria.buscarSubcategoriaPorNombre(bienRequest.subcategoria());
         validarCantidad(subcategoria, bienRequest.cantidad());
 
-        return switch (bienRequest.tipoBien()) {
-            case PERECEDERO -> new BienPerecedero(
-                subcategoria,
-                bienRequest.descripcion(),
-                bienRequest.cantidad(),
-                null,
-                bienRequest.fechaVencimiento()
-            );
-            case USABLE -> new BienUsable(
-                subcategoria,
-                bienRequest.descripcion(),
-                bienRequest.cantidad(),
-                null,
-                bienRequest.usado()
-            );
-        };
+        // Qué dato pide el bien (vencimiento, estado o ninguno) lo decide su subcategoría, no el tipo que llega.
+        return Bien.para(subcategoria, bienRequest.descripcion(), bienRequest.cantidad(), bienRequest.fechaVencimiento(),
+            bienRequest.usado());
     }
 
     private void validarCantidad(Subcategoria subcategoria, Float cantidad) {

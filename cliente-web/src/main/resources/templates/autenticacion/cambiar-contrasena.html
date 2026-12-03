@@ -6,7 +6,7 @@
 </head>
 <body>
 <div id="cuerpo">
-    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${null}, invitado=${usuarioActual == null}, usuario=${usuarioActual?.email}, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/})}"/>
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${null}, invitado=${usuarioActual == null}, usuario=${usuarioActual?.email}, cuenta=${cuentaActual}, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/})}"/>
     <main class="container">
         <section class="dt-auth stack">
             <div>

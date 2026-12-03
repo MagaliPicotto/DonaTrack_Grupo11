@@ -348,6 +348,29 @@ public final class AdminDatos {
                 new Opcion("CENTIMETRO", "Centímetros"));
     }
 
+    /** Etiqueta corta de la unidad para mostrar junto a una cantidad (kg, l, unidades...). */
+    static String unidadEtiqueta(String unidad) {
+        return switch (unidad == null ? "" : unidad) {
+            case "KILOGRAMO" -> "kg";
+            case "GRAMO" -> "g";
+            case "LITRO" -> "l";
+            case "MILILITRO" -> "ml";
+            case "METRO" -> "m";
+            case "CENTIMETRO" -> "cm";
+            default -> "unidades";
+        };
+    }
+
+    /** Cantidad sin decimales de más (10.0 → 10, 2.5 → 2,5). */
+    static String cantidad(String valor) {
+        try {
+            java.math.BigDecimal numero = new java.math.BigDecimal(valor).stripTrailingZeros();
+            return numero.toPlainString().replace('.', ',');
+        } catch (NumberFormatException e) {
+            return valor;
+        }
+    }
+
     static List<Opcion> opcionesTipoDocumento() {
         return List.of(new Opcion("DNI", "DNI"), new Opcion("PASAPORTE", "Pasaporte"));
     }

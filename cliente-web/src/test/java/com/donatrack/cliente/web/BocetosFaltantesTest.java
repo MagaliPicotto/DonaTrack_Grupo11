@@ -58,6 +58,14 @@ class BocetosFaltantesTest {
     // ------------------------------------------------------------ admin
 
     @Test
+    void panelAdmin_losAccesosRapidosVanArribaDePendientesYFallidas() throws Exception {
+        String html = pagina(get("/admin").with(como("ADMIN"))).andReturn().getResponse().getContentAsString();
+        int atajos = html.indexOf("Accesos rápidos");
+        org.junit.jupiter.api.Assertions.assertTrue(atajos > 0 && atajos < html.indexOf("panel-pendientes")
+                && atajos < html.indexOf("panel-fallidas"), "Accesos rápidos tiene que estar antes de Pendientes y Entregas fallidas");
+    }
+
+    @Test
     void adminRutasDelDia() throws Exception {
         pagina(get("/admin/rutas").with(como("ADMIN")))
                 .andExpect(content().string(containsString("AB123CD")))

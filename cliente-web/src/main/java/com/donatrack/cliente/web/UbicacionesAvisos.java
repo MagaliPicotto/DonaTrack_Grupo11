@@ -10,9 +10,11 @@ import com.donatrack.cliente.ui.Ui.Opcion;
 import com.donatrack.cliente.web.admin.AdminDonantesController;
 import com.donatrack.cliente.web.admin.AdminEntidadesController;
 import com.donatrack.cliente.web.autenticacion.AutenticacionController;
+import com.donatrack.cliente.web.autenticacion.IngresoGoogleController;
 
 /** Provincias y ciudades para los selects de dirección de los formularios que los usan. */
-@ControllerAdvice(assignableTypes = {AdminDonantesController.class, AdminEntidadesController.class, AutenticacionController.class})
+@ControllerAdvice(assignableTypes = {AdminDonantesController.class, AdminEntidadesController.class, AutenticacionController.class,
+        IngresoGoogleController.class})
 class UbicacionesAvisos {
 
     private final ObjectProvider<CatalogoUbicaciones> catalogo;

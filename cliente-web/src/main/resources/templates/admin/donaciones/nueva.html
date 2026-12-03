@@ -46,11 +46,11 @@
                 </th:block>
             </th:block>
 
-            <!-- Paso 2: datos del bien -->
+            <!-- Paso 2: los bienes de la donación, cargados como un carrito (js/admin/donacion-carrito.js) -->
             <th:block th:if="${paso == 2}">
                 <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donaciones/nueva :: div#paso-bien})}">
                     <div id="paso-bien">
-                        <form method="post" th:action="@{/admin/donaciones/nueva}" enctype="multipart/form-data" class="stack-lg">
+                        <form id="form-donacion" method="post" th:action="@{/admin/donaciones/nueva}" enctype="multipart/form-data" class="stack-lg" data-carrito="true">
                             <input type="hidden" name="donante" th:value="${donanteElegido.id}"/>
 
                             <div class="row-between wrap">
@@ -62,46 +62,141 @@
                                 <th:block th:replace="~{fragments/button :: boton(texto='Cambiar donante', variante='outline', href=@{/admin/donaciones/nueva})}"/>
                             </div>
 
-                            <th:block th:if="${donanteElegido.juridica}">
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='DNI del representante que entrega', tooltip='Las personas jurídicas donan a través de un representante: registramos quién trajo la donación al depósito.', paraId='representante', requerido=true, error=${errores['representante']},
-                                          control=~{fragments/input :: entrada(id='representante', nombre='representante', valor=${datos['representante']},
-                                                    obligatorio=true, invalido=${errores['representante'] != null}, placeholder='DNI del representante')})}"/>
-                            </th:block>
-
                             <div class="grid grid-2">
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Categoría y subcategoría', tooltip='Las entidades piden por subcategoría: elegir la correcta permite asignar la donación a quien la necesita.', paraId='subcategoria', requerido=true, error=${errores['subcategoria']},
-                                          control=~{fragments/select :: seleccion(id='subcategoria', nombre='subcategoria', opciones=${opcionesSubcategoria}, valor=${datos['subcategoria']},
-                                                    obligatorio=true, buscable=true, invalido=${errores['subcategoria'] != null}, placeholder='Escribí o elegí qué se dona')})}"/>
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Descripción', paraId='descripcion', requerido=true, error=${errores['descripcion']},
-                                          ayuda='Hasta 50 caracteres. Ej.: Arroz largo fino en paquetes de 1 kg.',
+                                <th:block th:if="${donanteElegido.juridica}">
+                                    <th:block th:replace="~{fragments/field :: campo(etiqueta='DNI del representante que entrega', tooltip='Las personas jurídicas donan a través de un representante: registramos quién trajo la donación al depósito.', paraId='representante', requerido=true, error=${errores?.get('representante')},
+                                              control=~{fragments/input :: entrada(id='representante', nombre='representante', valor=${datos['representante']},
+                                                        obligatorio=true, invalido=${errores?.get('representante') != null}, placeholder='DNI del representante')})}"/>
+                                </th:block>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Descripción de la donación', paraId='descripcion', requerido=true, error=${errores?.get('descripcion')},
+                                          ayuda='Hasta 50 caracteres. Ej.: Mudanza de la oficina: muebles y alimentos.',
                                           control=~{fragments/input :: entrada(id='descripcion', nombre='descripcion', valor=${datos['descripcion']}, obligatorio=true,
-                                                    invalido=${errores['descripcion'] != null}, placeholder='Qué es y cómo viene')})}"/>
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Cantidad', paraId='cantidad', requerido=true, error=${errores['cantidad']},
-                                          ayuda='Se divide en lotes de hasta 50 unidades.',
-                                          control=~{fragments/input :: entrada(id='cantidad', nombre='cantidad', tipo='text', valor=${datos['cantidad']}, obligatorio=true,
-                                                    invalido=${errores['cantidad'] != null}, placeholder='Ej.: 120')})}"/>
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Unidad de medida', tooltip='Unidad en la que se cuenta la cantidad (kg, litros, unidades). Se usa para cubrir las necesidades.', paraId='unidad', requerido=true,
-                                          control=~{fragments/select :: seleccion(id='unidad', nombre='unidad', opciones=${opcionesUnidad}, valor=${datos['unidad'] ?: 'UNIDAD'}, obligatorio=true)})}"/>
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Fecha de vencimiento', tooltip='Solo para alimentos y otros perecederos. Si vence antes de entregarse, la donación pasa a Vencida.', paraId='vencimiento', error=${errores['vencimiento']},
-                                          ayuda=${'Obligatoria para alimentos: tienen que vencer el ' + #temporals.format(vencimientoMinimo, 'dd/MM/yyyy') + ' o después.'},
-                                          control=~{fragments/input :: entrada(id='vencimiento', nombre='vencimiento', tipo='date', valor=${datos['vencimiento']},
-                                                    invalido=${errores['vencimiento'] != null})})}"/>
-                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Estado del bien', tooltip='Nuevo o usado. La entidad lo ve al recibir la donación.', paraId='usado', error=${errores['usado']},
-                                          ayuda='Obligatorio para bienes que no son alimentos.',
-                                          control=~{fragments/select :: seleccion(id='usado', nombre='usado', opciones=${opcionesCondicion}, valor=${datos['usado']},
-                                                    invalido=${errores['usado'] != null}, placeholder='Nuevo o usado')})}"/>
+                                                    invalido=${errores?.get('descripcion') != null}, placeholder='Qué trajo en general')})}"/>
                             </div>
 
-                            <div class="stack-sm">
-                                <p class="text-label">Foto del bien <span class="text-muted">(opcional)</span></p>
-                                <th:block th:replace="~{fragments/dropzone :: zonaCarga(variante='thumb', nombre='foto', id='foto', aceptar='image/*', textoBoton='Subir foto')}"/>
-                            </div>
+                            <section class="stack" aria-labelledby="titulo-bienes">
+                                <div class="row-between wrap">
+                                    <h2 id="titulo-bienes">Bienes <span class="text-muted" data-carrito-cantidad="true">(0)</span></h2>
+                                    <p class="text-caption text-muted">Cargá cada producto por separado: la donación se divide sola por subcategoría.</p>
+                                </div>
+                                <th:block th:if="${erroresBienes != null and !#lists.isEmpty(erroresBienes)}">
+                                    <ul class="dt-carrito__errores" role="alert">
+                                        <li th:each="e : ${erroresBienes}" th:text="${e}">Bien 1: falta la fecha de vencimiento.</li>
+                                    </ul>
+                                </th:block>
+                                <ul class="dt-carrito" data-carrito-lista="true" aria-label="Bienes de la donación">
+                                    <li class="dt-carrito__item">
+                                        <button type="button" class="dt-carrito__agregar" data-carrito-agregar="true">
+                                            <th:block th:replace="~{fragments/icon :: icono(nombre='plus', tamano=28, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                            <span>Agregar bien</span>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </section>
+
+                            <section class="dt-carrito__resumen stack-sm" data-carrito-resumen="true" hidden="hidden" aria-live="polite">
+                                <h3>Cómo se va a separar</h3>
+                                <p class="text-body-sm text-muted">Una donación independiente por subcategoría<span data-carrito-criterios="true"></span>. Cada una se asigna por separado.</p>
+                                <ul class="stack-sm" data-carrito-segmentos="true"></ul>
+                            </section>
 
                             <div class="row wrap">
-                                <th:block th:replace="~{fragments/button :: boton(texto='Registrar donación', tipo='submit', icono='check')}"/>
+                                <button type="submit" class="dt-btn dt-btn--primary dt-btn--md" data-carrito-enviar="true" disabled="disabled">
+                                    <th:block th:replace="~{fragments/icon :: icono(nombre='check', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                    <span data-carrito-enviar-texto="true">Registrar donación</span>
+                                </button>
                                 <th:block th:replace="~{fragments/button :: boton(texto='Cancelar', variante='ghost', href=@{/admin/donaciones})}"/>
                             </div>
                         </form>
+
+                        <!-- Pop-up para agregar, ver o editar un bien. Está fuera del formulario: sus campos no se envían,
+                             el script copia los valores a la tarjeta del bien. -->
+                        <dialog id="dialogo-bien" class="dt-modal dt-modal--ancho" aria-labelledby="dialogo-bien-titulo">
+                            <div class="dt-modal__head">
+                                <h2 class="dt-modal__title" id="dialogo-bien-titulo" data-bien-titulo="true">Agregar bien</h2>
+                                <form method="dialog">
+                                    <button type="submit" class="dt-iconbtn dt-modal__close" aria-label="Cerrar">
+                                        <th:block th:replace="~{fragments/icon :: icono(nombre='x', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                    </button>
+                                </form>
+                            </div>
+                            <div class="dt-modal__body stack">
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Categoría y subcategoría', tooltip='Las entidades piden por subcategoría: elegir la correcta permite asignar la donación a quien la necesita.', paraId='bien-subcategoria', requerido=true,
+                                          control=~{fragments/select :: seleccion(id='bien-subcategoria', nombre=${null}, opciones=${opcionesSubcategoria}, valor=${null},
+                                                    obligatorio=true, buscable=true, placeholder='Escribí o elegí qué se dona')})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Descripción', paraId='bien-descripcion', requerido=true, ayuda='Hasta 50 caracteres. Ej.: Arroz largo fino en paquetes de 1 kg.',
+                                          control=~{fragments/input :: entrada(id='bien-descripcion', nombre=${null}, obligatorio=true, placeholder='Qué es y cómo viene')})}"/>
+                                <div class="dt-field">
+                                    <label class="dt-field__label text-label" for="bien-cantidad">Cantidad <span aria-hidden="true">*</span></label>
+                                    <div class="row">
+                                        <input id="bien-cantidad" class="dt-input grow" type="text" inputmode="decimal" placeholder="Ej.: 120" required="required"/>
+                                        <span class="text-body-sm text-muted" data-bien-unidad="true">unidades</span>
+                                    </div>
+                                    <p class="text-caption text-muted">Se divide en lotes de hasta 50.</p>
+                                </div>
+                                <div class="dt-field" data-bien-campo="VENCIMIENTO" hidden="hidden">
+                                    <label class="dt-field__label text-label" for="bien-vencimiento">Fecha de vencimiento <span aria-hidden="true">*</span></label>
+                                    <input id="bien-vencimiento" class="dt-input" type="date" th:attr="min=${vencimientoMinimo}"/>
+                                    <p class="text-caption text-muted" th:text="${'Tiene que vencer el ' + #temporals.format(vencimientoMinimo, 'dd/MM/yyyy') + ' o después.'}">Tiene que vencer dentro de 7 días o más.</p>
+                                </div>
+                                <div class="dt-field" data-bien-campo="ESTADO" hidden="hidden">
+                                    <span class="dt-field__label text-label" id="bien-estado-etiqueta">Estado del bien <span aria-hidden="true">*</span></span>
+                                    <div class="row wrap" role="radiogroup" aria-labelledby="bien-estado-etiqueta">
+                                        <label class="dt-opcion"><input type="radio" name="bien-estado" value="false"/> Nuevo</label>
+                                        <label class="dt-opcion"><input type="radio" name="bien-estado" value="true"/> Usado</label>
+                                    </div>
+                                </div>
+                                <div class="dt-field">
+                                    <span class="dt-field__label text-label">Foto del bien <span class="text-muted">(opcional)</span></span>
+                                    <div class="dt-carga-foto" data-bien-foto="true">
+                                        <label class="dt-carga-foto__zona" for="bien-foto" data-bien-foto-zona="true">
+                                            <img alt="Vista previa de la foto del bien" data-bien-foto-vista="true" hidden="hidden"/>
+                                            <span class="dt-carga-foto__texto" data-bien-foto-texto="true">
+                                                <th:block th:replace="~{fragments/icon :: icono(nombre='upload', tamano=28, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                                <strong>Arrastrá la foto acá</strong>
+                                                <span class="text-caption text-muted">o hacé clic para elegirla (JPG o PNG)</span>
+                                            </span>
+                                        </label>
+                                        <input id="bien-foto" class="sr-only" type="file" accept="image/*"/>
+                                        <button type="button" class="dt-btn dt-btn--ghost dt-btn--sm" data-bien-foto-quitar="true" hidden="hidden">Quitar foto</button>
+                                    </div>
+                                </div>
+                                <p class="dt-field__error" role="alert" data-bien-error="true" hidden="hidden"></p>
+                            </div>
+                            <div class="dt-modal__foot">
+                                <form method="dialog"><button type="submit" class="dt-btn dt-btn--ghost dt-btn--md">Cancelar</button></form>
+                                <button type="button" class="dt-btn dt-btn--primary dt-btn--md" data-bien-guardar="true">Guardar bien</button>
+                            </div>
+                        </dialog>
+
+                        <!-- Tarjeta de cada bien del carrito. -->
+                        <template id="tpl-bien">
+                            <li class="dt-carrito__item">
+                                <article class="dt-carrito__bien">
+                                    <button type="button" class="dt-carrito__foto" data-bien-ver="true">
+                                        <img alt="" data-bien-img="true" hidden="hidden"/>
+                                        <span class="dt-carrito__sin-foto" data-bien-sin-foto="true">
+                                            <th:block th:replace="~{fragments/icon :: icono(nombre='image', tamano=32, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                        </span>
+                                    </button>
+                                    <div class="dt-carrito__datos">
+                                        <p class="text-caption text-muted" data-bien-categoria="true"></p>
+                                        <p class="text-label" data-bien-descripcion="true"></p>
+                                        <p class="text-body-sm" data-bien-cantidad="true"></p>
+                                        <p class="text-caption" data-bien-extra="true"></p>
+                                    </div>
+                                    <div class="dt-carrito__acciones">
+                                        <button type="button" class="dt-btn dt-btn--ghost dt-btn--sm" data-bien-editar="true">Ver y editar</button>
+                                        <button type="button" class="dt-btn dt-btn--ghost dt-btn--sm dt-carrito__quitar" data-bien-quitar="true">Quitar</button>
+                                    </div>
+                                    <div data-bien-campos="true" hidden="hidden"></div>
+                                </article>
+                            </li>
+                        </template>
+
+                        <script type="application/json" id="datos-subcategorias" th:utext="${subcategoriasJson}">{}</script>
+                        <script type="application/json" id="datos-bienes" th:utext="${bienesJson}">[]</script>
+                        <script th:src="@{/js/admin/donacion-carrito.js}" defer="defer"></script>
                     </div>
                 </th:block>
             </th:block>

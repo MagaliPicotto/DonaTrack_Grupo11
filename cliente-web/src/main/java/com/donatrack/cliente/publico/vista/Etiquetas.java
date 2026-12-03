@@ -38,7 +38,8 @@ public class Etiquetas {
             "SEMANAL", "Semanal", "QUINCENAL", "Quincenal", "MENSUAL", "Mensual",
             "TRIMESTRAL", "Trimestral", "SEMESTRAL", "Semestral", "ANUAL", "Anual");
     private static final Map<String, String> ROLES = Map.of(
-            "DONANTE", "Donante", "ENTIDAD", "Entidad beneficiaria", "ENTIDAD_BENEFICIARIA", "Entidad beneficiaria", "ADMIN", "Administración", "CHOFER", "Chofer");
+            "DONANTE", "Donante", "ENTIDAD", "Entidad beneficiaria", "ENTIDAD_BENEFICIARIA", "Entidad beneficiaria", "ADMIN", "Administración", "CHOFER", "Chofer",
+            "REGISTRO_PENDIENTE", "Registro sin completar");
     private static final Map<String, String> TONOS_CATEGORIA_INCENTIVO = Map.of(
             "Colaborador", "neutral", "Sostenedor", "info", "Transformador", "success");
 

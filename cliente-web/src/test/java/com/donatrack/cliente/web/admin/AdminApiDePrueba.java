@@ -173,6 +173,7 @@ public class AdminApiDePrueba implements AdminApi {
     @Override
     public List<Map<String, String>> registrarDonacion(String idDonante, NuevaDonacion datos) {
         acciones.add("registrar " + idDonante);
+        ultimaDonacion = datos;
         return List.of(Map.of("id", PENDIENTE, "estado", "EN_DEPOSITO"));
     }
 
@@ -186,9 +187,20 @@ public class AdminApiDePrueba implements AdminApi {
         acciones.add("categoria " + nombre);
     }
 
+    /** La última donación registrada (para revisar qué mandó el formulario). */
+    public NuevaDonacion ultimaDonacion;
+
     @Override
-    public void crearSubcategoria(String categoria, String nombre, String unidadMedida) {
-        acciones.add("subcategoria " + nombre);
+    public List<SubcategoriaInfo> subcategoriasInfo() {
+        return List.of(new SubcategoriaInfo("Alimentos", "Arroz", "KILOGRAMO", "VENCIMIENTO"),
+                new SubcategoriaInfo("Alimentos", "Leche", "LITRO", "VENCIMIENTO"),
+                new SubcategoriaInfo("Higiene", "Jabón", "UNIDAD", "NINGUNO"),
+                new SubcategoriaInfo("Ropa", "Abrigo", "UNIDAD", "ESTADO"));
+    }
+
+    @Override
+    public void crearSubcategoria(String categoria, String nombre, String unidadMedida, String datoRequerido) {
+        acciones.add("subcategoria " + nombre + (datoRequerido == null ? "" : " pide " + datoRequerido));
     }
 
     @Override

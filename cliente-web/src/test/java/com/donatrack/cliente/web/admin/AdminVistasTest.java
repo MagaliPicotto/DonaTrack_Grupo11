@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -107,9 +108,75 @@ class AdminVistasTest {
         pagina("/admin/donaciones/nueva");
         pagina("/admin/donaciones/nueva?donante=" + DONANTE);
         mockMvc.perform(multipart("/admin/donaciones/nueva").param("donante", DONANTE).param("representante", "30111222")
-                        .param("subcategoria", "Alimentos|Arroz").param("descripcion", "Arroz 1 kg").param("cantidad", "10")
-                        .param("unidad", "KILOGRAMO").param("vencimiento", java.time.LocalDate.now().plusDays(60).toString()))
+                        .param("descripcion", "Alimentos del mes")
+                        .param("bienes[0].subcategoria", "Alimentos|Arroz").param("bienes[0].descripcion", "Arroz 1 kg")
+                        .param("bienes[0].cantidad", "10").param("bienes[0].vencimiento", java.time.LocalDate.now().plusDays(60).toString()))
                 .andExpect(redirectedUrl("/admin/donaciones/nueva/resultado"));
+    }
+
+    @Test
+    void registrarDonacion_esUnCarritoQueSabeQuePideCadaSubcategoria() throws Exception {
+        pagina(get("/admin/donaciones/nueva?donante=" + DONANTE))
+                .andExpect(content().string(containsString("data-carrito-agregar")))
+                .andExpect(content().string(containsString("id=\"dialogo-bien\"")))
+                .andExpect(content().string(containsString("Arrastrá la foto acá")))
+                // Lo que pide cada subcategoría: el pop-up muestra solo esos campos.
+                .andExpect(content().string(containsString("\"Alimentos|Arroz\":{")))
+                .andExpect(content().string(containsString("\"dato\":\"VENCIMIENTO\"")))
+                .andExpect(content().string(containsString("\"dato\":\"ESTADO\"")))
+                .andExpect(content().string(containsString("\"dato\":\"NINGUNO\"")));
+    }
+
+    @Test
+    void registrarDonacion_mandaTodosLosBienesConSuFotoYSoloElDatoQuePideCadaUno() throws Exception {
+        String vence = java.time.LocalDate.now().plusDays(60).toString();
+        MockMultipartFile foto = new MockMultipartFile("foto1", "campera.jpg", "image/jpeg", new byte[] {1, 2, 3});
+        mockMvc.perform(multipart("/admin/donaciones/nueva").file(foto).param("donante", DONANTE).param("representante", "30111222")
+                        .param("descripcion", "Mudanza de la oficina")
+                        .param("bienes[0].subcategoria", "Alimentos|Arroz").param("bienes[0].descripcion", "Arroz 1 kg")
+                        .param("bienes[0].cantidad", "120").param("bienes[0].vencimiento", vence).param("bienes[0].usado", "true")
+                        .param("bienes[1].subcategoria", "Ropa|Abrigo").param("bienes[1].descripcion", "Camperas")
+                        .param("bienes[1].cantidad", "30").param("bienes[1].usado", "true")
+                        .param("bienes[2].subcategoria", "Higiene|Jabón").param("bienes[2].descripcion", "Jabón en barra")
+                        .param("bienes[2].cantidad", "12").param("bienes[2].usado", "false"))
+                .andExpect(redirectedUrl("/admin/donaciones/nueva/resultado"));
+
+        AdminApi.NuevaDonacion donacion = api.ultimaDonacion;
+        org.junit.jupiter.api.Assertions.assertEquals("Mudanza de la oficina", donacion.descripcion());
+        org.junit.jupiter.api.Assertions.assertEquals(3, donacion.bienes().size());
+        AdminApi.NuevoBien arroz = donacion.bienes().get(0);
+        org.junit.jupiter.api.Assertions.assertEquals(vence, arroz.vencimiento());
+        org.junit.jupiter.api.Assertions.assertNull(arroz.usado());
+        org.junit.jupiter.api.Assertions.assertEquals("KILOGRAMO", arroz.unidad());
+        org.junit.jupiter.api.Assertions.assertNull(arroz.foto());
+        AdminApi.NuevoBien camperas = donacion.bienes().get(1);
+        org.junit.jupiter.api.Assertions.assertEquals(Boolean.TRUE, camperas.usado());
+        org.junit.jupiter.api.Assertions.assertNull(camperas.vencimiento());
+        org.junit.jupiter.api.Assertions.assertEquals("campera.jpg", camperas.foto().nombre());
+        AdminApi.NuevoBien jabon = donacion.bienes().get(2);
+        org.junit.jupiter.api.Assertions.assertNull(jabon.usado());
+        org.junit.jupiter.api.Assertions.assertNull(jabon.vencimiento());
+    }
+
+    @Test
+    void registrarDonacion_conErrores_vuelveAlCarritoConLosBienesYDiceCualFalla() throws Exception {
+        pagina(multipart("/admin/donaciones/nueva").param("donante", DONANTE).param("representante", "30111222")
+                        .param("descripcion", "Alimentos")
+                        .param("bienes[0].subcategoria", "Alimentos|Arroz").param("bienes[0].descripcion", "Arroz sin fecha")
+                        .param("bienes[0].cantidad", "10")
+                        .param("bienes[1].subcategoria", "Ropa|Abrigo").param("bienes[1].descripcion", "Camperas")
+                        .param("bienes[1].cantidad", "3").param("bienes[1].usado", "false"))
+                .andExpect(content().string(containsString("Bien 1 (Arroz sin fecha): falta la fecha de vencimiento.")))
+                .andExpect(content().string(not(containsString("Bien 2"))))
+                .andExpect(content().string(containsString("\"descripcion\":\"Camperas\"")));
+        org.junit.jupiter.api.Assertions.assertNull(api.ultimaDonacion);
+    }
+
+    @Test
+    void registrarDonacion_sinBienes_noSeRegistra() throws Exception {
+        pagina(multipart("/admin/donaciones/nueva").param("donante", DONANTE).param("representante", "30111222")
+                        .param("descripcion", "Vacía"))
+                .andExpect(content().string(containsString("Agregá al menos un bien a la donación.")));
     }
 
     @Test
@@ -446,5 +513,49 @@ class AdminVistasTest {
         pagina("/admin/ranking");
         pagina("/admin/ranking/historial?mes=1&anio=2025");
         pagina("/admin/categorias");
+    }
+
+    @Test
+    void categorias_alCrearUnaSubcategoriaSeEligeQuePideAlDonar() throws Exception {
+        pagina("/admin/categorias").andExpect(content().string(containsString("Al donar, pedir")))
+                .andExpect(content().string(containsString("Fecha de vencimiento")))
+                .andExpect(content().string(containsString("Nuevo o usado")));
+        mockMvc.perform(post("/admin/categorias/Alimentos/subcategorias").param("subcategoria", "Legumbres").param("dato", "VENCIMIENTO"))
+                .andExpect(redirectedUrl("/admin/categorias"));
+        org.junit.jupiter.api.Assertions.assertTrue(api.acciones.contains("subcategoria Legumbres pide VENCIMIENTO"));
+    }
+
+    @Test
+    void categorias_cadaSubcategoriaMuestraSuUnidadYQueSePideAlDonar() throws Exception {
+        pagina("/admin/categorias")
+                .andExpect(content().string(containsString("kg · Fecha de vencimiento")))
+                .andExpect(content().string(containsString("unidades · Nuevo o usado")))
+                .andExpect(content().string(containsString("dialogo-subcategoria")))
+                .andExpect(content().string(containsString("data-categoria=\"Ropa\"")))
+                .andExpect(content().string(containsString("href=\"/admin/categorias\"")))
+                .andExpect(content().string(not(containsString("Primera subcategoría"))));
+    }
+
+    @Test
+    void categorias_desdeElPopUpSeAgregaALaCategoriaElegida() throws Exception {
+        mockMvc.perform(post("/admin/categorias/subcategorias").param("categoria", "Ropa").param("subcategoria", "Zapatillas")
+                        .param("unidad", "UNIDAD").param("dato", "ESTADO"))
+                .andExpect(redirectedUrl("/admin/categorias"))
+                .andExpect(flash().attribute("avisoTono", "success"));
+        org.junit.jupiter.api.Assertions.assertTrue(api.acciones.contains("subcategoria Zapatillas pide ESTADO"));
+    }
+
+    @Test
+    void categorias_unNombreDeOtraCategoriaNoSeRepiteYSeExplica() throws Exception {
+        mockMvc.perform(post("/admin/categorias/subcategorias").param("categoria", "Ropa").param("subcategoria", "arroz"))
+                .andExpect(flash().attribute("avisoTono", "danger"))
+                .andExpect(flash().attribute("avisoTitulo", "«arroz» ya existe en Alimentos."));
+        org.junit.jupiter.api.Assertions.assertFalse(api.acciones.stream().anyMatch(a -> a.startsWith("subcategoria arroz")));
+    }
+
+    @Test
+    void categorias_unaCategoriaQueNoExisteNoSeUsa() throws Exception {
+        mockMvc.perform(post("/admin/categorias/subcategorias").param("categoria", "Inventada").param("subcategoria", "Algo"))
+                .andExpect(flash().attribute("avisoTono", "danger"));
     }
 }

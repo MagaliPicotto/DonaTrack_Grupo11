@@ -659,7 +659,7 @@ label.dt-btn { cursor: pointer; }
 .dt-login__olvido { margin-top: -8px; text-align: right; }
 /* "o" entre el formulario y "Continuar con Google". */
 .dt-login__separador { display: flex; align-items: center; gap: 12px; margin: 0; }
-.dt-login__separador::before, .dt-login__separador::after { content: ""; flex: 1; border-top: 1px solid var(--dt-border, #e5e7eb); }
+.dt-login__separador::before, .dt-login__separador::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
 .dt-login__olvido a, .dt-login__registro a { display: inline-flex; align-items: center; min-height: 48px; }
 .dt-login__registro { padding-top: 16px; border-top: 1px solid var(--border); text-align: center; }
 .dt-login__panel { display: flex; flex-direction: column; justify-content: center; gap: 24px; padding: 40px; border-radius: var(--radius-xl); background: var(--primary-strong); color: #fff; }
@@ -690,3 +690,40 @@ label.dt-btn { cursor: pointer; }
 .chofer-siguiente p { margin: 0; overflow-wrap: anywhere; }
 .chofer-siguiente__numero { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%;
   background: var(--primary); color: #fff; font-weight: 700; }
+
+/* ---------------------------------------------------------------- Registro de donación como carrito (admin) */
+.dt-modal--ancho { width: min(calc(100% - 32px), 560px); }
+.dt-carrito { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 0; }
+.dt-carrito__item { display: flex; }
+.dt-carrito__bien { display: flex; flex-direction: column; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); overflow: hidden; }
+.dt-carrito__foto { display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; border-bottom: 1px solid var(--border); background: var(--surface-muted); cursor: pointer; }
+.dt-carrito__foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dt-carrito__sin-foto { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background: #e5e7eb; color: #9ca3af; }
+.dt-carrito__datos { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 4px; flex: 1; }
+.dt-carrito__datos [data-bien-descripcion] { overflow-wrap: anywhere; }
+.dt-carrito__acciones { display: flex; justify-content: space-between; gap: 8px; padding: 4px 6px 8px; }
+.dt-carrito__quitar { color: var(--danger, #c62828); }
+.dt-carrito__agregar { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 220px;
+  border: 2px dashed var(--border); border-radius: var(--radius-lg); background: transparent; color: var(--primary); font: 600 15px/1.2 var(--font-sans); cursor: pointer; }
+.dt-carrito__agregar:hover { background: var(--surface-tint); border-color: var(--primary); }
+.dt-carrito__agregar:focus-visible, .dt-carrito__foto:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.dt-carrito__errores { margin: 0; padding: 12px 16px 12px 32px; border-radius: var(--radius-lg); background: #fdecea; color: var(--danger, #c62828); }
+.dt-carrito__resumen { padding: 16px; border-radius: var(--radius-lg); background: var(--surface-tint); }
+.dt-carrito__segmento { list-style: none; padding-left: 14px; border-left: 3px solid var(--primary); }
+.dt-opcion { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); cursor: pointer; }
+.dt-opcion:has(input:checked) { border-color: var(--primary); background: var(--surface-tint); }
+/* Foto del bien: arrastrar y soltar, con vista previa. */
+.dt-carga-foto { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.dt-carga-foto__zona { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 160px; border: 2px dashed var(--border);
+  border-radius: var(--radius-lg); background: var(--surface); text-align: center; cursor: pointer; overflow: hidden; }
+.dt-carga-foto__zona:hover, .dt-carga-foto.is-active .dt-carga-foto__zona { border-color: var(--primary); background: var(--surface-tint); }
+.dt-carga-foto.tiene-foto .dt-carga-foto__zona { border-style: solid; }
+.dt-carga-foto__zona img { max-width: 100%; max-height: 240px; object-fit: contain; display: block; }
+.dt-carga-foto__texto { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px; color: var(--ink-muted); }
+.dt-carga-foto:focus-within .dt-carga-foto__zona { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Catálogo de categorías: alta de categoría en una línea y subcategorías como filas con unidad y dato. */
+.dt-catalogo__alta { align-items: flex-end; }
+.dt-catalogo__subs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.dt-catalogo__sub { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.dt-catalogo__sub:last-child { border-bottom: 0; }

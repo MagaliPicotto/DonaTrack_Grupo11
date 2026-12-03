@@ -330,42 +330,62 @@ public class AdminApiRest implements AdminApi {
 
     @Override
     public List<Map<String, String>> registrarDonacion(String idDonante, NuevaDonacion datos) {
-        ObjectNode bien = JSON.createObjectNode();
-        boolean perecedero = datos.vencimiento() != null && !datos.vencimiento().isBlank();
-        bien.put("tipoBien", perecedero ? "PERECEDERO" : "USABLE");
-        bien.put("subcategoria", datos.subcategoria());
-        bien.put("unidad", datos.unidad());
-        bien.put("descripcion", datos.descripcion());
-        bien.put("cantidad", datos.cantidad());
-        if (perecedero) {
-            bien.put("fechaVencimiento", datos.vencimiento());
-        }
-        if (datos.usado() != null) {
-            bien.put("usado", datos.usado());
-        }
         ObjectNode cuerpo = JSON.createObjectNode();
         cuerpo.put("descripcion", datos.descripcion());
         if (datos.documentoRepresentante() != null && !datos.documentoRepresentante().isBlank()) {
             cuerpo.putObject("representante").put("tipoDocumento", datos.tipoDocumentoRepresentante())
                     .put("numeroDocumento", datos.documentoRepresentante());
         }
-        cuerpo.putArray("bienes").add(bien);
+        ArrayNode bienes = cuerpo.putArray("bienes");
+        MultiValueMap<String, Object> partes = new LinkedMultiValueMap<>();
+        for (int i = 0; i < datos.bienes().size(); i++) {
+            NuevoBien b = datos.bienes().get(i);
+            ObjectNode bien = bienes.addObject();
+            boolean perecedero = b.vencimiento() != null && !b.vencimiento().isBlank();
+            bien.put("tipoBien", perecedero ? "PERECEDERO" : "USABLE");
+            bien.put("subcategoria", b.subcategoria());
+            bien.put("unidad", b.unidad());
+            bien.put("descripcion", b.descripcion());
+            bien.put("cantidad", b.cantidad());
+            if (perecedero) {
+                bien.put("fechaVencimiento", b.vencimiento());
+            }
+            if (b.usado() != null) {
+                bien.put("usado", b.usado());
+            }
+            if (b.foto() != null) {
+                // Las fotos van como foto0, foto1, ... según la posición del bien en "bienes".
+                HttpHeaders tipoFoto = new HttpHeaders();
+                tipoFoto.setContentType(MediaType.parseMediaType(b.foto().tipo() == null ? "application/octet-stream" : b.foto().tipo()));
+                String nombre = b.foto().nombre() == null || b.foto().nombre().isBlank() ? "foto" : b.foto().nombre();
+                partes.add("foto" + i, new HttpEntity<>(new ByteArrayResource(b.foto().contenido()) {
+                    @Override
+                    public String getFilename() {
+                        return nombre;
+                    }
+                }, tipoFoto));
+            }
+        }
 
         HttpHeaders cabecera = new HttpHeaders();
         cabecera.setContentType(MediaType.APPLICATION_JSON);
-        MultiValueMap<String, Object> partes = new LinkedMultiValueMap<>();
         partes.add("datos", new HttpEntity<>(cuerpo.toString(), cabecera));
         JsonNode r = donaciones.multipartRequest("/donantes/" + idDonante + "/donaciones", partes, JsonNode.class);
         List<Map<String, String>> lotes = new ArrayList<>();
         if (r != null) {
             for (JsonNode d : r.path("donacionesIndependientes")) {
-                lotes.add(Map.of("id", d.path("idDonacion").asText(), "estado", d.path("estado").asText()));
+                Map<String, String> lote = new LinkedHashMap<>();
+                lote.put("id", d.path("idDonacion").asText());
+                lote.put("estado", d.path("estado").asText());
+                lote.put("categoria", d.path("categoria").asText(""));
+                lote.put("subcategoria", d.path("subcategoria").asText(""));
+                lote.put("cantidad", d.path("cantidadTotal").asText(""));
+                lote.put("vencimiento", d.path("fechaVencimiento").isTextual() ? d.path("fechaVencimiento").asText() : "");
+                lotes.add(lote);
             }
         }
         return lotes;
     }
-
-    // ---------------------------------------------------------------- categorías
 
     @Override
     public Map<String, List<String>> categorias() {
@@ -400,9 +420,32 @@ public class AdminApiRest implements AdminApi {
     }
 
     @Override
-    public void crearSubcategoria(String categoria, String nombre, String unidadMedida) {
-        donaciones.postRequest("/categorias/" + categoria + "/subcategorias", null,
-                Map.of("nombre", nombre, "unidadMedida", unidadMedida), Void.class);
+    public void crearSubcategoria(String categoria, String nombre, String unidadMedida, String datoRequerido) {
+        Map<String, String> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("nombre", nombre);
+        cuerpo.put("unidadMedida", unidadMedida);
+        if (datoRequerido != null && !datoRequerido.isBlank()) {
+            cuerpo.put("datoRequerido", datoRequerido);
+        }
+        donaciones.postRequest("/categorias/" + categoria + "/subcategorias", null, cuerpo, Void.class);
+    }
+
+    @Override
+    public List<SubcategoriaInfo> subcategoriasInfo() {
+        JsonNode todas = subcategoriasDeTodas();
+        if (todas == null) {
+            return AdminApi.super.subcategoriasInfo();
+        }
+        List<SubcategoriaInfo> resultado = new ArrayList<>();
+        todas.forEach(x -> {
+            String categoria = x.path("categoria").asText();
+            String dato = x.path("datoRequerido").asText("");
+            resultado.add(new SubcategoriaInfo(categoria, x.path("nombre").asText(), x.path("unidadMedida").asText("UNIDAD"),
+                    dato.isBlank() ? ("Alimentos".equalsIgnoreCase(categoria) ? "VENCIMIENTO" : "ESTADO") : dato));
+        });
+        resultado.sort(java.util.Comparator.comparing((SubcategoriaInfo i) -> i.categoria(), String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(SubcategoriaInfo::nombre, String.CASE_INSENSITIVE_ORDER));
+        return resultado;
     }
 
     // ---------------------------------------------------------------- donantes

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import com.donaciones.serviciodonacionesydonantes.categoria.dto.CategoriaDto;
 import com.donaciones.serviciodonacionesydonantes.categoria.dto.SubcategoriaDto;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Categoria;
+import com.donaciones.serviciodonacionesydonantes.categoria.models.DatoRequerido;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
 import com.donaciones.serviciodonacionesydonantes.categoria.models.UnidadMedida;
 import com.donaciones.serviciodonacionesydonantes.categoria.repositories.CategoriaRepository;
@@ -54,7 +55,9 @@ public class GestorCategoria {
 
         Subcategoria subcategoria = new Subcategoria(
             dto.getNombre(),
-            UnidadMedida.valueOf(dto.getUnidadMedida().toUpperCase())
+            UnidadMedida.valueOf(dto.getUnidadMedida().toUpperCase()),
+            dto.getDatoRequerido() == null || dto.getDatoRequerido().isBlank() ? null
+                : DatoRequerido.valueOf(dto.getDatoRequerido().trim().toUpperCase())
         );
         subcategoria.asignarCategoria(categoria);
         return subcategoriaRepository.guardar(subcategoria);

@@ -117,20 +117,21 @@ public class DatosEjemploSeed {
     }
 
     private void cargarCategorias() {
-        crearCategoria("Alimentos",
+        crearCategoria("Alimentos", "VENCIMIENTO",
             "Leche", "LITRO", "Arroz", "KILOGRAMO", "Fideos", "KILOGRAMO", "Aceite", "LITRO",
             "Harina", "KILOGRAMO", "Yerba", "KILOGRAMO", "Conservas", "UNIDAD");
-        crearCategoria("Indumentaria", "Ropa", "UNIDAD", "Calzado", "UNIDAD", "Frazadas", "UNIDAD");
-        crearCategoria("Higiene", "Jabón", "UNIDAD", "Pañales", "UNIDAD", "Pasta dental", "UNIDAD");
-        crearCategoria("Útiles escolares", "Cuadernos", "UNIDAD", "Lápices", "UNIDAD", "Mochilas", "UNIDAD");
+        crearCategoria("Indumentaria", "ESTADO", "Ropa", "UNIDAD", "Calzado", "UNIDAD", "Frazadas", "UNIDAD");
+        crearCategoria("Higiene", "NINGUNO", "Jabón", "UNIDAD", "Pañales", "UNIDAD", "Pasta dental", "UNIDAD");
+        crearCategoria("Útiles escolares", "NINGUNO", "Cuadernos", "UNIDAD", "Lápices", "UNIDAD");
+        crearCategoria("Útiles escolares", "ESTADO", "Mochilas", "UNIDAD");
     }
 
-    /** Pares nombre / unidad de medida de las subcategorías. */
-    private void crearCategoria(String categoria, String... subcategorias) {
+    /** Pares nombre / unidad de medida de las subcategorías; todas piden el mismo dato al donar (vencimiento, estado o ninguno). */
+    private void crearCategoria(String categoria, String datoRequerido, String... subcategorias) {
         crearSiNoExiste("/categorias", "{\"nombre\":\"%s\"}".formatted(categoria));
         for (int i = 0; i < subcategorias.length; i += 2) {
             crearSiNoExiste("/categorias/{categoria}/subcategorias",
-                "{\"nombre\":\"%s\",\"unidadMedida\":\"%s\"}".formatted(subcategorias[i], subcategorias[i + 1]),
+                "{\"nombre\":\"%s\",\"unidadMedida\":\"%s\",\"datoRequerido\":\"%s\"}".formatted(subcategorias[i], subcategorias[i + 1], datoRequerido),
                 categoria);
         }
     }

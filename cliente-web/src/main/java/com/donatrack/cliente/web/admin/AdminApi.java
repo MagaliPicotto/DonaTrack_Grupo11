@@ -113,10 +113,18 @@ public interface AdminApi {
     /** donaciones: POST /donantes/{idDonante}/donaciones. Devuelve las donaciones independientes (lotes) generadas. */
     List<Map<String, String>> registrarDonacion(String idDonante, NuevaDonacion datos);
 
-    /** Datos del bien del formulario de registro manual de una donación. */
-    record NuevaDonacion(String categoria, String subcategoria, String unidad, String descripcion, float cantidad,
-                         String vencimiento, Boolean usado, String tipoDocumentoRepresentante,
-                         String documentoRepresentante) {
+    /** Una donación del registro manual: descripción general, representante (personas jurídicas) y sus bienes. */
+    record NuevaDonacion(String descripcion, String tipoDocumentoRepresentante, String documentoRepresentante,
+                         List<NuevoBien> bienes) {
+    }
+
+    /** Un bien de la donación. vencimiento y usado solo vienen si su subcategoría los pide; foto es opcional. */
+    record NuevoBien(String categoria, String subcategoria, String unidad, String descripcion, float cantidad,
+                     String vencimiento, Boolean usado, Foto foto) {
+    }
+
+    /** Foto de un bien tal como la subió el admin. */
+    record Foto(String nombre, String tipo, byte[] contenido) {
     }
 
     // ---------------------------------------------------------------- categorías
@@ -127,8 +135,23 @@ public interface AdminApi {
     /** donaciones: POST /categorias. */
     void crearCategoria(String nombre);
 
-    /** donaciones: POST /categorias/{nombre}/subcategorias. */
-    void crearSubcategoria(String categoria, String nombre, String unidadMedida);
+    /** donaciones: POST /categorias/{nombre}/subcategorias. datoRequerido: VENCIMIENTO, ESTADO o NINGUNO. */
+    void crearSubcategoria(String categoria, String nombre, String unidadMedida, String datoRequerido);
+
+    /** Una subcategoría con lo que pide al donar un bien: VENCIMIENTO, ESTADO o NINGUNO. */
+    record SubcategoriaInfo(String categoria, String nombre, String unidad, String datoRequerido) {
+    }
+
+    /**
+     * Todas las subcategorías con su unidad y el dato que piden al donar. Sin ese dato en el servicio:
+     * alimentos piden vencimiento y el resto, estado.
+     */
+    default List<SubcategoriaInfo> subcategoriasInfo() {
+        return categorias().entrySet().stream()
+                .flatMap(e -> e.getValue().stream().map(s -> new SubcategoriaInfo(e.getKey(), s, "UNIDAD",
+                        "Alimentos".equalsIgnoreCase(e.getKey()) ? "VENCIMIENTO" : "ESTADO")))
+                .toList();
+    }
 
     // ---------------------------------------------------------------- donantes
 

@@ -191,7 +191,8 @@ function dtUbicarFlotante(flotante, ancla, lado, mismoAncho) {
     select.tabIndex = -1;
     select.setAttribute('aria-hidden', 'true');
     contenedor.insertBefore(campo, select);
-    document.body.appendChild(lista);
+    // Dentro de un <dialog> la lista va en el mismo dialog: si no, queda tapada por el modal (capa superior).
+    (select.closest('dialog') || document.body).appendChild(lista);
 
     var items = [];   // <li> visibles
     var valores = []; // valor de cada <li>
