@@ -558,4 +558,17 @@ class AdminVistasTest {
         mockMvc.perform(post("/admin/categorias/subcategorias").param("categoria", "Inventada").param("subcategoria", "Algo"))
                 .andExpect(flash().attribute("avisoTono", "danger"));
     }
+
+    @Test
+    void detalle_muestraLosBienesSeparadosPorSubcategoria() throws Exception {
+        pagina("/admin/donaciones/" + PENDIENTE)
+                .andExpect(content().string(containsString("Bienes de la donación")))
+                .andExpect(content().string(containsString("Se separó en 2 donaciones independientes")))
+                .andExpect(content().string(containsString("Arroz largo fino")))
+                .andExpect(content().string(containsString("20 kg")))
+                .andExpect(content().string(containsString("Vence el 10/01/2027")))
+                .andExpect(content().string(containsString("Abrigo de lana")))
+                .andExpect(content().string(containsString("Usado")))
+                .andExpect(content().string(containsString("/fotos/bienes/abrigo.jpg")));
+    }
 }

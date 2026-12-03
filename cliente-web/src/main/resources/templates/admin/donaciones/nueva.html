@@ -70,8 +70,13 @@
                                 </th:block>
                             </div>
 
+                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Descripción de la donación', paraId='descripcion', requerido=true, error=${errores?.get('descripcion')},
+                                          ayuda='Hasta 50 caracteres. Ej.: Mudanza de la oficina: muebles y alimentos.',
+                                          control=~{fragments/input :: entrada(id='descripcion', nombre='descripcion', valor=${datos['descripcion']}, obligatorio=true,
+                                                    invalido=${errores?.get('descripcion') != null}, placeholder='Qué trajo en general')})}"/>
+
                             <section class="stack" aria-labelledby="titulo-bienes">
-                                <div class="row-between wrap">
+                                <div class="stack-sm">
                                     <h2 id="titulo-bienes">Bienes <span class="text-muted" data-carrito-cantidad="true">(0)</span></h2>
                                     <p class="text-caption text-muted">Cargá cada producto por separado: la donación se divide sola por subcategoría.</p>
                                 </div>
@@ -90,14 +95,9 @@
                                 </ul>
                             </section>
 
-                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Descripción de la donación', paraId='descripcion', requerido=true, error=${errores?.get('descripcion')},
-                                          ayuda='Hasta 50 caracteres. Ej.: Mudanza de la oficina: muebles y alimentos.',
-                                          control=~{fragments/input :: entrada(id='descripcion', nombre='descripcion', valor=${datos['descripcion']}, obligatorio=true,
-                                                    invalido=${errores?.get('descripcion') != null}, placeholder='Qué trajo en general')})}"/>
-
                             <section class="dt-carrito__resumen stack-sm" data-carrito-resumen="true" hidden="hidden" aria-live="polite">
                                 <h3>Cómo se va a separar</h3>
-                                <p class="text-body-sm text-muted">Una donación independiente por subcategoría<span data-carrito-criterios="true"></span>. Cada una se asigna por separado.</p>
+                                <p class="text-body-sm text-muted" data-carrito-explicacion="true">Cada subcategoría es una donación independiente; si tiene bienes con distinta fecha de vencimiento, o nuevos y usados, también se separan. Cada una se asigna por separado.</p>
                                 <ul class="stack-sm" data-carrito-segmentos="true"></ul>
                             </section>
 
@@ -186,8 +186,8 @@
                                         <p class="text-caption" data-bien-extra="true"></p>
                                     </div>
                                     <div class="dt-carrito__acciones">
-                                        <button type="button" class="dt-btn dt-btn--ghost dt-btn--sm" data-bien-editar="true">Ver y editar</button>
-                                        <button type="button" class="dt-btn dt-btn--ghost dt-btn--sm dt-carrito__quitar" data-bien-quitar="true">Quitar</button>
+                                        <button type="button" class="dt-btn dt-btn--outline dt-btn--sm" data-bien-editar="true">Ver y editar</button>
+                                        <button type="button" class="dt-btn dt-btn--outline dt-btn--sm dt-carrito__quitar" data-bien-quitar="true">Quitar</button>
                                     </div>
                                     <div data-bien-campos="true" hidden="hidden"></div>
                                 </article>

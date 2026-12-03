@@ -702,7 +702,8 @@ label.dt-btn { cursor: pointer; }
 .dt-carrito__datos { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 4px; flex: 1; }
 .dt-carrito__datos [data-bien-descripcion] { overflow-wrap: anywhere; }
 .dt-carrito__acciones { display: flex; justify-content: space-between; gap: 8px; padding: 4px 6px 8px; }
-.dt-carrito__quitar { color: var(--danger, #c62828); }
+.dt-carrito__quitar { color: var(--danger, #c62828); border-color: var(--danger, #c62828); }
+.dt-carrito__quitar:hover:not(:disabled) { background: #fdecea; }
 .dt-carrito__agregar { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 220px;
   border: 2px dashed var(--border); border-radius: var(--radius-lg); background: transparent; color: var(--primary); font: 600 15px/1.2 var(--font-sans); cursor: pointer; }
 .dt-carrito__agregar:hover { background: var(--surface-tint); border-color: var(--primary); }
@@ -710,6 +711,7 @@ label.dt-btn { cursor: pointer; }
 .dt-carrito__errores { margin: 0; padding: 12px 16px 12px 32px; border-radius: var(--radius-lg); background: #fdecea; color: var(--danger, #c62828); }
 .dt-carrito__resumen { padding: 16px; border-radius: var(--radius-lg); background: var(--surface-tint); }
 .dt-carrito__segmento { list-style: none; padding-left: 14px; border-left: 3px solid var(--primary); }
+.dt-carrito__partes { margin: 2px 0 0; padding-left: 18px; }
 .dt-opcion { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); cursor: pointer; }
 .dt-opcion:has(input:checked) { border-color: var(--primary); background: var(--surface-tint); }
 /* Foto del bien: arrastrar y soltar, con vista previa. */
@@ -730,3 +732,11 @@ label.dt-btn { cursor: pointer; }
 
 /* Lo que el script oculta con el atributo hidden no se muestra aunque su clase tenga display propio (ej.: .dt-field). */
 .dt-field[hidden], .dt-modal [hidden], .dt-carrito [hidden], .dt-carga-foto [hidden] { display: none !important; }
+
+/* Detalle de donación: partes en que se separó la donación y sus bienes. */
+.dt-segmento { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.dt-segmento.is-actual { border-color: var(--primary); background: var(--surface-tint); }
+.dt-segmento__bienes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dt-segmento__bien { display: flex; align-items: center; gap: 12px; }
+.dt-segmento__foto { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: var(--radius-md, 8px); overflow: hidden; background: #e5e7eb; color: #9ca3af; }
+.dt-segmento__foto img { width: 100%; height: 100%; object-fit: cover; display: block; }

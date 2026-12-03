@@ -286,31 +286,57 @@
     resumir();
   }
 
-  // Vista previa de la segmentación: una donación independiente por subcategoría, separando por fecha de
-  // vencimiento y por nuevo/usado (lo mismo que hace el servicio de donaciones al registrarla).
+  // Vista previa de la segmentación, igual que el servicio de donaciones: una donación independiente por
+  // subcategoría y, dentro de ella, una por fecha de vencimiento o por nuevo/usado. Se agrupa por subcategoría.
   function resumir() {
     var resumen = form.querySelector('[data-carrito-resumen]');
     var ul = form.querySelector('[data-carrito-segmentos]');
     ul.innerHTML = '';
-    var grupos = {};
-    var orden = [];
+    var porSub = {};
+    var subs = [];
+    var total = 0;
     bienes.forEach(function (b) {
       var d = b.datos;
-      var clave = d.subcategoria + '#' + (d.vencimiento || '') + '#' + (d.usado || '');
-      if (!grupos[clave]) { grupos[clave] = { datos: d, cantidad: 0 }; orden.push(clave); }
-      grupos[clave].cantidad += numero(d.cantidad) || 0;
+      if (!porSub[d.subcategoria]) { porSub[d.subcategoria] = { partes: {}, orden: [] }; subs.push(d.subcategoria); }
+      var sub = porSub[d.subcategoria];
+      var clave = (d.vencimiento || '') + '#' + (d.usado || '');
+      if (!sub.partes[clave]) { sub.partes[clave] = { datos: d, cantidad: 0, bienes: 0 }; sub.orden.push(clave); total++; }
+      sub.partes[clave].cantidad += numero(d.cantidad) || 0;
+      sub.partes[clave].bienes++;
     });
-    orden.forEach(function (clave) {
-      var g = grupos[clave];
-      var info = subcategorias[g.datos.subcategoria] || { etiqueta: g.datos.subcategoria, unidadEtiqueta: '' };
+    var etiqueta = function (s) { return (subcategorias[s] || { etiqueta: s }).etiqueta; };
+    subs.sort(function (a, b) { return etiqueta(a).localeCompare(etiqueta(b)); });
+    subs.forEach(function (s) {
+      var info = subcategorias[s] || { etiqueta: s, unidadEtiqueta: '' };
+      var sub = porSub[s];
+      sub.orden.sort();
       var li = document.createElement('li');
       li.className = 'dt-carrito__segmento';
-      var extra = g.datos.vencimiento ? ' · vence el ' + fecha(g.datos.vencimiento)
-        : g.datos.usado === 'true' ? ' · usado' : g.datos.usado === 'false' ? ' · nuevo' : '';
-      li.textContent = info.etiqueta + extra + ': ' + String(g.cantidad).replace('.', ',') + ' ' + info.unidadEtiqueta;
+      var titulo = document.createElement('p');
+      titulo.className = 'text-label';
+      titulo.textContent = info.etiqueta + (sub.orden.length > 1 ? ' · se separa en ' + sub.orden.length : '');
+      li.appendChild(titulo);
+      var partes = document.createElement('ul');
+      partes.className = 'dt-carrito__partes';
+      sub.orden.forEach(function (clave) {
+        var p = sub.partes[clave];
+        var d = p.datos;
+        var extra = d.vencimiento ? 'Vence el ' + fecha(d.vencimiento) + ': '
+          : d.usado === 'true' ? 'Usados: ' : d.usado === 'false' ? 'Nuevos: ' : '';
+        var item = document.createElement('li');
+        item.className = 'text-body-sm';
+        item.textContent = extra + String(p.cantidad).replace('.', ',') + ' ' + info.unidadEtiqueta
+          + ' (' + p.bienes + (p.bienes === 1 ? ' bien)' : ' bienes)');
+        partes.appendChild(item);
+      });
+      li.appendChild(partes);
       ul.appendChild(li);
     });
-    resumen.hidden = orden.length === 0;
+    var tituloResumen = resumen.querySelector('h3');
+    if (tituloResumen) {
+      tituloResumen.textContent = 'Cómo se va a separar: ' + total + (total === 1 ? ' donación' : ' donaciones');
+    }
+    resumen.hidden = total === 0;
   }
 
   agregar.addEventListener('click', function () { abrir(null); });

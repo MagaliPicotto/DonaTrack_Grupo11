@@ -39,6 +39,10 @@ public class AdminDonacionesController {
 
     private final AdminApi api;
 
+    /** Base pública de donaciones: las fotos de los bienes se ven en {base}/fotos/bienes/{nombre}. */
+    @org.springframework.beans.factory.annotation.Value("${app.donaciones.public-url:}")
+    private String urlPublicaDonaciones = "";
+
     public AdminDonacionesController(AdminApi api) {
         this.api = api;
     }
@@ -316,7 +320,14 @@ public class AdminDonacionesController {
         Donacion donacion = api.donacion(codigo).orElseThrow(() -> noEncontrado("No se encontró la donación."));
         model.addAttribute("donacion", donacion);
         model.addAttribute("historial", api.historial(donacion.id()));
+        partes(model, donacion.id());
         return "admin/donaciones/detalle";
+    }
+
+    /** Las partes en que se separó la donación original, con sus bienes, y la base de las fotos. */
+    private void partes(Model model, String id) {
+        model.addAttribute("partes", api.partesDeLaDonacion(id));
+        model.addAttribute("urlFotosBienes", urlPublicaDonaciones + "/fotos/bienes/");
     }
 
     @PostMapping("/admin/donaciones/{codigo}/entrega-fallida")
@@ -329,6 +340,7 @@ public class AdminDonacionesController {
             AdminVista.preparar(model, AdminVista.DONACIONES);
             model.addAttribute("donacion", donacion);
             model.addAttribute("historial", api.historial(donacion.id()));
+            partes(model, donacion.id());
             model.addAttribute("errores", Map.of("justificacion", "La justificación es obligatoria y puede tener hasta 50 caracteres."));
             AdminVista.avisar(model, "danger", "No se registró la entrega fallida.", "Contá brevemente qué pasó con la entrega.");
             return "admin/donaciones/detalle";

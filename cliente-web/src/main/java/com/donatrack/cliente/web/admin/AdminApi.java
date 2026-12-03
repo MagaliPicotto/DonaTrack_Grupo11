@@ -138,6 +138,37 @@ public interface AdminApi {
     /** donaciones: POST /categorias/{nombre}/subcategorias. datoRequerido: VENCIMIENTO, ESTADO o NINGUNO. */
     void crearSubcategoria(String categoria, String nombre, String unidadMedida, String datoRequerido);
 
+    /** Un bien de una donación. foto: nombre del archivo en donaciones (GET /fotos/bienes/{nombre}) o null. */
+    record BienDonado(String descripcion, float cantidad, String unidad, LocalDate vencimiento, Boolean usado, String foto) {
+
+        /** Ej.: "20 kg", "1,5 l", "3 unidades". */
+        public String cantidadTexto() {
+            String numero = cantidad == Math.floor(cantidad) ? String.valueOf((long) cantidad) : String.valueOf(cantidad).replace('.', ',');
+            return numero + " " + AdminDatos.unidadEtiqueta(unidad);
+        }
+
+        /** "Vence el 10/12/2026", "Nuevo", "Usado" o null si la subcategoría no pide nada. */
+        public String extraTexto() {
+            if (vencimiento != null) {
+                return "Vence el " + vencimiento.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            }
+            return usado == null ? null : (usado ? "Usado" : "Nuevo");
+        }
+    }
+
+    /** Una de las donaciones independientes en que se separó la donación que registró el admin, con sus bienes. */
+    record ParteDonacion(String id, String codigo, String categoria, String subcategoria, EstadoDonacion estado,
+                         List<BienDonado> bienes) {
+    }
+
+    /**
+     * Las partes (donaciones independientes) de la donación original a la que pertenece {@code id}, con sus bienes.
+     * Incluye la propia. Vacía si el servicio no da los bienes.
+     */
+    default List<ParteDonacion> partesDeLaDonacion(String id) {
+        return List.of();
+    }
+
     /** Una subcategoría con lo que pide al donar un bien: VENCIMIENTO, ESTADO o NINGUNO. */
     record SubcategoriaInfo(String categoria, String nombre, String unidad, String datoRequerido) {
     }
