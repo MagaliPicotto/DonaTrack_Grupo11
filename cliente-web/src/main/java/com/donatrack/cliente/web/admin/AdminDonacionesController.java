@@ -205,9 +205,9 @@ public class AdminDonacionesController {
     @GetMapping("/admin/donaciones/{codigo}")
     public String detalle(@PathVariable String codigo, Model model) {
         AdminVista.preparar(model, AdminVista.DONACIONES);
-        Donacion donacion = api.donacion(codigo).orElseThrow(() -> noEncontrado("No se encontró la donación."));
-        model.addAttribute("donacion", donacion);
-        model.addAttribute("historial", api.historial(donacion.id()));
+        AdminApi.DetalleDonacion detalle = api.detalle(codigo).orElseThrow(() -> noEncontrado("No se encontró la donación."));
+        model.addAttribute("donacion", detalle.donacion());
+        model.addAttribute("historial", detalle.historial());
         return "admin/donaciones/detalle";
     }
 

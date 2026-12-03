@@ -37,6 +37,7 @@ public abstract class Conexion {
 
     private static final Logger LOG = LoggerFactory.getLogger(Conexion.class);
     private static final ObjectMapper LECTOR_JSON = new ObjectMapper();
+    private static final String RUTA_GRAPHQL = "/graphql";
 
     private final String servicio;
     private final String urlBase;
@@ -117,6 +118,53 @@ public abstract class Conexion {
     /** POST multipart/form-data (por ejemplo una donación con fotos): cada parte puede ser un HttpEntity con su content-type. */
     public <T> T multipartRequest(String url, MultiValueMap<String, Object> partes, Class<T> tipo) {
         return ejecutar(HttpMethod.POST, url, null, partes, ParameterizedTypeReference.forType(tipo), MediaType.MULTIPART_FORM_DATA);
+    }
+
+    /**
+     * Query GraphQL (POST /graphql; por ahora solo lo tiene donaciones). Devuelve el campo "data" de la respuesta.
+     * GraphQL responde 200 aunque la query falle: si trae "errors", falla como lo haría la respuesta HTTP equivalente
+     * según la clasificación del primero (BAD_REQUEST → 400, FORBIDDEN → 403, ...), con el mismo aviso y mensaje.
+     * Las variables en null se pueden omitir: para GraphQL, un campo que no viene es null.
+     */
+    public JsonNode graphqlRequest(String query, Map<String, Object> variables) {
+        Map<String, Object> cuerpo = new HashMap<>();
+        cuerpo.put("query", query);
+        if (variables != null && !variables.isEmpty()) {
+            cuerpo.put("variables", variables);
+        }
+        JsonNode respuesta = postRequest(RUTA_GRAPHQL, null, cuerpo, JsonNode.class);
+        if (respuesta == null) {
+            throw fallar(HttpMethod.POST, RUTA_GRAPHQL, 0, MensajesError.RESPUESTA_INVALIDA, new ErrorGraphQl("sin cuerpo"));
+        }
+        JsonNode errores = respuesta.path("errors");
+        if (errores.isArray() && !errores.isEmpty()) {
+            JsonNode primero = errores.get(0);
+            String clasificacion = primero.path("extensions").path("classification").asText("");
+            int estado = estadoGraphQl(clasificacion);
+            JsonNode mensaje = primero.path("message");
+            throw fallar(HttpMethod.POST, RUTA_GRAPHQL, estado,
+                    MensajesError.paraEstado(estado, mensaje.isTextual() ? mensaje.asText() : null),
+                    new ErrorGraphQl(clasificacion));
+        }
+        return respuesta.path("data");
+    }
+
+    /** Estado HTTP equivalente a la clasificación de un error GraphQL (las de Spring GraphQL y las de graphql-java). */
+    private static int estadoGraphQl(String clasificacion) {
+        return switch (clasificacion) {
+            case "BAD_REQUEST", "ValidationError", "InvalidSyntax" -> 400;
+            case "UNAUTHORIZED" -> 401;
+            case "FORBIDDEN" -> 403;
+            case "NOT_FOUND" -> 404;
+            default -> 500;
+        };
+    }
+
+    /** Causa de una ConexionException por un error en la respuesta GraphQL (solo para el log: lleva la clasificación). */
+    private static final class ErrorGraphQl extends RuntimeException {
+        ErrorGraphQl(String clasificacion) {
+            super(clasificacion, null, false, false);
+        }
     }
 
     private <T> T ejecutar(HttpMethod metodo, String url, Map<String, String> queryParams, Object body,

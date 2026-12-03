@@ -61,54 +61,94 @@ public class DonanteApi {
 
     // ---------------------------------------------------------------- donaciones (R5)
 
+    private static final String CAMPOS_DONACION = "id descripcion categoria subcategoria estado fecha cantidadTotal"
+            + " bienes { cantidad unidad } asignacion { entidad { razonSocial } }";
+    private static final String CAMPOS_HISTORIAL = "historial { estado fecha patenteCamion justificacion }";
+
+    private static String listado(String operacion, String campos) {
+        return "query " + operacion + "($filtro: FiltroDonaciones, $pagina: Int, $tamanio: Int) {"
+                + " donaciones(filtro: $filtro, pagina: $pagina, tamanio: $tamanio) { totalPaginas contenido { "
+                + campos + " } } }";
+    }
+
+    /** Sus donaciones. Filtrar por su idDonante es lo que le deja ver las suyas en cualquier estado. */
+    private static final String Q_DONACIONES = listado("DonanteDonaciones", CAMPOS_DONACION);
+    /** Con el historial: donaciones lo busca en una sola consulta para toda la página. */
+    private static final String Q_CON_HISTORIAL = listado("DonanteDonacionesConHistorial",
+            CAMPOS_DONACION + " " + CAMPOS_HISTORIAL);
+    private static final String Q_HISTORIALES = listado("DonanteHistoriales", "id " + CAMPOS_HISTORIAL);
+
     /** Donaciones del donante, más nuevas primero. estado: código de pantalla (deposito, asignada...) o null. */
     public List<Donacion> donaciones(String estado, String categoria, String subcategoria) {
-        Map<String, String> filtros = new LinkedHashMap<>();
+        Map<String, Object> filtro = new LinkedHashMap<>();
         Estado filtroEstado = Estado.porCodigo(estado);
         if (filtroEstado != null) {
-            filtros.put("estado", filtroEstado.name());
+            filtro.put("estado", filtroEstado.name());
         }
         if (categoria != null) {
-            filtros.put("categoria", categoria);
+            filtro.put("categoria", categoria);
         }
         if (subcategoria != null) {
-            filtros.put("subcategoria", subcategoria);
+            filtro.put("subcategoria", subcategoria);
         }
-        JsonNode lista = donaciones.getRequest("/donantes/" + idDonante() + "/donaciones-independientes", filtros,
-                JsonNode.class);
         List<Donacion> resultado = new ArrayList<>();
-        if (lista != null) {
-            lista.forEach(d -> resultado.add(donacion(d, List.of())));
+        for (JsonNode d : suyas(Q_DONACIONES, filtro)) {
+            resultado.add(donacion(d, List.of()));
         }
         resultado.sort(Comparator.comparing(Donacion::fechaOrden, Comparator.nullsLast(Comparator.reverseOrder())));
         return resultado;
     }
 
-    /** Donación con su historial de estados (para el detalle). */
+    /** Donación con su historial de estados (para el detalle), en un solo pedido. */
     public Donacion donacion(String codigo) {
-        JsonNode encontrada = null;
-        JsonNode lista = donaciones.getRequest("/donantes/" + idDonante() + "/donaciones-independientes", null,
-                JsonNode.class);
-        if (lista != null) {
-            for (JsonNode d : lista) {
-                if (("D-" + corto(d.path("idDonacion").asText())).equalsIgnoreCase(codigo)) {
-                    encontrada = d;
-                }
+        for (JsonNode d : suyas(Q_CON_HISTORIAL, new LinkedHashMap<>())) {
+            if (("D-" + corto(d.path("id").asText())).equalsIgnoreCase(codigo)) {
+                return donacion(d, historial(d.path("historial")));
             }
         }
-        if (encontrada == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Donación no encontrada");
-        }
-        return donacion(encontrada, historial(encontrada.path("idDonacion").asText()));
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Donación no encontrada");
     }
 
-    private List<EventoHistorial> historial(String idDonacion) {
-        JsonNode lista = donaciones.sinAviso().getRequest("/donaciones-independientes/" + idDonacion + "/historial",
-                null, JsonNode.class);
-        List<EventoHistorial> eventos = new ArrayList<>();
-        if (lista == null) {
-            return eventos;
+    /** Todas las donaciones del donante que cumplen el filtro, de a 100 por pedido. */
+    private List<JsonNode> suyas(String query, Map<String, Object> filtro) {
+        filtro.put("idDonante", idDonante().toString());
+        List<JsonNode> todas = new ArrayList<>();
+        int pagina = 0;
+        int total;
+        do {
+            Map<String, Object> variables = Map.of("filtro", filtro, "pagina", pagina, "tamanio", 100);
+            JsonNode r = donaciones.graphqlRequest(query, variables).path("donaciones");
+            r.path("contenido").forEach(todas::add);
+            total = r.path("totalPaginas").asInt(0);
+            pagina++;
+        } while (pagina < total);
+        return todas;
+    }
+
+    /** Historial de varias donaciones del donante (un pedido cada 100), por id. Si falla, vacío (es informativo). */
+    private Map<String, List<EventoHistorial>> historiales(List<String> ids) {
+        Map<String, List<EventoHistorial>> porId = new java.util.HashMap<>();
+        if (ids.isEmpty()) {
+            return porId;
         }
+        String idDonante = idDonante().toString();
+        for (int desde = 0; desde < ids.size(); desde += 100) {
+            List<String> lote = ids.subList(desde, Math.min(desde + 100, ids.size()));
+            try {
+                Map<String, Object> filtro = Map.of("idDonante", idDonante, "ids", lote);
+                JsonNode r = donaciones.sinAviso().graphqlRequest(Q_HISTORIALES,
+                        Map.of("filtro", filtro, "pagina", 0, "tamanio", 100));
+                r.path("donaciones").path("contenido").forEach(d -> porId.put(d.path("id").asText(),
+                        historial(d.path("historial"))));
+            } catch (ConexionException e) {
+                // Sin la última actualización: el seguimiento se muestra igual.
+            }
+        }
+        return porId;
+    }
+
+    private static List<EventoHistorial> historial(JsonNode lista) {
+        List<EventoHistorial> eventos = new ArrayList<>();
         for (JsonNode t : lista) {
             Estado estado = Estado.de(t.path("estado").asText());
             String detalle = texto(t, "justificacion");
@@ -123,14 +163,14 @@ public class DonanteApi {
     }
 
     private static Donacion donacion(JsonNode d, List<EventoHistorial> historial) {
-        String id = d.path("idDonacion").asText();
+        String id = d.path("id").asText();
         Estado estado = Estado.de(d.path("estado").asText());
         JsonNode bien = d.path("bienes").path(0);
         LocalDate fecha = fechaIso(d, "fecha");
         float cantidad = d.path("cantidadTotal").isNumber() ? d.path("cantidadTotal").floatValue()
                 : bien.path("cantidad").floatValue();
-        String entidad = texto(d, "razonSocialEntidad");
-        return new Donacion(id, "D-" + corto(id), texto(d, "descripcionDonacion"), texto(d, "categoria"),
+        String entidad = texto(d.path("asignacion").path("entidad"), "razonSocial");
+        return new Donacion(id, "D-" + corto(id), texto(d, "descripcion"), texto(d, "categoria"),
                 texto(d, "subcategoria"), fecha == null ? "" : fecha.format(FECHA), estado.codigo, estado.etiqueta,
                 estado.tono, entidad == null ? "Sin asignar" : entidad,
                 cantidad == Math.rint(cantidad) ? String.valueOf((int) cantidad) : String.valueOf(cantidad),
@@ -144,10 +184,14 @@ public class DonanteApi {
      * último cambio de estado de la donación (logística no informa otra).
      */
     public List<Seguimiento> seguimientos(List<Donacion> enTraslado) {
-        // Tanda 1, en paralelo: el camión y la última actualización de cada donación.
+        // El historial de las que no lo traen, todas en un solo pedido (antes, uno por donación).
+        Map<String, List<EventoHistorial>> historiales = historiales(enTraslado.stream()
+                .filter(d -> d.historial() == null || d.historial().isEmpty()).map(Donacion::id).toList());
+        // Tanda 1, en paralelo: el camión de cada donación.
         record Datos(String patente, String ultima) { }
         List<Datos> datos = com.donatrack.cliente.conexiones.EnParalelo.mapear(enTraslado, d -> {
-            List<EventoHistorial> historial = historial(d.id());
+            List<EventoHistorial> historial = d.historial() == null || d.historial().isEmpty()
+                    ? historiales.getOrDefault(d.id(), List.of()) : d.historial();
             return new Datos(patenteDe(d.id()), historial.isEmpty() ? "—" : historial.get(historial.size() - 1).fecha());
         });
         // Tanda 2, en paralelo: la ubicación de cada camión, una sola vez aunque lleve varias donaciones.
