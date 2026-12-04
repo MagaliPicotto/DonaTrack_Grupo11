@@ -98,6 +98,29 @@ class RankingControllerTest {
         assertEquals(2, controller.listarRankings().size());
     }
 
+    @Test
+    void generarUnMesCerradoCuentaLasMisionesDeEseMes() {
+        PerfilIncentivo perfil = perfiles.crearPerfilIncentivo(new UUID(0, 7), categoria, categoria.primeraMision());
+        perfil.completarMisionActual(java.time.LocalDateTime.of(2026, 9, 15, 10, 0));
+        perfiles.guardar(perfil);
+        RankingController controller = new RankingController(gestorRanking,
+            new com.donatrack.incentivos.ranking.service.GeneradorRanking(gestorRanking, perfiles), null);
+
+        assertEquals(200, controller.generarRankingPeriodico(9, 2026).getStatusCode().value());
+
+        RankingMes septiembre = gestorRanking.obtenerRanking(9, 2026, 3);
+        assertEquals(1, septiembre.getPosiciones().get(0).getMisionesCompletadas());
+    }
+
+    @Test
+    void generarElMesEnCursoOIncompletoEsPedidoInvalido() {
+        RankingController controller = new RankingController(gestorRanking, null, null);
+        java.time.YearMonth actual = java.time.YearMonth.now();
+
+        assertEquals(400, controller.generarRankingPeriodico(actual.getMonthValue(), actual.getYear()).getStatusCode().value());
+        assertEquals(400, controller.generarRankingPeriodico(9, null).getStatusCode().value());
+    }
+
     private void guardarRanking(UUID idPersona, int mes, int anio, int misionesCompletadas) {
         PerfilIncentivo perfil = perfiles.crearPerfilIncentivo(idPersona, categoria, categoria.primeraMision());
         gestorRanking.agregarRankingMensual(new RankingMes(

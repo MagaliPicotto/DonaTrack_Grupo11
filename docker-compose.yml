@@ -9,6 +9,8 @@ x-otel: &otel
   # "local" en cada PC, "ec2" en el servidor: así se distinguen en Grafana.
   OTEL_RESOURCE_ATTRIBUTES: deployment.environment=${AMBIENTE:-local}
   OTEL_METRIC_EXPORT_INTERVAL: "15000"
+  # Hora de Argentina: "hoy" (rutas, vencimientos) y los jobs nocturnos (22:00 entregas, 23:00 rutas) son los de acá.
+  TZ: America/Argentina/Buenos_Aires
 
 # Políticas de reinicio (entrega 7): si el contenedor se cae, Docker lo levanta (restart); si sigue vivo pero queda
 # "unhealthy", lo reinicia autoheal (etiqueta autoheal=true).
@@ -227,6 +229,8 @@ services:
       DB_USER: ${DB_USER:-postgres}
       DB_PASS: ${DB_PASS:-postgres}
       FOTOS_DIR: /app/uploads/donaciones
+      # El historial lo arma el seed completo (servicio "seed", abajo), no las donaciones viejas de ejemplo.
+      SEED_HISTORIAL_EJEMPLO: "false"
     volumes:
       - fotos_data:/app/uploads/donaciones
     depends_on:
@@ -426,6 +430,28 @@ services:
     pid: host
     volumes:
       - /:/host:ro
+    networks:
+      - donatrack
+
+  # Seed completo: DonaTrack como si hubiera arrancado en septiembre (choferes, camiones, donaciones con fotos,
+  # asignaciones, rutas recorridas con fotos de recepción, misiones y rankings mensuales, rutas de hoy y pendientes
+  # para los procesos de esta noche). Usa las APIs de los servicios y después corre las fechas al día simulado.
+  # No arranca solo: docker compose --profile seed run --rm seed   (BORRA los datos de negocio antes de cargar).
+  seed:
+    build:
+      context: ./seed
+    profiles: ["seed"]
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-donatrack-token-interno-dev}
+      DB_HOST: postgres
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASS: ${DB_PASS:-postgres}
+      SPRING_DATA_MONGODB_URI: ${SPRING_DATA_MONGODB_URI}
+      KC_ADMIN_USER: ${KC_ADMIN_USER:-admin}
+      KC_ADMIN_PASS: ${KC_ADMIN_PASS:-admin}
+    volumes:
+      - fotos_data:/fotos-donaciones
     networks:
       - donatrack
 

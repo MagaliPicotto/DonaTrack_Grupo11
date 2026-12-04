@@ -45,12 +45,15 @@ public class DatosEjemploSeed {
     private final ApiLocal api;
     private final UsuariosDePruebaSeed usuariosDePrueba;
     private final boolean habilitado;
+    private final boolean conHistorial;
 
     public DatosEjemploSeed(ApiLocal api, UsuariosDePruebaSeed usuariosDePrueba,
-            @Value("${app.seed.datos-ejemplo:true}") boolean habilitado) {
+            @Value("${app.seed.datos-ejemplo:true}") boolean habilitado,
+            @Value("${app.seed.historial-ejemplo:true}") boolean conHistorial) {
         this.api = api;
         this.usuariosDePrueba = usuariosDePrueba;
         this.habilitado = habilitado;
+        this.conHistorial = conHistorial;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -97,6 +100,10 @@ public class DatosEjemploSeed {
         }));
 
         cargarDonacionesDeSwagger(hoy);
+        if (!conHistorial) {
+            // El seed completo (carpeta seed/ del repo) arma su propio historial desde septiembre.
+            return;
+        }
         historial(hoy).forEach(d -> api.idDonante(d.documentoDonante()).ifPresent(idDonante -> {
             if (!api.tieneDonacion(idDonante, d.subcategoriaClave())) {
                 // La fecha pasada viaja en el alta: la API la guarda desde el principio (estado inicial, última
