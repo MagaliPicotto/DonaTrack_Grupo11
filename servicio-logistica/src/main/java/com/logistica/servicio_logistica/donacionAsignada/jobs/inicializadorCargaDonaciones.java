@@ -20,7 +20,7 @@ public class inicializadorCargaDonaciones {
     }
 
     // Cuando lo ejecuta el scheduler el resultado se ignora; el endpoint manual lo devuelve.
-    @Scheduled(cron = "0 0 22 * * *", zone = "America/Argentina/Buenos_Aires")
+    @Scheduled(cron = "0 45 0 * * *", zone = "America/Argentina/Buenos_Aires")
     public List<Entrega> ejecutarCargaDonaciones() {
         log.info("Job de carga de donaciones: inicio.");
         long inicio = System.currentTimeMillis();

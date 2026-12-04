@@ -43,7 +43,7 @@ public class GeneradorAsignacionesPosibles {
     }
 
     // Cuando lo ejecuta el scheduler el resultado se ignora; el endpoint manual lo devuelve.
-    @Scheduled(cron = "${app.asignaciones.cron}")
+    @Scheduled(cron = "${app.asignaciones.cron}", zone = "America/Argentina/Buenos_Aires")
     public List<Resultado> generarAsignacionesPosibles() {
         long inicio = System.currentTimeMillis();
         log.info("Job GeneradorAsignacionesPosibles: inicio");

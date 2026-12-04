@@ -22,7 +22,7 @@ import com.logistica.servicio_logistica.conexiones.dtos.RespuestaGeocode;
 @Service
 public class GestorDonaciones {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GestorDonaciones.class);
-    // Las donaciones pendientes se guardan en Mongo hasta el job de las 22:00 para no perderlas si el servicio reinicia.
+    // Las donaciones pendientes se guardan en Mongo hasta el job de las 00:45 para no perderlas si el servicio reinicia.
     private final DonacionPendienteRepository donacionesPendientesRepository;
     private final HistorialDonacionesRepository historialDonacionesRepository;
     private final GestorEntregas gestorEntregas;
