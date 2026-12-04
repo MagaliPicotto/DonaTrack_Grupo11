@@ -183,7 +183,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 .dt-btn--outline:hover:not(:disabled) { background: var(--surface-muted); }
 .dt-btn--danger { background: var(--danger); color: var(--on-danger); }
 .dt-btn--danger:hover:not(:disabled) { background: var(--danger-text); }
-.dt-btn--ghost { background: transparent; color: var(--ink); }
+.dt-btn--ghost { background: transparent; color: var(--ink); border-color: var(--border-strong); }
 .dt-btn--ghost:hover:not(:disabled) { background: var(--surface-muted); }
 .dt-btn--link { background: transparent; color: var(--primary-strong); height: auto; padding: 0; border-radius: var(--radius-sm); }
 .dt-btn--link:hover:not(:disabled) { text-decoration: underline; }

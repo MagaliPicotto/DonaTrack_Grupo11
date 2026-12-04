@@ -57,6 +57,16 @@ class ContrasteColoresTest {
     }
 
     @Test
+    void losBotonesClarosTienenBordeVisible() throws IOException {
+        String css = css();
+        for (String variante : new String[] {"outline", "secondary", "ghost"}) {
+            Matcher m = Pattern.compile("\\.dt-btn--" + variante + " \\{[^}]*}").matcher(css);
+            assertTrue(m.find(), variante);
+            assertTrue(m.group().contains("var(--border-strong)"), "El botón " + variante + " no tiene borde visible");
+        }
+    }
+
+    @Test
     void lasFlechasDeOrdenNoSeAtenuan() throws IOException {
         Matcher m = Pattern.compile("\\.dt-th-orden__flecha \\{[^}]*}").matcher(css());
         assertTrue(m.find());
