@@ -30,11 +30,9 @@
             <section class="stack" aria-labelledby="titulo-atajos">
                 <h2 id="titulo-atajos">Accesos rápidos</h2>
                 <div class="grid grid-3">
-                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='plus', texto='Registrar donación', href=@{/admin/donaciones/nueva})}"/>
                     <th:block th:replace="~{fragments/action-tile :: atajo(icono='user', texto='Agregar donante', href=@{/admin/donantes/nuevo})}"/>
-                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='upload', texto='Importar donantes (CSV)', href=@{/admin/importar})}"/>
+                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='users', texto='Usuarios internos', href=@{/admin/usuarios})}"/>
                     <th:block th:replace="~{fragments/action-tile :: atajo(icono='truck', texto='Agregar camión', href=@{/admin/camiones/nuevo})}"/>
-                    <th:block th:replace="~{fragments/action-tile :: atajo(icono='trending-up', texto='Ranking mensual', href=@{/admin/ranking})}"/>
                 </div>
             </section>
 

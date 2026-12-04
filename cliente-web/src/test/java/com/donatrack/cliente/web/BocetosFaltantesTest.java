@@ -63,6 +63,11 @@ class BocetosFaltantesTest {
         int atajos = html.indexOf("Accesos rápidos");
         org.junit.jupiter.api.Assertions.assertTrue(atajos > 0 && atajos < html.indexOf("panel-pendientes")
                 && atajos < html.indexOf("panel-fallidas"), "Accesos rápidos tiene que estar antes de Pendientes y Entregas fallidas");
+        String atajosHtml = html.substring(atajos, html.indexOf("</section>", atajos));
+        for (String texto : new String[] {"Agregar donante", "Usuarios internos", "Agregar camión"}) {
+            org.junit.jupiter.api.Assertions.assertTrue(atajosHtml.contains(texto), "Falta el atajo " + texto);
+        }
+        org.junit.jupiter.api.Assertions.assertFalse(atajosHtml.contains("Ranking mensual") || atajosHtml.contains("Importar donantes"));
     }
 
     @Test
