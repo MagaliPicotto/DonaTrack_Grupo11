@@ -307,35 +307,13 @@ public class AdminApiRest implements AdminApi {
     }
 
     @Override
-    public List<ParteDonacion> partesDeLaDonacion(String id) {
-        Optional<JsonNode> propia = buscar("/donaciones-independientes/" + id);
-        if (propia.isEmpty()) {
-            return List.of();
-        }
-        JsonNode p = propia.get();
-        String original = texto(p, "idDonacionOriginal");
-        String donante = texto(p, "idDonante");
-        String fecha = texto(p, "fecha");
-        if (original == null || donante == null || fecha == null) {
-            return List.of(parte(p));
-        }
-        // El servicio no filtra por donación original: se piden las del mismo donante y día, y se quedan las de esa.
-        List<ParteDonacion> partes = paginas("/donaciones-independientes",
-                Map.of("idDonante", donante, "fechaDesde", fecha, "fechaHasta", fecha)).stream()
-                .filter(n -> original.equals(texto(n, "idDonacionOriginal")))
-                .map(AdminApiRest::parte)
-                .sorted(java.util.Comparator.comparing(ParteDonacion::subcategoria, java.util.Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
-                .toList();
-        return partes.isEmpty() ? List.of(parte(p)) : partes;
-    }
-
-    private static ParteDonacion parte(JsonNode n) {
-        Donacion d = donacion(n);
+    public List<BienDonado> bienesDeLaDonacion(String id) {
         List<BienDonado> bienes = new ArrayList<>();
-        n.path("bienes").forEach(b -> bienes.add(new BienDonado(texto(b, "descripcion"), (float) b.path("cantidad").asDouble(0),
-                texto(b, "unidad"), fecha(b, "fechaVencimiento"), b.path("usado").isBoolean() ? b.path("usado").asBoolean() : null,
-                texto(b, "rutaFoto"))));
-        return new ParteDonacion(d.id(), d.codigo(), d.categoria(), d.subcategoria(), d.estado(), bienes);
+        buscar("/donaciones-independientes/" + id).ifPresent(n -> n.path("bienes").forEach(b -> bienes.add(
+                new BienDonado(texto(b, "descripcion"), (float) b.path("cantidad").asDouble(0), texto(b, "unidad"),
+                        fecha(b, "fechaVencimiento"), b.path("usado").isBoolean() ? b.path("usado").asBoolean() : null,
+                        texto(b, "rutaFoto")))));
+        return bienes;
     }
 
     @Override

@@ -169,16 +169,11 @@ public interface AdminApi {
         }
     }
 
-    /** Una de las donaciones independientes en que se separó la donación que registró el admin, con sus bienes. */
-    record ParteDonacion(String id, String codigo, String categoria, String subcategoria, EstadoDonacion estado,
-                         List<BienDonado> bienes) {
-    }
-
     /**
-     * Las partes (donaciones independientes) de la donación original a la que pertenece {@code id}, con sus bienes.
-     * Incluye la propia. Vacía si el servicio no da los bienes.
+     * Los bienes de esta donación independiente (con su foto, si tiene). Todos son de la misma subcategoría: la
+     * donación que registró el admin se separa por subcategoría. Vacía si el servicio no los da.
      */
-    default List<ParteDonacion> partesDeLaDonacion(String id) {
+    default List<BienDonado> bienesDeLaDonacion(String id) {
         return List.of();
     }
 

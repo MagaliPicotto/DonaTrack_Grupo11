@@ -297,24 +297,19 @@ class AdminApiRestLlamadasTest {
     }
 
     @Test
-    void partesDeLaDonacion_traeLasDelMismoOriginalConSusBienes() {
+    void bienesDeLaDonacion_unSoloPedidoConLosBienesDeEsaDonacion() {
         String id = "11111111-1111-1111-1111-111111111111";
-        String arroz = parte(id, "Arroz", "{\"descripcion\":\"Arroz largo\",\"cantidad\":20,\"unidad\":\"KILOGRAMO\","
-                + "\"fechaVencimiento\":\"2027-01-10\",\"rutaFoto\":\"a.jpg\"}");
-        String leche = parte("22222222-2222-2222-2222-222222222222", "Leche",
-                "{\"descripcion\":\"Leche entera\",\"cantidad\":1.5,\"unidad\":\"LITRO\",\"fechaVencimiento\":\"2027-01-05\"}");
-        String otra = "{\"idDonacion\":\"33333333-3333-3333-3333-333333333333\",\"idDonacionOriginal\":\"otra\",\"subcategoria\":\"Fideos\"}";
-        servidor.responder("GET", "/api/donaciones-independientes/" + id, 200, JSON, arroz);
-        servidor.responder("GET", "/api/donaciones-independientes", 200, JSON,
-                "{\"contenido\":[" + leche + "," + otra + "," + arroz + "],\"totalPaginas\":1,\"totalElementos\":3}");
+        servidor.responder("GET", "/api/donaciones-independientes/" + id, 200, JSON, parte(id, "Arroz",
+                "{\"descripcion\":\"Arroz largo\",\"cantidad\":20,\"unidad\":\"KILOGRAMO\",\"fechaVencimiento\":\"2027-01-10\",\"rutaFoto\":\"a.jpg\"},"
+                + "{\"descripcion\":\"Arroz integral\",\"cantidad\":1.5,\"unidad\":\"KILOGRAMO\",\"fechaVencimiento\":\"2027-01-10\"}"));
 
-        List<AdminApi.ParteDonacion> partes = api.partesDeLaDonacion(id);
+        List<AdminApi.BienDonado> bienes = api.bienesDeLaDonacion(id);
 
-        assertEquals(List.of("Arroz", "Leche"), partes.stream().map(AdminApi.ParteDonacion::subcategoria).toList());
-        AdminApi.BienDonado bien = partes.get(0).bienes().get(0);
-        assertEquals("20 kg", bien.cantidadTexto());
-        assertEquals("Vence el 10/01/2027", bien.extraTexto());
-        assertEquals("a.jpg", bien.foto());
-        assertEquals("1,5 l", partes.get(1).bienes().get(0).cantidadTexto());
+        assertEquals(List.of("Arroz largo", "Arroz integral"), bienes.stream().map(AdminApi.BienDonado::descripcion).toList());
+        assertEquals("20 kg", bienes.get(0).cantidadTexto());
+        assertEquals("Vence el 10/01/2027", bienes.get(0).extraTexto());
+        assertEquals("a.jpg", bienes.get(0).foto());
+        assertEquals(1, servidor.cantidad("GET", "/api/donaciones-independientes/" + id));
+        assertEquals(0, servidor.cantidad("GET", "/api/donaciones-independientes"));
     }
 }

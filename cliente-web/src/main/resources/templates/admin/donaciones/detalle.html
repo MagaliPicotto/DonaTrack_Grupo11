@@ -68,41 +68,28 @@
                 </th:block>
             </div>
 
-            <!-- Bienes de la donación que registró el admin, separados en donaciones independientes por subcategoría. -->
-            <th:block th:if="${partes != null and !#lists.isEmpty(partes)}">
+            <!-- Bienes de esta donación independiente (todos de la misma subcategoría), con su foto y sus datos. -->
+            <th:block th:if="${bienes != null and !#lists.isEmpty(bienes)}">
                 <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donaciones/detalle :: div#bienes-donacion})}">
                     <div id="bienes-donacion" class="stack">
-                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='package', tono='success', titulo='Bienes de la donación',
-                                  subtitulo=${#lists.size(partes) == 1 ? 'Todos los bienes quedaron en esta donación.' : 'Se separó en ' + #lists.size(partes) + ' donaciones independientes por subcategoría.'},
-                                  contador=${#lists.size(partes)}, tonoContador='success')}"/>
-                        <section class="dt-segmento" th:each="p : ${partes}" th:classappend="${p.id == donacion.id} ? 'is-actual'"
-                                 th:attr="aria-label=${'Donación ' + p.codigo + ': ' + p.subcategoria}">
-                            <div class="row-between wrap">
-                                <div class="row wrap">
-                                    <a class="text-label" th:href="@{/admin/donaciones/{id}(id=${p.id})}" th:text="${p.codigo}" th:unless="${p.id == donacion.id}">D-1234</a>
-                                    <span class="text-label" th:if="${p.id == donacion.id}" th:text="${p.codigo + ' (esta)'}">D-1234 (esta)</span>
-                                    <span class="text-body-sm text-muted" th:text="${p.categoria + ' › ' + p.subcategoria}">Alimentos › Arroz</span>
+                        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='package', tono='success', titulo=${#lists.size(bienes) == 1 ? 'Bien de la donación' : 'Bienes de la donación'},
+                                  subtitulo=${donacion.categoria + ' › ' + donacion.subcategoria}, contador=${#lists.size(bienes)}, tonoContador='success')}"/>
+                        <ul class="dt-segmento__bienes">
+                            <li class="dt-segmento__bien" th:each="b : ${bienes}">
+                                <a class="dt-segmento__foto" th:if="${b.foto != null}" th:href="${urlFotosBienes + b.foto}" target="_blank" rel="noopener">
+                                    <img th:src="${urlFotosBienes + b.foto}" th:alt="${'Foto de ' + b.descripcion}" loading="lazy"/>
+                                </a>
+                                <span class="dt-segmento__foto dt-segmento__sin-foto" th:if="${b.foto == null}" aria-hidden="true">
+                                    <th:block th:replace="~{fragments/icon :: icono(nombre='image', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                </span>
+                                <div class="grow">
+                                    <p class="text-label" th:text="${b.descripcion}">Arroz largo fino</p>
+                                    <p class="text-body-sm text-muted">
+                                        <span th:text="${b.cantidadTexto()}">20 kg</span><span th:if="${b.extraTexto() != null}" th:text="${' · ' + b.extraTexto()}"> · Vence el 10/12/2026</span>
+                                    </p>
                                 </div>
-                                <th:block th:replace="~{admin/fragmentos :: estado(e=${p.estado})}"/>
-                            </div>
-                            <ul class="dt-segmento__bienes">
-                                <li class="dt-segmento__bien" th:each="b : ${p.bienes}">
-                                    <a class="dt-segmento__foto" th:if="${b.foto != null}" th:href="${urlFotosBienes + b.foto}" target="_blank" rel="noopener">
-                                        <img th:src="${urlFotosBienes + b.foto}" th:alt="${'Foto de ' + b.descripcion}" loading="lazy"/>
-                                    </a>
-                                    <span class="dt-segmento__foto dt-segmento__sin-foto" th:if="${b.foto == null}" aria-hidden="true">
-                                        <th:block th:replace="~{fragments/icon :: icono(nombre='image', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
-                                    </span>
-                                    <div class="grow">
-                                        <p class="text-label" th:text="${b.descripcion}">Arroz largo fino</p>
-                                        <p class="text-body-sm text-muted">
-                                            <span th:text="${b.cantidadTexto()}">20 kg</span><span th:if="${b.extraTexto() != null}" th:text="${' · ' + b.extraTexto()}"> · Vence el 10/12/2026</span>
-                                        </p>
-                                    </div>
-                                </li>
-                                <li class="text-body-sm text-muted" th:if="${#lists.isEmpty(p.bienes)}">Sin bienes cargados.</li>
-                            </ul>
-                        </section>
+                            </li>
+                        </ul>
                     </div>
                 </th:block>
             </th:block>

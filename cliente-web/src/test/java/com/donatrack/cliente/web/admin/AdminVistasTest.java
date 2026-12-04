@@ -550,16 +550,16 @@ class AdminVistasTest {
     }
 
     @Test
-    void detalle_muestraLosBienesSeparadosPorSubcategoria() throws Exception {
+    void detalle_muestraSoloLosBienesDeEstaDonacion() throws Exception {
         pagina("/admin/donaciones/" + PENDIENTE)
                 .andExpect(content().string(containsString("Bienes de la donación")))
-                .andExpect(content().string(containsString("Se separó en 2 donaciones independientes")))
                 .andExpect(content().string(containsString("Arroz largo fino")))
                 .andExpect(content().string(containsString("20 kg")))
                 .andExpect(content().string(containsString("Vence el 10/01/2027")))
-                .andExpect(content().string(containsString("Abrigo de lana")))
-                .andExpect(content().string(containsString("Usado")))
-                .andExpect(content().string(containsString("/fotos/bienes/abrigo.jpg")));
+                .andExpect(content().string(containsString("/fotos/bienes/arroz.jpg")))
+                .andExpect(content().string(containsString("Arroz integral")))
+                // Ya no lista las otras donaciones independientes de la donación original.
+                .andExpect(content().string(not(containsString("donaciones independientes por subcategoría"))));
     }
 
     @Test

@@ -154,12 +154,10 @@ public class AdminApiDePrueba implements AdminApi {
     }
 
     @Override
-    public List<ParteDonacion> partesDeLaDonacion(String id) {
+    public List<BienDonado> bienesDeLaDonacion(String id) {
         return List.of(
-                new ParteDonacion(id, "D-11111111", "Alimentos", "Arroz", EstadoDonacion.EN_DEPOSITO,
-                        List.of(new BienDonado("Arroz largo fino", 20, "KILOGRAMO", LocalDate.of(2027, 1, 10), null, null))),
-                new ParteDonacion("otra", "D-OTRA", "Ropa", "Abrigo", EstadoDonacion.EN_DEPOSITO,
-                        List.of(new BienDonado("Abrigo de lana", 3, "UNIDAD", null, true, "abrigo.jpg"))));
+                new BienDonado("Arroz largo fino", 20, "KILOGRAMO", LocalDate.of(2027, 1, 10), null, "arroz.jpg"),
+                new BienDonado("Arroz integral", 5, "KILOGRAMO", LocalDate.of(2027, 1, 10), null, null));
     }
 
     @Override

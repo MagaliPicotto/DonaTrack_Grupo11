@@ -320,13 +320,13 @@ public class AdminDonacionesController {
         AdminApi.DetalleDonacion detalle = api.detalle(codigo).orElseThrow(() -> noEncontrado("No se encontró la donación."));
         model.addAttribute("donacion", detalle.donacion());
         model.addAttribute("historial", detalle.historial());
-        partes(model, detalle.donacion().id());
+        bienes(model, detalle.donacion().id());
         return "admin/donaciones/detalle";
     }
 
-    /** Las partes en que se separó la donación original, con sus bienes, y la base de las fotos. */
-    private void partes(Model model, String id) {
-        model.addAttribute("partes", api.partesDeLaDonacion(id));
+    /** Los bienes de esta donación independiente y la base de sus fotos. */
+    private void bienes(Model model, String id) {
+        model.addAttribute("bienes", api.bienesDeLaDonacion(id));
         model.addAttribute("urlFotosBienes", urlPublicaDonaciones + "/fotos/bienes/");
     }
 
@@ -340,7 +340,7 @@ public class AdminDonacionesController {
             AdminVista.preparar(model, AdminVista.DONACIONES);
             model.addAttribute("donacion", donacion);
             model.addAttribute("historial", api.historial(donacion.id()));
-            partes(model, donacion.id());
+            bienes(model, donacion.id());
             model.addAttribute("errores", Map.of("justificacion", "La justificación es obligatoria y puede tener hasta 50 caracteres."));
             AdminVista.avisar(model, "danger", "No se registró la entrega fallida.", "Contá brevemente qué pasó con la entrega.");
             return "admin/donaciones/detalle";
