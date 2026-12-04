@@ -10,12 +10,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 
 import com.donaciones.serviciodonacionesydonantes.plugins.InterceptorTokenInterno;
 import com.donaciones.serviciodonacionesydonantes.persona.models.Direccion;
+import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
 import com.donaciones.serviciodonacionesydonantes.excepciones.ServicioExternoException;
 import com.donaciones.serviciodonacionesydonantes.plugins.broker.dto.CargarAsignacionDTO;
 import com.donaciones.serviciodonacionesydonantes.plugins.broker.dto.EntregaDeDonacionDTO;
@@ -90,6 +92,11 @@ public class BrokerLogisticaClient {
     public void marcarNoRecibida(String idEntrega) {
         try {
             restTemplate.postForEntity(url + "/entregas/" + idEntrega + "/no-recibida", null, String.class);
+        } catch (HttpClientErrorException.Conflict e) {
+            // Por ejemplo, el camión todavía no pasó por esa entidad: el mensaje de logística le sirve a quien informa.
+            String motivo = e.getResponseBodyAsString();
+            throw new ConflictoException(motivo == null || motivo.isBlank()
+                ? "Logística no permite marcar la entrega como no recibida." : motivo);
         } catch (RestClientException e) {
             log.error("Falló la llamada al broker de logística: operación=marcarNoRecibida, entrega={}, estado={}", idEntrega, estado(e));
             throw new ServicioExternoException("No se pudo marcar la entrega como no recibida en logística", e);

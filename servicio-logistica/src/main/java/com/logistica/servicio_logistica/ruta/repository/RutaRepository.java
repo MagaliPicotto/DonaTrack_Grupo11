@@ -14,4 +14,7 @@ public interface RutaRepository extends MongoRepository<Ruta, String> {
 
     // Buscar rutas por camión y fecha
     List<Ruta> findByPatenteCamionAndFecha(String patenteCamion, LocalDate fecha);
+
+    // Rutas que llevan esa entrega (una entrega devuelta al depósito vuelve a salir en la ruta de otro día).
+    List<Ruta> findByIdsEntregas(String idEntrega);
 }

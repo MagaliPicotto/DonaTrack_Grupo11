@@ -345,7 +345,13 @@ public class AdminDonacionesController {
             AdminVista.avisar(model, "danger", "No se registró la entrega fallida.", "Contá brevemente qué pasó con la entrega.");
             return "admin/donaciones/detalle";
         }
-        api.registrarEntregaFallida(donacion.id(), justificacion.trim());
+        try {
+            api.registrarEntregaFallida(donacion.id(), justificacion.trim());
+        } catch (com.donatrack.cliente.conexiones.errores.ConexionException e) {
+            // Por ejemplo, el camión todavía no pasó por esa entidad.
+            AdminVista.avisar(redirect, "danger", "No se registró la entrega fallida.", e.getMessage());
+            return "redirect:/admin/donaciones/" + donacion.id();
+        }
         AdminVista.avisar(redirect, "success", "Entrega fallida registrada en " + donacion.codigo() + ".",
                 "Se notificó al donante y a " + donacion.entidad() + ". El caso quedó en Entregas fallidas.");
         return "redirect:/admin/donaciones/" + donacion.id();

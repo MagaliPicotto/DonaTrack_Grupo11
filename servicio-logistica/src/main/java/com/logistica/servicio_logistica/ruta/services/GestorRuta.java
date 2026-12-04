@@ -40,6 +40,13 @@ public class GestorRuta {
         return rutasEncontradas.isEmpty() ? null : rutasEncontradas.get(0);
         }
     
+    /** La ruta más reciente que lleva esa entrega, o null si no salió en ninguna. */
+    public Ruta rutaDeLaEntrega(String idEntrega) {
+        return rutaRepository.findByIdsEntregas(idEntrega).stream()
+            .max(java.util.Comparator.comparing(Ruta::getFecha, java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())))
+            .orElse(null);
+    }
+
     /** Todas las rutas de una fecha (una por camión). */
     public List<Ruta> obtenerDelDia(LocalDate fecha) {
         return rutaRepository.findByFecha(fecha);
