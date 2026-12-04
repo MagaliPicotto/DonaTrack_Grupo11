@@ -46,9 +46,12 @@ public final class AdminDatos {
             return estado == EstadoDonacion.EN_DEPOSITO && vencida();
         }
 
-        /** La entrega fallida se registra para donaciones listas para entregar o en traslado. */
+        /**
+         * La entrega fallida se registra solo con la donación en traslado: es la que tiene una entrega en camino en
+         * logística para marcar como no recibida (lista para entregar todavía no salió del depósito).
+         */
         public boolean admiteEntregaFallida() {
-            return estado == EstadoDonacion.LISTO_PARA_ENTREGAR || estado == EstadoDonacion.EN_TRASLADO;
+            return estado == EstadoDonacion.EN_TRASLADO;
         }
 
         public boolean pendienteDeAsignar() {
