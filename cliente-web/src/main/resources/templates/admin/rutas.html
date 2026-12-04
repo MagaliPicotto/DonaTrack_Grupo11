@@ -97,8 +97,10 @@
                                     Ver en el mapa
                                 </button>
                             </div>
-                            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta='Avance de la ruta', valor=${ruta.cerradas()}, maximo=${ruta.total()},
-                                      textoValor=${ruta.cerradas() + ' de ' + ruta.total() + ' paradas cerradas'}, textoCompleto=${'Ruta terminada'})}"/>
+                            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta='Avance de la ruta', valor=${ruta.recorridas()}, maximo=${ruta.total()},
+                                      textoValor=${ruta.recorridas() + ' de ' + ruta.total() + ' paradas recorridas'}, textoCompleto=${'Recorrido terminado'})}"/>
+                            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta='Entregas confirmadas', valor=${ruta.entregadas()}, maximo=${ruta.total()},
+                                      textoValor=${ruta.entregadas() + ' de ' + ruta.total() + ' entregas confirmadas'}, textoCompleto=${'Todas las entregas confirmadas'})}"/>
                             <p class="text-body-sm" th:if="${ruta.iniciada()}"
                                th:text="${'Iniciada por ' + (ruta.idChofer() != null and choferes[ruta.idChofer()] != null ? choferes[ruta.idChofer()].nombre() : (ruta.idChofer() == null ? 'el administrador' : 'un chofer')) + ' a las ' + ruta.horaInicio() + '.'}">Iniciada por Juan Pérez a las 08:15.</p>
                             <p class="text-body-sm text-muted" th:unless="${ruta.iniciada()}">Todavía no se inició.</p>

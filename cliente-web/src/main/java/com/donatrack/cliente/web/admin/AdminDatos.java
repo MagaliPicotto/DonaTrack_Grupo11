@@ -300,6 +300,14 @@ public final class AdminDatos {
             return paradaActual <= paradas.size() ? paradas.get(paradaActual - 1) : null;
         }
 
+        /** Paradas por las que el camión ya pasó: todas si terminó el recorrido; si no, las anteriores a la que va. */
+        public long recorridas() {
+            if (finalizada()) {
+                return paradas.size();
+            }
+            return paradas.stream().filter(p -> p.cerrada() || (iniciada() && p.orden() < paradaActual)).count();
+        }
+
         public long cerradas() {
             return paradas.stream().filter(ParadaRuta::cerrada).count();
         }
