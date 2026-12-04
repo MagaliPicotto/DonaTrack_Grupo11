@@ -128,20 +128,23 @@ public class AdminRutasController {
         Map<String, Object> datos = new LinkedHashMap<>();
         datos.put("patente", ruta.patente());
         datos.put("estado", ruta.estado());
-        datos.put("latitud", ruta.latitud());
-        datos.put("longitud", ruta.longitud());
+        double[] camion = ruta.posicionCamion();
+        datos.put("latitud", camion == null ? null : camion[0]);
+        datos.put("longitud", camion == null ? null : camion[1]);
+        datos.put("camionEnParada", ruta.camionEnUnaParada());
         datos.put("paradas", ruta.paradas().stream().filter(p -> p.latitud() != null && p.longitud() != null)
-                .map(AdminRutasController::paradaParaMapa).toList());
+                .map(p -> paradaParaMapa(ruta, p)).toList());
         return datos;
     }
 
-    private static Map<String, Object> paradaParaMapa(ParadaRuta parada) {
+    private static Map<String, Object> paradaParaMapa(RutaDetalle ruta, ParadaRuta parada) {
         Map<String, Object> datos = new LinkedHashMap<>();
         datos.put("orden", parada.orden());
         datos.put("entidad", parada.entidad());
         datos.put("direccion", parada.direccion());
-        datos.put("estado", parada.estadoEtiqueta());
+        datos.put("estado", ruta.etiquetaPara(parada));
         datos.put("cerrada", parada.cerrada());
+        datos.put("recorrida", ruta.recorrida(parada));
         datos.put("latitud", parada.latitud());
         datos.put("longitud", parada.longitud());
         return datos;

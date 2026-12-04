@@ -12,7 +12,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<dialog th:fragment="modalCuenta" th:id="${idModal}" class="dt-modal" th:attr="aria-labelledby=${idModal + '-titulo'}">
+<dialog th:fragment="modalCuenta" th:id="${idModal}" class="dt-modal dt-modal--cuenta" th:attr="aria-labelledby=${idModal + '-titulo'}">
     <div class="dt-modal__head">
         <h2 class="dt-modal__title" th:id="${idModal + '-titulo'}">Mi cuenta</h2>
         <form method="dialog">

@@ -302,10 +302,35 @@ public final class AdminDatos {
 
         /** Paradas por las que el camión ya pasó: todas si terminó el recorrido; si no, las anteriores a la que va. */
         public long recorridas() {
-            if (finalizada()) {
-                return paradas.size();
+            return paradas.stream().filter(this::recorrida).count();
+        }
+
+        /** El camión ya pasó por la parada (el chofer siguió a otra o terminó), o la entidad ya respondió. */
+        public boolean recorrida(ParadaRuta p) {
+            return finalizada() || p.cerrada() || (iniciada() && p.orden() < paradaActual);
+        }
+
+        /**
+         * Dónde se dibuja el camión: en la última parada por la que pasó (con coordenadas); si todavía no pasó por
+         * ninguna, donde lo ubica logística (el depósito). {latitud, longitud}, o null si no se conoce.
+         */
+        public double[] posicionCamion() {
+            ParadaRuta ultima = null;
+            for (ParadaRuta p : paradas) {
+                if (recorrida(p) && p.latitud() != null && p.longitud() != null
+                        && (ultima == null || p.orden() > ultima.orden())) {
+                    ultima = p;
+                }
             }
-            return paradas.stream().filter(p -> p.cerrada() || (iniciada() && p.orden() < paradaActual)).count();
+            if (ultima != null) {
+                return new double[] {ultima.latitud(), ultima.longitud()};
+            }
+            return latitud == null || longitud == null ? null : new double[] {latitud, longitud};
+        }
+
+        /** El camión ya está en alguna parada (no en el depósito): la línea del mapa sale de la primera parada. */
+        public boolean camionEnUnaParada() {
+            return paradas.stream().anyMatch(p -> recorrida(p) && p.latitud() != null && p.longitud() != null);
         }
 
         public long cerradas() {

@@ -77,17 +77,20 @@
       return typeof p.latitud === 'number' && typeof p.longitud === 'number';
     });
     var conCamion = typeof ruta.latitud === 'number' && typeof ruta.longitud === 'number';
-    // La línea sale del camión (o del depósito, antes de iniciar) y sigue las paradas en orden.
-    var recorrido = (conCamion ? [[ruta.latitud, ruta.longitud]] : [])
+    // La línea sale del depósito (con el camión ahí, antes de pasar por la primera parada) y sigue las paradas en
+    // orden. Cuando el camión ya está en una parada, la línea va solo por las paradas.
+    var recorrido = (conCamion && !ruta.camionEnParada ? [[ruta.latitud, ruta.longitud]] : [])
       .concat(paradas.map(function (p) { return [p.latitud, p.longitud]; }));
     if (recorrido.length > 1) {
       L.polyline(recorrido, { color: color, weight: 4, opacity: 0.75 }).addTo(capa);
     }
     porLugar(paradas).forEach(function (lugar) {
-      var todasCerradas = lugar.paradas.every(function (p) { return p.cerrada; });
+      // Recorrida (el camión ya pasó): círculo lleno con el color del camión. Si falta: el mismo color transparente.
+      var recorrida = lugar.paradas.every(function (p) { return p.recorrida; });
       var numero = document.createElement('span');
-      numero.className = 'rutas-marcador' + (todasCerradas ? ' is-cerrada' : '');
-      numero.style.background = todasCerradas ? '' : color;
+      numero.className = 'rutas-marcador' + (recorrida ? '' : ' is-pendiente');
+      numero.style.background = recorrida ? color : color + '40';
+      numero.style.borderColor = recorrida ? '#fff' : color;
       numero.style.marginLeft = (corrimiento(lugar.latitud, lugar.longitud) - 13) + 'px';
       numero.textContent = lugar.paradas.map(function (p) { return String(p.orden); }).join('·');
       var primera = lugar.paradas[0];

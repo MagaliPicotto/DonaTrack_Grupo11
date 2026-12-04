@@ -71,6 +71,17 @@ class BocetosFaltantesTest {
     }
 
     @Test
+    void miCuenta_losTresBotonesVanEnElPopUpAncho() throws Exception {
+        String html = pagina(get("/admin").with(como("ADMIN"))).andReturn().getResponse().getContentAsString();
+        int modal = html.indexOf("dt-modal dt-modal--cuenta");
+        org.junit.jupiter.api.Assertions.assertTrue(modal > 0, "El pop-up de Mi cuenta tiene que usar la versión ancha");
+        String pie = html.substring(html.indexOf("dt-modal__foot", modal), html.indexOf("</dialog>", modal));
+        for (String boton : new String[] {"Ir a mi panel", "Cambiar contraseña", "Cerrar sesión"}) {
+            org.junit.jupiter.api.Assertions.assertTrue(pie.contains(boton), "Falta " + boton);
+        }
+    }
+
+    @Test
     void adminRutasDelDia() throws Exception {
         pagina(get("/admin/rutas").with(como("ADMIN")))
                 .andExpect(content().string(containsString("AB123CD")))
