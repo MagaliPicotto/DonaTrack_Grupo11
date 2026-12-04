@@ -244,7 +244,11 @@ class EntidadVistasTest {
     void recepcionPideFotoYSoloSiEstaEnCamino() throws Exception {
         pagina("/entidad/donaciones/D-11111111/recepcion")
                 .andExpect(content().string(containsString("Adjuntá una foto de recepción")))
-                .andExpect(content().string(containsString("type=\"file\"")));
+                .andExpect(content().string(containsString("type=\"file\"")))
+                // Vista previa al elegir o arrastrar la foto, como en donaciones.
+                .andExpect(content().string(containsString("data-carga-foto=\"true\"")))
+                .andExpect(content().string(containsString("name=\"archivo\"")))
+                .andExpect(content().string(containsString("/js/carga-foto.js")));
         pagina("/entidad/donaciones/D-11111111/recepcion?modo=no-recibida")
                 .andExpect(content().string(containsString("No la recibimos")));
         mockMvc.perform(get("/entidad/donaciones/D-22222222/recepcion").with(como("ENTIDAD_BENEFICIARIA")))
