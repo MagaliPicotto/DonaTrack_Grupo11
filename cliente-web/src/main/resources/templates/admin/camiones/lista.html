@@ -21,6 +21,19 @@
 
         <div class="stack">
             <th:block th:replace="~{fragments/tabs :: pestanas(items=${pestanasCamiones}, activo=${vista})}"/>
+            <form method="get" th:action="@{/admin/camiones}" class="row wrap" role="search">
+                <input type="hidden" name="vista" th:value="${vista}"/>
+                <input type="hidden" name="tamanio" th:value="${paginacion.tamanio}"/>
+                <div class="grow">
+                    <label class="sr-only" for="buscar-patente">Buscar camión por patente</label>
+                    <th:block th:replace="~{fragments/input :: entrada(id='buscar-patente', nombre='q', valor=${busqueda}, icono='search', placeholder='Buscar por patente (ej.: AB123CD)')}"/>
+                </div>
+                <th:block th:replace="~{fragments/button :: boton(texto='Buscar', tipo='submit', icono='search')}"/>
+                <th:block th:if="${busqueda != null and !#strings.isEmpty(busqueda)}">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Limpiar', variante='ghost', href=@{/admin/camiones(vista=${vista})})}"/>
+                </th:block>
+            </form>
+            <p class="text-body-sm text-muted" th:if="${busqueda != null and !#strings.isEmpty(busqueda) and #lists.isEmpty(camiones)}" th:text="${'No hay camiones con la patente ' + busqueda + ' en esta pestaña.'}">No hay camiones con esa patente.</p>
             <p class="text-body-sm text-muted" th:if="${vista == 'no-disponibles'}">Siguen en la flota pero no reciben rutas nuevas. Para volver a usarlos, tocá «Marcar disponible».</p>
             <h2 th:text="${(vista == 'no-disponibles' ? 'Camiones no disponibles (' : 'Camiones disponibles (') + paginacion.totalElementos + ')'}">Flota</h2>
             <div class="dt-tablewrap" th:unless="${#lists.isEmpty(camiones)}">
@@ -72,7 +85,7 @@
                 </table>
             </div>
             <th:block th:replace="~{fragments/paginacion :: paginacion(p=${paginacion})}"/>
-            <th:block th:if="${#lists.isEmpty(camiones)}">
+            <th:block th:if="${#lists.isEmpty(camiones) and (busqueda == null or #strings.isEmpty(busqueda))}">
                 <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='truck', titulo=${vista == 'no-disponibles' ? 'Todos los camiones están disponibles' : 'No hay camiones disponibles'}, texto=${vista == 'no-disponibles' ? 'Acá aparecen los que marques como no disponibles.' : 'Agregá un camión o volvé a habilitar uno de la pestaña No disponibles.'},
                           accion=~{fragments/button :: boton(texto='Agregar camión', icono='plus', href=@{/admin/camiones/nuevo})})}"/>
             </th:block>

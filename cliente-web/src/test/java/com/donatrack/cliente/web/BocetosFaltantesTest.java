@@ -49,9 +49,9 @@ class BocetosFaltantesTest {
     }
 
     @Test
-    void adminConservaLaCampanaDeEntregasFallidas() throws Exception {
+    void adminSinCampanaDeNotificaciones() throws Exception {
         pagina(get("/admin").with(como("ADMIN")))
-                .andExpect(content().string(containsString("dt-bell")))
+                .andExpect(content().string(not(containsString("dt-bell"))))
                 .andExpect(content().string(containsString("href=\"/admin/entregas-fallidas\"")));
     }
 

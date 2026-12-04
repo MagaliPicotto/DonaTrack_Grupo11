@@ -138,6 +138,11 @@ public interface AdminApi {
     /** donaciones: POST /categorias/{nombre}/subcategorias. datoRequerido: VENCIMIENTO, ESTADO o NINGUNO. */
     void crearSubcategoria(String categoria, String nombre, String unidadMedida, String datoRequerido);
 
+    /** donaciones: GET /donaciones-independientes?ids=...; id → donación (las que no existen no vienen). */
+    default Map<String, Donacion> donacionesPorIds(java.util.Collection<String> ids) {
+        return Map.of();
+    }
+
     /** Un bien de una donación. foto: nombre del archivo en donaciones (GET /fotos/bienes/{nombre}) o null. */
     record BienDonado(String descripcion, float cantidad, String unidad, LocalDate vencimiento, Boolean usado, String foto) {
 
@@ -357,6 +362,11 @@ public interface AdminApi {
 
     /** incentivos: GET /ranking?mes&anio; vacío si todavía no se generó. */
     List<PosicionRanking> ranking(YearMonth periodo);
+
+    /** incentivos: GET /ranking (sin mes). Los meses que tienen ranking generado, del más nuevo al más viejo. */
+    default List<YearMonth> periodosConRanking() {
+        return List.of();
+    }
 
     /** Donaciones registradas por mes, últimos seis meses (incentivos: GET /estadisticas/sistema). */
     List<MesCantidad> donacionesPorMes();

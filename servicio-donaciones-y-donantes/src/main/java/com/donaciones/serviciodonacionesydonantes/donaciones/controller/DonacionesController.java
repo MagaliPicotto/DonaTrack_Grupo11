@@ -44,7 +44,6 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.jobs.ConsultorRutas
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.ListoParaEntregar;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionRegistradaResponse;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionResponse;
@@ -136,6 +135,18 @@ public class DonacionesController {
         }
         Map<Integer, MultipartFile> fotos = fotosDeBienes(multipart, request);
         Donacion donacion = construirDonacion(request);
+        if (request.fecha() != null) {
+            // Solo los servicios internos (el seed de datos de ejemplo) registran donaciones con fecha pasada: así la
+            // fecha queda bien desde el alta y lo que se calcula al registrarla (misiones, inactividad) la usa.
+            UsuarioLogueado usuario = usuarioActual.obtener();
+            if (usuario == null || usuario.getRol() != Rol.SERVICIO) {
+                throw new SolicitudInvalidaException("Solo un servicio interno puede indicar la fecha de la donación.");
+            }
+            if (request.fecha().isAfter(LocalDate.now())) {
+                throw new SolicitudInvalidaException("La fecha de la donación no puede ser futura.");
+            }
+            donacion.setFecha(request.fecha());
+        }
         fotos.forEach((indice, foto) ->
             donacion.getBienes().get(indice).setRutaFoto(fotoService.guardar(TipoFoto.BIENES, foto)));
         donacion.setDonante(donante);
@@ -345,14 +356,7 @@ public class DonacionesController {
     @Roles({Rol.ADMIN, Rol.CHOFER})
     @PatchMapping("/donaciones-independientes/en-traslado")
     public ResponseEntity<Void> iniciarTraslado(@RequestBody IdsDonacionesRequest request) {
-        for (UUID id : request.ids()) {
-            DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
-
-            if (donacion.estadoActual() instanceof ListoParaEntregar listoParaEntregar) {
-                listoParaEntregar.iniciarTraslado(donacion);
-                gestorDonaciones.guardar(donacion);
-            }
-        }
+        gestorDonaciones.iniciarTraslado(request.ids());
 
         return ResponseEntity.ok().build();
     }

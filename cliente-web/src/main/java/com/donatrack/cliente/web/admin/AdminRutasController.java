@@ -78,6 +78,10 @@ public class AdminRutasController {
                 new Resumen("check-circle", "success", entregadas, "Entregadas"),
                 new Resumen("clock", "orange", paradas - entregadas - noRecibidas, "Por entregar"),
                 new Resumen("x", "danger", noRecibidas, "No recibidas")));
+        // Las donaciones de las rutas de esta página, en una sola consulta: se ven al abrir cada parada.
+        List<RutaDetalle> pagina_ = com.donatrack.cliente.web.Paginacion.recortar(filtradas, pagina, porPagina);
+        model.addAttribute("donacionesPorId", api.donacionesPorIds(pagina_.stream()
+                .flatMap(r -> r.paradas().stream()).flatMap(p -> p.idsDonaciones().stream()).toList()));
         model.addAttribute("datosMapa", filtradas.stream().map(AdminRutasController::paraMapa).toList());
 
         // Choferes: el nombre de quien inició cada ruta y, para reasignar, los habilitados de cada camión.

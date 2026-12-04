@@ -129,6 +129,18 @@
                                         <p class="text-label" th:text="${p.entidad}">Comedor Los Amigos</p>
                                         <p class="text-caption text-muted"
                                            th:text="${p.direccion + ' · ' + p.donaciones + (p.donaciones == 1 ? ' donación' : ' donaciones')}">Av. Siempre Viva 123, CABA · 2 donaciones</p>
+                                        <details class="rutas-parada__donaciones" th:unless="${#lists.isEmpty(p.idsDonaciones)}">
+                                            <summary class="text-caption" th:text="${p.donaciones == 1 ? 'Ver la donación' : 'Ver las ' + p.donaciones + ' donaciones'}">Ver las donaciones</summary>
+                                            <ul>
+                                                <li th:each="id : ${p.idsDonaciones}" th:with="d=${donacionesPorId.get(id)}" class="text-body-sm">
+                                                    <th:block th:if="${d != null}">
+                                                        <a th:href="@{/admin/donaciones/{id}(id=${id})}" th:text="${d.codigo}">D-1234</a>
+                                                        <span th:text="${' · ' + d.categoria + ' › ' + d.subcategoria + ' · ' + d.donante}"> · Alimentos › Arroz · Ana Pérez</span>
+                                                    </th:block>
+                                                    <a th:if="${d == null}" th:href="@{/admin/donaciones/{id}(id=${id})}" th:text="${'Donación ' + #strings.substring(id, 0, 8)}">Donación</a>
+                                                </li>
+                                            </ul>
+                                        </details>
                                     </div>
                                     <th:block th:replace="~{fragments/badge :: insignia(texto=${p.estadoEtiqueta()}, tono=${p.tono()}, estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
                                 </li>

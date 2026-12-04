@@ -126,8 +126,16 @@ public class AdminApiDePrueba implements AdminApi {
     @Override
     public List<AdminDatos.RutaDetalle> rutas(LocalDate fecha) {
         return List.of(new AdminDatos.RutaDetalle("AB123CD", fecha,
-                List.of(new AdminDatos.ParadaRuta(1, "Belgrano 200, Rosario", "Comedor Norte", "EN_TRASLADO", 2, -32.9, -60.6)),
+                List.of(new AdminDatos.ParadaRuta(1, "Belgrano 200, Rosario", "Comedor Norte", "EN_TRASLADO", 2, -32.9, -60.6,
+                        List.of(PENDIENTE, "sin-datos-0000"))),
                 -32.95, -60.65, JUAN, java.time.LocalDateTime.of(fecha, java.time.LocalTime.of(8, 15))));
+    }
+
+    @Override
+    public Map<String, Donacion> donacionesPorIds(java.util.Collection<String> ids) {
+        Map<String, Donacion> resultado = new java.util.LinkedHashMap<>();
+        DONACIONES.stream().filter(d -> ids.contains(d.id())).forEach(d -> resultado.put(d.id(), d));
+        return resultado;
     }
 
     @Override
@@ -138,6 +146,11 @@ public class AdminApiDePrueba implements AdminApi {
     @Override
     public Optional<Donacion> donacion(String id) {
         return DONACIONES.stream().filter(d -> d.id().equals(id)).findFirst();
+    }
+
+    @Override
+    public List<YearMonth> periodosConRanking() {
+        return List.of(YearMonth.of(2026, 11), YearMonth.of(2026, 10), YearMonth.of(2025, 12));
     }
 
     @Override

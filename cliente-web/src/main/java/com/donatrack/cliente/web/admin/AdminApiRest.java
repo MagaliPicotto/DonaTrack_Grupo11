@@ -221,6 +221,22 @@ public class AdminApiRest implements AdminApi {
     }
 
     @Override
+    public Map<String, Donacion> donacionesPorIds(java.util.Collection<String> ids) {
+        Map<String, Donacion> resultado = new LinkedHashMap<>();
+        if (ids == null || ids.isEmpty()) {
+            return resultado;
+        }
+        // donaciones filtra por ids (separados por coma); se pide de a 100 para no armar URLs enormes.
+        List<String> lista = new ArrayList<>(new java.util.LinkedHashSet<>(ids));
+        for (int i = 0; i < lista.size(); i += 100) {
+            String grupo = String.join(",", lista.subList(i, Math.min(i + 100, lista.size())));
+            paginas("/donaciones-independientes", Map.of("ids", grupo)).stream()
+                    .map(AdminApiRest::donacion).forEach(d -> resultado.put(d.id(), d));
+        }
+        return resultado;
+    }
+
+    @Override
     public Optional<Donacion> donacion(String id) {
         return buscar("/donaciones-independientes/" + id).map(AdminApiRest::donacion);
     }
@@ -1004,8 +1020,10 @@ public class AdminApiRest implements AdminApi {
     /** Una parada: dirección legible ("Calle 123, Ciudad"), entidad (por su primera donación), estado y coordenadas. */
     public static AdminDatos.ParadaRuta parada(int orden, JsonNode dir, String estado, JsonNode donaciones,
                                                 Map<String, String> entidadPorDonacion) {
+        List<String> ids = new ArrayList<>();
+        donaciones.forEach(d -> ids.add(d.asText()));
         if (dir == null || dir.isMissingNode() || dir.isNull()) {
-            return new AdminDatos.ParadaRuta(orden, "—", "—", estado, donaciones.size(), null, null);
+            return new AdminDatos.ParadaRuta(orden, "—", "—", estado, donaciones.size(), null, null, ids);
         }
         String direccion = (dir.path("calle").asText("") + " " + (dir.path("numero").asInt(0) > 0
                 ? dir.path("numero").asText() : "")).trim();
@@ -1016,7 +1034,7 @@ public class AdminApiRest implements AdminApi {
         String entidad = donaciones.size() == 0 ? "—" : entidadPorDonacion.getOrDefault(donaciones.get(0).asText(), "—");
         return new AdminDatos.ParadaRuta(orden, direccion.isBlank() ? "—" : direccion, entidad, estado, donaciones.size(),
                 dir.path("latitud").isNumber() ? dir.path("latitud").asDouble() : null,
-                dir.path("longitud").isNumber() ? dir.path("longitud").asDouble() : null);
+                dir.path("longitud").isNumber() ? dir.path("longitud").asDouble() : null, ids);
     }
 
     /** Forma anterior (una llamada por camión): queda como respaldo hasta que el broker y logística nuevos estén desplegados. */
@@ -1115,6 +1133,22 @@ public class AdminApiRest implements AdminApi {
     }
 
     // ---------------------------------------------------------------- ranking y panel
+
+    @Override
+    public List<YearMonth> periodosConRanking() {
+        JsonNode lista = incentivos.getRequest("/ranking", null, JsonNode.class);
+        java.util.TreeSet<YearMonth> periodos = new java.util.TreeSet<>(java.util.Comparator.reverseOrder());
+        if (lista != null) {
+            for (JsonNode r : lista) {
+                int mes = r.path("mes").asInt(0);
+                int anio = r.path("anio").asInt(0);
+                if (mes >= 1 && mes <= 12 && anio > 0) {
+                    periodos.add(YearMonth.of(anio, mes));
+                }
+            }
+        }
+        return new ArrayList<>(periodos);
+    }
 
     @Override
     public List<PosicionRanking> ranking(YearMonth periodo) {

@@ -3,7 +3,7 @@
   Piezas propias del área de administración (no son componentes comunes).
   Reutilizan los fragments de templates/fragments.
 
-    encabezado   Barra de navegación del administrador. Usa navEnlaces y adminNotificaciones (AdminVista) y usuarioArea (NavegacionAreas).
+    encabezado   Barra de navegación del administrador. Usa navEnlaces (AdminVista) y usuarioArea (NavegacionAreas).
     aviso        Toast con el resultado de la última acción (avisoTono, avisoTitulo, avisoTexto).
     pie          Pie de página compartido (footerEnlaces lo agrega NavegacionAreas).
     vacio        Estado vacío (fragments/empty-state): vacio(simbolo='search', titulo='Sin resultados', texto='Probá con otros filtros.', accion=~{...})
@@ -16,7 +16,6 @@
 
 <th:block th:fragment="encabezado">
     <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, invitado=false, loginHref=${null}, registroHref=${null},
-              notificaciones=${adminNotificaciones}, notificacionesHref=@{/admin/entregas-fallidas},
               usuario=${usuarioArea}, cuenta=${cuentaUsuario}, iconoUsuario='shield', usuarioHref=@{/admin}, inicioHref=@{/admin})}"/>
 </th:block>
 

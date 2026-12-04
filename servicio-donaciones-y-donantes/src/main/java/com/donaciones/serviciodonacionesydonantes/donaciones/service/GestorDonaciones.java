@@ -13,7 +13,9 @@ import org.springframework.stereotype.Service;
 import com.donaciones.serviciodonacionesydonantes.asignacion.services.AvisadorAsignacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.Asignado;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnTraslado;
+import com.donaciones.serviciodonacionesydonantes.donaciones.models.ListoParaEntregar;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Entregado;
 import com.donaciones.serviciodonacionesydonantes.excepciones.ConflictoException;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EntregaFallida;
@@ -55,7 +57,10 @@ public class GestorDonaciones {
     public void agregarDonacion(Donacion donacion) {
         donacion.segmentarDonacion();
         if (donacion.getDonante() != null) {
-            donacion.getDonante().setUltimaInteraccion(LocalDate.now());
+            // La fecha de la donación (hoy, o una pasada si la cargó el seed) sin retroceder la última interacción.
+            LocalDate fecha = donacion.getFecha() == null ? LocalDate.now() : donacion.getFecha();
+            LocalDate anterior = donacion.getDonante().getUltimaInteraccion();
+            donacion.getDonante().setUltimaInteraccion(anterior != null && anterior.isAfter(fecha) ? anterior : fecha);
             donacion.getDonante().setNotificadoPorInactividad(false);
         }
         donacionRepository.guardar(donacion);
@@ -68,6 +73,25 @@ public class GestorDonaciones {
     public void guardar(DonacionIndependiente segmento) {
         donacionIndependienteRepository.guardar(segmento);
         log.debug("Donación {} guardada en estado {}", segmento.getId(), segmento.getTipoEstadoDonacion());
+    }
+
+    /**
+     * El chofer inició la ruta: sus donaciones pasan a EN_TRASLADO. Si la ruta se generó a mano en el día, el job de
+     * medianoche todavía no las marcó listas para entregar: pasan antes por ese estado. Las que están en otro estado
+     * (ya en traslado, entregadas) no cambian.
+     */
+    public void iniciarTraslado(List<UUID> idsDonaciones) {
+        for (UUID id : idsDonaciones) {
+            DonacionIndependiente donacion = buscarDonacionIndependiente(id);
+            if (donacion.estadoActual() instanceof Asignado asignado) {
+                asignado.planificarRuta(donacion);
+            }
+            if (donacion.estadoActual() instanceof ListoParaEntregar listo) {
+                listo.iniciarTraslado(donacion);
+                guardar(donacion);
+                log.info("Cambio de estado de donación {}: -> {}", id, TipoEstadoDonacion.EN_TRASLADO);
+            }
+        }
     }
 
     /** Confirma la entrega de las donaciones en traslado y avisa al donante y a la entidad. */

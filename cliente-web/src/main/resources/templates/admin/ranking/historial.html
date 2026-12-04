@@ -15,27 +15,47 @@
         <th:block th:replace="~{admin/fragmentos :: aviso}"/>
 
         <div class="stack-lg">
-            <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/ranking/historial :: div#elegir-periodo})}">
-                <div id="elegir-periodo">
-                    <form method="get" th:action="@{/admin/ranking/historial}" class="stack" aria-label="Elegir período">
-                        <div class="grid grid-2">
-                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Mes', paraId='mes', requerido=true,
-                                      control=~{fragments/select :: seleccion(id='mes', nombre='mes', opciones=${opcionesMes}, valor=${mesElegido}, obligatorio=true)})}"/>
-                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Año', paraId='anio', requerido=true,
-                                      control=~{fragments/select :: seleccion(id='anio', nombre='anio', opciones=${opcionesAnio}, valor=${anioElegido}, obligatorio=true)})}"/>
-                        </div>
-                        <div>
-                            <th:block th:replace="~{fragments/button :: boton(texto='Consultar', tipo='submit', variante='secondary', icono='search')}"/>
-                        </div>
-                    </form>
-                </div>
+            <th:block th:if="${!hayRankings}">
+                <th:block th:replace="~{fragments/empty-state :: vacio(icono='trending-up', titulo='Todavía no hay rankings', texto='Incentivos genera el ranking de cada mes cuando el mes termina.', accion=${null})}"/>
+            </th:block>
+            <th:block th:if="${hayRankings}">
+                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/ranking/historial :: div#elegir-periodo})}">
+                    <div id="elegir-periodo">
+                        <form method="get" th:action="@{/admin/ranking/historial}" class="stack" aria-label="Elegir período">
+                            <div class="grid grid-2">
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Mes', paraId='mes', requerido=true,
+                                          control=~{fragments/select :: seleccion(id='mes', nombre='mes', opciones=${opcionesMes}, valor=${mesElegido}, obligatorio=true)})}"/>
+                                <th:block th:replace="~{fragments/field :: campo(etiqueta='Año', paraId='anio', requerido=true,
+                                          control=~{fragments/select :: seleccion(id='anio', nombre='anio', opciones=${opcionesAnio}, valor=${anioElegido}, obligatorio=true)})}"/>
+                            </div>
+                            <div>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Consultar', tipo='submit', variante='secondary', icono='search')}"/>
+                            </div>
+                        </form>
+                    </div>
+                </th:block>
             </th:block>
 
-            <section class="stack" aria-labelledby="titulo-periodo">
+            <section class="stack" aria-labelledby="titulo-periodo" th:if="${hayRankings}">
                 <h2 id="titulo-periodo" th:text="${'Ranking de ' + periodo}">Ranking de Agosto 2026</h2>
                 <th:block th:replace="~{admin/ranking/actual :: tablaRanking}"/>
             </section>
         </div>
+        <!-- Al cambiar el año, el select de mes muestra solo los meses de ese año que tienen ranking. -->
+        <script th:inline="javascript">
+            (function () {
+                var mesesPorAnio = /*[[${mesesPorAnio}]]*/ {};
+                var anio = document.getElementById('anio');
+                var mes = document.getElementById('mes');
+                if (!anio || !mes) return;
+                anio.addEventListener('change', function () {
+                    mes.innerHTML = '';
+                    (mesesPorAnio[anio.value] || []).forEach(function (o) {
+                        mes.add(new Option(o.etiqueta, o.valor));
+                    });
+                });
+            })();
+        </script>
     </main>
     <th:block th:replace="~{admin/fragmentos :: pie}"/>
 </div>

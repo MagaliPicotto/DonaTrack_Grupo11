@@ -197,7 +197,13 @@ public final class AdminDatos {
      * (logística). latitud/longitud: de la dirección de entrega (null si no se pudo geocodificar).
      */
     public record ParadaRuta(int orden, String direccion, String entidad, String estado, int donaciones,
-                             Double latitud, Double longitud) {
+                             Double latitud, Double longitud, List<String> idsDonaciones) {
+
+        /** Sin los ids de las donaciones (las vistas que solo muestran la cantidad). */
+        public ParadaRuta(int orden, String direccion, String entidad, String estado, int donaciones,
+                          Double latitud, Double longitud) {
+            this(orden, direccion, entidad, estado, donaciones, latitud, longitud, List.of());
+        }
 
         public String estadoEtiqueta() {
             return switch (estado == null ? "" : estado) {

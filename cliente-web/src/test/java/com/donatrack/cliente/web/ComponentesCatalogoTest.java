@@ -40,7 +40,6 @@ class ComponentesCatalogoTest {
                 .andExpect(content().string(containsString("dt-stepper__fill")))
                 // identidad e indicadores
                 .andExpect(content().string(containsString("dt-logo dt-logo--lg")))
-                .andExpect(content().string(containsString("dt-bell__count")))
                 .andExpect(content().string(containsString("dt-iconbtn dt-iconbtn--danger")))
                 .andExpect(content().string(containsString("dt-badge dt-badge--status dt-badge--success")))
                 // tarjetas y listas

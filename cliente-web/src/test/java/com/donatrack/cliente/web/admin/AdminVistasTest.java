@@ -571,4 +571,42 @@ class AdminVistasTest {
                 .andExpect(content().string(containsString("Usado")))
                 .andExpect(content().string(containsString("/fotos/bienes/abrigo.jpg")));
     }
+
+    @Test
+    void rankingHistorial_soloOfreceLosMesesYAniosQueTienenRanking() throws Exception {
+        pagina("/admin/ranking/historial?mes=10&anio=2026")
+                .andExpect(content().string(containsString("<option value=\"2026\"")))
+                .andExpect(content().string(containsString("<option value=\"2025\"")))
+                .andExpect(content().string(not(containsString("<option value=\"2024\""))))
+                .andExpect(content().string(containsString("Noviembre")))
+                .andExpect(content().string(containsString("Octubre")))
+                .andExpect(content().string(not(containsString("Marzo"))));
+    }
+
+    @Test
+    void rankingHistorial_unMesSinRanking_muestraElMasReciente() throws Exception {
+        pagina("/admin/ranking/historial?mes=3&anio=2024")
+                .andExpect(content().string(containsString("No hay ranking de ese mes.")))
+                .andExpect(content().string(containsString("Ranking de Noviembre 2026")));
+    }
+
+    @Test
+    void rutas_cadaParadaMuestraSusDonaciones() throws Exception {
+        pagina("/admin/rutas")
+                .andExpect(content().string(containsString("Ver las 2 donaciones")))
+                .andExpect(content().string(containsString("href=\"/admin/donaciones/" + PENDIENTE + "\"")))
+                .andExpect(content().string(containsString("D-11111111")))
+                .andExpect(content().string(containsString("Alimentos › Arroz")))
+                .andExpect(content().string(containsString("Donación sin-dato")));
+    }
+
+    @Test
+    void camiones_seBuscanPorPatente() throws Exception {
+        pagina("/admin/camiones?q=ab 123-cd")
+                .andExpect(content().string(containsString("Buscar por patente")))
+                .andExpect(content().string(containsString("AB123CD")));
+        pagina("/admin/camiones?q=ZZ999")
+                .andExpect(content().string(containsString("No hay camiones con la patente ZZ999")))
+                .andExpect(content().string(not(containsString("<td>AB123CD"))));
+    }
 }

@@ -740,3 +740,5 @@ label.dt-btn { cursor: pointer; }
 .dt-segmento__bien { display: flex; align-items: center; gap: 12px; }
 .dt-segmento__foto { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: var(--radius-md, 8px); overflow: hidden; background: #e5e7eb; color: #9ca3af; }
 .dt-segmento__foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rutas-parada__donaciones summary { cursor: pointer; color: var(--primary); }
+.rutas-parada__donaciones ul { margin: 4px 0 0; padding-left: 18px; }

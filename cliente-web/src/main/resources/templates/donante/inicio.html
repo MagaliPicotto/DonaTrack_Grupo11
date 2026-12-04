@@ -15,7 +15,7 @@
                       accion=(${enCamino != null} ? ~{fragments/button :: boton(texto='Seguir entregas', icono='truck', href=@{/donante/seguimiento})} : ${null}))}"/>
 
             <th:block th:replace="~{fragments/primeros-pasos :: guia(id='donante', titulo='Cómo funciona DonaTrack', pasos=${ {'Llevás tu donación al depósito y la registramos a tu nombre.', 'La asignamos a una entidad que la necesita y te avisamos.', 'Seguís el camión en el mapa hasta que la entidad confirma que la recibió.', 'Cada donación suma a tus misiones e insignias en Incentivos.'} })}"/>
-            <section class="grid grid-4" aria-label="Resumen de tus donaciones">
+            <section class="grid grid-4 section" aria-label="Resumen de tus donaciones">
                 <th:block th:each="ind : ${indicadores}">
                     <th:block th:replace="~{fragments/stat-card :: estadistica(icono=${ind.icono}, tono=${ind.tono}, valor=${ind.valor}, etiqueta=${ind.etiqueta})}"/>
                 </th:block>

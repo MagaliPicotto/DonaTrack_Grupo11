@@ -13,8 +13,16 @@ public record RegistrarDonacionRequest(
     @Schema(example = "Donación de alimentos y ropa")
     String descripcion,
     RepresentanteRequest representante,
-    List<BienRequest> bienes
+    List<BienRequest> bienes,
+    @Schema(description = "Opcional y solo para servicios internos (datos de ejemplo): fecha en que se recibió la donación. "
+        + "No puede ser futura. Sin ella, la de hoy.", example = "2026-10-15")
+    LocalDate fecha
 ) {
+    /** Sin fecha: la donación se registra con la de hoy. */
+    public RegistrarDonacionRequest(String descripcion, RepresentanteRequest representante, List<BienRequest> bienes) {
+        this(descripcion, representante, bienes, null);
+    }
+
     public record RepresentanteRequest(
         @Schema(example = "DNI")
         TipoDocumento tipoDocumento,

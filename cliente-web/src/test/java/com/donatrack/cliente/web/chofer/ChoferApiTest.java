@@ -18,6 +18,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.donatrack.cliente.SeguridadDePrueba;
 import com.donatrack.cliente.conexiones.ConexionBroker;
+import com.donatrack.cliente.conexiones.ConexionDonaciones;
 import com.donatrack.cliente.conexiones.FabricaClientes;
 import com.donatrack.cliente.conexiones.ServidorDePrueba;
 import com.donatrack.cliente.conexiones.errores.ConexionException;
@@ -34,7 +35,8 @@ class ChoferApiTest {
     @BeforeEach
     void iniciar() throws IOException {
         servidor = ServidorDePrueba.iniciar();
-        api = new ChoferApi(new ConexionBroker(new FabricaClientes(Duration.ofSeconds(5)), servidor.url()));
+        FabricaClientes fabrica = new FabricaClientes(Duration.ofSeconds(5));
+        api = new ChoferApi(new ConexionBroker(fabrica, servidor.url()), new ConexionDonaciones(fabrica, servidor.url()));
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                 SeguridadDePrueba.usuario("CHOFER"), null, List.of()));
     }
@@ -87,10 +89,21 @@ class ChoferApiTest {
     void iniciarYSiYaLaInicioOtroLlegaElConflicto() {
         servidor.responder("POST", "/api/rutas/iniciar", 200, "text/plain", "Ruta iniciada correctamente.");
         api.iniciar("AB123CD");
-        assertTrue(servidor.ultima().consulta().contains("patente=AB123CD"));
+        assertEquals(1, servidor.cantidad("POST", "/api/rutas/iniciar"));
 
         servidor.responder("POST", "/api/rutas/iniciar", 409, "text/plain", "La ruta ya la inició otro chofer.");
         ConexionException error = assertThrows(ConexionException.class, () -> api.iniciar("AB123CD"));
         assertEquals(409, error.getEstado());
+    }
+
+    @Test
+    void iniciar_soloLeAvisaADonacionesQueOrquestaElRestoConElBroker() {
+        servidor.responder("POST", "/api/rutas/iniciar", 200, "text/plain", "");
+
+        api.iniciar("AB123CD");
+
+        assertEquals(1, servidor.cantidad("POST", "/api/rutas/iniciar"));
+        assertEquals(0, servidor.cantidad("GET", "/api/rutas/detalle"));
+        assertEquals(0, servidor.cantidad("PATCH", "/api/donaciones-independientes/en-traslado"));
     }
 }
