@@ -279,9 +279,22 @@ public final class AdminDatos {
             return yaPaso && "EN_TRASLADO".equals(p.estado());
         }
 
+        /**
+         * Una parada que volvió a pendiente después de salir (la donación se devolvió al depósito): va a salir en otro
+         * recorrido, no en este.
+         */
+        public boolean reprogramada(ParadaRuta p) {
+            boolean yaPaso = finalizada() || (iniciada() && p.orden() < paradaActual)
+                    || (fecha != null && fecha.isBefore(LocalDate.now()));
+            return yaPaso && "PENDIENTE".equals(p.estado());
+        }
+
         /** Estado de la parada en la hoja del chofer. */
         public String etiquetaPara(ParadaRuta p) {
-            return pendienteDeConfirmar(p) ? "Pendiente de confirmación de entrega" : p.estadoEtiqueta();
+            if (pendienteDeConfirmar(p)) {
+                return "Pendiente de confirmación de entrega";
+            }
+            return reprogramada(p) ? "Reprogramada" : p.estadoEtiqueta();
         }
 
         /** El chofer ya va a la última parada: el botón pasa a ser «Finalizar recorrido». */
@@ -348,10 +361,16 @@ public final class AdminDatos {
             return paradas.stream().filter(p -> "NO_RECIBIDA".equals(p.estado())).count();
         }
 
-        /** Sin iniciar (ninguna salió), En curso o Terminada (todas cerradas). */
+        /**
+         * Sin iniciar (ninguna salió), En curso, Esperando confirmaciones (el chofer terminó pero quedan paradas sin
+         * cerrar) o Terminada (todas cerradas).
+         */
         public String estado() {
             if (!paradas.isEmpty() && cerradas() == paradas.size()) {
                 return "Terminada";
+            }
+            if (finalizada()) {
+                return "Esperando confirmaciones";
             }
             boolean salio = paradas.stream().anyMatch(p -> !"PENDIENTE".equals(p.estado()) && p.estado() != null);
             return salio ? "En curso" : "Sin iniciar";
@@ -361,6 +380,7 @@ public final class AdminDatos {
             return switch (estado()) {
                 case "Terminada" -> "success";
                 case "En curso" -> "orange";
+                case "Esperando confirmaciones" -> "warning";
                 default -> "neutral";
             };
         }
@@ -381,7 +401,10 @@ public final class AdminDatos {
 
         /** Tono de la etiqueta de la parada: las que esperan la confirmación de la entidad van en amarillo. */
         public String tonoPara(ParadaRuta p) {
-            return pendienteDeConfirmar(p) ? "warning" : p.tono();
+            if (pendienteDeConfirmar(p)) {
+                return "warning";
+            }
+            return reprogramada(p) ? "info" : p.tono();
         }
     }
 
