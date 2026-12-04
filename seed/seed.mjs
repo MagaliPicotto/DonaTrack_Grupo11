@@ -286,7 +286,7 @@ async function borrar() {
   }
   console.log(`Keycloak: ${borrados} usuarios borrados`);
 
-  for (const sub of ['bienes', 'recepcion']) {
+  for (const sub of ['fotosBienes', 'fotosRecepcion']) {
     const dir = path.join('/fotos-donaciones', sub);
     if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f), { force: true, recursive: true });
   }
