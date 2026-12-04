@@ -28,7 +28,10 @@ public class UbicacionesSeed implements SmartInitializingSingleton {
     private static final Map<String, Map<String, List<String>>> CATALOGO = Map.of(
         "Argentina", Map.ofEntries(
             entry("Buenos Aires", List.of("CABA", "La Plata", "Mar del Plata", "Bahía Blanca", "Tandil", "Quilmes",
-                "Morón", "San Isidro", "Lomas de Zamora", "Pilar")),
+                "Morón", "San Isidro", "Lomas de Zamora", "Pilar", "Avellaneda", "Lanús", "La Matanza",
+                "Tres de Febrero", "Vicente López", "General San Martín", "Hurlingham", "Ituzaingó", "San Miguel",
+                "Tigre", "San Fernando", "Merlo", "Moreno", "Almirante Brown", "Berazategui", "Florencio Varela",
+                "Esteban Echeverría")),
             entry("Catamarca", List.of("San Fernando del Valle de Catamarca", "Andalgalá", "Belén")),
             entry("Chaco", List.of("Resistencia", "Presidencia Roque Sáenz Peña", "Villa Ángela")),
             entry("Chubut", List.of("Rawson", "Comodoro Rivadavia", "Trelew", "Puerto Madryn", "Esquel")),

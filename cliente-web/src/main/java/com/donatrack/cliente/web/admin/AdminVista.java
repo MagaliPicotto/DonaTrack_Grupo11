@@ -12,6 +12,7 @@ import com.donatrack.cliente.ui.Ui.EnlaceNav;
 final class AdminVista {
 
     static final String DONACIONES = "donaciones";
+    static final String CATEGORIAS = "categorias";
     static final String ASIGNACION = "asignacion";
     static final String DONANTES = "donantes";
     static final String ENTIDADES = "entidades";
@@ -28,6 +29,7 @@ final class AdminVista {
         model.addAttribute("navEnlaces", List.of(
                 new EnlaceNav("Panel", "/admin", PANEL.equals(seccion)),
                 new EnlaceNav("Donaciones", "/admin/donaciones", DONACIONES.equals(seccion)),
+                new EnlaceNav("Categorías", "/admin/categorias", CATEGORIAS.equals(seccion)),
                 new EnlaceNav("Asignación", "/admin/asignacion", ASIGNACION.equals(seccion)),
                 new EnlaceNav("Donantes", "/admin/donantes", DONANTES.equals(seccion)),
                 new EnlaceNav("Entidades", "/admin/entidades", ENTIDADES.equals(seccion)),

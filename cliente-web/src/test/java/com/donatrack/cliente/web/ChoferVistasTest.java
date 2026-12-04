@@ -129,7 +129,8 @@ class ChoferVistasTest {
                 .andExpect(content().string(containsString("Corrientes 1234, CABA")))
                 .andExpect(content().string(containsString("Mitre 50, Avellaneda")))
                 .andExpect(content().string(containsString("Primera parada")))
-                .andExpect(content().string(containsString("1 de 3 paradas cerradas")))
+                .andExpect(content().string(containsString("1 de 3 paradas recorridas")))
+                .andExpect(content().string(containsString("1 de 3 entregas confirmadas")))
                 .andExpect(content().string(containsString("action=\"/chofer/hoja-de-ruta/iniciar\"")))
                 .andExpect(content().string(containsString("La entidad confirma cada entrega")))
                 .andExpect(content().string(not(containsString("action=\"/chofer/hoja-de-ruta/siguiente\""))));
@@ -176,8 +177,18 @@ class ChoferVistasTest {
         when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(enCurso(3, LocalDateTime.of(2026, 12, 2, 13, 40))));
         pagina("/chofer/hoja-de-ruta", new MockHttpSession())
                 .andExpect(content().string(containsString("Recorrido terminado a las 13:40.")))
+                .andExpect(content().string(containsString("3 de 3 paradas recorridas")))
+                .andExpect(content().string(containsString("1 de 3 entregas confirmadas")))
                 .andExpect(content().string(not(containsString("action=\"/chofer/hoja-de-ruta/finalizar\""))))
                 .andExpect(content().string(not(containsString("Estás yendo acá"))));
+    }
+
+    @Test
+    void enCursoLasParadasAnterioresCuentanComoRecorridasAunqueNoEstenConfirmadas() throws Exception {
+        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(enCurso(3, null)));
+        pagina("/chofer/hoja-de-ruta", new MockHttpSession())
+                .andExpect(content().string(containsString("2 de 3 paradas recorridas")))
+                .andExpect(content().string(containsString("1 de 3 entregas confirmadas")));
     }
 
     @Test

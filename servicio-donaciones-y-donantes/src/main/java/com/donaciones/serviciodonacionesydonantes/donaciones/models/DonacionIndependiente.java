@@ -81,7 +81,8 @@ public class DonacionIndependiente {
             ? donacion.getFecha()
             : LocalDate.now();
         agregarEstado(new EnDeposito(fechaInicial.atStartOfDay()));
-        registrarModificacion();
+        // Recién creada, su última modificación es el alta (la fecha de la donación, que puede ser pasada).
+        this.fechaUltimaModificacion = fechaInicial;
     }
 
     public UUID getId() {

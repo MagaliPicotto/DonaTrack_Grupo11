@@ -275,4 +275,34 @@ class AdminApiRestLlamadasTest {
         assertEquals(6, meses.size());
         assertEquals(6, servidor.cantidad("GET", "/api/donaciones-independientes"));
     }
+
+    // ------------------------------------------------------------ bienes segmentados de una donación
+
+    private static String parte(String id, String subcategoria, String bienes) {
+        return "{\"idDonacion\":\"" + id + "\",\"idDonacionOriginal\":\"99999999-9999-9999-9999-999999999999\","
+                + "\"idDonante\":\"d1\",\"fecha\":\"2026-12-03\",\"categoria\":\"Alimentos\",\"subcategoria\":\"" + subcategoria
+                + "\",\"estado\":\"EN_DEPOSITO\",\"bienes\":[" + bienes + "]}";
+    }
+
+    @Test
+    void partesDeLaDonacion_traeLasDelMismoOriginalConSusBienes() {
+        String id = "11111111-1111-1111-1111-111111111111";
+        String arroz = parte(id, "Arroz", "{\"descripcion\":\"Arroz largo\",\"cantidad\":20,\"unidad\":\"KILOGRAMO\","
+                + "\"fechaVencimiento\":\"2027-01-10\",\"rutaFoto\":\"a.jpg\"}");
+        String leche = parte("22222222-2222-2222-2222-222222222222", "Leche",
+                "{\"descripcion\":\"Leche entera\",\"cantidad\":1.5,\"unidad\":\"LITRO\",\"fechaVencimiento\":\"2027-01-05\"}");
+        String otra = "{\"idDonacion\":\"33333333-3333-3333-3333-333333333333\",\"idDonacionOriginal\":\"otra\",\"subcategoria\":\"Fideos\"}";
+        servidor.responder("GET", "/api/donaciones-independientes/" + id, 200, JSON, arroz);
+        servidor.responder("GET", "/api/donaciones-independientes", 200, JSON,
+                "{\"contenido\":[" + leche + "," + otra + "," + arroz + "],\"totalPaginas\":1,\"totalElementos\":3}");
+
+        List<AdminApi.ParteDonacion> partes = api.partesDeLaDonacion(id);
+
+        assertEquals(List.of("Arroz", "Leche"), partes.stream().map(AdminApi.ParteDonacion::subcategoria).toList());
+        AdminApi.BienDonado bien = partes.get(0).bienes().get(0);
+        assertEquals("20 kg", bien.cantidadTexto());
+        assertEquals("Vence el 10/01/2027", bien.extraTexto());
+        assertEquals("a.jpg", bien.foto());
+        assertEquals("1,5 l", partes.get(1).bienes().get(0).cantidadTexto());
+    }
 }

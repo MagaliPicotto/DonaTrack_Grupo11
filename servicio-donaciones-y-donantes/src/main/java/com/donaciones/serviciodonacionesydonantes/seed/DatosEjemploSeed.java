@@ -1,7 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.seed;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -11,13 +10,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.HttpClientErrorException;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 
 /**
  * Seed: carga datos de ejemplo para probar el front y para que los endpoints de Swagger se puedan ejecutar con sus
@@ -25,7 +21,8 @@ import jakarta.persistence.PersistenceContext;
  * validaciones que cualquier pedido. Carga solo lo que falta, así que se puede correr en cada arranque.
  *
  * Todas las fechas son relativas al día en que arranca el servicio: las donaciones del historial quedan repartidas en
- * los últimos meses y los vencimientos siempre caen en el futuro.
+ * los últimos meses (la fecha pasada viaja en el alta, que solo la acepta de un servicio interno; el seed no escribe
+ * en la base) y los vencimientos siempre caen en el futuro.
  *
  * Ana Pérez y el Comedor Los Amigos usan los emails de los usuarios de prueba del realm de Keycloak
  * (donante@donatrack.com y entidad@donatrack.com): {@link UsuariosDePruebaSeed} los vincula.
@@ -47,21 +44,16 @@ public class DatosEjemploSeed {
 
     private final ApiLocal api;
     private final UsuariosDePruebaSeed usuariosDePrueba;
-    private final TransactionTemplate transaccion;
-    private final String schema;
     private final boolean habilitado;
+    private final boolean conHistorial;
 
-    @PersistenceContext
-    private EntityManager em;
-
-    public DatosEjemploSeed(ApiLocal api, UsuariosDePruebaSeed usuariosDePrueba, TransactionTemplate transaccion,
-            @Value("${db.schema.donaciones:donaciones}") String schema,
-            @Value("${app.seed.datos-ejemplo:true}") boolean habilitado) {
+    public DatosEjemploSeed(ApiLocal api, UsuariosDePruebaSeed usuariosDePrueba,
+            @Value("${app.seed.datos-ejemplo:true}") boolean habilitado,
+            @Value("${app.seed.historial-ejemplo:true}") boolean conHistorial) {
         this.api = api;
         this.usuariosDePrueba = usuariosDePrueba;
-        this.transaccion = transaccion;
-        this.schema = schema;
         this.habilitado = habilitado;
+        this.conHistorial = conHistorial;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -108,29 +100,35 @@ public class DatosEjemploSeed {
         }));
 
         cargarDonacionesDeSwagger(hoy);
+        if (!conHistorial) {
+            // El seed completo (carpeta seed/ del repo) arma su propio historial desde septiembre.
+            return;
+        }
         historial(hoy).forEach(d -> api.idDonante(d.documentoDonante()).ifPresent(idDonante -> {
             if (!api.tieneDonacion(idDonante, d.subcategoriaClave())) {
-                JsonNode registrada = api.postDonacion(d.json(), idDonante);
-                retrotraer(UUID.fromString(registrada.path("id").asText()), hoy.minusDays(d.diasAtras()));
+                // La fecha pasada viaja en el alta: la API la guarda desde el principio (estado inicial, última
+                // interacción del donante) y lo que se calcula al registrar ya la ve. No se toca la base después.
+                api.postDonacion(conFecha(d.json(), hoy.minusDays(d.diasAtras())), idDonante);
             }
         }));
     }
 
     private void cargarCategorias() {
-        crearCategoria("Alimentos",
+        crearCategoria("Alimentos", "VENCIMIENTO",
             "Leche", "LITRO", "Arroz", "KILOGRAMO", "Fideos", "KILOGRAMO", "Aceite", "LITRO",
             "Harina", "KILOGRAMO", "Yerba", "KILOGRAMO", "Conservas", "UNIDAD");
-        crearCategoria("Indumentaria", "Ropa", "UNIDAD", "Calzado", "UNIDAD", "Frazadas", "UNIDAD");
-        crearCategoria("Higiene", "Jabón", "UNIDAD", "Pañales", "UNIDAD", "Pasta dental", "UNIDAD");
-        crearCategoria("Útiles escolares", "Cuadernos", "UNIDAD", "Lápices", "UNIDAD", "Mochilas", "UNIDAD");
+        crearCategoria("Indumentaria", "ESTADO", "Ropa", "UNIDAD", "Calzado", "UNIDAD", "Frazadas", "UNIDAD");
+        crearCategoria("Higiene", "NINGUNO", "Jabón", "UNIDAD", "Pañales", "UNIDAD", "Pasta dental", "UNIDAD");
+        crearCategoria("Útiles escolares", "NINGUNO", "Cuadernos", "UNIDAD", "Lápices", "UNIDAD");
+        crearCategoria("Útiles escolares", "ESTADO", "Mochilas", "UNIDAD");
     }
 
-    /** Pares nombre / unidad de medida de las subcategorías. */
-    private void crearCategoria(String categoria, String... subcategorias) {
+    /** Pares nombre / unidad de medida de las subcategorías; todas piden el mismo dato al donar (vencimiento, estado o ninguno). */
+    private void crearCategoria(String categoria, String datoRequerido, String... subcategorias) {
         crearSiNoExiste("/categorias", "{\"nombre\":\"%s\"}".formatted(categoria));
         for (int i = 0; i < subcategorias.length; i += 2) {
             crearSiNoExiste("/categorias/{categoria}/subcategorias",
-                "{\"nombre\":\"%s\",\"unidadMedida\":\"%s\"}".formatted(subcategorias[i], subcategorias[i + 1]),
+                "{\"nombre\":\"%s\",\"unidadMedida\":\"%s\",\"datoRequerido\":\"%s\"}".formatted(subcategorias[i], subcategorias[i + 1], datoRequerido),
                 categoria);
         }
     }
@@ -152,26 +150,10 @@ public class DatosEjemploSeed {
         }
     }
 
-    /**
-     * La API registra las donaciones con la fecha de hoy. Para que el historial tenga meses distintos (línea de tiempo,
-     * rachas, filtros por fecha) se corre la fecha de la donación y de su ingreso al depósito.
-     */
-    private void retrotraer(UUID idDonacion, LocalDate fecha) {
-        if (!fecha.isBefore(LocalDate.now())) {
-            return;
-        }
-        transaccion.executeWithoutResult(estado -> {
-            em.createNativeQuery("update " + schema + ".donacion set fecha = :fecha where id_donacion = :id")
-                .setParameter("fecha", fecha).setParameter("id", idDonacion).executeUpdate();
-            em.createNativeQuery("update " + schema + ".donacion_independiente set fecha_ultima_modificacion = :fecha"
-                    + " where id_donacion = :id")
-                .setParameter("fecha", fecha).setParameter("id", idDonacion).executeUpdate();
-            em.createNativeQuery("update " + schema + ".historial_estado_donacion set fecha_cambio = :fecha"
-                    + " where id_donacion_independiente in (select id_donacion_independiente from " + schema
-                    + ".donacion_independiente where id_donacion = :id)")
-                .setParameter("fecha", fecha.atTime(LocalTime.of(10, 30))).setParameter("id", idDonacion)
-                .executeUpdate();
-        });
+    /** Agrega la fecha (solo la acepta un servicio interno) al JSON de la donación. */
+    private static String conFecha(String json, LocalDate fecha) {
+        String sinCierre = json.strip();
+        return sinCierre.substring(0, sinCierre.length() - 1) + ",\"fecha\":\"" + fecha + "\"}";
     }
 
     /** Categorías y subcategorías: la API responde 409 si ya existen. */

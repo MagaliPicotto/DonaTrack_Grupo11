@@ -2,7 +2,6 @@ package com.logistica.servicio_logistica.ruta.services;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
@@ -42,7 +41,11 @@ public class GeneradorRuta {
     }
 
     public List<Ruta> generarRuta() {
-        List<Camion> camiones = gestorCamiones.buscarCamionesDisponibles();
+        LocalDate hoy = LocalDate.now();
+        // Un camión que ya tiene ruta hoy no recibe otra (p. ej. si se corre la generación a mano después del job).
+        List<Camion> camiones = gestorCamiones.buscarCamionesDisponibles().stream()
+            .filter(camion -> gestorRuta.obtenerRuta(camion.getPatente(), hoy) == null)
+            .toList();
         List<Entrega> entregas = gestorEntregas.buscarEntregasPendientes();
         List<List<Entrega>> entregasPorCuadrante = dividirEntregasPorCuadrante(entregas);
 
@@ -140,24 +143,59 @@ public class GeneradorRuta {
         return entregasPorCuadrante;
     }
 
+    /** Orden de respaldo: desde el depósito (Mozart 2030, CABA), siempre a la parada más cercana que quede. */
+    static List<Direccion> porVecinoMasCercano(List<Direccion> direcciones) {
+        List<Direccion> pendientes = new ArrayList<>(direcciones);
+        List<Direccion> orden = new ArrayList<>();
+        double lat = -34.6346;
+        double lon = -58.4655;
+        while (!pendientes.isEmpty()) {
+            Direccion masCercana = pendientes.get(0);
+            double mejor = Double.MAX_VALUE;
+            for (Direccion d : pendientes) {
+                if (d.getLatitud() == null || d.getLongitud() == null) {
+                    continue;
+                }
+                double distancia = Math.pow(d.getLatitud() - lat, 2) + Math.pow(d.getLongitud() - lon, 2);
+                if (distancia < mejor) {
+                    mejor = distancia;
+                    masCercana = d;
+                }
+            }
+            pendientes.remove(masCercana);
+            orden.add(masCercana);
+            if (masCercana.getLatitud() != null && masCercana.getLongitud() != null) {
+                lat = masCercana.getLatitud();
+                lon = masCercana.getLongitud();
+            }
+        }
+        return orden;
+    }
+
     private List<Entrega> ordenarPorCercania(List<Entrega> entregas) {
-        HashMap<String, Entrega> entregasMap = new HashMap<>();
+        // Por identidad de la dirección y no por su texto: dos entregas pueden ir a la misma dirección (p. ej. una
+        // que volvió a pendiente y una nueva para la misma entidad) y por texto una pisaba a la otra.
+        java.util.Map<Direccion, Entrega> entregasMap = new java.util.IdentityHashMap<>();
         List<Direccion> direcciones = new ArrayList<>();
         List<Entrega> entregasOrdenadas = new ArrayList<>();
 
         // Mapeo la entrega con su dirección formateada para poder ordenar por cercanía
         // y guardo las direcciones en un array auxiliar
         for (Entrega entrega : entregas) {
-            String direccion = entrega.getDireccionEntrega().formatearDireccion();
-            entregasMap.put(direccion, entrega);
+            entregasMap.put(entrega.getDireccionEntrega(), entrega);
             direcciones.add(entrega.getDireccionEntrega());
         }
 
-        direcciones = rutaOptimaClient.obtenerRutaOptima(direcciones, direccionOrigen);
+        try {
+            direcciones = rutaOptimaClient.obtenerRutaOptima(direcciones, direccionOrigen);
+        } catch (RuntimeException e) {
+            log.warn("Optimizador de rutas no disponible ({}): se ordenan {} paradas por cercanía.",
+                e.getClass().getSimpleName(), direcciones.size());
+            direcciones = porVecinoMasCercano(direcciones);
+        }
 
         for (Direccion direccion : direcciones) {
-            String direccionFormateada = direccion.formatearDireccion();
-            Entrega entrega = entregasMap.get(direccionFormateada);
+            Entrega entrega = entregasMap.get(direccion);
             entregasOrdenadas.add(entrega);
         }
 

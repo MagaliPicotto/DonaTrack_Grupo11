@@ -2,8 +2,8 @@
    del chofer, con la suya.
    Datos: window.rutasAdmin = [{patente, estado, latitud, longitud, paradas: [{orden, entidad, direccion, estado, cerrada, latitud, longitud}]}].
    Cada camión tiene un color y su propia capa: el botón "Ver en el mapa" de cada tarjeta muestra solo esa ruta y
-   "Ver todas las rutas" vuelve a mostrarlas todas. Las paradas se numeran en el orden de la ruta y las cerradas se
-   ven en gris. La línea arranca en el camión y sigue el orden de las paradas. Varias paradas de la misma ruta en el
+   tocarlo de nuevo vuelve a mostrarlas todas. El 0 es el depósito; las paradas se numeran en el orden de la ruta,
+   llenas si el camión ya pasó y transparentes si faltan. La línea sale del depósito y sigue el orden de las paradas. Varias paradas de la misma ruta en el
    mismo lugar (la misma entidad) van en un solo marcador ("1·2") con todas en el popup; si rutas distintas pasan por
    el mismo punto, sus marcadores se corren un poco para que se puedan tocar todos. Los popups se arman con textContent (nunca concatenando HTML con datos). */
 (function () {
@@ -77,21 +77,36 @@
       return typeof p.latitud === 'number' && typeof p.longitud === 'number';
     });
     var conCamion = typeof ruta.latitud === 'number' && typeof ruta.longitud === 'number';
-    // La línea sale del camión (o del depósito, antes de iniciar) y sigue las paradas en orden.
-    var recorrido = (conCamion ? [[ruta.latitud, ruta.longitud]] : [])
+    // La línea sale del depósito (el 0) y sigue las paradas en orden.
+    var deposito = Array.isArray(ruta.deposito) && ruta.deposito.length === 2 ? ruta.deposito : null;
+    var recorrido = (deposito ? [deposito] : [])
       .concat(paradas.map(function (p) { return [p.latitud, p.longitud]; }));
     if (recorrido.length > 1) {
       L.polyline(recorrido, { color: color, weight: 4, opacity: 0.75 }).addTo(capa);
     }
+    if (deposito) {
+      var cero = document.createElement('span');
+      cero.className = 'rutas-marcador';
+      cero.style.background = color;
+      cero.style.marginLeft = (corrimiento(deposito[0], deposito[1]) - 13) + 'px';
+      cero.textContent = '0';
+      L.marker(deposito, { icon: icono(cero.outerHTML, 'rutas-icono'), title: 'Depósito', zIndexOffset: 2000 })
+        .addTo(capa)
+        .bindPopup(function () { return popup(['Depósito · Camión ' + ruta.patente, 'De acá sale el camión.']); });
+      puntos.push(deposito);
+    }
     porLugar(paradas).forEach(function (lugar) {
-      var todasCerradas = lugar.paradas.every(function (p) { return p.cerrada; });
+      // Recorrida (el camión ya pasó): círculo lleno con el color del camión. Si falta: el mismo color transparente.
+      var recorrida = lugar.paradas.every(function (p) { return p.recorrida; });
       var numero = document.createElement('span');
-      numero.className = 'rutas-marcador' + (todasCerradas ? ' is-cerrada' : '');
-      numero.style.background = todasCerradas ? '' : color;
+      numero.className = 'rutas-marcador' + (recorrida ? '' : ' is-pendiente');
+      numero.style.background = recorrida ? color : color + '40';
+      numero.style.borderColor = recorrida ? '#fff' : color;
       numero.style.marginLeft = (corrimiento(lugar.latitud, lugar.longitud) - 13) + 'px';
       numero.textContent = lugar.paradas.map(function (p) { return String(p.orden); }).join('·');
       var primera = lugar.paradas[0];
-      L.marker([lugar.latitud, lugar.longitud], { icon: icono(numero.outerHTML, 'rutas-icono'), title: primera.entidad })
+      // Los números van por encima del camión (zIndexOffset), para que no los tape.
+      L.marker([lugar.latitud, lugar.longitud], { icon: icono(numero.outerHTML, 'rutas-icono'), title: primera.entidad, zIndexOffset: 2000 })
         .addTo(capa)
         .bindPopup(function () {
           var lineas = [(lugar.paradas.length > 1 ? 'Paradas ' : 'Parada ') + numero.textContent + ' · Camión ' + ruta.patente,
@@ -105,7 +120,8 @@
     });
     if (conCamion) {
       var camion = document.createElement('span');
-      camion.className = 'rutas-camion';
+      // El camión se dibuja un poco más arriba del punto donde está, así se ve el número de la parada debajo.
+      camion.className = 'rutas-camion rutas-camion--arriba';
       camion.style.borderColor = color;
       // Solo el ícono de camión (SVG fijo); la patente va en el título y en el popup.
       camion.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>';
@@ -145,7 +161,7 @@
     }
   }
 
-  var verTodas = document.querySelector('[data-rutas-ver-todas]');
+  var seleccionada = null;
   var estado = document.querySelector('[data-rutas-filtro]');
 
   function marcar(patente) {
@@ -166,8 +182,8 @@
     });
     encuadrar(capas[patente].puntos);
     marcar(patente);
-    if (verTodas) verTodas.hidden = false;
-    if (estado) estado.textContent = 'Mostrando solo la ruta del camión ' + patente + '.';
+    seleccionada = patente;
+    if (estado) estado.textContent = 'Mostrando solo la ruta del camión ' + patente + '. Tocá de nuevo «Ver en el mapa» para ver todas.';
     contenedor.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
@@ -175,7 +191,7 @@
     Object.keys(capas).forEach(function (p) { capas[p].capa.addTo(mapa); });
     encuadrar(todos);
     marcar(null);
-    if (verTodas) verTodas.hidden = true;
+    seleccionada = null;
     if (estado) estado.textContent = '';
   }
 
@@ -188,9 +204,10 @@
       return;
     }
     boton.setAttribute('aria-pressed', 'false');
-    boton.addEventListener('click', function () { mostrarSolo(patente); });
+    boton.addEventListener('click', function () {
+      if (seleccionada === patente) { mostrarTodas(); } else { mostrarSolo(patente); }
+    });
   });
-  if (verTodas) verTodas.addEventListener('click', mostrarTodas);
 
   // «Mostrar destinos» (hoja de ruta del chofer): baja al mapa y lo encuadra en las paradas.
   var destinos = [];

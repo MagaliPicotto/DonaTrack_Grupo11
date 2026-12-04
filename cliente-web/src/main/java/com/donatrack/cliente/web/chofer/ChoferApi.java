@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.donatrack.cliente.conexiones.ConexionBroker;
+import com.donatrack.cliente.conexiones.ConexionDonaciones;
 import com.donatrack.cliente.conexiones.errores.ConexionException;
 import com.donatrack.cliente.seguridad.UsuarioActual;
 import com.donatrack.cliente.seguridad.UsuarioWeb;
@@ -28,9 +29,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 public class ChoferApi {
 
     private final ConexionBroker broker;
+    private final ConexionDonaciones donaciones;
 
-    public ChoferApi(ConexionBroker broker) {
+    public ChoferApi(ConexionBroker broker, ConexionDonaciones donaciones) {
         this.broker = broker;
+        this.donaciones = donaciones;
     }
 
     /** Id de usuario del chofer logueado: es el que el admin habilita en cada camión. */
@@ -87,11 +90,11 @@ public class ChoferApi {
     }
 
     /**
-     * Inicia la ruta de hoy (broker: POST /rutas/iniciar). Queda registrado que la inició este chofer. Si ya la inició
-     * otro, el broker responde 409 (ConexionException).
+     * Inicia la ruta de hoy (donaciones: POST /rutas/iniciar). Donaciones le pide al broker que la inicie con el token
+     * de este chofer y pasa a EN_TRASLADO las donaciones de sus paradas. Si ya la inició otro, 409 (ConexionException).
      */
     public void iniciar(String patente) {
-        broker.postRequest("/rutas/iniciar", Map.of("patente", patente, "fecha", LocalDate.now().toString()), null,
+        donaciones.postRequest("/rutas/iniciar", Map.of("patente", patente, "fecha", LocalDate.now().toString()), null,
                 String.class);
     }
 

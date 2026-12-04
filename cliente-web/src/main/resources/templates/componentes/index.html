@@ -19,7 +19,7 @@
         <section class="stack">
             <h2>Navegación</h2>
             <div class="dt-card">
-                <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, notificaciones=3, usuario='Ana Pérez')}"/>
+                <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${navEnlaces}, usuario='Ana Pérez')}"/>
             </div>
             <div class="dt-card">
                 <th:block th:replace="~{fragments/navbar :: navbar(invitado=true, loginHref='#', registroHref='#')}"/>
@@ -38,7 +38,6 @@
                 <th:block th:replace="~{fragments/logo :: logo(tamano='sm')}"/>
                 <th:block th:replace="~{fragments/logo :: logo(tamano='md')}"/>
                 <th:block th:replace="~{fragments/logo :: logo(tamano='lg', mostrarNombre=false)}"/>
-                <th:block th:replace="~{fragments/notification-bell :: campana(cantidad=3)}"/>
                 <th:block th:replace="~{fragments/icon-button :: botonIcono(icono='edit', etiqueta='Editar')}"/>
                 <th:block th:replace="~{fragments/icon-button :: botonIcono(icono='trash', etiqueta='Eliminar', tono='danger')}"/>
             </div>

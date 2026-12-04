@@ -11,6 +11,11 @@ public class SubcategoriaDto {
     })
     private String unidadMedida;
 
+    @Schema(example = "VENCIMIENTO", allowableValues = {"VENCIMIENTO", "ESTADO", "NINGUNO"},
+        description = "Dato extra que se pide al donar: fecha de vencimiento, estado nuevo/usado o ninguno. "
+            + "Si no viene: vencimiento para Alimentos y estado para el resto.")
+    private String datoRequerido;
+
     public SubcategoriaDto() {}
 
     public SubcategoriaDto(String nombre, String unidadMedida) {
@@ -24,6 +29,14 @@ public class SubcategoriaDto {
 
     public void setNombre(String nombre) {
         this.nombre = nombre;
+    }
+
+    public String getDatoRequerido() {
+        return datoRequerido;
+    }
+
+    public void setDatoRequerido(String datoRequerido) {
+        this.datoRequerido = datoRequerido;
     }
 
     public String getUnidadMedida() {

@@ -3,6 +3,7 @@ package com.donatrack.incentivos.ranking.controller;
 import com.donatrack.incentivos.autorizacion.anotaciones.Publico;
 import com.donatrack.incentivos.autorizacion.anotaciones.Roles;
 import com.donatrack.incentivos.autorizacion.dominio.Rol;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 
@@ -64,8 +65,19 @@ public class RankingController {
 
     @Roles(Rol.ADMIN)
     @PostMapping("/generar-periodico")
-    public ResponseEntity<Void> generarRankingPeriodico() {
-        generadorRanking.generarRankingPeriodico();
+    public ResponseEntity<Void> generarRankingPeriodico(
+        @RequestParam(required = false) Integer mes,
+        @RequestParam(required = false) Integer anio
+    ) {
+        if (mes == null && anio == null) {
+            generadorRanking.generarRankingPeriodico();
+            return ResponseEntity.ok().build();
+        }
+        // Un mes ya cerrado (p. ej. para regenerar los que se perdieron): el mes en curso todavía no tiene ranking.
+        if (mes == null || anio == null || mes < 1 || mes > 12 || !YearMonth.of(anio, mes).isBefore(YearMonth.now())) {
+            return ResponseEntity.badRequest().build();
+        }
+        generadorRanking.generarRankingMensual(mes, anio);
         return ResponseEntity.ok().build();
     }
 

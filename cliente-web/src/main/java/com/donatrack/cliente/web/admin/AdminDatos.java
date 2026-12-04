@@ -197,7 +197,13 @@ public final class AdminDatos {
      * (logística). latitud/longitud: de la dirección de entrega (null si no se pudo geocodificar).
      */
     public record ParadaRuta(int orden, String direccion, String entidad, String estado, int donaciones,
-                             Double latitud, Double longitud) {
+                             Double latitud, Double longitud, List<String> idsDonaciones) {
+
+        /** Sin los ids de las donaciones (las vistas que solo muestran la cantidad). */
+        public ParadaRuta(int orden, String direccion, String entidad, String estado, int donaciones,
+                          Double latitud, Double longitud) {
+            this(orden, direccion, entidad, estado, donaciones, latitud, longitud, List.of());
+        }
 
         public String estadoEtiqueta() {
             return switch (estado == null ? "" : estado) {
@@ -294,6 +300,39 @@ public final class AdminDatos {
             return paradaActual <= paradas.size() ? paradas.get(paradaActual - 1) : null;
         }
 
+        /** Paradas por las que el camión ya pasó: todas si terminó el recorrido; si no, las anteriores a la que va. */
+        public long recorridas() {
+            return paradas.stream().filter(this::recorrida).count();
+        }
+
+        /** El camión ya pasó por la parada (el chofer siguió a otra o terminó), o la entidad ya respondió. */
+        public boolean recorrida(ParadaRuta p) {
+            return finalizada() || p.cerrada() || (iniciada() && p.orden() < paradaActual);
+        }
+
+        /**
+         * Dónde se dibuja el camión: en la última parada por la que pasó (con coordenadas); si todavía no pasó por
+         * ninguna, donde lo ubica logística (el depósito). {latitud, longitud}, o null si no se conoce.
+         */
+        public double[] posicionCamion() {
+            ParadaRuta ultima = null;
+            for (ParadaRuta p : paradas) {
+                if (recorrida(p) && p.latitud() != null && p.longitud() != null
+                        && (ultima == null || p.orden() > ultima.orden())) {
+                    ultima = p;
+                }
+            }
+            if (ultima != null) {
+                return new double[] {ultima.latitud(), ultima.longitud()};
+            }
+            return latitud == null || longitud == null ? null : new double[] {latitud, longitud};
+        }
+
+        /** El camión ya está en alguna parada (no en el depósito): la línea del mapa sale de la primera parada. */
+        public boolean camionEnUnaParada() {
+            return paradas.stream().anyMatch(p -> recorrida(p) && p.latitud() != null && p.longitud() != null);
+        }
+
         public long cerradas() {
             return paradas.stream().filter(ParadaRuta::cerrada).count();
         }
@@ -323,9 +362,23 @@ public final class AdminDatos {
             };
         }
 
-        /** Próxima parada a visitar (la primera no cerrada), o null si terminó. */
+        /**
+         * Próxima parada del camión, la misma que ve el chofer: a la que va si ya salió; si todavía no salió, la primera
+         * sin cerrar. Null si terminó el recorrido.
+         */
         public ParadaRuta proxima() {
+            if (finalizada()) {
+                return null;
+            }
+            if (iniciada() && paradaActual > 0) {
+                return paradaActual <= paradas.size() ? paradas.get(paradaActual - 1) : null;
+            }
             return paradas.stream().filter(p -> !p.cerrada()).findFirst().orElse(null);
+        }
+
+        /** Tono de la etiqueta de la parada: las que esperan la confirmación de la entidad van en amarillo. */
+        public String tonoPara(ParadaRuta p) {
+            return pendienteDeConfirmar(p) ? "warning" : p.tono();
         }
     }
 
@@ -346,6 +399,29 @@ public final class AdminDatos {
         return List.of(new Opcion("UNIDAD", "Unidades"), new Opcion("KILOGRAMO", "Kilogramos"), new Opcion("GRAMO", "Gramos"),
                 new Opcion("LITRO", "Litros"), new Opcion("MILILITRO", "Mililitros"), new Opcion("METRO", "Metros"),
                 new Opcion("CENTIMETRO", "Centímetros"));
+    }
+
+    /** Etiqueta corta de la unidad para mostrar junto a una cantidad (kg, l, unidades...). */
+    static String unidadEtiqueta(String unidad) {
+        return switch (unidad == null ? "" : unidad) {
+            case "KILOGRAMO" -> "kg";
+            case "GRAMO" -> "g";
+            case "LITRO" -> "l";
+            case "MILILITRO" -> "ml";
+            case "METRO" -> "m";
+            case "CENTIMETRO" -> "cm";
+            default -> "unidades";
+        };
+    }
+
+    /** Cantidad sin decimales de más (10.0 → 10, 2.5 → 2,5). */
+    static String cantidad(String valor) {
+        try {
+            java.math.BigDecimal numero = new java.math.BigDecimal(valor).stripTrailingZeros();
+            return numero.toPlainString().replace('.', ',');
+        } catch (NumberFormatException e) {
+            return valor;
+        }
     }
 
     static List<Opcion> opcionesTipoDocumento() {

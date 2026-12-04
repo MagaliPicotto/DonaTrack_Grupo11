@@ -12,60 +12,82 @@
         <th:block th:replace="~{admin/fragmentos :: aviso}"/>
 
         <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Catálogo de categorías',
-                  subtitulo='Agregá categorías y subcategorías de bienes que acepta DonaTrack.', volverHref=@{/admin/donaciones})}"/>
+                  subtitulo='Las categorías agrupan bienes; cada subcategoría define en qué unidad se cuenta y qué se pide al donarla.', volverHref=@{/admin/donaciones})}"/>
 
         <div class="stack-lg">
             <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/categorias :: div#nueva-categoria})}">
                 <div id="nueva-categoria">
-                    <form method="post" th:action="@{/admin/categorias}" class="stack">
-                        <div class="grid grid-2">
-                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Nueva categoría', paraId='categoria', requerido=true,
-                                      control=~{fragments/input :: entrada(id='categoria', nombre='categoria', obligatorio=true, placeholder='Ej.: Útiles escolares')})}"/>
-                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Primera subcategoría', paraId='subcategoria', ayuda='Opcional. Podés agregar más después.',
-                                      control=~{fragments/input :: entrada(id='subcategoria', nombre='subcategoria', placeholder='Ej.: Cuadernos')})}"/>
-                            <th:block th:replace="~{fragments/field :: campo(etiqueta='Unidad de medida', paraId='unidad', tooltip='Unidad en la que se cuentan los bienes de la subcategoría (kg, litros, unidades). Las necesidades y las donaciones se miden en ella.',
-                                      control=~{fragments/select :: seleccion(id='unidad', nombre='unidad', opciones=${opcionesUnidad}, valor='UNIDAD', obligatorio=false)})}"/>
-                        </div>
-                        <div>
+                    <form method="post" th:action="@{/admin/categorias}" class="stack-sm">
+                        <label class="dt-field__label" for="categoria">Nueva categoría<span class="dt-field__req" aria-hidden="true"> *</span></label>
+                        <div class="row wrap dt-catalogo__alta">
+                            <div class="grow">
+                                <th:block th:replace="~{fragments/input :: entrada(id='categoria', nombre='categoria', obligatorio=true, placeholder='Ej.: Útiles escolares')}"/>
+                            </div>
                             <th:block th:replace="~{fragments/button :: boton(texto='Agregar categoría', tipo='submit', icono='plus')}"/>
                         </div>
+                        <p class="text-caption text-muted">Después le agregás subcategorías desde su tarjeta.</p>
                     </form>
                 </div>
             </th:block>
 
             <div class="grid grid-2">
-                <article class="dt-card" th:each="c, st : ${categorias}">
+                <article class="dt-card" th:each="c : ${categorias}">
                     <div class="dt-card__body stack">
-                        <div class="row-between">
+                        <div class="row-between wrap">
                             <div class="row wrap">
-                                <h2 th:text="${c.key}">Alimentos</h2>
-                                <th:block th:replace="~{fragments/badge :: insignia(texto=${#lists.size(c.value) + (#lists.size(c.value) == 1 ? ' subcategoría' : ' subcategorías')}, tono='success', estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                                <h2 th:text="${c.nombre}">Alimentos</h2>
+                                <th:block th:replace="~{fragments/badge :: insignia(texto=${#lists.size(c.subcategorias) + (#lists.size(c.subcategorias) == 1 ? ' subcategoría' : ' subcategorías')}, tono='success', estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
                             </div>
+                            <button type="button" class="dt-btn dt-btn--outline dt-btn--sm" data-dt-dialog-open="dialogo-subcategoria"
+                                    th:attr="data-categoria=${c.nombre},aria-label=${'Agregar subcategoría a ' + c.nombre}">
+                                <th:block th:replace="~{fragments/icon :: icono(nombre='plus', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                <span>Subcategoría</span>
+                            </button>
                         </div>
 
-                        <ul class="dt-chips" th:attr="aria-label=${'Subcategorías de ' + c.key}">
-                            <li th:each="s : ${c.value}"><span class="dt-chip" th:text="${s}">Arroz</span></li>
+                        <ul class="dt-catalogo__subs" th:unless="${#lists.isEmpty(c.subcategorias)}" th:attr="aria-label=${'Subcategorías de ' + c.nombre}">
+                            <li class="dt-catalogo__sub" th:each="s : ${c.subcategorias}">
+                                <span class="text-label" th:text="${s.nombre}">Arroz</span>
+                                <span class="text-body-sm text-muted" th:text="${s.unidad + ' · ' + s.dato}">kg · Fecha de vencimiento</span>
+                            </li>
                         </ul>
-                        <p class="text-body-sm text-muted" th:if="${#lists.isEmpty(c.value)}">Todavía no tiene subcategorías.</p>
-
-                        <form method="post" th:action="@{/admin/categorias/{cat}/subcategorias(cat=${c.key})}" class="row wrap">
-                            <div class="grow">
-                                <label class="sr-only" th:for="${'nueva-sub-' + st.index}" th:text="${'Nueva subcategoría de ' + c.key}">Nueva subcategoría</label>
-                                <th:block th:replace="~{fragments/input :: entrada(id=${'nueva-sub-' + st.index}, nombre='subcategoria', placeholder='Nueva subcategoría', obligatorio=true)}"/>
-                            </div>
-                            <div>
-                                <label class="sr-only" th:for="${'nueva-unidad-' + st.index}">Unidad de medida</label>
-                                <th:block th:replace="~{fragments/select :: seleccion(id=${'nueva-unidad-' + st.index}, nombre='unidad', opciones=${opcionesUnidad}, valor='UNIDAD', obligatorio=false)}"/>
-                            </div>
-                            <th:block th:replace="~{fragments/button :: boton(texto='Agregar', variante='outline', tipo='submit', ariaLabel=${'Agregar subcategoría a ' + c.key})}"/>
-                        </form>
+                        <p class="text-body-sm text-muted" th:if="${#lists.isEmpty(c.subcategorias)}">Todavía no tiene subcategorías: no aparece al registrar donaciones.</p>
                     </div>
-
                 </article>
             </div>
 
             <th:block th:replace="~{fragments/callout :: aviso(tono='info', titulo='¿Dónde se usan?', texto='Las categorías y subcategorías aparecen al registrar donaciones, en las necesidades de las entidades y en los filtros de los listados.')}"/>
         </div>
+
+        <!-- Pop-up para agregar una subcategoría. El botón de cada tarjeta preelige su categoría. -->
+        <dialog id="dialogo-subcategoria" class="dt-modal" aria-labelledby="dialogo-subcategoria-titulo">
+            <div class="dt-modal__head">
+                <h2 class="dt-modal__title" id="dialogo-subcategoria-titulo">Nueva subcategoría</h2>
+                <form method="dialog">
+                    <button type="submit" class="dt-iconbtn dt-modal__close" aria-label="Cerrar">
+                        <th:block th:replace="~{fragments/icon :: icono(nombre='x', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                    </button>
+                </form>
+            </div>
+            <form method="post" th:action="@{/admin/categorias/subcategorias}" id="form-subcategoria">
+                <div class="dt-modal__body stack">
+                    <th:block th:replace="~{fragments/field :: campo(etiqueta='Categoría', paraId='sub-categoria', requerido=true,
+                              control=~{fragments/select :: seleccion(id='sub-categoria', nombre='categoria', opciones=${opcionesCategoria}, valor=${null}, obligatorio=true)})}"/>
+                    <th:block th:replace="~{fragments/field :: campo(etiqueta='Nombre', paraId='sub-nombre', requerido=true,
+                              ayuda='No puede repetirse en otra categoría. Ej.: Cuadernos.',
+                              control=~{fragments/input :: entrada(id='sub-nombre', nombre='subcategoria', obligatorio=true, placeholder='Ej.: Cuadernos')})}"/>
+                    <th:block th:replace="~{fragments/field :: campo(etiqueta='Unidad de medida', paraId='sub-unidad', tooltip='En qué se cuentan los bienes (kg, litros, unidades). Las necesidades y las donaciones se miden en ella.',
+                              control=~{fragments/select :: seleccion(id='sub-unidad', nombre='unidad', opciones=${opcionesUnidad}, valor='UNIDAD', obligatorio=true)})}"/>
+                    <th:block th:replace="~{fragments/field :: campo(etiqueta='Al donar, pedir', paraId='sub-dato', tooltip='Qué dato extra se carga al donar un bien: la fecha de vencimiento (alimentos y perecederos), si es nuevo o usado (ropa, muebles) o nada más.',
+                              control=~{fragments/select :: seleccion(id='sub-dato', nombre='dato', opciones=${opcionesDato}, valor='ESTADO', obligatorio=true)})}"/>
+                </div>
+                <div class="dt-modal__foot">
+                    <button type="button" class="dt-btn dt-btn--ghost dt-btn--md" data-dialogo-cancelar="true">Cancelar</button>
+                    <button type="submit" class="dt-btn dt-btn--primary dt-btn--md">Agregar subcategoría</button>
+                </div>
+            </form>
+        </dialog>
+        <script th:src="@{/js/admin/categorias.js}" defer="defer"></script>
     </main>
     <th:block th:replace="~{admin/fragmentos :: pie}"/>
 </div>
