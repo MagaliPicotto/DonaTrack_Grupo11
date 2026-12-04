@@ -1003,7 +1003,8 @@ public class AdminApiRest implements AdminApi {
             rutas.add(new AdminDatos.RutaDetalle(texto(r, "patenteCamion"), fecha, paradas,
                     r.path("latitudCamion").isNumber() ? r.path("latitudCamion").asDouble() : null,
                     r.path("longitudCamion").isNumber() ? r.path("longitudCamion").asDouble() : null,
-                    texto(r, "idChofer"), instante(texto(r, "fechaInicio"))));
+                    texto(r, "idChofer"), instante(texto(r, "fechaInicio")), r.path("paradaActual").asInt(0),
+                    instante(texto(r, "fechaFin"))));
         }
         return rutas;
     }

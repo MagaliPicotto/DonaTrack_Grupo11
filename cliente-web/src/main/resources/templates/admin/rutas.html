@@ -104,6 +104,7 @@
                             <p class="text-body-sm" th:if="${ruta.iniciada()}"
                                th:text="${'Iniciada por ' + (ruta.idChofer() != null and choferes[ruta.idChofer()] != null ? choferes[ruta.idChofer()].nombre() : (ruta.idChofer() == null ? 'el administrador' : 'un chofer')) + ' a las ' + ruta.horaInicio() + '.'}">Iniciada por Juan Pérez a las 08:15.</p>
                             <p class="text-body-sm text-muted" th:unless="${ruta.iniciada()}">Todavía no se inició.</p>
+                            <p class="text-body-sm" th:if="${ruta.finalizada()}" th:text="${'Recorrido terminado a las ' + ruta.horaFin() + '.'}">Recorrido terminado a las 13:40.</p>
                             <th:block th:with="otros=${reasignables[ruta.patente] ?: {}}">
                                 <form th:if="${ruta.iniciada() and !#lists.isEmpty(otros)}" method="post" th:action="@{/admin/rutas/reasignar}" class="row wrap">
                                     <input type="hidden" name="patente" th:value="${ruta.patente}"/>
@@ -144,7 +145,7 @@
                                             </ul>
                                         </details>
                                     </div>
-                                    <th:block th:replace="~{fragments/badge :: insignia(texto=${p.estadoEtiqueta()}, tono=${p.tono()}, estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                                    <th:block th:replace="~{fragments/badge :: insignia(texto=${ruta.etiquetaPara(p)}, tono=${ruta.tonoPara(p)}, estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
                                 </li>
                             </ol>
                         </div>

@@ -337,9 +337,23 @@ public final class AdminDatos {
             };
         }
 
-        /** Próxima parada a visitar (la primera no cerrada), o null si terminó. */
+        /**
+         * Próxima parada del camión, la misma que ve el chofer: a la que va si ya salió; si todavía no salió, la primera
+         * sin cerrar. Null si terminó el recorrido.
+         */
         public ParadaRuta proxima() {
+            if (finalizada()) {
+                return null;
+            }
+            if (iniciada() && paradaActual > 0) {
+                return paradaActual <= paradas.size() ? paradas.get(paradaActual - 1) : null;
+            }
             return paradas.stream().filter(p -> !p.cerrada()).findFirst().orElse(null);
+        }
+
+        /** Tono de la etiqueta de la parada: las que esperan la confirmación de la entidad van en amarillo. */
+        public String tonoPara(ParadaRuta p) {
+            return pendienteDeConfirmar(p) ? "warning" : p.tono();
         }
     }
 

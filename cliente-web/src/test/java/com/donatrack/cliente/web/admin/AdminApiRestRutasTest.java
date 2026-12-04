@@ -89,6 +89,23 @@ class AdminApiRestRutasTest {
     }
 
     @Test
+    void traeLaParadaActualYElFinDelRecorridoComoLaHojaDelChofer() {
+        String terminada = RUTAS_DEL_DIA.replace("\"latitudCamion\":-34.61,",
+                "\"latitudCamion\":-34.61,\"idChofer\":\"ch1\",\"fechaInicio\":\"2026-12-01T08:15:00\",\"paradaActual\":2,\"fechaFin\":\"2026-12-01T13:40:00\",");
+        servidor.responder("GET", "/api/rutas", 200, JSON, terminada);
+        servidor.responder("GET", "/api/donaciones-independientes", 200, JSON, ENTIDADES);
+
+        RutaDetalle ruta = api.rutas(HOY).get(0);
+
+        assertEquals(2, ruta.paradaActual());
+        assertEquals("13:40", ruta.horaFin());
+        assertEquals(2, ruta.recorridas());
+        assertEquals(null, ruta.proxima());
+        assertEquals("Pendiente de confirmación de entrega", ruta.etiquetaPara(ruta.paradas().get(1)));
+        assertEquals("warning", ruta.tonoPara(ruta.paradas().get(1)));
+    }
+
+    @Test
     void sinNombresDeEntidadesLasParadasSeMuestranIgual() {
         servidor.responder("GET", "/api/rutas", 200, JSON, RUTAS_DEL_DIA);
         servidor.responder("GET", "/api/donaciones-independientes", 500, JSON, "{}");
