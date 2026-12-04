@@ -129,8 +129,23 @@ class GestorRecepcionTest {
     }
 
     @Test
-    void devolverAlDeposito_entregaQueNoEstaNoRecibida_conflicto() {
+    void devolverAlDeposito_entregaQueSiguioEnTraslado_laMarcaNoRecibidaYLaVuelveAPendiente() {
+        // Entrega fallida que se registró sin avisarle a logística (el camino viejo del admin).
         when(donacion.estadoActual()).thenReturn(mock(EntregaFallida.class));
+        when(gestorDonaciones.devolverAlDeposito(entrega.idsDonaciones())).thenReturn(entrega.idsDonaciones());
+
+        List<UUID> devueltas = gestor.devolverAlDeposito(idDonacion);
+
+        assertEquals(entrega.idsDonaciones(), devueltas);
+        var orden = org.mockito.Mockito.inOrder(broker);
+        orden.verify(broker).marcarNoRecibida("entrega-1");
+        orden.verify(broker).marcarPendiente("entrega-1");
+    }
+
+    @Test
+    void devolverAlDeposito_sinEntregaEnLogistica_conflicto() {
+        when(donacion.estadoActual()).thenReturn(mock(EntregaFallida.class));
+        when(broker.buscarEntregaPorDonacion(idDonacion, "EN_TRASLADO")).thenReturn(Optional.empty());
 
         assertThrows(ConflictoException.class, () -> gestor.devolverAlDeposito(idDonacion));
         verify(broker, never()).marcarPendiente(any());

@@ -95,7 +95,8 @@ public class GestorRecepcion {
     /**
      * La persona administradora revisó una entrega no recibida y la devuelve al depósito: en logística vuelve a
      * pendiente (entra en la próxima generación de rutas) y las donaciones de la entrega vuelven a ASIGNADO.
-     * 409 si la donación no está en ENTREGA_FALLIDA o la entrega no está NO_RECIBIDA.
+     * Si la entrega sigue EN_TRASLADO en logística (la entrega fallida se registró sin avisarle, como hacía antes el
+     * admin), primero se la marca NO_RECIBIDA. 409 si la donación no está en ENTREGA_FALLIDA o no tiene entrega.
      */
     public List<UUID> devolverAlDeposito(UUID idDonacion) {
         DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(idDonacion);
@@ -103,6 +104,12 @@ public class GestorRecepcion {
             throw new ConflictoException("La donación " + idDonacion + " no tiene una entrega fallida.");
         }
         EntregaDeDonacionDTO entrega = broker.buscarEntregaPorDonacion(idDonacion, ESTADO_NO_RECIBIDA)
+            .or(() -> broker.buscarEntregaPorDonacion(idDonacion, ESTADO_EN_TRASLADO).map(enTraslado -> {
+                broker.marcarNoRecibida(enTraslado.idEntrega());
+                log.warn("Entrega {} seguía en traslado en logística con la donación {} en entrega fallida: se marca no recibida",
+                    enTraslado.idEntrega(), idDonacion);
+                return enTraslado;
+            }))
             .orElseThrow(() -> new ConflictoException(
                 "La donación " + idDonacion + " no tiene una entrega marcada como no recibida en logística."));
         broker.marcarPendiente(entrega.idEntrega());
