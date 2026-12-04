@@ -54,6 +54,8 @@ class ContrasteColoresTest {
             assertTrue(contraste(token(css, "ink-muted"), token(css, fondo)) >= 4.5, "ink-muted sobre " + fondo);
             assertTrue(contraste(token(css, "primary-strong"), token(css, fondo)) >= 4.5, "primary-strong sobre " + fondo);
         }
+        // Encabezado de las tablas: verde oscuro sobre verde suave.
+        assertTrue(contraste(token(css, "primary-strong"), token(css, "primary-soft")) >= 4.5, "encabezado de tabla");
     }
 
     @Test

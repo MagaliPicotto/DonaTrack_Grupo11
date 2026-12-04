@@ -356,7 +356,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 /* DataTable */
 .dt-tablewrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-card); overflow: auto; }
 .dt-table { width: 100%; color: var(--ink); }
-.dt-table th { padding: 16px 20px; background: var(--surface-muted); text-align: left; font: 500 14px/20px var(--font-sans); color: var(--ink-muted); }
+.dt-table th { padding: 16px 20px; background: var(--primary-soft); text-align: left; font: 600 14px/20px var(--font-sans); color: var(--primary-strong); }
 .dt-table td { padding: 16px 20px; border-top: 1px solid var(--border); font: 400 15px/20px var(--font-sans); vertical-align: middle; }
 .dt-table tbody tr:hover td { background: var(--bg); }
 
@@ -584,8 +584,8 @@ label.dt-btn { cursor: pointer; }
 
 /* Encabezados de tabla ordenables (fragments/orden) */
 .dt-th-orden { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; color: inherit; text-decoration: none; font: inherit; }
-.dt-th-orden:hover { color: var(--ink); }
-.dt-th-orden__flecha { font-size: 12px; color: var(--ink-muted); }
+.dt-th-orden:hover { color: var(--ink); text-decoration: underline; }
+.dt-th-orden__flecha { font-size: 12px; color: var(--primary-strong); }
 .dt-th-orden.is-activo { color: var(--ink); }
 .dt-th-orden.is-activo .dt-th-orden__flecha { opacity: 1; color: var(--primary-strong); }
 
