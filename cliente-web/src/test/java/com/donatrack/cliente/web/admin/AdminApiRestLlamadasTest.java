@@ -64,6 +64,18 @@ class AdminApiRestLlamadasTest {
     // ------------------------------------------------------------ entregas fallidas
 
     @Test
+    void entregaFallidaDelAdmin_vaPorElMismoCaminoQueLaEntidad() {
+        String id = "11111111-1111-1111-1111-111111111111";
+        servidor.responder("POST", "/api/donaciones-independientes/" + id + "/no-recibida", 200, JSON, "[\"" + id + "\"]");
+
+        api.registrarEntregaFallida(id, "Nadie respondió");
+
+        // Así la entrega queda NO_RECIBIDA en logística y después se la puede devolver al depósito.
+        assertEquals(1, servidor.cantidad("POST", "/api/donaciones-independientes/" + id + "/no-recibida"));
+        assertTrue(servidor.ultima().cuerpo().contains("\"justificacion\":\"Nadie respondió\""), servidor.ultima().cuerpo());
+    }
+
+    @Test
     void fallidas_elMotivoVieneEnElListado_unSoloPedido() {
         servidor.responderGraphQl("AdminEntregasFallidas", pagina(1, 2,
                 fallida("11111111-1111-1111-1111-111111111111", "Nadie respondió"),

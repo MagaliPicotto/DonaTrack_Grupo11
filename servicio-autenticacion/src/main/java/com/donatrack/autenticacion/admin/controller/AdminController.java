@@ -42,8 +42,10 @@ public class AdminController {
         return gestorAdmins.crear(pedido);
     }
 
-    @Operation(summary = "Listado de admins activos")
+    @Operation(summary = "Listado de admins activos", description = "También lo usan otros servicios (token interno) "
+        + "para avisarles, por ejemplo, de una entrega fallida.")
     @GetMapping
+    @Roles({Rol.ADMIN, Rol.SERVICIO})
     public List<AdminResponse> listar(
             @io.swagger.v3.oas.annotations.Parameter(description = "activos (por defecto) o bajas.")
             @org.springframework.web.bind.annotation.RequestParam(required = false) String estado) {

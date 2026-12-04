@@ -404,8 +404,10 @@ public class AdminApiRest implements AdminApi {
 
     @Override
     public void registrarEntregaFallida(String id, String justificacion) {
-        donaciones.patchRequest("/donaciones-independientes/entrega-fallida", null,
-                Map.of("ids", List.of(id), "justificacion", justificacion), Void.class);
+        // Mismo camino que la entidad: la entrega queda NO_RECIBIDA en logística (si no, después no se la puede
+        // devolver al depósito) y todas las donaciones de esa entrega pasan a ENTREGA_FALLIDA.
+        donaciones.postRequest("/donaciones-independientes/" + id + "/no-recibida", null,
+                Map.of("justificacion", justificacion), JsonNode.class);
     }
 
     @Override

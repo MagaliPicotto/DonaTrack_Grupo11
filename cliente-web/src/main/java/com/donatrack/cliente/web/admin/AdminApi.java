@@ -112,7 +112,7 @@ public interface AdminApi {
     /** donaciones: PATCH /donaciones-independientes/{id}/vencida. */
     void marcarVencida(String id);
 
-    /** donaciones: PATCH /donaciones-independientes/entrega-fallida. */
+    /** donaciones: POST /donaciones-independientes/{id}/no-recibida (como la entidad: también la marca en logística). */
     void registrarEntregaFallida(String id, String justificacion);
 
     /** donaciones: POST /donaciones-independientes/{id}/devolver-al-deposito. */

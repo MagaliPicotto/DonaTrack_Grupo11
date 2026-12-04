@@ -36,11 +36,14 @@ public class GestorRecepcion {
     private final GestorDonaciones gestorDonaciones;
     private final BrokerLogisticaClient broker;
     private final FotoService fotoService;
+    private final AvisadorAdministradores avisadorAdministradores;
 
-    public GestorRecepcion(GestorDonaciones gestorDonaciones, BrokerLogisticaClient broker, FotoService fotoService) {
+    public GestorRecepcion(GestorDonaciones gestorDonaciones, BrokerLogisticaClient broker, FotoService fotoService,
+            AvisadorAdministradores avisadorAdministradores) {
         this.gestorDonaciones = gestorDonaciones;
         this.broker = broker;
         this.fotoService = fotoService;
+        this.avisadorAdministradores = avisadorAdministradores;
     }
 
     /**
@@ -83,6 +86,7 @@ public class GestorRecepcion {
         EntregaDeDonacionDTO entrega = entregaEnTraslado(idDonacion);
         broker.marcarNoRecibida(entrega.idEntrega());
         gestorDonaciones.marcarEntregaFallida(entrega.idsDonaciones(), justificacion.trim());
+        avisadorAdministradores.alFallarEntrega(entrega.idsDonaciones(), justificacion.trim());
         log.info("Entrega {} informada como no recibida (donación {}): {} donaciones en entrega fallida",
             entrega.idEntrega(), idDonacion, entrega.idsDonaciones().size());
         return entrega.idsDonaciones();

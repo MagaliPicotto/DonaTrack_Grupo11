@@ -84,6 +84,30 @@ public class ClienteAutenticacion {
         }
     }
 
+    /**
+     * Emails de las personas administradoras activas, para avisarles de algo. Vacío si autenticación no responde:
+     * el aviso no tiene que frenar la operación que lo dispara.
+     */
+    public List<String> emailsDeAdmins() {
+        try {
+            List<Map<String, Object>> admins = restClient.get()
+                .uri("/admins")
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<Map<String, Object>>>() { });
+            if (admins == null) {
+                return List.of();
+            }
+            return admins.stream()
+                .map(admin -> admin.get("email"))
+                .filter(email -> email instanceof String texto && !texto.isBlank())
+                .map(String.class::cast)
+                .toList();
+        } catch (RestClientException e) {
+            log.warn("Falló la llamada al servicio de autenticación: operación=emailsDeAdmins, estado={}", estado(e));
+            return List.of();
+        }
+    }
+
     /** Borra un usuario recién creado, para deshacer un alta que falló después. No lanza: solo deja constancia. */
     public void eliminarUsuarioSinFallar(String idUsuario) {
         try {

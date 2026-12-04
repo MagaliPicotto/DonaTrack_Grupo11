@@ -40,6 +40,7 @@ class GestorRecepcionTest {
     private GestorDonaciones gestorDonaciones;
     private BrokerLogisticaClient broker;
     private FotoService fotoService;
+    private AvisadorAdministradores avisadorAdministradores;
     private GestorRecepcion gestor;
     private DonacionIndependiente donacion;
 
@@ -48,7 +49,8 @@ class GestorRecepcionTest {
         gestorDonaciones = mock(GestorDonaciones.class);
         broker = mock(BrokerLogisticaClient.class);
         fotoService = mock(FotoService.class);
-        gestor = new GestorRecepcion(gestorDonaciones, broker, fotoService);
+        avisadorAdministradores = mock(AvisadorAdministradores.class);
+        gestor = new GestorRecepcion(gestorDonaciones, broker, fotoService, avisadorAdministradores);
         donacion = mock(DonacionIndependiente.class);
         when(gestorDonaciones.buscarDonacionIndependiente(idDonacion)).thenReturn(donacion);
         when(donacion.estadoActual()).thenReturn(mock(EnTraslado.class));
@@ -104,6 +106,7 @@ class GestorRecepcionTest {
         assertEquals(entrega.idsDonaciones(), afectadas);
         verify(broker).marcarNoRecibida("entrega-1");
         verify(gestorDonaciones).marcarEntregaFallida(entrega.idsDonaciones(), "Nadie respondió");
+        verify(avisadorAdministradores).alFallarEntrega(entrega.idsDonaciones(), "Nadie respondió");
     }
 
     @Test

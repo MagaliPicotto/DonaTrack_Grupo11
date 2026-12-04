@@ -34,8 +34,15 @@ public class NotificacionClient {
             default -> throw new IllegalArgumentException("Tipo de contacto no soportado: " + contacto.getTipo());
         }
 
-        NotificadorDTO mensajeCola = new NotificadorDTO(tipoContacto, contacto.getDetalle(), mensaje);
+        publicar(new NotificadorDTO(tipoContacto, contacto.getDetalle(), mensaje), tipoContacto);
+    }
 
+    /** Mail a una dirección que no es un contacto cargado (por ejemplo, el de una persona administradora). */
+    public void enviarMail(String email, String mensaje) {
+        publicar(new NotificadorDTO("MAIL", email, mensaje), "MAIL");
+    }
+
+    private void publicar(NotificadorDTO mensajeCola, String tipoContacto) {
         try {
             rabbitTemplate.convertAndSend(colaNotificaciones, mensajeCola);
             log.debug("Notificación publicada en RabbitMQ: cola={}, medio={}", colaNotificaciones, tipoContacto);
