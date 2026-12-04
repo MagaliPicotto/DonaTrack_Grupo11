@@ -637,6 +637,8 @@ label.dt-btn { cursor: pointer; }
 }
 /* Pin de una entidad en cualquier mapa (público y seguimiento): el mismo en todo el sitio. */
 .dt-pin-entidad { display: inline-block; color: var(--primary-strong); transform: translate(-50%, -100%); line-height: 0; }
+/* El marcador de Leaflet no tiene ancho: sin esto el max-width global de los svg deja el pin en 0 px. */
+.dt-pin-entidad svg { max-width: none; }
 .rutas-marcador { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 6px; margin: -13px 0 0 -13px;
   border-radius: 13px; white-space: nowrap; border: 2px solid #fff; color: #fff; font: 700 12px/1 var(--font-sans); box-shadow: 0 1px 4px rgba(0,0,0,.35); }
 .rutas-marcador.is-cerrada { background: #8a8f98; }
