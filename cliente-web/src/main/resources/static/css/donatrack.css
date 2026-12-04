@@ -11,7 +11,7 @@
   /* Superficies */
   --bg: #f9f8f5;
   --surface: #ffffff;
-  --surface-muted: #efebe4;
+  --surface-muted: #dcefe5; /* verde suave (antes gris #efebe4), el mismo del encabezado de las tablas */
   --surface-tint: #eef6f2;
   --border: #e4e0d8;
   /* Borde de controles (campos, botones claros, atajos): 3.7:1 sobre blanco, el mínimo de WCAG 1.4.11 es 3:1. */
@@ -180,7 +180,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 .dt-btn--primary { background: var(--primary); color: var(--on-primary); }
 .dt-btn--primary:hover:not(:disabled) { background: var(--primary-strong); }
 .dt-btn--secondary { background: var(--surface-muted); color: var(--ink); border-color: var(--border-strong); }
-.dt-btn--secondary:hover:not(:disabled) { background: var(--border); }
+.dt-btn--secondary:hover:not(:disabled) { background: var(--primary-border); }
 .dt-btn--outline { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
 .dt-btn--outline:hover:not(:disabled) { background: var(--surface-muted); }
 .dt-btn--danger { background: var(--danger); color: var(--on-danger); }
@@ -713,7 +713,7 @@ label.dt-btn { cursor: pointer; }
 .dt-carrito__bien { display: flex; flex-direction: column; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); overflow: hidden; }
 .dt-carrito__foto { display: block; position: relative; overflow: hidden; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; border-bottom: 1px solid var(--border); background: var(--surface-muted); cursor: pointer; }
 .dt-carrito__foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.dt-carrito__sin-foto { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background: #e5e7eb; color: #9ca3af; }
+.dt-carrito__sin-foto { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background: var(--surface-muted); color: var(--primary-strong); }
 .dt-carrito__datos { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 4px; flex: 1; }
 .dt-carrito__datos [data-bien-descripcion] { overflow-wrap: anywhere; }
 .dt-carrito__acciones { display: flex; justify-content: space-between; gap: 8px; padding: 4px 6px 8px; }
@@ -753,7 +753,7 @@ label.dt-btn { cursor: pointer; }
 .dt-segmento.is-actual { border-color: var(--primary); background: var(--surface-tint); }
 .dt-segmento__bienes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .dt-segmento__bien { display: flex; align-items: center; gap: 12px; }
-.dt-segmento__foto { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: var(--radius-md, 8px); overflow: hidden; background: #e5e7eb; color: #9ca3af; }
+.dt-segmento__foto { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: var(--radius-md, 8px); overflow: hidden; background: var(--surface-muted); color: var(--primary-strong); }
 .dt-segmento__foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .rutas-parada__donaciones summary { cursor: pointer; color: var(--primary-strong); }
 .rutas-parada__donaciones ul { margin: 4px 0 0; padding-left: 18px; }

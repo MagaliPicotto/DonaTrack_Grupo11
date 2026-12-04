@@ -103,6 +103,17 @@ class AutenticacionWebTest {
     }
 
     @Test
+    void recuperarYRestablecer_tienenElMismoArmadoQueIniciarSesion() throws Exception {
+        for (String ruta : List.of("/recuperar-contrasena", "/restablecer-contrasena?token=abc")) {
+            mvc.perform(get(ruta))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("dt-login__tarjeta")))
+                .andExpect(content().string(containsString("Cada donación, de punta a punta")))
+                .andExpect(content().string(containsString("/img/publico/caja.svg")));
+        }
+    }
+
+    @Test
     void cambioObligatorio_renderizaElAvisoDeContrasenaTemporal() throws Exception {
         mvc.perform(get("/cuenta/cambiar-contrasena").with(authentication(autenticado(usuario("DONANTE", true)))))
             .andExpect(status().isOk())
