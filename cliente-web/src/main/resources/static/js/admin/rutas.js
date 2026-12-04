@@ -69,6 +69,21 @@
   var capas = {};   // patente -> { capa, puntos }
   var todos = [];   // todos los puntos, para encuadrar el mapa completo
 
+  // El depósito (0) es el mismo para todos los camiones: un solo marcador, fuera de las capas de cada ruta.
+  var depositoComun = null;
+  rutas.some(function (r) {
+    if (Array.isArray(r.deposito) && r.deposito.length === 2) { depositoComun = r.deposito; return true; }
+    return false;
+  });
+  if (depositoComun) {
+    var cero = document.createElement('span');
+    cero.className = 'rutas-marcador rutas-marcador--deposito';
+    cero.textContent = '0';
+    L.marker(depositoComun, { icon: icono(cero.outerHTML, 'rutas-icono'), title: 'Depósito', zIndexOffset: 2000 })
+      .addTo(mapa)
+      .bindPopup(function () { return popup(['Depósito', 'De acá salen todos los camiones.']); });
+  }
+
   rutas.forEach(function (ruta, i) {
     var color = COLORES[i % COLORES.length];
     var capa = L.layerGroup().addTo(mapa);
@@ -78,22 +93,12 @@
     });
     var conCamion = typeof ruta.latitud === 'number' && typeof ruta.longitud === 'number';
     // La línea sale del depósito (el 0) y sigue las paradas en orden.
-    var deposito = Array.isArray(ruta.deposito) && ruta.deposito.length === 2 ? ruta.deposito : null;
+    var deposito = depositoComun;
+    if (deposito) puntos.push(deposito);
     var recorrido = (deposito ? [deposito] : [])
       .concat(paradas.map(function (p) { return [p.latitud, p.longitud]; }));
     if (recorrido.length > 1) {
       L.polyline(recorrido, { color: color, weight: 4, opacity: 0.75 }).addTo(capa);
-    }
-    if (deposito) {
-      var cero = document.createElement('span');
-      cero.className = 'rutas-marcador';
-      cero.style.background = color;
-      cero.style.marginLeft = (corrimiento(deposito[0], deposito[1]) - 13) + 'px';
-      cero.textContent = '0';
-      L.marker(deposito, { icon: icono(cero.outerHTML, 'rutas-icono'), title: 'Depósito', zIndexOffset: 2000 })
-        .addTo(capa)
-        .bindPopup(function () { return popup(['Depósito · Camión ' + ruta.patente, 'De acá sale el camión.']); });
-      puntos.push(deposito);
     }
     porLugar(paradas).forEach(function (lugar) {
       // Recorrida (el camión ya pasó): círculo lleno con el color del camión. Si falta: el mismo color transparente.
