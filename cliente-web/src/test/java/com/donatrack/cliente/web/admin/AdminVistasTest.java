@@ -323,30 +323,20 @@ class AdminVistasTest {
 
     @Test
     void rutasConBotonParaVerUnaSolaYVolverATodas() throws Exception {
-        // Cada tarjeta tiene su "Ver en el mapa"; "Ver todas las rutas" arranca oculto y lo muestra el JS al filtrar.
+        // Cada tarjeta tiene su "Ver en el mapa" (tocarlo de nuevo vuelve a todas); no hay botón "Ver todas las rutas".
         pagina("/admin/rutas")
                 .andExpect(content().string(containsString("data-rutas-ver=\"AB123CD\"")))
                 .andExpect(content().string(containsString("data-rutas-tarjeta=\"AB123CD\"")))
                 .andExpect(content().string(containsString("Ver en el mapa")))
-                .andExpect(content().string(containsString("data-rutas-ver-todas=\"true\"")))
-                .andExpect(content().string(containsString("Ver todas las rutas")));
+                .andExpect(content().string(not(containsString("Ver todas las rutas"))));
     }
 
     @Test
-    void rutasSeFiltranPorPatenteYEstadoYSePaginan() throws Exception {
+    void rutasSinFiltroYPaginadas() throws Exception {
         pagina("/admin/rutas")
-                .andExpect(content().string(containsString("aria-label=\"Filtrar rutas\"")))
-                .andExpect(content().string(containsString("Estado de la ruta")))
+                .andExpect(content().string(not(containsString("aria-label=\"Filtrar rutas\""))))
+                .andExpect(content().string(not(containsString("Estado de la ruta"))))
                 .andExpect(content().string(containsString("Página 1 de 1 · 1 resultado")));
-        pagina("/admin/rutas?q=ab123")
-                .andExpect(content().string(containsString("data-rutas-tarjeta=\"AB123CD\"")));
-        pagina("/admin/rutas?q=ZZ999")
-                .andExpect(content().string(containsString("Ninguna ruta coincide con el filtro")))
-                .andExpect(content().string(not(containsString("data-rutas-tarjeta=\"AB123CD\""))))
-                // El resumen sigue siendo del día completo, aunque el filtro no deje ninguna.
-                .andExpect(content().string(containsString("Camiones con ruta")));
-        pagina("/admin/rutas?estado=terminada")
-                .andExpect(content().string(containsString("Ninguna ruta coincide con el filtro")));
     }
 
     @Test

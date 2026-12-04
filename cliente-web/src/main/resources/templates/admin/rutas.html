@@ -43,37 +43,12 @@
             </th:block>
 
             <th:block th:if="${hayRutas}">
-                <form method="get" th:action="@{/admin/rutas}" class="row wrap" role="search" aria-label="Filtrar rutas">
-                    <input type="hidden" name="fecha" th:value="${fecha}"/>
-                    <input type="hidden" name="tamanio" th:value="${paginacion.tamanio}"/>
-                    <div>
-                        <label class="text-label" for="q-rutas">Patente</label>
-                        <input class="dt-input" type="search" id="q-rutas" name="q" th:value="${q}" placeholder="Ej.: AB123CD" autocomplete="off"/>
-                    </div>
-                    <div>
-                        <label class="text-label" for="estado-rutas">Estado de la ruta</label>
-                        <th:block th:replace="~{fragments/select :: seleccion(id='estado-rutas', nombre='estado', opciones=${estados}, valor=${estado})}"/>
-                    </div>
-                    <div class="row wrap rutas-filtro__acciones">
-                        <th:block th:replace="~{fragments/button :: boton(texto='Filtrar', tipo='submit', variante='outline', icono='filter')}"/>
-                        <th:block th:if="${q != '' or estado != 'todas'}">
-                            <th:block th:replace="~{fragments/button :: boton(texto='Limpiar', variante='ghost', href=@{/admin/rutas(fecha=${fecha})})}"/>
-                        </th:block>
-                    </div>
-                </form>
-
-                <th:block th:if="${#lists.isEmpty(rutas)}">
-                    <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='search', titulo='Ninguna ruta coincide con el filtro',
-                              texto='Probá con otra patente u otro estado.', accion=${null})}"/>
-                </th:block>
-
                 <th:block th:unless="${#lists.isEmpty(rutas)}">
                 <section class="dt-card" aria-labelledby="mapa-rutas-titulo">
                     <div class="dt-card__body stack">
                         <div class="row-between wrap">
                             <h2 id="mapa-rutas-titulo" class="text-card-title">Mapa de recorridos</h2>
-                            <button type="button" class="dt-btn dt-btn--outline dt-btn--sm" data-rutas-ver-todas="true" hidden="hidden">Ver todas las rutas</button>
-                            <th:block th:replace="~{fragments/tooltip :: ayuda(texto='Cada color es un camión. Los números son el orden de las paradas; las grises ya se cerraron. El camión aparece en la última entrega que cerró (o en el depósito si todavía no cerró ninguna).')}"/>
+                            <th:block th:replace="~{fragments/tooltip :: ayuda(texto='Cada color es un camión. El 0 es el depósito, de donde sale. Los números son el orden de las paradas: llenos los que el camión ya recorrió y transparentes los que faltan. El camión aparece en la última parada por la que pasó. «Ver en el mapa» muestra solo esa ruta; tocalo de nuevo para ver todas.')}"/>
                         </div>
                         <p class="text-body-sm text-muted" data-rutas-filtro="true" role="status" aria-live="polite"></p>
                         <div id="mapa-rutas" class="rutas-mapa" role="region" aria-label="Mapa con el recorrido de cada camión"></div>

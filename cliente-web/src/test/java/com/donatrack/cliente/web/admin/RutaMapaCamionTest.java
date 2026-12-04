@@ -38,6 +38,8 @@ class RutaMapaCamionTest {
         assertEquals(DEPOSITO_LAT, mapa.get("latitud"));
         assertEquals(false, mapa.get("camionEnParada"));
         assertEquals(List.of(false, false, false), recorridas(mapa));
+        // El 0 del mapa: el depósito de donde sale el camión.
+        assertEquals(List.of(-34.659412, -58.469109), mapa.get("deposito"));
     }
 
     @Test

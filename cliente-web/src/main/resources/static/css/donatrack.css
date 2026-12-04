@@ -650,6 +650,8 @@ label.dt-btn { cursor: pointer; }
 .rutas-marcador.is-pendiente { color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
 .rutas-camion { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; transform: translate(-50%, -50%);
   border-radius: 50%; border: 3px solid var(--primary); background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+/* El camión queda arriba del punto (parada o depósito) para no tapar el número. */
+.rutas-camion--arriba { transform: translate(-50%, calc(-100% - 14px)); }
 .rutas-paradas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .rutas-parada { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
 .rutas-parada.is-cerrada { background: var(--bg); }
