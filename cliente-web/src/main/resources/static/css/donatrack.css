@@ -771,7 +771,7 @@ label.dt-btn { cursor: pointer; }
   .dt-table--tarjetas tbody tr { margin-bottom: 12px; padding: 8px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
   .dt-table--tarjetas td { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--border); text-align: right; overflow-wrap: anywhere; }
   .dt-table--tarjetas td:first-child { border-top: 0; }
-  .dt-table--tarjetas td[data-label]::before { content: attr(data-label); flex: none; max-width: 45%; color: var(--ink-muted); font: 500 13px/18px var(--font-sans); text-align: left; }
+  .dt-table--tarjetas td[data-label]::before { content: attr(data-label); flex: none; max-width: 45%; color: var(--primary-strong); font: 600 13px/18px var(--font-sans); text-align: left; }
   .dt-table--tarjetas td:not([data-label]) { justify-content: flex-start; text-align: left; }
   .dt-table--tarjetas tbody tr:hover td { background: none; }
 }

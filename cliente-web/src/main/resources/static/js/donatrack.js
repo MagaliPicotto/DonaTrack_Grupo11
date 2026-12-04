@@ -418,7 +418,7 @@ document.addEventListener('keydown', function (e) {
     var titulos = Array.prototype.map.call(tabla.querySelectorAll("thead th"), function (th) {
       var copia = th.cloneNode(true);
       copia.querySelectorAll(".sr-only, .dt-th-orden__flecha").forEach(function (n) { n.remove(); });
-      return copia.textContent.replace(/s+/g, " ").trim();
+      return copia.textContent.replace(/\s+/g, " ").trim();
     });
     tabla.querySelectorAll("tbody tr").forEach(function (fila) {
       var col = 0;
