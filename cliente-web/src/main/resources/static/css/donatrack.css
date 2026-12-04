@@ -752,3 +752,21 @@ label.dt-btn { cursor: pointer; }
 .dt-segmento__foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .rutas-parada__donaciones summary { cursor: pointer; color: var(--primary-strong); }
 .rutas-parada__donaciones ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* Tablas en el celular: cada fila es una tarjeta con "Columna  valor" (las etiquetas las pone js/donatrack.js).
+   Los encabezados que ordenan quedan arriba como botones; los demás se ocultan. */
+@media (max-width: 760px) {
+  .dt-tablewrap:has(.dt-table--tarjetas) { background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+  .dt-table--tarjetas, .dt-table--tarjetas tbody, .dt-table--tarjetas tr, .dt-table--tarjetas td { display: block; width: 100%; }
+  .dt-table--tarjetas thead { display: block; }
+  .dt-table--tarjetas thead tr { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .dt-table--tarjetas th { display: none; padding: 0; background: none; }
+  .dt-table--tarjetas th:has(.dt-th-orden) { display: block; }
+  .dt-table--tarjetas .dt-th-orden { min-height: 44px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); }
+  .dt-table--tarjetas tbody tr { margin-bottom: 12px; padding: 8px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+  .dt-table--tarjetas td { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--border); text-align: right; overflow-wrap: anywhere; }
+  .dt-table--tarjetas td:first-child { border-top: 0; }
+  .dt-table--tarjetas td[data-label]::before { content: attr(data-label); flex: none; max-width: 45%; color: var(--ink-muted); font: 500 13px/18px var(--font-sans); text-align: left; }
+  .dt-table--tarjetas td:not([data-label]) { justify-content: flex-start; text-align: left; }
+  .dt-table--tarjetas tbody tr:hover td { background: none; }
+}

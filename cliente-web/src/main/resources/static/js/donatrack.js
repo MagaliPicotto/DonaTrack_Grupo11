@@ -410,3 +410,24 @@ document.addEventListener('keydown', function (e) {
     });
   });
 })();
+
+// Tablas en el celular (donatrack.css, max-width 760px): cada fila se ve como tarjeta y cada celda lleva el título de
+// su columna (data-label). Las columnas sin título visible (acciones) no llevan etiqueta.
+(function () {
+  document.querySelectorAll("table.dt-table").forEach(function (tabla) {
+    var titulos = Array.prototype.map.call(tabla.querySelectorAll("thead th"), function (th) {
+      var copia = th.cloneNode(true);
+      copia.querySelectorAll(".sr-only, .dt-th-orden__flecha").forEach(function (n) { n.remove(); });
+      return copia.textContent.replace(/s+/g, " ").trim();
+    });
+    tabla.querySelectorAll("tbody tr").forEach(function (fila) {
+      var col = 0;
+      Array.prototype.forEach.call(fila.children, function (celda) {
+        var titulo = titulos[col];
+        if (celda.colSpan === 1 && titulo && !celda.hasAttribute("data-label")) celda.setAttribute("data-label", titulo);
+        col += celda.colSpan || 1;
+      });
+    });
+    tabla.classList.add("dt-table--tarjetas");
+  });
+})();
