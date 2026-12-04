@@ -41,6 +41,12 @@ public record FiltroDonaciones(
             entregadaHasta, ids, null, null, null, null);
     }
 
+    /** El mismo filtro con otro estado. */
+    public FiltroDonaciones conEstado(TipoEstadoDonacion otroEstado) {
+        return new FiltroDonaciones(idDonante, idEntidad, otroEstado, categoria, subcategoria, fechaDesde, fechaHasta,
+            entregadaDesde, entregadaHasta, ids, vencimientoDesde, vencimientoHasta, sinVencimiento, orden);
+    }
+
     public static FiltroDonaciones delDonante(
         UUID idDonante,
         LocalDate fechaDesde,

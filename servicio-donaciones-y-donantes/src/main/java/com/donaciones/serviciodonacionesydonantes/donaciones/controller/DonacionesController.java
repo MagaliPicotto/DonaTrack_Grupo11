@@ -3,8 +3,7 @@ package com.donaciones.serviciodonacionesydonantes.donaciones.controller;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Publico;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.models.Rol;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Roles;
-import com.donaciones.serviciodonacionesydonantes.autorizacion.models.UsuarioLogueado;
-import com.donaciones.serviciodonacionesydonantes.autorizacion.services.GestorUsuarioActual;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.services.AlcanceDonaciones;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.services.VerificadorPropiedad;
 import java.util.UUID;
 import java.time.LocalDate;
@@ -79,7 +78,7 @@ public class DonacionesController {
     private final ConsultorRutasListas consultorRutasListas;
     private final FotoService fotoService;
     private final GestorRecepcion gestorRecepcion;
-    private final GestorUsuarioActual usuarioActual;
+    private final AlcanceDonaciones alcanceDonaciones;
     private final VerificadorPropiedad verificadorPropiedad;
 
     public DonacionesController(
@@ -90,7 +89,7 @@ public class DonacionesController {
         ConsultorRutasListas consultorRutasListas,
         FotoService fotoService,
         GestorRecepcion gestorRecepcion,
-        GestorUsuarioActual usuarioActual,
+        AlcanceDonaciones alcanceDonaciones,
         VerificadorPropiedad verificadorPropiedad
     ) {
         this.gestorDonaciones = gestorDonaciones;
@@ -100,7 +99,7 @@ public class DonacionesController {
         this.consultorRutasListas = consultorRutasListas;
         this.fotoService = fotoService;
         this.gestorRecepcion = gestorRecepcion;
-        this.usuarioActual = usuarioActual;
+        this.alcanceDonaciones = alcanceDonaciones;
         this.verificadorPropiedad = verificadorPropiedad;
     }
 
@@ -203,17 +202,15 @@ public class DonacionesController {
         @Parameter(description = "Elementos por página (1 a 100).") @RequestParam(defaultValue = "20") int tamanio
     ) {
         PaginaResponse.validar(pagina, tamanio);
-        // Es público por la landing y el mapa: sin ser admin (u otro servicio) solo se ven las donaciones entregadas.
-        if (!puedeVerTodasLasDonaciones()) {
-            estado = TipoEstadoDonacion.ENTREGADO;
-        }
-        FiltroDonaciones filtro = new FiltroDonaciones(
+        // Es público por la landing y el mapa: AlcanceDonaciones decide qué se ve (si no, solo las entregadas).
+        AlcanceDonaciones.Alcance alcance = alcanceDonaciones.actual();
+        FiltroDonaciones filtro = alcance.acotar(new FiltroDonaciones(
             idDonante, idEntidad, estado, categoria, subcategoria, fechaDesde, fechaHasta, entregadaDesde, entregadaHasta, ids,
-            vencimientoDesde, vencimientoHasta, sinVencimiento, OrdenListado.de(orden, direccion));
-        boolean conDonante = puedeVerTodasLasDonaciones();
+            vencimientoDesde, vencimientoHasta, sinVencimiento, OrdenListado.de(orden, direccion)));
+        boolean conDonante = alcance.veTodo(filtro);
         List<DonacionResponse> contenido = donacionResponseMapper.de(
                 gestorDonaciones.buscarDonacionesIndependientes(filtro, pagina, tamanio)).stream()
-            // El nombre del donante solo lo ven el admin y los servicios (el listado es público para la landing).
+            // El nombre del donante solo lo ven el admin, los servicios y el donante o la entidad de esas donaciones.
             .map(respuesta -> conDonante ? respuesta : respuesta.sinNombreDonante())
             .toList();
         return PaginaResponse.de(contenido, pagina, tamanio, gestorDonaciones.contarDonacionesIndependientes(filtro));
@@ -268,11 +265,6 @@ public class DonacionesController {
         @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id
     ) {
         return gestorRecepcion.devolverAlDeposito(id);
-    }
-
-    private boolean puedeVerTodasLasDonaciones() {
-        UsuarioLogueado usuario = usuarioActual.obtener();
-        return usuario != null && (usuario.getRol() == Rol.ADMIN || usuario.getRol() == Rol.SERVICIO);
     }
 
     public record NoRecibidaRequest(@Schema(example = "Tocamos timbre pero nadie respondió") String justificacion) {

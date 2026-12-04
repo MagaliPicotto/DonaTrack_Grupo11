@@ -72,14 +72,22 @@ public interface AdminApi {
         return Pagina.de(donaciones().stream().filter(filtro::acepta).toList(), pagina, tamanio);
     }
 
-    /** Todas las donaciones independientes, de cualquier estado (donaciones: GET /donaciones-independientes). */
+    /** Todas las donaciones independientes, de cualquier estado (donaciones: query GraphQL donaciones). */
     List<Donacion> donaciones();
 
-    /** donaciones: GET /donaciones-independientes/{id}; vacío si no existe. */
+    /** donaciones: query GraphQL donacion(id); vacío si no existe. */
     Optional<Donacion> donacion(String id);
 
-    /** donaciones: GET /donaciones-independientes/{id}/historial. */
+    /** Historial de estados de la donación, del más viejo al más nuevo. */
     List<Transicion> historial(String id);
+
+    /** Donación con su historial (pantalla de detalle). Vacío si no existe. */
+    default Optional<DetalleDonacion> detalle(String id) {
+        return donacion(id).map(d -> new DetalleDonacion(d, historial(d.id())));
+    }
+
+    record DetalleDonacion(Donacion donacion, List<Transicion> historial) {
+    }
 
     default List<Donacion> pendientesDeAsignar() {
         return donaciones().stream().filter(Donacion::pendienteDeAsignar).toList();

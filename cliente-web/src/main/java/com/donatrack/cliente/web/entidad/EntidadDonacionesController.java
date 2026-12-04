@@ -38,8 +38,9 @@ public class EntidadDonacionesController {
 
     @GetMapping("/entidad/donaciones/{codigo}")
     public String detalle(@PathVariable String codigo, Model model) {
-        DonacionAsignada donacion = api.donacion(codigo);
-        List<Evento> historial = api.historial(donacion);
+        EntidadApi.Detalle detalle = api.detalle(codigo);
+        DonacionAsignada donacion = detalle.donacion();
+        List<Evento> historial = detalle.historial();
         model.addAttribute("navEnlaces", NavegacionAreas.pestanasEntidad("donaciones"));
         model.addAttribute("migas", List.of(
                 new EnlaceNav("Inicio", "/entidad", false),

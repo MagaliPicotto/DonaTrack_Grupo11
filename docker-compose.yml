@@ -229,6 +229,8 @@ services:
       DB_USER: ${DB_USER:-postgres}
       DB_PASS: ${DB_PASS:-postgres}
       FOTOS_DIR: /app/uploads/donaciones
+      # Consola para probar queries GraphQL en http://localhost:8080/api/graphiql (solo en desarrollo).
+      GRAPHIQL_HABILITADO: ${GRAPHIQL_HABILITADO:-false}
       # El historial lo arma el seed completo (servicio "seed", abajo), no las donaciones viejas de ejemplo.
       SEED_HISTORIAL_EJEMPLO: "false"
     volumes:

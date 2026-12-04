@@ -304,6 +304,11 @@ public class GestorDonaciones {
         return buscarDonacionIndependiente(idBuscado);
     }
 
+    /** Historial de varias donaciones (una sola consulta), por id de donación independiente. */
+    public java.util.Map<UUID, List<EstadoDonacion>> historialesDeEstados(java.util.Collection<UUID> idsDonaciones) {
+        return donacionIndependienteRepository.historiales(idsDonaciones);
+    }
+
     public DonacionIndependiente buscarDonacionIndependiente(UUID id) {
         return donacionIndependienteRepository.buscarPorId(id)
             .orElseThrow(() -> new NoEncontradoException(

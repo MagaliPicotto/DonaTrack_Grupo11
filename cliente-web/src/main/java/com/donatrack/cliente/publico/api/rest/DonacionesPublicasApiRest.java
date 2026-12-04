@@ -22,6 +22,7 @@ import com.donatrack.cliente.publico.api.dto.Entidad;
 import com.donatrack.cliente.publico.api.dto.EstadisticasSistema;
 import com.donatrack.cliente.publico.api.dto.FotoEntrega;
 import com.donatrack.cliente.publico.api.dto.PuntoMapa;
+import com.fasterxml.jackson.databind.JsonNode;
 
 /**
  * DonacionesPublicasApi contra los servicios reales: estadísticas en incentivos,
@@ -77,19 +78,16 @@ public class DonacionesPublicasApiRest implements DonacionesPublicasApi {
         if (cantidad <= 0) {
             return List.of();
         }
-        Map<String, String> consulta = new LinkedHashMap<>();
-        consulta.put("estado", "ENTREGADO");
+        Map<String, Object> filtro = new LinkedHashMap<>();
+        filtro.put("estado", "ENTREGADO");
         if (desde != null) {
-            consulta.put("entregadaDesde", desde.toString());
+            filtro.put("entregadaDesde", desde.toString());
         }
-        consulta.put("pagina", "0");
-        consulta.put("tamanio", String.valueOf(Math.min(cantidad, TAMANIO_PAGINA)));
-        Pagina pagina = donaciones.getRequest("/donaciones-independientes", consulta, Pagina.class);
-        if (pagina == null || pagina.contenido() == null) {
-            return List.of();
-        }
-        return pagina.contenido().stream()
-                .map(Donacion::aEntregada)
+        JsonNode r = donaciones.graphqlRequest(Q_ENTREGADAS,
+                Map.of("filtro", filtro, "tamanio", Math.min(cantidad, TAMANIO_PAGINA)));
+        List<DonacionEntregada> entregadas = new ArrayList<>();
+        r.path("donaciones").path("contenido").forEach(d -> entregadas.add(entregada(d)));
+        return entregadas.stream()
                 .sorted(Comparator.comparing(DonacionEntregada::fechaEntrega,
                         Comparator.nullsLast(Comparator.<LocalDate>reverseOrder())))
                 .toList();
@@ -135,23 +133,28 @@ public class DonacionesPublicasApiRest implements DonacionesPublicasApi {
         return puntos;
     }
 
-    /** Página de donaciones-independientes (solo lo que usa el front). */
-    record Pagina(List<Donacion> contenido) {
+    /** Solo lo que muestra la landing (sin donante: tampoco lo vería, es una consulta pública). */
+    private static final String Q_ENTREGADAS = "query PublicoEntregadas($filtro: FiltroDonaciones, $tamanio: Int) {"
+            + " donaciones(filtro: $filtro, tamanio: $tamanio) { contenido { id descripcion categoria subcategoria"
+            + " cantidadTotal fotoRecepcion bienes { unidad } asignacion { fecha entidad { id razonSocial } } } } }";
+
+    private static DonacionEntregada entregada(JsonNode d) {
+        JsonNode asignacion = d.path("asignacion");
+        JsonNode entidad = asignacion.path("entidad");
+        String unidad = texto(d.path("bienes").path(0), "unidad");
+        String fechaAsignacion = texto(asignacion, "fecha");
+        String idEntidad = texto(entidad, "id");
+        return new DonacionEntregada(UUID.fromString(d.path("id").asText()), texto(d, "descripcion"),
+                texto(d, "categoria"), texto(d, "subcategoria"),
+                d.path("cantidadTotal").isNumber() ? d.path("cantidadTotal").floatValue() : null, unidad,
+                fechaAsignacion == null ? null : LocalDate.parse(fechaAsignacion),
+                idEntidad == null ? null : UUID.fromString(idEntidad), texto(entidad, "razonSocial"),
+                texto(d, "fotoRecepcion"));
     }
 
-    /** Subconjunto de DonacionResponse. */
-    record Donacion(UUID idDonacion, String descripcionDonacion, String categoria, String subcategoria,
-            Float cantidadTotal, LocalDate fechaAsignacion, UUID idEntidad, String razonSocialEntidad,
-            String fotoRecepcion, List<Bien> bienes) {
-
-        DonacionEntregada aEntregada() {
-            String unidad = bienes == null || bienes.isEmpty() ? null : bienes.get(0).unidad();
-            return new DonacionEntregada(idDonacion, descripcionDonacion, categoria, subcategoria, cantidadTotal,
-                    unidad, fechaAsignacion, idEntidad, razonSocialEntidad, fotoRecepcion);
-        }
-    }
-
-    record Bien(String unidad) {
+    private static String texto(JsonNode n, String campo) {
+        JsonNode v = n.path(campo);
+        return v.isNull() || v.isMissingNode() ? null : v.asText();
     }
 
 }

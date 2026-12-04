@@ -90,9 +90,13 @@ class EntidadVistasTest {
         when(api.donacion("D-11111111")).thenReturn(EN_CAMINO);
         when(api.donacion("D-22222222")).thenReturn(ENTREGADA);
         when(api.donacion("D-33333333")).thenReturn(FALLIDA);
-        when(api.historial(any())).thenReturn(List.of(
+        List<EntidadApi.Evento> historial = List.of(
                 new EntidadApi.Evento("20/10/2026 09:00", "Asignada", null, "neutral"),
-                new EntidadApi.Evento("21/10/2026 15:40", "Entrega fallida", "Nadie respondió en la dirección", "danger")));
+                new EntidadApi.Evento("21/10/2026 15:40", "Entrega fallida", "Nadie respondió en la dirección", "danger"));
+        when(api.historial(any())).thenReturn(historial);
+        when(api.detalle("D-22222222")).thenReturn(new EntidadApi.Detalle(ENTREGADA, historial));
+        when(api.detalle("D-33333333")).thenReturn(new EntidadApi.Detalle(FALLIDA, historial));
+        when(api.detalle("no-existe")).thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "No encontrada"));
         when(api.urlFoto(any())).thenReturn("http://fotos/recepcion/d-2.jpg");
         when(api.donacion("no-existe")).thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "No encontrada"));
         when(api.seguimientos(any())).thenReturn(List.of(
