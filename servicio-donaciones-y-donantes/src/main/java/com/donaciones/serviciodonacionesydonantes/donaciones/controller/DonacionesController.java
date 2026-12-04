@@ -3,7 +3,9 @@ package com.donaciones.serviciodonacionesydonantes.donaciones.controller;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Publico;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.models.Rol;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Roles;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.models.UsuarioLogueado;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.services.AlcanceDonaciones;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.services.GestorUsuarioActual;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.services.VerificadorPropiedad;
 import java.util.UUID;
 import java.time.LocalDate;
@@ -80,6 +82,7 @@ public class DonacionesController {
     private final GestorRecepcion gestorRecepcion;
     private final AlcanceDonaciones alcanceDonaciones;
     private final VerificadorPropiedad verificadorPropiedad;
+    private final GestorUsuarioActual usuarioActual;
 
     public DonacionesController(
         GestorDonaciones gestorDonaciones,
@@ -90,7 +93,8 @@ public class DonacionesController {
         FotoService fotoService,
         GestorRecepcion gestorRecepcion,
         AlcanceDonaciones alcanceDonaciones,
-        VerificadorPropiedad verificadorPropiedad
+        VerificadorPropiedad verificadorPropiedad,
+        GestorUsuarioActual usuarioActual
     ) {
         this.gestorDonaciones = gestorDonaciones;
         this.donanteService = donanteService;
@@ -101,6 +105,7 @@ public class DonacionesController {
         this.gestorRecepcion = gestorRecepcion;
         this.alcanceDonaciones = alcanceDonaciones;
         this.verificadorPropiedad = verificadorPropiedad;
+        this.usuarioActual = usuarioActual;
     }
 
     @Roles(Rol.ADMIN)

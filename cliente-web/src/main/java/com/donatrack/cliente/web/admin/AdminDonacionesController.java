@@ -320,6 +320,7 @@ public class AdminDonacionesController {
         AdminApi.DetalleDonacion detalle = api.detalle(codigo).orElseThrow(() -> noEncontrado("No se encontró la donación."));
         model.addAttribute("donacion", detalle.donacion());
         model.addAttribute("historial", detalle.historial());
+        partes(model, detalle.donacion().id());
         return "admin/donaciones/detalle";
     }
 
