@@ -2,7 +2,6 @@ package com.logistica.servicio_logistica.ruta.services;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
@@ -174,15 +173,16 @@ public class GeneradorRuta {
     }
 
     private List<Entrega> ordenarPorCercania(List<Entrega> entregas) {
-        HashMap<String, Entrega> entregasMap = new HashMap<>();
+        // Por identidad de la dirección y no por su texto: dos entregas pueden ir a la misma dirección (p. ej. una
+        // que volvió a pendiente y una nueva para la misma entidad) y por texto una pisaba a la otra.
+        java.util.Map<Direccion, Entrega> entregasMap = new java.util.IdentityHashMap<>();
         List<Direccion> direcciones = new ArrayList<>();
         List<Entrega> entregasOrdenadas = new ArrayList<>();
 
         // Mapeo la entrega con su dirección formateada para poder ordenar por cercanía
         // y guardo las direcciones en un array auxiliar
         for (Entrega entrega : entregas) {
-            String direccion = entrega.getDireccionEntrega().formatearDireccion();
-            entregasMap.put(direccion, entrega);
+            entregasMap.put(entrega.getDireccionEntrega(), entrega);
             direcciones.add(entrega.getDireccionEntrega());
         }
 
@@ -195,8 +195,7 @@ public class GeneradorRuta {
         }
 
         for (Direccion direccion : direcciones) {
-            String direccionFormateada = direccion.formatearDireccion();
-            Entrega entrega = entregasMap.get(direccionFormateada);
+            Entrega entrega = entregasMap.get(direccion);
             entregasOrdenadas.add(entrega);
         }
 

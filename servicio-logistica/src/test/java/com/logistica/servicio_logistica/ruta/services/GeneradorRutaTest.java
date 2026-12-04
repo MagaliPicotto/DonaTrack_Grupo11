@@ -115,6 +115,19 @@ class GeneradorRutaTest {
         assertEquals(List.of(cerca.getId(), lejos.getId()), rutas.get(0).getIdsEntregas());
     }
 
+    @Test
+    void generar_dosEntregasALaMismaDireccion_vanLasDos() {
+        Entrega vieja = entregaEn(1, -34.60, -58.41);
+        Entrega nueva = entregaEn(1, -34.60, -58.41);
+        org.springframework.test.util.ReflectionTestUtils.setField(nueva, "id", "e1-nueva");
+        when(gestorEntregas.buscarEntregasPendientes()).thenReturn(List.of(vieja, nueva));
+        when(gestorCamiones.buscarCamionesDisponibles()).thenReturn(List.of(camion("AA000AA", 100f, 100f, 100f)));
+
+        List<Ruta> rutas = generador.generarRuta();
+
+        assertEquals(List.of("e1", "e1-nueva"), rutas.get(0).getIdsEntregas());
+    }
+
     private static Entrega entregaEn(int numero, double latitud, double longitud) {
         Direccion direccion = new Direccion("Calle", numero, "CABA", "CABA", "Argentina", "", "1000");
         direccion.setLatitud(latitud);
