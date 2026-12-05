@@ -36,6 +36,8 @@ public class EntidadController {
 
     @GetMapping("/necesidades")
     public String necesidades(@RequestParam(defaultValue = "vigentes") String vista, Model model,
+                              @RequestParam(required = false) String q, @RequestParam(required = false) String tipo,
+                              @RequestParam(required = false) String estado, @RequestParam(required = false) String orden,
                               jakarta.servlet.http.HttpServletRequest pedido) {
         List<Necesidad> vigentes = api.necesidades(true);
         List<Necesidad> inactivas = api.necesidades(false);
@@ -51,8 +53,17 @@ public class EntidadController {
         int satisfechas = (int) vigentes.stream().filter(n -> n.cubierta() >= n.solicitada()).count();
         Map<String, List<Periodo>> periodos = new LinkedHashMap<>();
         vigentes.stream().filter(Necesidad::recurrente).forEach(n -> periodos.put(n.codigo(), api.periodos(n)));
-        model.addAttribute("necesidades", vigentes);
-        model.addAttribute("necesidadesInactivas", inactivas);
+        FiltroNecesidades filtro = new FiltroNecesidades(q, tipo, estado, orden);
+        model.addAttribute("filtro", filtro);
+        model.addAttribute("opcionesTipo", FiltroNecesidades.TIPOS);
+        model.addAttribute("opcionesEstado", FiltroNecesidades.ESTADOS);
+        model.addAttribute("opcionesOrden", FiltroNecesidades.ORDENES);
+        model.addAttribute("totalVigentes", vigentes.size());
+        model.addAttribute("totalInactivas", inactivas.size());
+        model.addAttribute("necesidades", filtro.aplicar(vigentes));
+        // Las inactivas no tienen estado de cobertura que filtrar: solo texto, tipo y orden.
+        model.addAttribute("necesidadesInactivas",
+                new FiltroNecesidades(q, tipo, null, orden).aplicar(inactivas));
         model.addAttribute("periodosNecesidad", periodos);
         model.addAttribute("resumen", List.of(
                 new Estadistica("package", vigentes.size(), "Necesidades vigentes"),

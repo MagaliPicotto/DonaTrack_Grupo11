@@ -24,6 +24,33 @@
                 <th:block th:replace="~{fragments/tabs :: pestanas(items=${pestanasNecesidades}, activo=${vista})}"/>
             </div>
 
+            <form method="get" th:action="@{/entidad/necesidades}" class="dt-card section" aria-label="Filtrar y ordenar necesidades">
+                <div class="dt-card__body stack">
+                    <input type="hidden" name="vista" th:value="${vista}"/>
+                    <div class="grid grid-4">
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Buscar', paraId='filtro-q',
+                                  control=~{fragments/input :: entrada(id='filtro-q', nombre='q', valor=${filtro.texto}, icono='search', placeholder='Descripción o subcategoría')})}"/>
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo', paraId='filtro-tipo',
+                                  control=~{fragments/select :: seleccion(id='filtro-tipo', nombre='tipo', opciones=${opcionesTipo}, valor=${filtro.tipo}, placeholder='Todos los tipos')})}"/>
+                        <th:block th:if="${vista == 'vigentes'}"><th:block th:replace="~{fragments/field :: campo(etiqueta='Estado', paraId='filtro-estado',
+                                  control=~{fragments/select :: seleccion(id='filtro-estado', nombre='estado', opciones=${opcionesEstado}, valor=${filtro.estado}, placeholder='Todos los estados')})}"/></th:block>
+                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Ordenar por', paraId='filtro-orden',
+                                  control=~{fragments/select :: seleccion(id='filtro-orden', nombre='orden', opciones=${opcionesOrden}, valor=${filtro.orden}, placeholder=${null})})}"/>
+                    </div>
+                    <div class="row-between wrap">
+                        <p class="text-body-sm text-muted" aria-live="polite"
+                           th:text="${vista == 'vigentes' ? 'Mostrando ' + #lists.size(necesidades) + ' de ' + totalVigentes + ' necesidades'
+                                                         : 'Mostrando ' + #lists.size(necesidadesInactivas) + ' de ' + totalInactivas + ' necesidades'}">Mostrando 4 de 4 necesidades</p>
+                        <div class="row wrap">
+                            <th:block th:if="${filtro.activo()}">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Limpiar filtros', variante='ghost', href=@{/entidad/necesidades(vista=${vista})}, icono='x')}"/>
+                            </th:block>
+                            <th:block th:replace="~{fragments/button :: boton(texto='Aplicar', variante='secondary', tipo='submit', icono='filter')}"/>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
             <section class="section stack" th:if="${vista == 'vigentes'}" aria-labelledby="necesidades-titulo">
                 <div>
                     <h2 id="necesidades-titulo">Necesidades vigentes</h2>
@@ -99,8 +126,11 @@
                         </dialog>
                     </article>
                 </div>
-                <th:block th:if="${#lists.isEmpty(necesidades)}">
+                <th:block th:if="${#lists.isEmpty(necesidades) and totalVigentes == 0}">
                     <th:block th:replace="~{fragments/empty-state :: vacio(icono='heart', titulo='No tenés necesidades vigentes', texto='Cargá una para que el equipo pueda asignarte donaciones.', accion=${null})}"/>
+                </th:block>
+                <th:block th:if="${#lists.isEmpty(necesidades) and totalVigentes > 0}">
+                    <th:block th:replace="~{fragments/empty-state :: vacio(icono='search', titulo='Ninguna necesidad coincide con el filtro', texto='Probá con otra búsqueda o limpiá los filtros.', accion=${null})}"/>
                 </th:block>
             </section>
 
@@ -109,7 +139,10 @@
                     <h2 id="inactivas-titulo">Necesidades inactivas</h2>
                     <p class="text-muted">Las dadas de baja no reciben asignaciones. Reactivalas cuando las vuelvas a necesitar.</p>
                 </div>
-                <th:block th:if="${#lists.isEmpty(necesidadesInactivas)}">
+                <th:block th:if="${#lists.isEmpty(necesidadesInactivas) and totalInactivas > 0}">
+                    <th:block th:replace="~{fragments/empty-state :: vacio(icono='search', titulo='Ninguna necesidad coincide con el filtro', texto='Probá con otra búsqueda o limpiá los filtros.', accion=${null})}"/>
+                </th:block>
+                <th:block th:if="${#lists.isEmpty(necesidadesInactivas) and totalInactivas == 0}">
                     <th:block th:replace="~{fragments/empty-state :: vacio(icono='check-circle', titulo='No tenés necesidades inactivas', texto='Cuando des de baja una necesidad aparece acá, por si la querés reactivar.', accion=${null})}"/>
                 </th:block>
                 <div class="grid grid-2" th:unless="${#lists.isEmpty(necesidadesInactivas)}">

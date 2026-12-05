@@ -131,8 +131,19 @@ class EntidadVistasTest {
                 .andExpect(content().string(containsString("Historial de períodos · Abastecimiento de la despensa")))
                 // El alta está en su propia página: el listado solo tiene el botón que lleva ahí.
                 .andExpect(content().string(containsString("href=\"/entidad/necesidades/nueva\"")))
-                .andExpect(content().string(not(containsString("action=\"/entidad/necesidades\""))))
+                .andExpect(content().string(not(containsString("method=\"post\" action=\"/entidad/necesidades\""))))
                 .andExpect(content().string(not(containsString("Camperas de abrigo"))));
+    }
+
+    @Test
+    void necesidadesSeFiltranYOrdenan() throws Exception {
+        pagina("/entidad/necesidades?q=despensa&orden=menos-cubiertas")
+                .andExpect(content().string(containsString("Filtrar y ordenar necesidades")))
+                .andExpect(content().string(containsString("Mostrando 1 de 2 necesidades")))
+                .andExpect(content().string(containsString("Abastecimiento de la despensa")))
+                .andExpect(content().string(containsString("Limpiar filtros")));
+        pagina("/entidad/necesidades?q=nada-que-coincida")
+                .andExpect(content().string(containsString("Ninguna necesidad coincide con el filtro")));
     }
 
     @Test
@@ -167,7 +178,7 @@ class EntidadVistasTest {
                 .andExpect(content().string(containsString("Camperas de abrigo")))
                 .andExpect(content().string(containsString("Reactivar Camperas de abrigo")))
                 .andExpect(content().string(containsString("action=\"/entidad/necesidades/N-33333333/reactivar\"")))
-                .andExpect(content().string(not(containsString("action=\"/entidad/necesidades\""))))
+                .andExpect(content().string(not(containsString("method=\"post\" action=\"/entidad/necesidades\""))))
                 .andExpect(content().string(not(containsString("Abastecimiento de la despensa"))));
     }
 

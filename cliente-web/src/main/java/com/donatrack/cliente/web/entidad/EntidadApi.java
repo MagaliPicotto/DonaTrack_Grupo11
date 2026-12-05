@@ -198,7 +198,8 @@ public class EntidadApi {
         return new Necesidad(id, "N-" + corto(id), texto(n, "descripcion"), texto(n, "subcategoria"),
                 etiquetaUnidad(texto(n, "unidadMedida")), Math.round(n.path("cantidadSolicitada").floatValue()),
                 Math.round(n.path("cantidadCubierta").floatValue()), recurrente ? "Recurrente" : "Extraordinaria",
-                periodo == null ? "" : periodo, tipoPeriodo, recurrente ? "info" : "orange");
+                periodo == null ? "" : periodo, tipoPeriodo, recurrente ? "info" : "orange",
+                n.hasNonNull("fechaAlta") ? java.time.LocalDateTime.parse(n.get("fechaAlta").asText()) : null);
     }
 
     public static List<Opcion> opcionesPeriodo() {
@@ -513,8 +514,16 @@ public class EntidadApi {
 
     /** periodo: frecuencia (recurrente) o situación (extraordinaria). tipoPeriodo: SEMANAL, MENSUAL... o null. */
     public record Necesidad(String id, String codigo, String descripcion, String subcategoria, String unidad,
-            int solicitada, int cubierta, String tipo, String periodo, String tipoPeriodo, String tono)
+            int solicitada, int cubierta, String tipo, String periodo, String tipoPeriodo, String tono,
+            java.time.LocalDateTime fechaAlta)
             implements ConCodigo {
+
+        /** Sin fecha de carga (las necesidades cargadas antes de que se guardara). */
+        public Necesidad(String id, String codigo, String descripcion, String subcategoria, String unidad,
+                         int solicitada, int cubierta, String tipo, String periodo, String tipoPeriodo, String tono) {
+            this(id, codigo, descripcion, subcategoria, unidad, solicitada, cubierta, tipo, periodo, tipoPeriodo, tono, null);
+        }
+
         public boolean recurrente() {
             return "Recurrente".equals(tipo);
         }

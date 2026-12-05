@@ -54,6 +54,10 @@ public abstract class Necesidad {
     @Column(name = "fecha_baja")
     protected LocalDate fechaBaja;
 
+    /** Cuándo la cargó la entidad (para listarlas de la última a la primera). Null en las cargadas antes de guardarla. */
+    @Column(name = "fecha_alta")
+    protected java.time.LocalDateTime fechaAlta;
+
     // Lo cubierto no se guarda en la necesidad: se calcula consultando sus asignaciones.
     // No se persiste: el repositorio lo vuelve a enganchar cada vez que lee la necesidad.
     @Transient
@@ -69,6 +73,7 @@ public abstract class Necesidad {
         this.subcategoria = subcategoria;
         this.descripcion = descripcion;
         this.gestorAsignacion = gestorAsignacion;
+        this.fechaAlta = java.time.LocalDateTime.now();
     }
 
     public UUID getId() {
@@ -94,6 +99,10 @@ public abstract class Necesidad {
 
     public LocalDate getFechaBaja() {
         return this.fechaBaja;
+    }
+
+    public java.time.LocalDateTime getFechaAlta() {
+        return this.fechaAlta;
     }
 
     public void desactivar() {
