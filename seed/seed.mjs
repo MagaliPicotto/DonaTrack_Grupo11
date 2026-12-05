@@ -504,34 +504,53 @@ async function camionesDisponibles(patentes) {
 const choferDe = (patente) => CHOFERES[CAMIONES.find((c) => c.patente === patente).chofer];
 const tokenChofer = (patente) => login(choferDe(patente).email, CLAVE_CHOFER);
 
-/** Recorre la ruta: la inicia el chofer (donaciones pasa sus donaciones a EN_TRASLADO) y la entidad recibe cada parada. */
+/**
+ * Recorre la ruta: la inicia el chofer (donaciones pasa sus donaciones a EN_TRASLADO) y la entidad recibe cada parada.
+ * La «no recibida» solo se puede informar cuando el camión ya pasó por la entidad (el chofer siguió a la próxima parada
+ * o terminó el recorrido): por eso se informa después del siguiente «siguiente» o del «finalizar». Si el recorrido queda
+ * a medias (finalizar = false), la parada donde está el camión no se marca como no recibida.
+ */
 async function recorrer(patente, { paradas = Infinity, fallidas = 0.07, finalizar = true } = {}) {
   const fecha = ymd(HOY);
   await http('POST', `${SERV.don}/rutas/iniciar`, { token: await tokenChofer(patente), query: { patente, fecha } });
   const fallidasDelDia = [];
-  let hechas = 0;
-  while (hechas < paradas) {
-    const entrega = await http('GET', `${SERV.brk}/rutas/siguiente`, { token: await tokenChofer(patente), query: { patente, fecha }, ok: [200, 204] });
-    if (!entrega) break;
-    hechas++;
-    const idDonacion = entrega.carga?.[0]?.id;
-    if (!idDonacion) continue;
-    try {
-      if (azar() < fallidas) {
+  let porInformar = [];
+  const informarNoRecibidas = async () => {
+    for (const idDonacion of porInformar) {
+      try {
         await donAdmin('POST', `/donaciones-independientes/${idDonacion}/no-recibida`, {
           json: { justificacion: uno(['La entidad estaba cerrada al llegar.', 'No había nadie para recibir la carga.', 'La dirección estaba cortada por obras.']) },
         });
         fallidasDelDia.push(idDonacion);
-      } else {
-        const foto = uno(FOTOS_ENTREGA);
-        await donAdmin('POST', `/donaciones-independientes/${idDonacion}/recepcion`, {
-          form: () => {
-            const f = new FormData();
-            f.append('archivo', new Blob([fs.readFileSync(path.join(DIR_FOTOS, foto))], { type: 'image/jpeg' }), foto);
-            return f;
-          },
-        });
+      } catch (e) {
+        estado.errores++;
+        console.warn(`  parada de ${patente}: ${e.message}`);
       }
+    }
+    porInformar = [];
+  };
+  let hechas = 0;
+  while (hechas < paradas) {
+    const entrega = await http('GET', `${SERV.brk}/rutas/siguiente`, { token: await tokenChofer(patente), query: { patente, fecha }, ok: [200, 204] });
+    await informarNoRecibidas(); // el camión ya dejó atrás la parada anterior
+    if (!entrega) break;
+    hechas++;
+    const idDonacion = entrega.carga?.[0]?.id;
+    if (!idDonacion) continue;
+    const ultimaSinTerminar = !finalizar && hechas >= paradas;
+    if (azar() < fallidas && !ultimaSinTerminar) {
+      porInformar.push(idDonacion);
+      continue;
+    }
+    try {
+      const foto = uno(FOTOS_ENTREGA);
+      await donAdmin('POST', `/donaciones-independientes/${idDonacion}/recepcion`, {
+        form: () => {
+          const f = new FormData();
+          f.append('archivo', new Blob([fs.readFileSync(path.join(DIR_FOTOS, foto))], { type: 'image/jpeg' }), foto);
+          return f;
+        },
+      });
     } catch (e) {
       estado.errores++;
       console.warn(`  parada de ${patente}: ${e.message}`);
@@ -541,6 +560,7 @@ async function recorrer(patente, { paradas = Infinity, fallidas = 0.07, finaliza
     await http('GET', `${SERV.brk}/rutas/siguiente`, { token: await tokenChofer(patente), query: { patente, fecha }, ok: [200, 204] });
     await http('POST', `${SERV.brk}/rutas/finalizar`, { token: await tokenChofer(patente), query: { patente, fecha }, ok: [200, 204, 409] });
   }
+  await informarNoRecibidas();
   return fallidasDelDia;
 }
 
