@@ -10,7 +10,7 @@
 
   Props:
     texto         Texto del botón (obligatorio).
-    variante      primary (default) | secondary | outline | danger | ghost | link
+    variante      primary (default) | secondary | outline | danger | peligro (borde rojo) | ghost | link
     tamano        sm | md (default) | lg
     tipo          button (default) | submit | reset      (se ignora si hay href)
     href          Si viene, se renderiza un <a> en vez de un <button>. Usar @{...} para rutas internas.
@@ -28,7 +28,7 @@
 <body>
 
 <th:block th:fragment="boton"
-          th:with="v=${variante != null and #lists.contains({'primary','secondary','outline','danger','ghost','link'}, variante) ? variante : 'primary'},
+          th:with="v=${variante != null and #lists.contains({'primary','secondary','outline','danger','peligro','ghost','link'}, variante) ? variante : 'primary'},
                    t=${tamano != null and #lists.contains({'sm','md','lg'}, tamano) ? tamano : 'md'},
                    tp=${tipo != null and #lists.contains({'button','submit','reset'}, tipo) ? tipo : 'button'},
                    full=${bloque == true},

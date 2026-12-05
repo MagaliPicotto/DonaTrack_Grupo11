@@ -44,7 +44,7 @@
                                 <div class="row wrap">
                                     <th:block th:replace="~{fragments/button :: boton(texto='La recibimos', tamano='sm', icono='check',
                                               href=@{/entidad/donaciones/{c}/recepcion(c=${d.codigo})}, ariaLabel=${'Confirmar recepción de ' + d.nombre})}"/>
-                                    <th:block th:replace="~{fragments/button :: boton(texto='No la recibimos', variante='ghost', tamano='sm',
+                                    <th:block th:replace="~{fragments/button :: boton(texto='No la recibimos', variante='peligro', icono='x', tamano='sm',
                                               href=@{/entidad/donaciones/{c}/recepcion(c=${d.codigo}, modo='no-recibida')}, ariaLabel=${'Informar que no se recibió ' + d.nombre})}"/>
                                 </div>
                                 <th:block th:replace="~{fragments/button :: boton(texto='Seguimiento', variante='outline', tamano='sm', icono='map-pin', bloque=true,

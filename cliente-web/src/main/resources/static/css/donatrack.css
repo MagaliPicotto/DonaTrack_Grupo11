@@ -185,6 +185,9 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 .dt-btn--outline:hover:not(:disabled) { background: var(--surface-muted); }
 .dt-btn--danger { background: var(--danger); color: var(--on-danger); }
 .dt-btn--danger:hover:not(:disabled) { background: var(--danger-text); }
+/* Acción negativa sin ser destructiva (p. ej. «No la recibimos»): borde y texto rojos. */
+.dt-btn--peligro { background: var(--surface); color: var(--danger-text); border-color: var(--danger-border); }
+.dt-btn--peligro:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger); }
 .dt-btn--ghost { background: transparent; color: var(--ink); border-color: var(--border-strong); }
 .dt-btn--ghost:hover:not(:disabled) { background: var(--surface-muted); }
 .dt-btn--link { background: transparent; color: var(--primary-strong); height: auto; padding: 0; border-radius: var(--radius-sm); }
