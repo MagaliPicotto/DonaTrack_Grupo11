@@ -80,7 +80,9 @@ public class GestorDonaciones {
      * medianoche todavía no las marcó listas para entregar: pasan antes por ese estado. Las que están en otro estado
      * (ya en traslado, entregadas) no cambian.
      */
-    public void iniciarTraslado(List<UUID> idsDonaciones) {
+    /** Pasa a EN_TRASLADO las donaciones de la ruta. Devuelve las que cambiaron (las que se avisan). */
+    public List<UUID> iniciarTraslado(List<UUID> idsDonaciones) {
+        List<UUID> enTraslado = new java.util.ArrayList<>();
         for (UUID id : idsDonaciones) {
             DonacionIndependiente donacion = buscarDonacionIndependiente(id);
             if (donacion.estadoActual() instanceof Asignado asignado) {
@@ -89,9 +91,11 @@ public class GestorDonaciones {
             if (donacion.estadoActual() instanceof ListoParaEntregar listo) {
                 listo.iniciarTraslado(donacion);
                 guardar(donacion);
+                enTraslado.add(id);
                 log.info("Cambio de estado de donación {}: -> {}", id, TipoEstadoDonacion.EN_TRASLADO);
             }
         }
+        return enTraslado;
     }
 
     /** Confirma la entrega de las donaciones en traslado y avisa al donante y a la entidad. */

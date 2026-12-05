@@ -221,6 +221,8 @@ services:
       SERV_INCENTIVOS_URL: http://servicio-incentivos:8082/api
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-donatrack-token-interno-dev}
       AUTENTICACION_URL: http://servicio-autenticacion:8086/api
+      # Links de las notificaciones (seguimiento de la entrega en el mapa).
+      FRONT_URL: ${FRONT_URL:-http://localhost:8085}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: guest

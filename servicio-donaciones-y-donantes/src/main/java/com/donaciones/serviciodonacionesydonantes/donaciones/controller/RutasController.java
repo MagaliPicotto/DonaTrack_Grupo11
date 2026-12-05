@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Roles;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.models.Rol;
+import com.donaciones.serviciodonacionesydonantes.donaciones.service.AvisadorInicioRuta;
 import com.donaciones.serviciodonacionesydonantes.donaciones.service.GestorDonaciones;
 import com.donaciones.serviciodonacionesydonantes.plugins.broker.BrokerRutasClient;
 
@@ -24,10 +25,13 @@ public class RutasController {
 
     private final BrokerRutasClient broker;
     private final GestorDonaciones gestorDonaciones;
+    private final AvisadorInicioRuta avisadorInicioRuta;
 
-    public RutasController(BrokerRutasClient broker, GestorDonaciones gestorDonaciones) {
+    public RutasController(BrokerRutasClient broker, GestorDonaciones gestorDonaciones,
+                           AvisadorInicioRuta avisadorInicioRuta) {
         this.broker = broker;
         this.gestorDonaciones = gestorDonaciones;
+        this.avisadorInicioRuta = avisadorInicioRuta;
     }
 
     @Roles({Rol.ADMIN, Rol.CHOFER})
@@ -36,7 +40,8 @@ public class RutasController {
                                         @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         broker.iniciar(patente, fecha, authorization);
         List<UUID> ids = broker.idsDonaciones(patente, fecha, authorization);
-        gestorDonaciones.iniciarTraslado(ids);
+        // Entrega 3: al salir el camión se avisa a entidades y donantes, con el link al mapa de seguimiento.
+        avisadorInicioRuta.alIniciarRuta(gestorDonaciones.iniciarTraslado(ids), patente);
         return ResponseEntity.ok().build();
     }
 }
