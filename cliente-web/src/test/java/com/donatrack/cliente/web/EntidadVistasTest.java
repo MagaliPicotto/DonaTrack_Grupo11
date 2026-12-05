@@ -136,10 +136,28 @@ class EntidadVistasTest {
     }
 
     @Test
+    void misNecesidadesDeA10YElInicioMuestraLasPrimeras10() throws Exception {
+        List<Necesidad> muchas = new java.util.ArrayList<>();
+        for (int i = 1; i <= 12; i++) {
+            muchas.add(new Necesidad("n-" + i, "N-" + i, "Necesidad número " + i, "Arroz", "kg", 10, 0, "Extraordinaria", "", null, "orange"));
+        }
+        when(api.necesidades(true)).thenReturn(muchas);
+        pagina("/entidad/necesidades")
+                .andExpect(content().string(containsString("Página 1 de 2 · 12 resultados")))
+                .andExpect(content().string(containsString("Necesidad número 10<")))
+                .andExpect(content().string(not(containsString("Necesidad número 11<"))));
+        pagina("/entidad/necesidades?pagina=1")
+                .andExpect(content().string(containsString("Necesidad número 12<")));
+        pagina("/entidad")
+                .andExpect(content().string(containsString("Ver todas (12)")))
+                .andExpect(content().string(not(containsString("Necesidad número 11<"))));
+    }
+
+    @Test
     void necesidadesSeFiltranYOrdenan() throws Exception {
         pagina("/entidad/necesidades?q=despensa&orden=menos-cubiertas")
                 .andExpect(content().string(containsString("Filtrar y ordenar necesidades")))
-                .andExpect(content().string(containsString("Mostrando 1 de 2 necesidades")))
+                .andExpect(content().string(containsString("1 de 2 necesidades")))
                 .andExpect(content().string(containsString("Abastecimiento de la despensa")))
                 .andExpect(content().string(containsString("Limpiar filtros")));
         pagina("/entidad/necesidades?q=nada-que-coincida")

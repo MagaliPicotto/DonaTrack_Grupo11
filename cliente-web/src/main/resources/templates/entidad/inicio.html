@@ -58,7 +58,7 @@
                 <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{entidad/inicio :: div#inicio-necesidades})}">
                     <div id="inicio-necesidades" class="stack">
                         <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='heart', tono='success', titulo='Necesidades activas',
-                                  subtitulo='Cuánto se cubrió de cada pedido.', contador=${#lists.size(necesidadesActivas)}, tonoContador='success')}"/>
+                                  subtitulo='Cuánto se cubrió de cada pedido.', contador=${totalNecesidadesActivas}, tonoContador='success')}"/>
                         <th:block th:each="n : ${necesidadesActivas}">
                             <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta=${n.descripcion}, valor=${n.cubierta}, maximo=${n.solicitada},
                                       textoValor=${n.cubierta + ' de ' + n.solicitada + ' ' + n.unidad}, textoCompleto=${null})}"/>
@@ -67,7 +67,7 @@
                             <th:block th:replace="~{fragments/empty-state :: vacio(icono='check-circle', titulo='Todas tus necesidades están cubiertas',
                                       texto='Cargá una nueva cuando lo necesites.', accion=${null})}"/>
                         </th:block>
-                        <th:block th:replace="~{fragments/button :: boton(texto='Gestionar necesidades', variante='link', href=@{/entidad/necesidades}, iconoDer='arrow-right')}"/>
+                        <th:block th:replace="~{fragments/button :: boton(texto=${totalNecesidadesActivas > #lists.size(necesidadesActivas) ? 'Ver todas (' + totalNecesidadesActivas + ')' : 'Gestionar necesidades'}, variante='link', href=@{/entidad/necesidades}, iconoDer='arrow-right')}"/>
                     </div>
                 </th:block>
             </div>
