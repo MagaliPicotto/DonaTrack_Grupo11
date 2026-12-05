@@ -112,17 +112,17 @@
         <section class="pub-seccion" aria-labelledby="titulo-top3">
             <div class="pub-seccion__cabecera">
                 <div>
-                    <h2 id="titulo-top3">Top 3 del mes</h2>
-                    <p class="pub-seccion__sub text-muted">Personas donantes que más misiones completaron este mes.</p>
+                    <h2 id="titulo-top3" th:text="${'Top 3 de ' + mesTop3}">Top 3 del mes anterior</h2>
+                    <p class="pub-seccion__sub text-muted">Personas donantes que más misiones completaron el mes pasado.</p>
                 </div>
             </div>
             <ol class="pub-lista-limpia" th:if="${!#lists.isEmpty(top3)}">
                 <li th:each="p : ${top3}">
-                    <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${'#' + p.posicion + ' · ' + p.nombre}, meta=${p.misionesCompletadas + (p.misionesCompletadas == 1 ? ' misión completada' : ' misiones completadas') + ' este mes'}, peligro=${null}, accion=~{fragments/badge :: insignia(texto=${p.categoria}, tono=${etiquetas.tonoCategoriaIncentivo(p.categoria)}, estilo='soft', icono=${null}, punto=${null}, clase=${null})})}"/>
+                    <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${'#' + p.posicion + ' · ' + p.nombre}, meta=${p.misionesCompletadas + (p.misionesCompletadas == 1 ? ' misión completada' : ' misiones completadas')}, peligro=${null}, accion=~{fragments/badge :: insignia(texto=${p.categoria}, tono=${etiquetas.tonoCategoriaIncentivo(p.categoria)}, estilo='soft', icono=${null}, punto=${null}, clase=${null})})}"/>
                 </li>
             </ol>
             <th:block th:if="${#lists.isEmpty(top3)}">
-                <th:block th:replace="~{publico/parciales/vacio :: vacio(icono='trending-up', titulo='El ranking del mes todavía está vacío', texto='Se completa a medida que las personas donantes cumplen misiones.', accion=${null})}"/>
+                <th:block th:replace="~{publico/parciales/vacio :: vacio(icono='trending-up', titulo='El ranking del mes pasado está vacío', texto='Se completa a medida que las personas donantes cumplen misiones.', accion=${null})}"/>
             </th:block>
         </section>
 

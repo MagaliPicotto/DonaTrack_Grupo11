@@ -39,11 +39,11 @@ public class RankingPublicoApiRest implements RankingPublicoApi {
     }
 
     @Override
-    public List<PosicionRanking> top3DelMes() {
-        LocalDate hoy = LocalDate.now(reloj);
+    public List<PosicionRanking> top3DelMesAnterior() {
+        LocalDate mesAnterior = LocalDate.now(reloj).minusMonths(1);
         Map<String, String> consulta = new LinkedHashMap<>();
-        consulta.put("mes", String.valueOf(hoy.getMonthValue()));
-        consulta.put("anio", String.valueOf(hoy.getYear()));
+        consulta.put("mes", String.valueOf(mesAnterior.getMonthValue()));
+        consulta.put("anio", String.valueOf(mesAnterior.getYear()));
         consulta.put("cantidadPosiciones", String.valueOf(POSICIONES));
         try {
             RankingMes ranking = incentivos.sinAviso().getRequest("/ranking", consulta, RankingMes.class);
