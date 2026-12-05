@@ -45,7 +45,7 @@ public class EntidadDonacionesController {
         model.addAttribute("migas", List.of(
                 new EnlaceNav("Inicio", "/entidad", false),
                 new EnlaceNav("Donaciones asignadas", "/entidad/donaciones", false),
-                new EnlaceNav(donacion.codigo(), "/entidad/donaciones/" + donacion.codigo(), true)));
+                new EnlaceNav(donacion.nombre(), "/entidad/donaciones/" + donacion.codigo(), true)));
         model.addAttribute("donacion", donacion);
         model.addAttribute("entrega", entrega(donacion, historial));
         model.addAttribute("pasos", pasos(donacion));

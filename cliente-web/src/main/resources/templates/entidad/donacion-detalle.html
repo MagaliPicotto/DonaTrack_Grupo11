@@ -11,7 +11,7 @@
     <main>
         <div class="container">
             <th:block th:replace="~{fragments/breadcrumb :: migas(items=${migas})}"/>
-            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo=${donacion.codigo}, subtitulo=${donacion.nombre}, volverHref=@{/entidad/donaciones},
+            <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo=${donacion.nombre}, subtitulo=${'Donación ' + donacion.codigo}, volverHref=@{/entidad/donaciones},
                       accion=~{fragments/badge :: insignia(texto=${donacion.estadoEtiqueta}, tono=${donacion.tono}, estilo='solid', icono=${null}, punto=${null}, clase=${null})})}"/>
 
             <div class="grid grid-2">
@@ -74,21 +74,6 @@
                 </div>
 
                 <div class="stack-lg">
-                    <section class="dt-card" aria-labelledby="estado-titulo">
-                        <div class="dt-card__body stack">
-                            <h2 id="estado-titulo">Estado</h2>
-                            <ol class="stack">
-                                <li th:each="p : ${pasos}" class="row" th:attr="aria-current=${p.actual ? 'step' : null}">
-                                    <span th:class="${p.completo ? (p.nombre == 'Entrega fallida' ? 'text-danger' : 'text-primary') : 'text-muted'}">
-                                        <th:block th:replace="~{fragments/icon :: icono(nombre=${p.completo ? (p.nombre == 'Entrega fallida' ? 'x' : 'check-circle') : 'clock'}, tamano=22, grosor=${null}, titulo=${null}, clase=${null})}"/>
-                                    </span>
-                                    <span th:class="${p.actual ? 'text-label' : (p.completo ? 'text-body-sm' : 'text-body-sm text-muted')}" th:text="${p.nombre}">En depósito</span>
-                                    <span class="sr-only" th:text="${p.completo ? '(completado)' : '(pendiente)'}">(completado)</span>
-                                </li>
-                            </ol>
-                        </div>
-                    </section>
-
                     <section class="dt-card" aria-labelledby="historial-titulo">
                         <div class="dt-card__body stack">
                             <h2 id="historial-titulo">Historial de estados</h2>

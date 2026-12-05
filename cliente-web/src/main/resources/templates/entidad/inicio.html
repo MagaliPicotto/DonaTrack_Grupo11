@@ -37,14 +37,14 @@
                                   subtitulo='Cuando llegue, confirmá la recepción con una foto.', contador=${#lists.size(entregasEnCamino)}, tonoContador='orange')}"/>
                         <div th:each="d : ${entregasEnCamino}" class="dt-item">
                             <div class="dt-item__text">
-                                <div class="dt-item__title" th:text="${d.cantidad + ' ' + d.unidad + ' · ' + d.nombre}">25 kits · Artículos de higiene</div>
-                                <div class="dt-item__meta" th:text="${d.codigo + ' • ' + d.fecha}">DT-2026-033 • 11/11/2026</div>
+                                <div class="dt-item__title" th:text="${d.nombre + ' · ' + d.cantidad + ' ' + d.unidad}">Artículos de higiene · 25 kits</div>
+                                <div class="dt-item__meta" th:text="${d.subcategoria + ' • ' + d.fecha + ' • ' + d.codigo}">Kits • 11/11/2026 • D-1A2B3C4D</div>
                             </div>
                             <div class="dt-item__action row wrap">
                                 <th:block th:replace="~{fragments/button :: boton(texto='Seguimiento', variante='outline', icono='map-pin',
-                                          href=@{/entidad/seguimiento/{c}(c=${d.codigo})}, ariaLabel=${'Ver seguimiento de ' + d.codigo})}"/>
+                                          href=@{/entidad/seguimiento/{c}(c=${d.codigo})}, ariaLabel=${'Ver seguimiento de ' + d.nombre})}"/>
                                 <th:block th:replace="~{fragments/button :: boton(texto='La recibimos', icono='check',
-                                          href=@{/entidad/donaciones/{c}/recepcion(c=${d.codigo})}, ariaLabel=${'Confirmar recepción de ' + d.codigo})}"/>
+                                          href=@{/entidad/donaciones/{c}/recepcion(c=${d.codigo})}, ariaLabel=${'Confirmar recepción de ' + d.nombre})}"/>
                             </div>
                         </div>
                         <th:block th:if="${#lists.isEmpty(entregasEnCamino)}">
