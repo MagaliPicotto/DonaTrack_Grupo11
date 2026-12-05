@@ -676,11 +676,13 @@ async function cargar() {
   await hoy();
   await avanzarMisiones();
   await correrFechas(HOY); // no corre nada: hoy queda hoy
+  // Postgres está en UTC y la aplicación guarda la hora argentina: «ahora» se toma en la hora de Argentina.
+  const AHORA_AR = "(now() at time zone 'America/Argentina/Buenos_Aires')";
   // Fecha de alta de las necesidades: el seed las carga todas juntas (hoy). Las recurrentes toman el inicio de su
   // primer período y las extraordinarias algún día desde el arranque simulado; ninguna queda en el futuro.
-  await pgCliente.query(`update donaciones.necesidad n set fecha_alta = least(now() - interval '1 hour',
+  await pgCliente.query(`update donaciones.necesidad n set fecha_alta = least(${AHORA_AR} - interval '1 hour',
     coalesce((select min(p.inicio_periodo) from donaciones.periodo_necesidad p where p.id_necesidad = n.id_necesidad)::timestamp,
-      $1::timestamp + random() * (now() - $1::timestamp)) + random() * interval '2 days')`, [ymd(INICIO)]);
+      $1::timestamp + random() * (${AHORA_AR} - $1::timestamp)) + random() * interval '2 days')`, [ymd(INICIO)]);
   // n8n está apagado durante el seed: las publicaciones de hitos quedaron con error y no son reales.
   await pgCliente.query('delete from incentivos.publicacion_hito');
   await pgCliente.query(`update donaciones.donante d set ultima_interaccion = sub.ultima from (
