@@ -76,6 +76,13 @@ class PaginasPublicasTest extends PublicoMvcTestBase {
     }
 
     @Test
+    void navbarArrancaConInicioYLoMarcaEnLaLanding() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(content().string(matchesRegex(
+                        "(?s).*class=\"dt-nav__link is-active\"\\s+href=\"/\"\\s+aria-current=\"page\"[^>]*>\\s*Inicio.*Mapa de donaciones.*")));
+    }
+
+    @Test
     void mapaIncluyeElJsonDeLosPuntosYLaListaAlternativa() throws Exception {
         mockMvc.perform(get("/mapa"))
                 .andExpect(status().isOk())
