@@ -332,6 +332,19 @@ function dtUbicarFlotante(flotante, ancla, lado, mismoAncho) {
   });
 })();
 
+/* Unidad pegada al input (fragments/input con unidad, unidadDe y unidades): cambia según la opción elegida en el select. */
+(function () {
+  document.querySelectorAll('[data-dt-unidad-de]').forEach(function (etiqueta) {
+    var select = document.getElementById(etiqueta.getAttribute('data-dt-unidad-de'));
+    var unidades = JSON.parse(etiqueta.getAttribute('data-dt-unidades') || '{}');
+    if (!select) return;
+    var inicial = etiqueta.textContent;
+    function aplicar() { etiqueta.textContent = unidades[select.value] || inicial; }
+    select.addEventListener('change', aplicar);
+    aplicar();
+  });
+})();
+
 /* Tooltips de ayuda (fragments/tooltip): la burbuja tiene posición fija (no la recorta ninguna tarjeta) y se ubica
    arriba del "?" al pasar el mouse, al enfocarlo o al tocarlo. Tocar el "?" la abre en el celular; Esc o tocar afuera
    la cierra. */

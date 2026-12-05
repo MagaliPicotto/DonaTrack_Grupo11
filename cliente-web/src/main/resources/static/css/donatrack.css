@@ -331,6 +331,9 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 .dt-inputwrap { position: relative; width: 100%; }
 .dt-inputwrap.has-icon .dt-input { padding-left: 40px; }
 .dt-inputwrap.has-suffix .dt-input { padding-right: 44px; }
+.dt-inputwrap.has-unidad { display: flex; }
+.dt-inputwrap.has-unidad .dt-input { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.dt-inputwrap__unidad { display: inline-flex; align-items: center; justify-content: center; min-width: 88px; padding: 0 16px; border-radius: 0 var(--radius-md) var(--radius-md) 0; background: var(--primary); color: var(--on-primary); font: 500 14px/20px var(--font-sans); white-space: nowrap; }
 .dt-inputwrap__icon { position: absolute; left: 14px; top: 14px; color: var(--ink-muted); pointer-events: none; }
 .dt-inputwrap__suffix { position: absolute; right: 4px; top: 0; height: 100%; display: flex; align-items: center; }
 .dt-inputwrap__toggle { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 0; background: transparent; color: var(--ink-muted); border-radius: var(--radius-sm); }

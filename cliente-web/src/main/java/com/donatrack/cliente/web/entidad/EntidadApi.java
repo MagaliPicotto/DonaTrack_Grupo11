@@ -214,7 +214,21 @@ public class EntidadApi {
         return tipo.charAt(0) + tipo.substring(1).toLowerCase();
     }
 
-    private static String etiquetaUnidad(String unidad) {
+    /** Unidad de cada subcategoría (nombre → kg, litros, unidades…) en JSON, para mostrarla junto a la cantidad. */
+    public String unidadesSubcategoriasJson() {
+        java.util.Map<String, String> unidades = new java.util.TreeMap<>();
+        try {
+            JsonNode todas = donaciones.sinAviso().getRequest("/subcategorias", null, JsonNode.class);
+            if (todas != null && todas.isArray()) {
+                todas.forEach(s -> unidades.put(s.path("nombre").asText(), etiquetaUnidad(texto(s, "unidadMedida"))));
+            }
+        } catch (com.donatrack.cliente.conexiones.errores.ConexionException e) {
+            // sin unidades: el input muestra «Unidad»
+        }
+        return new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(unidades).toString();
+    }
+
+    static String etiquetaUnidad(String unidad) {
         if (unidad == null) {
             return "unidades";
         }

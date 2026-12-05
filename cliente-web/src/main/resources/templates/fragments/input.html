@@ -10,19 +10,23 @@
     invalido      true = borde de error.
     obligatorio   true = atributo required.
     deshabilitado true = deshabilitado.
+    unidad        Texto pegado a la derecha del input, en verde (ej.: kg). Con unidadDe (id de un select) y unidades
+                  (JSON valor → unidad) cambia al elegir otra opción en ese select.
   entradaPassword agrega el botón de mostrar / ocultar contraseña (necesita /js/donatrack.js, ya cargado en el layout).
 -->
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<div th:fragment="entrada" th:class="${'dt-inputwrap' + (icono != null ? ' has-icon' : '')}">
+<div th:fragment="entrada" th:class="${'dt-inputwrap' + (icono != null ? ' has-icon' : '') + (unidad != null ? ' has-unidad' : '')}">
     <th:block th:if="${icono != null}">
         <th:block th:replace="~{fragments/icon :: icono(nombre=${icono}, tamano=16, grosor=${null}, titulo=${null}, clase='dt-inputwrap__icon')}"/>
     </th:block>
     <input th:type="${tipo ?: 'text'}" th:id="${id}" th:name="${nombre}" th:value="${valor}" th:placeholder="${placeholder}"
            th:required="${obligatorio == true}" th:disabled="${deshabilitado == true}"
            th:class="${'dt-input' + (invalido == true ? ' is-invalid' : '')}"
-           th:attr="autocomplete=${autocomplete},aria-invalid=${invalido == true ? 'true' : null}"/>
+           th:attr="autocomplete=${autocomplete},aria-invalid=${invalido == true ? 'true' : null},aria-describedby=${unidad != null ? id + '-unidad' : null}"/>
+    <span th:if="${unidad != null}" class="dt-inputwrap__unidad" th:id="${id + '-unidad'}" th:text="${unidad}"
+          th:attr="data-dt-unidad-de=${unidadDe},data-dt-unidades=${unidades}">kg</span>
 </div>
 
 <div th:fragment="entradaPassword" th:class="${'dt-inputwrap has-suffix' + (icono != null ? ' has-icon' : '')}">

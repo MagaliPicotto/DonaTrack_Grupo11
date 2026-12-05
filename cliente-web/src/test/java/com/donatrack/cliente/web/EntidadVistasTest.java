@@ -180,6 +180,15 @@ class EntidadVistasTest {
     }
 
     @Test
+    void laCantidadMuestraLaUnidadDeLaSubcategoriaPegadaAlInput() throws Exception {
+        when(api.unidadesSubcategoriasJson()).thenReturn("{\"Arroz\":\"kg\"}");
+        pagina("/entidad/necesidades/nueva")
+                .andExpect(content().string(containsString("class=\"dt-inputwrap__unidad\"")))
+                .andExpect(content().string(containsString("data-dt-unidad-de=\"subcategoria-necesidad\"")))
+                .andExpect(content().string(containsString("data-dt-unidades=\"{&quot;Arroz&quot;:&quot;kg&quot;}\"")));
+    }
+
+    @Test
     void elAvisoDelResultadoFlotaYSeCierraSolo() throws Exception {
         mockMvc.perform(get("/entidad/necesidades").with(como("ENTIDAD_BENEFICIARIA"))
                         .flashAttr("avisoTono", "success").flashAttr("avisoTitulo", "Necesidad «Mesas» registrada."))

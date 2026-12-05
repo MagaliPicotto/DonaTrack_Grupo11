@@ -27,7 +27,7 @@
                                       control=~{fragments/input :: entrada(id='descripcion', nombre='descripcion', valor=${necesidad.descripcion}, obligatorio=true)})}"/>
                             <th:block th:replace="~{fragments/field :: campo(etiqueta='Cantidad objetivo', tooltip='En las recurrentes, el cambio aplica al período actual y a los siguientes.', paraId='cantidad', requerido=true,
                                       ayuda=${'Ya se cubrieron ' + necesidad.cubierta + ' ' + necesidad.unidad + '.'},
-                                      control=~{fragments/input :: entrada(id='cantidad', nombre='cantidad', tipo='number', valor=${necesidad.solicitada}, obligatorio=true)})}"/>
+                                      control=~{fragments/input :: entrada(id='cantidad', nombre='cantidad', tipo='number', valor=${necesidad.solicitada}, obligatorio=true, unidad=${necesidad.unidad})})}"/>
                             <th:block th:if="${recurrente}">
                                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Frecuencia', tooltip='Si la cambiás, rige desde ahora y se recalcula el fin del período actual.', paraId='periodo', requerido=true,
                                           control=~{fragments/select :: seleccion(id='periodo', nombre='periodo', opciones=${periodos}, valor=${necesidad.tipoPeriodo}, obligatorio=true)})}"/>
