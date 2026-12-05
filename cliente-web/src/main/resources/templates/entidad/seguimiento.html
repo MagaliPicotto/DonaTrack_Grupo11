@@ -30,13 +30,14 @@
                 <section class="section">
                     <article class="dt-card">
                         <div class="dt-card__body stack">
-                            <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='map-pin', tono='info', titulo='Camiones en camino',
-                                      subtitulo='Ubicación según la última entrega que cerró cada camión en su ruta de hoy.')}"/>
-                            <div id="mapa-seguimiento" style="height: 360px; border-radius: 12px;" role="region"
-                                 aria-label="Mapa con la ubicación de los camiones"></div>
-                            <p class="text-body-sm text-muted" data-mapa-sin-datos="true" hidden="hidden">
-                                Todavía no hay ubicación para estos camiones.
+                            <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='map-pin', tono='info', titulo='Recorrido del camión',
+                                      subtitulo='Recorrido de hoy de cada camión: el 0 es el depósito y los números, las paradas en orden (llenas las que ya pasó). El camión está en la última por la que pasó.')}"/>
+                            <div id="mapa-rutas" class="rutas-mapa" role="region"
+                                 aria-label="Mapa con el recorrido de hoy de los camiones"></div>
+                            <p class="text-body-sm text-muted" data-rutas-sin-mapa="true" hidden="hidden">
+                                Todavía no hay recorrido para mostrar en el mapa.
                             </p>
+                            <ul class="rutas-leyenda" aria-label="Referencias del mapa" data-rutas-leyenda="true"></ul>
                         </div>
                     </article>
                 </section>
@@ -52,8 +53,10 @@
                                 <div class="row"><p class="text-body-sm" th:text="${'Última actualización: ' + s.ultimaActualizacion}">Última actualización: 2026-11-13 10:20</p><th:block th:replace="~{fragments/tooltip :: ayuda(texto='Es el último cambio de estado de la donación. La ubicación del camión es la de la última entrega que cerró en su ruta de hoy.')}"/></div>
                                 <p class="text-body-sm text-muted" th:if="${s.latitud == null}">Sin ubicación por ahora.</p>
                                 <div class="row wrap">
-                                    <th:block th:replace="~{fragments/button :: boton(texto='Confirmar recepción', variante='primary', tamano='sm', icono='check',
+                                    <th:block th:replace="~{fragments/button :: boton(texto='La recibimos', variante='primary', tamano='sm', icono='check',
                                               href=@{/entidad/donaciones/{c}/recepcion(c=${s.codigo})})}"/>
+                                    <th:block th:replace="~{fragments/button :: boton(texto='No la recibimos', variante='ghost', tamano='sm',
+                                              href=@{/entidad/donaciones/{c}/recepcion(c=${s.codigo}, modo='no-recibida')})}"/>
                                 </div>
                             </div>
                         </article>
@@ -66,13 +69,10 @@
     <th:block th:replace="~{areas/comunes :: pie}"/>
 
     <script th:inline="javascript">
-        window.seguimientoCamiones = {
-            camiones: /*[[${seguimientos}]]*/ [],
-            entidad: /*[[${entidad}]]*/ {}
-        };
+        window.rutasAdmin = /*[[${datosMapa}]]*/ [];
     </script>
     <script th:src="@{/vendor/leaflet/leaflet.js}" defer></script>
-    <script th:src="@{/js/seguimiento-camiones.js}" defer></script>
+    <script th:src="@{/js/admin/rutas.js}" defer></script>
 </div>
 </body>
 </html>

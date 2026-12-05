@@ -140,7 +140,9 @@ public class EntidadController {
         agregarNavegacion(model, "donaciones");
         model.addAttribute("donacion", donacion);
         model.addAttribute("entidad", api.datosEntidad());
-        model.addAttribute("seguimientos", api.seguimientos(enCamino));
+        List<EntidadApi.Seguimiento> seguimientos = api.seguimientos(enCamino);
+        model.addAttribute("seguimientos", seguimientos);
+        model.addAttribute("datosMapa", api.mapaRutas(seguimientos));
         model.addAttribute("pasosSeguimiento", List.of("Asignada", "Lista para entrega", "En tránsito", "Entregada"));
         String ruta = donacion == null ? "/entidad/seguimiento" : "/entidad/seguimiento/" + donacion.codigo();
         model.addAttribute("migas", List.of(

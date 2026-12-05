@@ -1010,8 +1010,23 @@ public class AdminApiRest implements AdminApi {
                 .flatMap(r -> java.util.stream.StreamSupport.stream(r.path("paradas").spliterator(), false))
                 .flatMap(p -> java.util.stream.StreamSupport.stream(p.path("idsDonaciones").spliterator(), false))
                 .map(JsonNode::asText).distinct().toList());
+        return rutasDeLista(lista, fecha, entidadPorDonacion);
+    }
+
+    /**
+     * Rutas armadas desde la respuesta de GET /rutas?fecha= (las sin paradas no van). También las usa el seguimiento
+     * de la entidad y del donante (sin nombres de entidades: las paradas quedan con su dirección).
+     */
+    public static List<AdminDatos.RutaDetalle> rutasDeLista(JsonNode lista, LocalDate fecha,
+                                                            Map<String, String> entidadPorDonacion) {
         List<AdminDatos.RutaDetalle> rutas = new ArrayList<>();
-        for (JsonNode r : conParadas) {
+        if (lista == null || !lista.isArray()) {
+            return rutas;
+        }
+        for (JsonNode r : lista) {
+            if (r.path("paradas").size() == 0) {
+                continue;
+            }
             List<AdminDatos.ParadaRuta> paradas = new ArrayList<>();
             for (JsonNode p : r.path("paradas")) {
                 paradas.add(parada(p.path("orden").asInt(paradas.size() + 1), p.path("direccionEntrega"),

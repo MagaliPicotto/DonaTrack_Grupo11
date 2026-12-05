@@ -48,9 +48,10 @@ public class RutaController {
 
     /**
      * Todas las rutas de una fecha, ya armadas (ubicación de cada camión y sus paradas con dirección, estado y
-     * donaciones): GET /rutas?fecha=. Solo administración: el chofer consulta únicamente la suya.
+     * donaciones): GET /rutas?fecha=. Administración, y la entidad y el donante para el mapa de seguimiento (la ruta
+     * del camión que lleva sus donaciones). El chofer consulta únicamente la suya.
      */
-    @Roles(Rol.ADMIN)
+    @Roles({ Rol.ADMIN, Rol.DONANTE, Rol.ENTIDAD_BENEFICIARIA })
     @GetMapping(params = "!patente")
     public ResponseEntity<String> obtenerRutasDelDia(@RequestParam String fecha) {
         return enrutadorRuta.obtenerRutasDelDia(fecha);

@@ -114,7 +114,9 @@ public class DonanteController {
     private String seguimiento(Model model, List<Donacion> enCamino, Donacion donacion) {
         agregarNavegacion(model);
         model.addAttribute("donacion", donacion);
-        model.addAttribute("seguimientos", api.seguimientos(enCamino));
+        List<DonanteApi.Seguimiento> seguimientos = api.seguimientos(enCamino);
+        model.addAttribute("seguimientos", seguimientos);
+        model.addAttribute("datosMapa", api.mapaRutas(seguimientos));
         List<EnlaceNav> migas = new ArrayList<>(List.of(
                 new EnlaceNav("Inicio", "/donante", false),
                 new EnlaceNav("Mis donaciones", "/donante/donaciones", false)));

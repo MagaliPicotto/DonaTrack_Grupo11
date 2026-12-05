@@ -56,7 +56,8 @@
                             </div>
                             <div class="row wrap" th:if="${donacion.estado == 'transito'}">
                                 <th:block th:replace="~{fragments/button :: boton(texto='Ver seguimiento', variante='outline', icono='map-pin', href=@{/entidad/seguimiento/{c}(c=${donacion.codigo})})}"/>
-                                <th:block th:replace="~{fragments/button :: boton(texto='Confirmar recepción', icono='check', href=@{/entidad/donaciones/{c}/recepcion(c=${donacion.codigo})})}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='La recibimos', icono='check', href=@{/entidad/donaciones/{c}/recepcion(c=${donacion.codigo})})}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='No la recibimos', variante='ghost', href=@{/entidad/donaciones/{c}/recepcion(c=${donacion.codigo}, modo='no-recibida')})}"/>
                             </div>
                         </div>
                     </section>

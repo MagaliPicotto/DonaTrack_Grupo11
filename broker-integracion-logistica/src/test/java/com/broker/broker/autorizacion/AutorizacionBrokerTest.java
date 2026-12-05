@@ -95,22 +95,26 @@ class AutorizacionBrokerTest {
     void rutasDelDia_soloAdmin_yElChoferSigueViendoLaSuya() throws Exception {
         usuario("jwt-admin", Rol.ADMIN);
         usuario("jwt-chofer", Rol.CHOFER);
+        usuario("jwt-entidad", Rol.ENTIDAD_BENEFICIARIA);
         when(enrutadorRuta.obtenerRutasDelDia("2026-12-01")).thenReturn(ResponseEntity.ok("[]"));
         when(enrutadorRuta.obtenerRuta("AA123BB", "2026-12-01")).thenReturn(ResponseEntity.ok("{}"));
         camionConChoferes("u-CHOFER");
 
-        // Sin patente: todas las rutas del día, solo para administración.
+        // Sin patente: todas las rutas del día, para administración (y el seguimiento de entidad y donante), no el chofer.
         mvc.perform(get("/api/rutas").servletPath("/api").header("Authorization", "Bearer jwt-admin")
                 .param("fecha", "2026-12-01"))
             .andExpect(status().isOk());
         mvc.perform(get("/api/rutas").servletPath("/api").header("Authorization", "Bearer jwt-chofer")
                 .param("fecha", "2026-12-01"))
             .andExpect(status().isForbidden());
+        mvc.perform(get("/api/rutas").servletPath("/api").header("Authorization", "Bearer jwt-entidad")
+                .param("fecha", "2026-12-01"))
+            .andExpect(status().isOk());
         // Con patente: la ruta de un camión, igual que antes.
         mvc.perform(get("/api/rutas").servletPath("/api").header("Authorization", "Bearer jwt-chofer")
                 .param("patente", "AA123BB").param("fecha", "2026-12-01"))
             .andExpect(status().isOk());
-        org.mockito.Mockito.verify(enrutadorRuta).obtenerRutasDelDia("2026-12-01");
+        org.mockito.Mockito.verify(enrutadorRuta, org.mockito.Mockito.times(2)).obtenerRutasDelDia("2026-12-01");
         org.mockito.Mockito.verify(enrutadorRuta).obtenerRuta("AA123BB", "2026-12-01");
     }
 

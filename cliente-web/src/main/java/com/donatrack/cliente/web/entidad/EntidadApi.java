@@ -398,6 +398,12 @@ public class EntidadApi {
         return resultado;
     }
 
+    /** Ruta completa de hoy de los camiones que llevan estas entregas (mismo mapa que el admin). */
+    public List<java.util.Map<String, Object>> mapaRutas(List<Seguimiento> seguimientos) {
+        return com.donatrack.cliente.web.MapaRutasCamiones.de(broker,
+                seguimientos.stream().map(Seguimiento::patente).toList());
+    }
+
     /** Patente del camión que lleva la donación (broker); null si todavía no está en una entrega. */
     private String patenteDe(String idDonacion) {
         try {

@@ -183,6 +183,12 @@ public class DonanteApi {
      * Camión de cada donación en traslado (broker → logística) y su ubicación. La "última actualización" es el
      * último cambio de estado de la donación (logística no informa otra).
      */
+    /** Ruta completa de hoy de los camiones que llevan estas donaciones (mismo mapa que el admin). */
+    public List<java.util.Map<String, Object>> mapaRutas(List<Seguimiento> seguimientos) {
+        return com.donatrack.cliente.web.MapaRutasCamiones.de(broker,
+                seguimientos.stream().map(Seguimiento::patente).toList());
+    }
+
     public List<Seguimiento> seguimientos(List<Donacion> enTraslado) {
         // El historial de las que no lo traen, todas en un solo pedido (antes, uno por donación).
         Map<String, List<EventoHistorial>> historiales = historiales(enTraslado.stream()

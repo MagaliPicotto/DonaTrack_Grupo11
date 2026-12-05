@@ -40,11 +40,15 @@
                                 <div class="dt-item__title" th:text="${d.nombre + ' · ' + d.cantidad + ' ' + d.unidad}">Artículos de higiene · 25 kits</div>
                                 <div class="dt-item__meta" th:text="${d.subcategoria + ' • ' + d.fecha + ' • ' + d.codigo}">Kits • 11/11/2026 • D-1A2B3C4D</div>
                             </div>
-                            <div class="dt-item__action row wrap">
-                                <th:block th:replace="~{fragments/button :: boton(texto='Seguimiento', variante='outline', icono='map-pin',
+                            <div class="dt-item__action stack-sm">
+                                <div class="row wrap">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='La recibimos', tamano='sm', icono='check',
+                                              href=@{/entidad/donaciones/{c}/recepcion(c=${d.codigo})}, ariaLabel=${'Confirmar recepción de ' + d.nombre})}"/>
+                                    <th:block th:replace="~{fragments/button :: boton(texto='No la recibimos', variante='ghost', tamano='sm',
+                                              href=@{/entidad/donaciones/{c}/recepcion(c=${d.codigo}, modo='no-recibida')}, ariaLabel=${'Informar que no se recibió ' + d.nombre})}"/>
+                                </div>
+                                <th:block th:replace="~{fragments/button :: boton(texto='Seguimiento', variante='outline', tamano='sm', icono='map-pin', bloque=true,
                                           href=@{/entidad/seguimiento/{c}(c=${d.codigo})}, ariaLabel=${'Ver seguimiento de ' + d.nombre})}"/>
-                                <th:block th:replace="~{fragments/button :: boton(texto='La recibimos', icono='check',
-                                          href=@{/entidad/donaciones/{c}/recepcion(c=${d.codigo})}, ariaLabel=${'Confirmar recepción de ' + d.nombre})}"/>
                             </div>
                         </div>
                         <th:block th:if="${#lists.isEmpty(entregasEnCamino)}">
