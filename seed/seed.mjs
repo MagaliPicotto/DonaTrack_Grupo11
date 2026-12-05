@@ -532,8 +532,9 @@ async function recorrer(patente, { paradas = Infinity, fallidas = 0.07, finaliza
   let hechas = 0;
   while (hechas < paradas) {
     const entrega = await http('GET', `${SERV.brk}/rutas/siguiente`, { token: await tokenChofer(patente), query: { patente, fecha }, ok: [200, 204] });
-    await informarNoRecibidas(); // el camión ya dejó atrás la parada anterior
+    // Sin próxima parada el camión sigue en la última: esas se informan después de finalizar.
     if (!entrega) break;
+    await informarNoRecibidas(); // el camión ya dejó atrás la parada anterior
     hechas++;
     const idDonacion = entrega.carga?.[0]?.id;
     if (!idDonacion) continue;
@@ -559,8 +560,8 @@ async function recorrer(patente, { paradas = Infinity, fallidas = 0.07, finaliza
   if (finalizar) {
     await http('GET', `${SERV.brk}/rutas/siguiente`, { token: await tokenChofer(patente), query: { patente, fecha }, ok: [200, 204] });
     await http('POST', `${SERV.brk}/rutas/finalizar`, { token: await tokenChofer(patente), query: { patente, fecha }, ok: [200, 204, 409] });
+    await informarNoRecibidas();
   }
-  await informarNoRecibidas();
   return fallidasDelDia;
 }
 
