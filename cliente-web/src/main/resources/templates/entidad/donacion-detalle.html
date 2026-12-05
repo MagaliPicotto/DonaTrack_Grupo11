@@ -36,6 +36,19 @@
                         </div>
                     </section>
 
+                </div>
+
+                <div class="stack-lg">
+                    <section class="dt-card" aria-labelledby="historial-titulo">
+                        <div class="dt-card__body stack">
+                            <h2 id="historial-titulo">Historial de estados</h2>
+                            <th:block th:replace="~{fragments/linea-tiempo :: lineaTiempo(eventos=${historial})}"/>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div class="grid grid-2 section">
                     <section class="dt-card" th:if="${entrega.camion != null}" aria-labelledby="camion-titulo">
                         <div class="dt-card__body stack">
                             <h2 id="camion-titulo">Camión y datos de entrega</h2>
@@ -71,16 +84,6 @@
                             </ol>
                         </div>
                     </section>
-                </div>
-
-                <div class="stack-lg">
-                    <section class="dt-card" aria-labelledby="historial-titulo">
-                        <div class="dt-card__body stack">
-                            <h2 id="historial-titulo">Historial de estados</h2>
-                            <th:block th:replace="~{fragments/linea-tiempo :: lineaTiempo(eventos=${historial})}"/>
-                        </div>
-                    </section>
-                </div>
             </div>
         </div>
     </main>
