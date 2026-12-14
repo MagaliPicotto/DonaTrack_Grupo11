@@ -39,7 +39,7 @@ class PublicacionInsigniaE2ETest {
                 {"nombre":"Alimentos%s"}
                 """.formatted(sufijo)), 201);
         exigir(enviar("POST", DONACIONES + "/categorias/Alimentos" + sufijo + "/subcategorias", """
-                {"nombre":"%s","unidadMedida":"UNIDAD"}
+                {"nombre":"%s","unidadMedida":"UNIDAD","datoRequerido":"VENCIMIENTO"}
                 """.formatted(subcategoria)), 201);
         String idDonante = exigir(enviar("POST", DONACIONES + "/donantes", """
                 {
