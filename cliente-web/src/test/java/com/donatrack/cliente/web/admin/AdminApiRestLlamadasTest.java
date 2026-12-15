@@ -48,67 +48,140 @@ class AdminApiRestLlamadasTest {
         servidor.close();
     }
 
+    /** Una donación como la devuelve la query GraphQL del admin. */
     private static String fallida(String id, String motivo) {
-        return "{\"idDonacion\":\"" + id + "\",\"descripcionDonacion\":\"Camperas\",\"estado\":\"ENTREGA_FALLIDA\","
-                + "\"fecha\":\"2026-11-01\",\"razonSocialEntidad\":\"Comedor Norte\""
-                + (motivo == null ? "" : ",\"motivoEntregaFallida\":\"" + motivo + "\"") + "}";
+        return "{\"id\":\"" + id + "\",\"descripcion\":\"Camperas\",\"estado\":\"ENTREGA_FALLIDA\","
+                + "\"fecha\":\"2026-11-01\",\"donante\":{\"id\":\"d1\",\"nombre\":\"Ana Pérez\"},"
+                + "\"asignacion\":{\"entidad\":{\"razonSocial\":\"Comedor Norte\"}},"
+                + "\"motivoEntregaFallida\":" + (motivo == null ? "null" : "\"" + motivo + "\"") + "}";
+    }
+
+    private static String pagina(int totalPaginas, int totalElementos, String... donaciones) {
+        return "{\"donaciones\":{\"totalPaginas\":" + totalPaginas + ",\"totalElementos\":" + totalElementos
+                + ",\"contenido\":[" + String.join(",", donaciones) + "]}}";
     }
 
     // ------------------------------------------------------------ entregas fallidas
 
     @Test
-    void fallidas_elMotivoVieneEnElListado_sinPedirElHistorialDeCadaUna() {
-        servidor.responder("GET", "/api/donaciones-independientes", 200, JSON, "{\"contenido\":["
-                + fallida("11111111-1111-1111-1111-111111111111", "Nadie respondió") + ","
-                + fallida("22222222-2222-2222-2222-222222222222", "Dirección incorrecta")
-                + "],\"totalPaginas\":1,\"totalElementos\":2}");
+    void entregaFallidaDelAdmin_vaPorElMismoCaminoQueLaEntidad() {
+        String id = "11111111-1111-1111-1111-111111111111";
+        servidor.responder("POST", "/api/donaciones-independientes/" + id + "/no-recibida", 200, JSON, "[\"" + id + "\"]");
+
+        api.registrarEntregaFallida(id, "Nadie respondió");
+
+        // Así la entrega queda NO_RECIBIDA en logística y después se la puede devolver al depósito.
+        assertEquals(1, servidor.cantidad("POST", "/api/donaciones-independientes/" + id + "/no-recibida"));
+        assertTrue(servidor.ultima().cuerpo().contains("\"justificacion\":\"Nadie respondió\""), servidor.ultima().cuerpo());
+    }
+
+    @Test
+    void fallidas_elMotivoVieneEnElListado_unSoloPedido() {
+        servidor.responderGraphQl("AdminEntregasFallidas", pagina(1, 2,
+                fallida("11111111-1111-1111-1111-111111111111", "Nadie respondió"),
+                fallida("22222222-2222-2222-2222-222222222222", "Dirección incorrecta")));
 
         List<Donacion> fallidas = api.entregasFallidas();
 
         assertEquals(List.of("Nadie respondió", "Dirección incorrecta"),
                 fallidas.stream().map(Donacion::justificacion).toList());
-        assertEquals(1, servidor.cantidad("GET", "/api/donaciones-independientes"));
-        assertEquals(0, servidor.cantidad("GET", "/api/donaciones-independientes/11111111-1111-1111-1111-111111111111/historial"));
+        assertEquals("Comedor Norte", fallidas.get(0).entidad());
+        assertEquals("Ana Pérez", fallidas.get(0).donante());
+        assertEquals(1, servidor.cantidad("POST", "/api/graphql"));
+        assertTrue(servidor.ultima().cuerpo().contains("\"estado\":\"ENTREGA_FALLIDA\""), servidor.ultima().cuerpo());
     }
 
     @Test
-    void fallidas_conDonacionesAnteriorSinElCampo_buscaElMotivoEnElHistorial() {
-        String id = "11111111-1111-1111-1111-111111111111";
-        servidor.responder("GET", "/api/donaciones-independientes", 200, JSON,
-                "{\"contenido\":[" + fallida(id, null) + "],\"totalPaginas\":1,\"totalElementos\":1}");
-        servidor.responder("GET", "/api/donaciones-independientes/" + id + "/historial", 200, JSON, "[]");
+    void fallidas_masDeUnaPagina_lasPideTodas() {
+        servidor.responderGraphQl("\"pagina\":0", pagina(2, 2, fallida("11111111-1111-1111-1111-111111111111", "a")));
+        servidor.responderGraphQl("\"pagina\":1", pagina(2, 2, fallida("22222222-2222-2222-2222-222222222222", "b")));
 
-        api.entregasFallidas();
-
-        assertEquals(1, servidor.cantidad("GET", "/api/donaciones-independientes/" + id + "/historial"));
+        assertEquals(2, api.entregasFallidas().size());
+        assertEquals(2, servidor.cantidad("POST", "/api/graphql"));
     }
 
     @Test
     void panel_unaSolaPaginaDeFallidasConElTotal() {
-        servidor.responder("GET", "/api/donaciones-independientes", 200, JSON, "{\"contenido\":["
-                + fallida("11111111-1111-1111-1111-111111111111", "Nadie respondió")
-                + "],\"totalPaginas\":30,\"totalElementos\":30}");
+        servidor.responderGraphQl("AdminEntregasFallidas",
+                pagina(30, 30, fallida("11111111-1111-1111-1111-111111111111", "Nadie respondió")));
 
         AdminApi.Pagina<Donacion> pagina = api.entregasFallidas(5);
 
         assertEquals(30, pagina.totalElementos());
         assertEquals(1, pagina.contenido().size());
-        assertEquals(1, servidor.cantidad("GET", "/api/donaciones-independientes"));
-        assertTrue(servidor.ultima().consulta().contains("tamanio=5"));
+        assertEquals(1, servidor.cantidad("POST", "/api/graphql"));
+        assertTrue(servidor.ultima().cuerpo().contains("\"tamanio\":5"), servidor.ultima().cuerpo());
     }
 
     @Test
-    void panel_unaSolaPaginaDePendientesConElTotal() {
-        servidor.responder("GET", "/api/donaciones-independientes", 200, JSON, "{\"contenido\":["
-                + "{\"idDonacion\":\"33333333-3333-3333-3333-333333333333\",\"descripcionDonacion\":\"Arroz\",\"estado\":\"EN_DEPOSITO\",\"fecha\":\"2026-11-20\"}"
-                + "],\"totalPaginas\":12,\"totalElementos\":57}");
+    void panel_unaSolaPaginaDePendientesConElTotal_sinPedirLaEntidad() {
+        servidor.responderGraphQl("AdminPendientesDeAsignar", pagina(12, 57,
+                "{\"id\":\"33333333-3333-3333-3333-333333333333\",\"descripcion\":\"Arroz\",\"estado\":\"EN_DEPOSITO\",\"fecha\":\"2026-11-20\"}"));
 
         AdminApi.Pagina<Donacion> pagina = api.pendientesDeAsignar(5);
 
         assertEquals(57, pagina.totalElementos());
         assertEquals(1, pagina.contenido().size());
-        assertEquals(1, servidor.cantidad("GET", "/api/donaciones-independientes"));
-        assertTrue(servidor.ultima().consulta().contains("estado=EN_DEPOSITO"));
+        String cuerpo = servidor.ultima().cuerpo();
+        assertTrue(cuerpo.contains("\"estado\":\"EN_DEPOSITO\""), cuerpo);
+        // Las pendientes no tienen entidad: sin pedirla, donaciones no busca las asignaciones.
+        assertTrue(!cuerpo.contains("asignacion"), cuerpo);
+    }
+
+    @Test
+    void cantidadDeFallidas_soloPideElTotal() {
+        servidor.responderGraphQl("AdminCantidadDonaciones", "{\"donaciones\":{\"totalElementos\":4}}");
+
+        assertEquals(4, api.cantidadEntregasFallidas());
+        assertTrue(!servidor.ultima().cuerpo().contains("contenido"), servidor.ultima().cuerpo());
+    }
+
+    // ------------------------------------------------------------ listado y detalle
+
+    @Test
+    void listado_mandaLosFiltrosYElOrdenComoVariables() {
+        servidor.responderGraphQl("AdminDonaciones", pagina(3, 41, fallida("11111111-1111-1111-1111-111111111111", null)));
+
+        AdminApi.Pagina<Donacion> pagina = api.donaciones(
+                new AdminApi.FiltroDonaciones("EN_DEPOSITO", "Ropa", "sin-vencimiento"),
+                new AdminApi.Orden("vencimiento", "desc"), 2, 20);
+
+        assertEquals(41, pagina.totalElementos());
+        assertEquals(3, pagina.totalPaginas());
+        assertEquals(2, pagina.numero());
+        String cuerpo = servidor.ultima().cuerpo();
+        assertTrue(cuerpo.contains("\"estado\":\"EN_DEPOSITO\""), cuerpo);
+        assertTrue(cuerpo.contains("\"categoria\":\"Ropa\""), cuerpo);
+        assertTrue(cuerpo.contains("\"sinVencimiento\":true"), cuerpo);
+        assertTrue(cuerpo.contains("\"campo\":\"VENCIMIENTO\""), cuerpo);
+        assertTrue(cuerpo.contains("\"direccion\":\"DESC\""), cuerpo);
+        assertTrue(cuerpo.contains("\"pagina\":2"), cuerpo);
+    }
+
+    @Test
+    void detalle_laDonacionYSuHistorialEnUnSoloPedido() {
+        String id = "11111111-1111-1111-1111-111111111111";
+        servidor.responderGraphQl("AdminDetalleDonacion", "{\"donacion\":{\"id\":\"" + id + "\",\"descripcion\":\"Camperas\","
+                + "\"estado\":\"ENTREGA_FALLIDA\",\"fecha\":\"2026-11-01\",\"historial\":["
+                + "{\"estado\":\"EN_DEPOSITO\",\"fecha\":\"2026-11-01T10:00:00\"},"
+                + "{\"estado\":\"ENTREGADO\",\"fecha\":\"2026-11-03T15:30:00\",\"patenteCamion\":\"AB123CD\"},"
+                + "{\"estado\":\"ENTREGA_FALLIDA\",\"fecha\":\"2026-11-04T09:00:00\",\"justificacion\":\"Nadie respondió\"}]}}");
+
+        AdminApi.DetalleDonacion detalle = api.detalle(id).orElseThrow();
+
+        assertEquals("Camperas", detalle.donacion().descripcion());
+        assertEquals(3, detalle.historial().size());
+        assertEquals("Camión AB123CD", detalle.historial().get(1).detalle());
+        assertEquals("Nadie respondió", detalle.historial().get(2).detalle());
+        assertEquals("04/11/2026 09:00", detalle.historial().get(2).fecha());
+        assertEquals(1, servidor.cantidad("POST", "/api/graphql"));
+    }
+
+    @Test
+    void donacionInexistente_vacio() {
+        servidor.responderGraphQl("AdminDonacion", "{\"donacion\":null}");
+
+        assertTrue(api.donacion("11111111-1111-1111-1111-111111111111").isEmpty());
     }
 
     // ------------------------------------------------------------ categorías
@@ -202,7 +275,7 @@ class AdminApiRestLlamadasTest {
         assertEquals(3, meses.get(4).cantidad());
         assertEquals(0, meses.get(0).cantidad());
         assertEquals(1, servidor.cantidad("GET", "/api/estadisticas/entregadas"));
-        assertEquals(0, servidor.cantidad("GET", "/api/donaciones-independientes"));
+        assertEquals(0, servidor.cantidad("POST", "/api/graphql"));
     }
 
     @Test
@@ -213,5 +286,30 @@ class AdminApiRestLlamadasTest {
 
         assertEquals(6, meses.size());
         assertEquals(6, servidor.cantidad("GET", "/api/donaciones-independientes"));
+    }
+
+    // ------------------------------------------------------------ bienes segmentados de una donación
+
+    private static String parte(String id, String subcategoria, String bienes) {
+        return "{\"idDonacion\":\"" + id + "\",\"idDonacionOriginal\":\"99999999-9999-9999-9999-999999999999\","
+                + "\"idDonante\":\"d1\",\"fecha\":\"2026-12-03\",\"categoria\":\"Alimentos\",\"subcategoria\":\"" + subcategoria
+                + "\",\"estado\":\"EN_DEPOSITO\",\"bienes\":[" + bienes + "]}";
+    }
+
+    @Test
+    void bienesDeLaDonacion_unSoloPedidoConLosBienesDeEsaDonacion() {
+        String id = "11111111-1111-1111-1111-111111111111";
+        servidor.responder("GET", "/api/donaciones-independientes/" + id, 200, JSON, parte(id, "Arroz",
+                "{\"descripcion\":\"Arroz largo\",\"cantidad\":20,\"unidad\":\"KILOGRAMO\",\"fechaVencimiento\":\"2027-01-10\",\"rutaFoto\":\"a.jpg\"},"
+                + "{\"descripcion\":\"Arroz integral\",\"cantidad\":1.5,\"unidad\":\"KILOGRAMO\",\"fechaVencimiento\":\"2027-01-10\"}"));
+
+        List<AdminApi.BienDonado> bienes = api.bienesDeLaDonacion(id);
+
+        assertEquals(List.of("Arroz largo", "Arroz integral"), bienes.stream().map(AdminApi.BienDonado::descripcion).toList());
+        assertEquals("20 kg", bienes.get(0).cantidadTexto());
+        assertEquals("Vence el 10/01/2027", bienes.get(0).extraTexto());
+        assertEquals("a.jpg", bienes.get(0).foto());
+        assertEquals(1, servidor.cantidad("GET", "/api/donaciones-independientes/" + id));
+        assertEquals(0, servidor.cantidad("GET", "/api/donaciones-independientes"));
     }
 }

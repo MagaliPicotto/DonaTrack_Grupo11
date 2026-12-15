@@ -41,15 +41,15 @@ class RankingPublicoApiRestTest {
     }
 
     @Test
-    void top3PideElMesActualConTresPosiciones() {
+    void top3PideElMesAnteriorConTresPosiciones() {
         servidor.responder("GET", "/api/ranking", 200, JSON, """
                 {"mes":11,"anio":2026,"posiciones":[
                  {"idPersona":"c0000000-0000-4000-8000-000000000001","nombre":"Lucia","categoria":"TRANSFORMADOR","posicion":1,"misionesCompletadas":7},
                  {"idPersona":"c0000000-0000-4000-8000-000000000002","nombre":"Ana","categoria":"SOSTENEDOR","posicion":2,"misionesCompletadas":5}]}""");
 
-        List<PosicionRanking> top3 = api.top3DelMes();
+        List<PosicionRanking> top3 = api.top3DelMesAnterior();
 
-        assertTrue(servidor.ultima().consulta().contains("mes=11"), servidor.ultima().consulta());
+        assertTrue(servidor.ultima().consulta().contains("mes=10"), servidor.ultima().consulta());
         assertTrue(servidor.ultima().consulta().contains("anio=2026"), servidor.ultima().consulta());
         assertTrue(servidor.ultima().consulta().contains("cantidadPosiciones=3"), servidor.ultima().consulta());
         assertEquals(2, top3.size());
@@ -61,13 +61,13 @@ class RankingPublicoApiRestTest {
     @Test
     void sinRankingGeneradoEnElMesDevuelveListaVacia() {
         // /api/ranking sin registrar => el servidor de prueba responde 404.
-        assertTrue(api.top3DelMes().isEmpty());
+        assertTrue(api.top3DelMesAnterior().isEmpty());
     }
 
     @Test
     void otraFallaDelServicioSeLanzaComoConexionException() {
         servidor.responder("GET", "/api/ranking", 500, JSON, "{}");
 
-        assertEquals(500, assertThrows(ConexionException.class, api::top3DelMes).getEstado());
+        assertEquals(500, assertThrows(ConexionException.class, api::top3DelMesAnterior).getEstado());
     }
 }

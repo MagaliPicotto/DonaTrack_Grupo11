@@ -329,6 +329,35 @@ class GestorDonacionesTest {
         assertThrows(ConflictoException.class, () -> gestor.modificarDescripcion(donacion.getId(), "Otra"));
     }
 
+    @Test
+    void iniciarTraslado_asignadaOLista_quedaEnTraslado() {
+        Donante donante = donanteHumano(7, "77777777");
+        gestor.agregarDonacion(donacionConUnBien(donante));
+        gestor.agregarDonacion(donacionConUnBien(donante));
+        List<DonacionIndependiente> segmentos = gestor.obtenerDonacionesIndependientes(donante, null, null);
+        DonacionIndependiente asignada = segmentos.get(0);
+        DonacionIndependiente lista = segmentos.get(1);
+        ((EnDeposito) asignada.estadoActual()).asignar(asignada);
+        ((EnDeposito) lista.estadoActual()).asignar(lista);
+        ((Asignado) lista.estadoActual()).planificarRuta(lista);
+
+        gestor.iniciarTraslado(List.of(asignada.getId(), lista.getId()));
+
+        assertInstanceOf(EnTraslado.class, asignada.estadoActual());
+        assertInstanceOf(EnTraslado.class, lista.estadoActual());
+    }
+
+    @Test
+    void iniciarTraslado_enDeposito_noCambia() {
+        Donante donante = donanteHumano(8, "88888888");
+        gestor.agregarDonacion(donacionConUnBien(donante));
+        DonacionIndependiente enDeposito = gestor.obtenerDonacionesIndependientes(donante, null, null).get(0);
+
+        gestor.iniciarTraslado(List.of(enDeposito.getId()));
+
+        assertInstanceOf(EnDeposito.class, enDeposito.estadoActual());
+    }
+
     private DonacionIndependiente donacionEnTraslado(Contacto contacto) {
         PersonaHumana persona = personaHumana("12345678");
         persona.agregarContacto(contacto);
@@ -488,6 +517,12 @@ class GestorDonacionesTest {
 
             @Override
             public List<com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion> historial(UUID idDonacion) {
+                throw new UnsupportedOperationException("No se usa en estos tests");
+            }
+
+            @Override
+            public java.util.Map<UUID, List<com.donaciones.serviciodonacionesydonantes.donaciones.models.EstadoDonacion>> historiales(
+                    java.util.Collection<UUID> idsDonaciones) {
                 throw new UnsupportedOperationException("No se usa en estos tests");
             }
         };

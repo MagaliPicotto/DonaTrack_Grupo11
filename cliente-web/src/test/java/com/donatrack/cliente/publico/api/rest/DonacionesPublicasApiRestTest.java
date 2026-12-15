@@ -1,6 +1,7 @@
 package com.donatrack.cliente.publico.api.rest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -33,21 +34,19 @@ class DonacionesPublicasApiRestTest {
     private static final String PUBLICA = "http://localhost:8080/api";
     private static final Clock HOY = Clock.fixed(Instant.parse("2026-11-13T12:00:00Z"), ZoneOffset.UTC);
 
+    // Como las devuelve la query GraphQL donaciones (solo los campos que pide la landing).
     private static final String DONACION_VIEJA = """
-            {"idDonacion":"a0000000-0000-4000-8000-000000000001","descripcionDonacion":"Leche","categoria":"Alimentos",
-             "subcategoria":"Lacteos","cantidadTotal":20.0,"estado":"ENTREGADO","fecha":"2026-10-01",
-             "fechaAsignacion":"2026-10-20","idEntidad":"b0000000-0000-4000-8000-000000000001",
-             "razonSocialEntidad":"Comedor Sol","fotoRecepcion":"vieja.jpg","bienes":[{"unidad":"litros","cantidad":20.0}]}""";
+            {"id":"a0000000-0000-4000-8000-000000000001","descripcion":"Leche","categoria":"Alimentos",
+             "subcategoria":"Lacteos","cantidadTotal":20.0,"fotoRecepcion":"vieja.jpg","bienes":[{"unidad":"litros"}],
+             "asignacion":{"fecha":"2026-10-20","entidad":{"id":"b0000000-0000-4000-8000-000000000001","razonSocial":"Comedor Sol"}}}""";
     private static final String DONACION_NUEVA = """
-            {"idDonacion":"a0000000-0000-4000-8000-000000000002","descripcionDonacion":"Arroz","categoria":"Alimentos",
-             "subcategoria":"Secos","cantidadTotal":5.0,"estado":"ENTREGADO","fecha":"2026-10-05",
-             "fechaAsignacion":"2026-11-05","idEntidad":"b0000000-0000-4000-8000-000000000002",
-             "razonSocialEntidad":"Hogar Luz","fotoRecepcion":"nueva.jpg","bienes":[{"unidad":"kg","cantidad":5.0}]}""";
+            {"id":"a0000000-0000-4000-8000-000000000002","descripcion":"Arroz","categoria":"Alimentos",
+             "subcategoria":"Secos","cantidadTotal":5.0,"fotoRecepcion":"nueva.jpg","bienes":[{"unidad":"kg"}],
+             "asignacion":{"fecha":"2026-11-05","entidad":{"id":"b0000000-0000-4000-8000-000000000002","razonSocial":"Hogar Luz"}}}""";
     private static final String DONACION_SIN_FOTO = """
-            {"idDonacion":"a0000000-0000-4000-8000-000000000003","descripcionDonacion":"Mantas","categoria":"Ropa",
-             "subcategoria":"Abrigo","cantidadTotal":3.0,"estado":"ENTREGADO","fecha":"2026-10-06",
-             "fechaAsignacion":"2026-11-06","idEntidad":"b0000000-0000-4000-8000-000000000003",
-             "razonSocialEntidad":"Escuela Rural","fotoRecepcion":null,"bienes":[]}""";
+            {"id":"a0000000-0000-4000-8000-000000000003","descripcion":"Mantas","categoria":"Ropa",
+             "subcategoria":"Abrigo","cantidadTotal":3.0,"fotoRecepcion":null,"bienes":[],
+             "asignacion":{"fecha":"2026-11-06","entidad":{"id":"b0000000-0000-4000-8000-000000000003","razonSocial":"Escuela Rural"}}}""";
 
     private ServidorDePrueba servidor;
     private DonacionesPublicasApiRest api;
@@ -58,9 +57,8 @@ class DonacionesPublicasApiRestTest {
         FabricaClientes fabrica = new FabricaClientes(Duration.ofSeconds(5));
         api = new DonacionesPublicasApiRest(new ConexionDonaciones(fabrica, servidor.url()),
                 new ConexionIncentivos(fabrica, servidor.url()), PUBLICA, LocalDate.of(2020, 1, 1), HOY);
-        String pagina = "{\"contenido\":[" + DONACION_VIEJA + "," + DONACION_NUEVA + "," + DONACION_SIN_FOTO
-                + "],\"pagina\":0,\"tamanio\":100,\"totalElementos\":3,\"totalPaginas\":1}";
-        servidor.responder("GET", "/api/donaciones-independientes", 200, JSON, pagina);
+        servidor.responderGraphQl("PublicoEntregadas", "{\"donaciones\":{\"contenido\":[" + DONACION_VIEJA + ","
+                + DONACION_NUEVA + "," + DONACION_SIN_FOTO + "]}}");
     }
 
     @AfterEach
@@ -84,9 +82,12 @@ class DonacionesPublicasApiRestTest {
     void entregadasDesdeFiltraPorEstadoYFechaYOrdenaLasMasRecientesPrimero() {
         List<DonacionEntregada> entregadas = api.entregadasDesde(LocalDate.of(2026, 10, 14));
 
-        assertTrue(servidor.ultima().consulta().contains("estado=ENTREGADO"), servidor.ultima().consulta());
-        assertTrue(servidor.ultima().consulta().contains("entregadaDesde=2026-10-14"), servidor.ultima().consulta());
-        assertTrue(servidor.ultima().consulta().contains("tamanio=100"), servidor.ultima().consulta());
+        String cuerpo = servidor.ultima().cuerpo();
+        assertTrue(cuerpo.contains("\"estado\":\"ENTREGADO\""), cuerpo);
+        assertTrue(cuerpo.contains("\"entregadaDesde\":\"2026-10-14\""), cuerpo);
+        assertTrue(cuerpo.contains("\"tamanio\":100"), cuerpo);
+        // Pide solo lo que muestra: sin el donante.
+        assertFalse(cuerpo.contains("donante"), cuerpo);
         assertEquals(List.of("Mantas", "Arroz", "Leche"),
                 entregadas.stream().map(DonacionEntregada::descripcionDonacion).toList());
         DonacionEntregada arroz = entregadas.get(1);
@@ -142,23 +143,23 @@ class DonacionesPublicasApiRestTest {
         assertNotEquals(puntos.get(0).latitud(), puntos.get(1).latitud());
         // Sin fecha en la respuesta (Hogar Luz) no se muestra; y el mapa ya no descarga donaciones.
         assertEquals(null, puntos.get(1).ultimaEntrega());
-        assertEquals(0, servidor.cantidad("GET", "/api/donaciones-independientes"));
+        assertEquals(0, servidor.cantidad("POST", "/api/graphql"));
     }
 
     @Test
     void fotosPideSoloElDobleDeLasQueMuestra() {
         api.fotosEntregas(4);
 
-        assertTrue(servidor.ultima().consulta().contains("tamanio=8"), servidor.ultima().consulta());
-        assertEquals(1, servidor.cantidad("GET", "/api/donaciones-independientes"));
+        assertTrue(servidor.ultima().cuerpo().contains("\"tamanio\":8"), servidor.ultima().cuerpo());
+        assertEquals(1, servidor.cantidadGraphQl("PublicoEntregadas"));
     }
 
     @Test
     void destacadasPideSoloLasQueMuestra() {
         api.entregadasDesde(LocalDate.of(2026, 11, 1), 6);
 
-        assertTrue(servidor.ultima().consulta().contains("tamanio=6"), servidor.ultima().consulta());
-        assertTrue(servidor.ultima().consulta().contains("entregadaDesde=2026-11-01"), servidor.ultima().consulta());
+        assertTrue(servidor.ultima().cuerpo().contains("\"tamanio\":6"), servidor.ultima().cuerpo());
+        assertTrue(servidor.ultima().cuerpo().contains("\"entregadaDesde\":\"2026-11-01\""), servidor.ultima().cuerpo());
     }
 
     @Test

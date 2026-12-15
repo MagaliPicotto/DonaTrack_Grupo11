@@ -46,6 +46,7 @@ public class EntidadNecesidadesController {
                 new com.donatrack.cliente.ui.Ui.Opcion("RECURRENTE", "Recurrente"),
                 new com.donatrack.cliente.ui.Ui.Opcion("EXTRAORDINARIA", "Extraordinaria")));
         model.addAttribute("subcategorias", api.subcategorias());
+        model.addAttribute("unidadesSubcategorias", api.unidadesSubcategoriasJson());
         model.addAttribute("periodos", EntidadApi.opcionesPeriodo());
         return "entidad/necesidad-nueva";
     }

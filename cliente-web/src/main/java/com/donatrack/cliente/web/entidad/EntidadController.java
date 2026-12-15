@@ -28,6 +28,9 @@ import com.donatrack.cliente.web.entidad.EntidadApi.Periodo;
 @RequestMapping("/entidad")
 public class EntidadController {
 
+    /** Necesidades por página en «Mis necesidades». */
+    static final int TAMANIO_NECESIDADES = 10;
+
     private final EntidadApi api;
 
     public EntidadController(EntidadApi api) {
@@ -36,6 +39,9 @@ public class EntidadController {
 
     @GetMapping("/necesidades")
     public String necesidades(@RequestParam(defaultValue = "vigentes") String vista, Model model,
+                              @RequestParam(required = false) String q, @RequestParam(required = false) String tipo,
+                              @RequestParam(required = false) String estado, @RequestParam(required = false) String orden,
+                              @RequestParam(defaultValue = "0") int pagina, @RequestParam(required = false) Integer tamanio,
                               jakarta.servlet.http.HttpServletRequest pedido) {
         List<Necesidad> vigentes = api.necesidades(true);
         List<Necesidad> inactivas = api.necesidades(false);
@@ -51,8 +57,26 @@ public class EntidadController {
         int satisfechas = (int) vigentes.stream().filter(n -> n.cubierta() >= n.solicitada()).count();
         Map<String, List<Periodo>> periodos = new LinkedHashMap<>();
         vigentes.stream().filter(Necesidad::recurrente).forEach(n -> periodos.put(n.codigo(), api.periodos(n)));
-        model.addAttribute("necesidades", vigentes);
-        model.addAttribute("necesidadesInactivas", inactivas);
+        FiltroNecesidades filtro = new FiltroNecesidades(q, tipo, estado, orden);
+        model.addAttribute("filtro", filtro);
+        model.addAttribute("opcionesTipo", FiltroNecesidades.TIPOS);
+        model.addAttribute("opcionesEstado", FiltroNecesidades.ESTADOS);
+        model.addAttribute("opcionesOrden", FiltroNecesidades.ORDENES);
+        model.addAttribute("totalVigentes", vigentes.size());
+        model.addAttribute("totalInactivas", inactivas.size());
+        List<Necesidad> vigentesFiltradas = filtro.aplicar(vigentes);
+        // Las inactivas no tienen estado de cobertura que filtrar: solo texto, tipo y orden.
+        List<Necesidad> inactivasFiltradas = new FiltroNecesidades(q, tipo, null, orden).aplicar(inactivas);
+        // De a 10 por página (la pestaña que se ve es la que se pagina).
+        int porPagina = tamanio == null ? TAMANIO_NECESIDADES : com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
+        List<Necesidad> mostradas = "inactivas".equals(vistaValida) ? inactivasFiltradas : vigentesFiltradas;
+        int paginaValida = Math.max(0, Math.min(pagina, Math.max(0, (mostradas.size() - 1) / porPagina)));
+        model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.deLista(mostradas, paginaValida, porPagina, pedido));
+        model.addAttribute("totalFiltradas", mostradas.size());
+        model.addAttribute("necesidades", "inactivas".equals(vistaValida) ? vigentesFiltradas
+                : com.donatrack.cliente.web.Paginacion.recortar(vigentesFiltradas, paginaValida, porPagina));
+        model.addAttribute("necesidadesInactivas", "inactivas".equals(vistaValida)
+                ? com.donatrack.cliente.web.Paginacion.recortar(inactivasFiltradas, paginaValida, porPagina) : inactivasFiltradas);
         model.addAttribute("periodosNecesidad", periodos);
         model.addAttribute("resumen", List.of(
                 new Estadistica("package", vigentes.size(), "Necesidades vigentes"),
@@ -116,7 +140,9 @@ public class EntidadController {
         agregarNavegacion(model, "donaciones");
         model.addAttribute("donacion", donacion);
         model.addAttribute("entidad", api.datosEntidad());
-        model.addAttribute("seguimientos", api.seguimientos(enCamino));
+        List<EntidadApi.Seguimiento> seguimientos = api.seguimientos(enCamino);
+        model.addAttribute("seguimientos", seguimientos);
+        model.addAttribute("datosMapa", api.mapaRutas(seguimientos));
         model.addAttribute("pasosSeguimiento", List.of("Asignada", "Lista para entrega", "En tránsito", "Entregada"));
         String ruta = donacion == null ? "/entidad/seguimiento" : "/entidad/seguimiento/" + donacion.codigo();
         model.addAttribute("migas", List.of(

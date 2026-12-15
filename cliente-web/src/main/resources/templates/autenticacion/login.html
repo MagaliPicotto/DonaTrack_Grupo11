@@ -10,7 +10,7 @@
 </head>
 <body>
 <div id="cuerpo">
-    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${null}, invitado=${usuarioActual == null}, usuario=${usuarioActual?.email}, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/})}"/>
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${null}, invitado=${usuarioActual == null}, usuario=${usuarioActual?.email}, cuenta=${cuentaActual}, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/})}"/>
     <main class="container dt-login">
         <section class="dt-auth dt-login__tarjeta stack" aria-labelledby="login-titulo">
             <div>
@@ -39,29 +39,7 @@
             </p>
         </section>
 
-        <aside class="dt-login__panel" aria-labelledby="login-panel-titulo">
-            <p class="dt-login__antetitulo">DonaTrack</p>
-            <h2 id="login-panel-titulo" class="dt-login__lema">Cada donación, de punta a punta</h2>
-            <ul class="dt-login__pasos">
-                <li>
-                    <th:block th:replace="~{fragments/icon :: icono(nombre='package', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
-                    <span>Registramos tu donación en el depósito, a tu nombre.</span>
-                </li>
-                <li>
-                    <th:block th:replace="~{fragments/icon :: icono(nombre='heart', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
-                    <span>La asignamos a la entidad que más la necesita.</span>
-                </li>
-                <li>
-                    <th:block th:replace="~{fragments/icon :: icono(nombre='map-pin', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
-                    <span>La seguís en el mapa hasta que llega a destino.</span>
-                </li>
-            </ul>
-            <div class="dt-login__ilustraciones" aria-hidden="true">
-                <img th:src="@{/img/publico/caja.svg}" alt="" width="400" height="300"/>
-                <img th:src="@{/img/publico/alimentos.svg}" alt="" width="400" height="300"/>
-                <img th:src="@{/img/publico/ropa.svg}" alt="" width="400" height="300"/>
-            </div>
-        </aside>
+        <aside th:replace="~{fragments/panel-cuenta :: panel}"></aside>
     </main>
 </div>
 </body>

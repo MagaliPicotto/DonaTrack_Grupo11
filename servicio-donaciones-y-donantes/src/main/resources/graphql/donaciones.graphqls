@@ -1,0 +1,151 @@
+"Fecha ISO-8601 sin hora (2026-12-31)."
+scalar Date
+"Fecha y hora ISO-8601 sin zona (2026-12-31T10:15:30)."
+scalar DateTime
+"Identificador UUID (3fa85f64-5717-4562-b3fc-2c963f66afa6)."
+scalar UUID
+
+type Query {
+    """
+    Busca donaciones independientes. Sin ser admin o servicio solo se ven las ENTREGADO y sin el nombre del donante,
+    salvo que el filtro pida las propias (idDonante del donante que consulta, o idEntidad de la entidad que consulta).
+    """
+    donaciones(
+        filtro: FiltroDonaciones
+        "Por defecto, las más nuevas primero."
+        orden: OrdenDonaciones
+        "Empieza en 0."
+        pagina: Int = 0
+        "Entre 1 y 100."
+        tamanio: Int = 20
+    ): PaginaDonaciones!
+
+    "Una donación independiente. null si no existe o si quien consulta no puede verla."
+    donacion(id: UUID!): Donacion
+}
+
+"Cada campo que no se manda no acota la búsqueda."
+input FiltroDonaciones {
+    estado: EstadoDonacion
+    categoria: String
+    subcategoria: String
+    "Donante que hizo la donación."
+    idDonante: UUID
+    "Entidad a la que se asignó."
+    idEntidad: UUID
+    "Solo estas donaciones."
+    ids: [UUID!]
+    "Fecha de registro, desde (inclusive)."
+    registradaDesde: Date
+    "Fecha de registro, hasta (inclusive)."
+    registradaHasta: Date
+    "Fecha de entrega, desde. Solo trae entregadas."
+    entregadaDesde: Date
+    "Fecha de entrega, hasta. Solo trae entregadas."
+    entregadaHasta: Date
+    "Fecha de vencimiento, desde (inclusive)."
+    vencimientoDesde: Date
+    "Fecha de vencimiento, hasta (inclusive)."
+    vencimientoHasta: Date
+    "true: solo las que no vencen; false: solo las que tienen vencimiento."
+    sinVencimiento: Boolean
+}
+
+input OrdenDonaciones {
+    campo: CampoOrdenDonaciones!
+    direccion: Direccion = DESC
+}
+
+enum CampoOrdenDonaciones {
+    FECHA
+    DESCRIPCION
+    CATEGORIA
+    VENCIMIENTO
+    ESTADO
+}
+
+enum Direccion {
+    ASC
+    DESC
+}
+
+enum EstadoDonacion {
+    EN_DEPOSITO
+    ASIGNADO
+    LISTO_PARA_ENTREGAR
+    EN_TRASLADO
+    ENTREGADO
+    ENTREGA_FALLIDA
+    VENCIDO
+}
+
+type PaginaDonaciones {
+    contenido: [Donacion!]!
+    pagina: Int!
+    tamanio: Int!
+    "Solo se cuenta si se pide (este campo o totalPaginas)."
+    totalElementos: Int!
+    totalPaginas: Int!
+}
+
+type Donacion {
+    id: UUID!
+    "La donación que registró el admin (la que se modifica o da de baja en /donaciones/{id})."
+    idDonacionOriginal: UUID
+    descripcion: String
+    categoria: String
+    subcategoria: String
+    cantidadTotal: Float
+    estado: EstadoDonacion!
+    "Fecha de registro."
+    fecha: Date
+    fechaVencimiento: Date
+    "Foto que cargó la entidad al recibirla (GET /fotos/recepcion/{nombre})."
+    fotoRecepcion: String
+    "Solo en las de ENTREGA_FALLIDA: el motivo que informó la entidad."
+    motivoEntregaFallida: String
+    bienes: [Bien!]!
+    donante: DonanteResumen
+    "null si no está asignada. Se busca solo si se pide (una consulta para toda la página)."
+    asignacion: Asignacion
+    "Cambios de estado, del más viejo al más nuevo. null si quien consulta no es admin, servicio, su donante o su entidad."
+    historial: [EstadoHistorial!]
+}
+
+type DonanteResumen {
+    id: UUID!
+    "null si quien consulta no puede verlo."
+    nombre: String
+}
+
+type Asignacion {
+    fecha: Date
+    entidad: EntidadResumen!
+}
+
+type EntidadResumen {
+    id: UUID!
+    razonSocial: String
+    cuit: String
+}
+
+type Bien {
+    "PERECEDERO o USABLE."
+    tipoBien: String!
+    subcategoria: String
+    unidad: String
+    descripcion: String
+    cantidad: Float
+    rutaFoto: String
+    fechaVencimiento: Date
+    usado: Boolean
+}
+
+type EstadoHistorial {
+    estado: EstadoDonacion!
+    fecha: DateTime
+    "Solo en ENTREGADO."
+    patenteCamion: String
+    "Solo en ENTREGA_FALLIDA."
+    justificacion: String
+}

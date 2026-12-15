@@ -30,13 +30,14 @@
                 <section class="section">
                     <article class="dt-card">
                         <div class="dt-card__body stack">
-                            <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='map-pin', tono='info', titulo='Camiones en camino',
-                                      subtitulo='Ubicación según la última entrega que cerró cada camión en su ruta de hoy.')}"/>
-                            <div id="mapa-seguimiento" style="height: 360px; border-radius: 12px;" role="region"
-                                 aria-label="Mapa con la ubicación de los camiones"></div>
-                            <p class="text-body-sm text-muted" data-mapa-sin-datos="true" hidden="hidden">
-                                Todavía no hay ubicación para estos camiones.
+                            <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='map-pin', tono='info', titulo='Recorrido del camión',
+                                      subtitulo='Recorrido de hoy de cada camión: el 0 es el depósito y los números, las paradas en orden (llenas las que ya pasó). El camión está en la última por la que pasó.')}"/>
+                            <div id="mapa-rutas" class="rutas-mapa" role="region"
+                                 aria-label="Mapa con el recorrido de hoy de los camiones"></div>
+                            <p class="text-body-sm text-muted" data-rutas-sin-mapa="true" hidden="hidden">
+                                Todavía no hay recorrido para mostrar en el mapa.
                             </p>
+                            <ul class="rutas-leyenda" aria-label="Referencias del mapa" data-rutas-leyenda="true"></ul>
                         </div>
                     </article>
                 </section>
@@ -67,13 +68,10 @@
     <th:block th:replace="~{areas/comunes :: pie}"/>
 
     <script th:inline="javascript">
-        window.seguimientoCamiones = {
-            camiones: /*[[${seguimientos}]]*/ [],
-            entidad: {}
-        };
+        window.rutasAdmin = /*[[${datosMapa}]]*/ [];
     </script>
     <script th:src="@{/vendor/leaflet/leaflet.js}" defer></script>
-    <script th:src="@{/js/seguimiento-camiones.js}" defer></script>
+    <script th:src="@{/js/admin/rutas.js}" defer></script>
 </div>
 </body>
 </html>

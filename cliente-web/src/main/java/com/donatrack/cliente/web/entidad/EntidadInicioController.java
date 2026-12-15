@@ -17,6 +17,9 @@ import com.donatrack.cliente.web.entidad.EntidadApi.Necesidad;
 @Controller
 public class EntidadInicioController {
 
+    /** Necesidades activas que se muestran en el inicio. */
+    static final int MAX_NECESIDADES_INICIO = 10;
+
     private final EntidadApi api;
 
     public EntidadInicioController(EntidadApi api) {
@@ -36,7 +39,10 @@ public class EntidadInicioController {
                 new Indicador("check-circle", "success", satisfechas, "Necesidades satisfechas"),
                 new Indicador("package", "info", donaciones.size(), "Donaciones asignadas"),
                 new Indicador("truck", "orange", enCamino.size(), "En camino")));
-        model.addAttribute("necesidadesActivas", necesidades.stream().filter(n -> n.cubierta() < n.solicitada()).toList());
+        List<Necesidad> activas = necesidades.stream().filter(n -> n.cubierta() < n.solicitada()).toList();
+        // Solo las primeras 10: el resto, en «Gestionar necesidades».
+        model.addAttribute("necesidadesActivas", activas.stream().limit(MAX_NECESIDADES_INICIO).toList());
+        model.addAttribute("totalNecesidadesActivas", activas.size());
         model.addAttribute("entregasEnCamino", enCamino);
         return "entidad/inicio";
     }

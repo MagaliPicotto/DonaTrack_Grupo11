@@ -126,8 +126,16 @@ public class AdminApiDePrueba implements AdminApi {
     @Override
     public List<AdminDatos.RutaDetalle> rutas(LocalDate fecha) {
         return List.of(new AdminDatos.RutaDetalle("AB123CD", fecha,
-                List.of(new AdminDatos.ParadaRuta(1, "Belgrano 200, Rosario", "Comedor Norte", "EN_TRASLADO", 2, -32.9, -60.6)),
+                List.of(new AdminDatos.ParadaRuta(1, "Belgrano 200, Rosario", "Comedor Norte", "EN_TRASLADO", 2, -32.9, -60.6,
+                        List.of(PENDIENTE, "sin-datos-0000"))),
                 -32.95, -60.65, JUAN, java.time.LocalDateTime.of(fecha, java.time.LocalTime.of(8, 15))));
+    }
+
+    @Override
+    public Map<String, Donacion> donacionesPorIds(java.util.Collection<String> ids) {
+        Map<String, Donacion> resultado = new java.util.LinkedHashMap<>();
+        DONACIONES.stream().filter(d -> ids.contains(d.id())).forEach(d -> resultado.put(d.id(), d));
+        return resultado;
     }
 
     @Override
@@ -138,6 +146,18 @@ public class AdminApiDePrueba implements AdminApi {
     @Override
     public Optional<Donacion> donacion(String id) {
         return DONACIONES.stream().filter(d -> d.id().equals(id)).findFirst();
+    }
+
+    @Override
+    public List<YearMonth> periodosConRanking() {
+        return List.of(YearMonth.of(2026, 11), YearMonth.of(2026, 10), YearMonth.of(2025, 12));
+    }
+
+    @Override
+    public List<BienDonado> bienesDeLaDonacion(String id) {
+        return List.of(
+                new BienDonado("Arroz largo fino", 20, "KILOGRAMO", LocalDate.of(2027, 1, 10), null, "arroz.jpg"),
+                new BienDonado("Arroz integral", 5, "KILOGRAMO", LocalDate.of(2027, 1, 10), null, null));
     }
 
     @Override
@@ -173,6 +193,7 @@ public class AdminApiDePrueba implements AdminApi {
     @Override
     public List<Map<String, String>> registrarDonacion(String idDonante, NuevaDonacion datos) {
         acciones.add("registrar " + idDonante);
+        ultimaDonacion = datos;
         return List.of(Map.of("id", PENDIENTE, "estado", "EN_DEPOSITO"));
     }
 
@@ -186,9 +207,20 @@ public class AdminApiDePrueba implements AdminApi {
         acciones.add("categoria " + nombre);
     }
 
+    /** La última donación registrada (para revisar qué mandó el formulario). */
+    public NuevaDonacion ultimaDonacion;
+
     @Override
-    public void crearSubcategoria(String categoria, String nombre, String unidadMedida) {
-        acciones.add("subcategoria " + nombre);
+    public List<SubcategoriaInfo> subcategoriasInfo() {
+        return List.of(new SubcategoriaInfo("Alimentos", "Arroz", "KILOGRAMO", "VENCIMIENTO"),
+                new SubcategoriaInfo("Alimentos", "Leche", "LITRO", "VENCIMIENTO"),
+                new SubcategoriaInfo("Higiene", "Jabón", "UNIDAD", "NINGUNO"),
+                new SubcategoriaInfo("Ropa", "Abrigo", "UNIDAD", "ESTADO"));
+    }
+
+    @Override
+    public void crearSubcategoria(String categoria, String nombre, String unidadMedida, String datoRequerido) {
+        acciones.add("subcategoria " + nombre + (datoRequerido == null ? "" : " pide " + datoRequerido));
     }
 
     @Override

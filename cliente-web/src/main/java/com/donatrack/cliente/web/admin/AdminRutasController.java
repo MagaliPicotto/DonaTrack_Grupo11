@@ -32,8 +32,6 @@ public class AdminRutasController {
 
     @GetMapping("/admin/rutas")
     public String rutas(@RequestParam(required = false) String fecha,
-                        @RequestParam(required = false) String q,
-                        @RequestParam(defaultValue = "todas") String estado,
                         @RequestParam(defaultValue = "0") int pagina,
                         @RequestParam(required = false) Integer tamanio,
                         Model model, jakarta.servlet.http.HttpServletRequest pedido) {
@@ -46,15 +44,9 @@ public class AdminRutasController {
                 AdminVista.avisar(model, "warning", "Fecha inválida.", "Mostramos las rutas de hoy.");
             }
         }
-        // Todas las rutas del día en una sola consulta (son pocas: una por camión). El resumen es del día completo; el
-        // mapa muestra las que cumplen el filtro y las tarjetas se paginan acá.
+        // Todas las rutas del día en una sola consulta (son pocas: una por camión); las tarjetas se paginan acá.
         List<RutaDetalle> rutas = api.rutas(dia);
-        String busqueda = q == null ? "" : q.trim().toUpperCase().replace(" ", "");
-        String estadoValido = List.of("sin-iniciar", "en-curso", "terminada").contains(estado) ? estado : "todas";
-        List<RutaDetalle> filtradas = rutas.stream()
-                .filter(r -> busqueda.isEmpty() || (r.patente() != null && r.patente().toUpperCase().contains(busqueda)))
-                .filter(r -> "todas".equals(estadoValido) || estadoValido.equals(claveEstado(r.estado())))
-                .toList();
+        List<RutaDetalle> filtradas = rutas;
         int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
         long paradas = rutas.stream().mapToLong(RutaDetalle::total).sum();
         long entregadas = rutas.stream().mapToLong(RutaDetalle::entregadas).sum();
@@ -65,19 +57,16 @@ public class AdminRutasController {
         model.addAttribute("hayRutas", !rutas.isEmpty());
         model.addAttribute("rutas", com.donatrack.cliente.web.Paginacion.recortar(filtradas, pagina, porPagina));
         model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.deLista(filtradas, pagina, porPagina, pedido));
-        model.addAttribute("q", q == null ? "" : q.trim());
-        model.addAttribute("estado", estadoValido);
-        model.addAttribute("estados", List.of(
-                new com.donatrack.cliente.ui.Ui.Opcion("todas", "Todos los estados"),
-                new com.donatrack.cliente.ui.Ui.Opcion("sin-iniciar", "Sin iniciar"),
-                new com.donatrack.cliente.ui.Ui.Opcion("en-curso", "En curso"),
-                new com.donatrack.cliente.ui.Ui.Opcion("terminada", "Terminada")));
         model.addAttribute("resumen", List.of(
                 new Resumen("truck", "info", rutas.size(), "Camiones con ruta"),
                 new Resumen("package", "neutral", paradas, "Entregas en total"),
                 new Resumen("check-circle", "success", entregadas, "Entregadas"),
                 new Resumen("clock", "orange", paradas - entregadas - noRecibidas, "Por entregar"),
                 new Resumen("x", "danger", noRecibidas, "No recibidas")));
+        // Las donaciones de las rutas de esta página, en una sola consulta: se ven al abrir cada parada.
+        List<RutaDetalle> pagina_ = com.donatrack.cliente.web.Paginacion.recortar(filtradas, pagina, porPagina);
+        model.addAttribute("donacionesPorId", api.donacionesPorIds(pagina_.stream()
+                .flatMap(r -> r.paradas().stream()).flatMap(p -> p.idsDonaciones().stream()).toList()));
         model.addAttribute("datosMapa", filtradas.stream().map(AdminRutasController::paraMapa).toList());
 
         // Choferes: el nombre de quien inició cada ruta y, para reasignar, los habilitados de cada camión.
@@ -112,32 +101,33 @@ public class AdminRutasController {
         return "redirect:/admin/rutas?fecha=" + fecha;
     }
 
-    /** "Sin iniciar" → "sin-iniciar" (valor del filtro). */
-    private static String claveEstado(String estado) {
-        return estado == null ? "" : java.text.Normalizer.normalize(estado, java.text.Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "").toLowerCase().replace(' ', '-');
-    }
+    /** Depósito de donde salen los camiones (el mismo que usa logística: app.logistica.deposito). Es el punto 0. */
+    static final double DEPOSITO_LATITUD = -34.659412;
+    static final double DEPOSITO_LONGITUD = -58.469109;
 
-    /** Lo que necesita el mapa (js/admin/rutas.js) de cada ruta. */
     /** Datos de una ruta para el mapa (js/admin/rutas.js); también los usa la hoja de ruta del chofer. */
     public static Map<String, Object> paraMapa(RutaDetalle ruta) {
         Map<String, Object> datos = new LinkedHashMap<>();
         datos.put("patente", ruta.patente());
         datos.put("estado", ruta.estado());
-        datos.put("latitud", ruta.latitud());
-        datos.put("longitud", ruta.longitud());
+        double[] camion = ruta.posicionCamion();
+        datos.put("latitud", camion == null ? null : camion[0]);
+        datos.put("longitud", camion == null ? null : camion[1]);
+        datos.put("camionEnParada", ruta.camionEnUnaParada());
+        datos.put("deposito", List.of(DEPOSITO_LATITUD, DEPOSITO_LONGITUD));
         datos.put("paradas", ruta.paradas().stream().filter(p -> p.latitud() != null && p.longitud() != null)
-                .map(AdminRutasController::paradaParaMapa).toList());
+                .map(p -> paradaParaMapa(ruta, p)).toList());
         return datos;
     }
 
-    private static Map<String, Object> paradaParaMapa(ParadaRuta parada) {
+    private static Map<String, Object> paradaParaMapa(RutaDetalle ruta, ParadaRuta parada) {
         Map<String, Object> datos = new LinkedHashMap<>();
         datos.put("orden", parada.orden());
         datos.put("entidad", parada.entidad());
         datos.put("direccion", parada.direccion());
-        datos.put("estado", parada.estadoEtiqueta());
+        datos.put("estado", ruta.etiquetaPara(parada));
         datos.put("cerrada", parada.cerrada());
+        datos.put("recorrida", ruta.recorrida(parada));
         datos.put("latitud", parada.latitud());
         datos.put("longitud", parada.longitud());
         return datos;

@@ -20,7 +20,7 @@ public class InicializadorParaGenerador {
     }
 
     // Cuando lo ejecuta el scheduler el resultado se ignora; el endpoint manual lo devuelve.
-    @Scheduled(cron = "0 0 23 * * *", zone = "America/Argentina/Buenos_Aires")
+    @Scheduled(cron = "0 0 1 * * *", zone = "America/Argentina/Buenos_Aires")
     public List<Ruta> ejecutarGeneracionDeRutas() {
         log.info("Job de generación de rutas: inicio.");
         long inicio = System.currentTimeMillis();

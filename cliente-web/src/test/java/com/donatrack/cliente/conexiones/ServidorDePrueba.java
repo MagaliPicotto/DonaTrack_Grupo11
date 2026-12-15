@@ -26,6 +26,8 @@ public final class ServidorDePrueba implements AutoCloseable {
 
     private final HttpServer servidor;
     private final Map<String, Respuesta> respuestas = new ConcurrentHashMap<>();
+    /** Respuestas de POST /api/graphql según un texto del cuerpo (el nombre de la query), en el orden en que se cargan. */
+    private final java.util.List<Map.Entry<String, Respuesta>> graphql = new java.util.concurrent.CopyOnWriteArrayList<>();
     private volatile PeticionRecibida ultima;
     private final java.util.List<PeticionRecibida> recibidas = new java.util.concurrent.CopyOnWriteArrayList<>();
 
@@ -53,6 +55,34 @@ public final class ServidorDePrueba implements AutoCloseable {
         respuestas.put(metodo + " " + ruta, new Respuesta(demoraMs, estado, "application/json", cuerpo));
     }
 
+    /**
+     * POST /api/graphql cuyo cuerpo contiene {@code texto} (por ejemplo el nombre de la operación) responde 200 con
+     * {@code {"data": data}}. Gana la primera que coincide.
+     */
+    public void responderGraphQl(String texto, String data) {
+        graphql.add(Map.entry(texto, new Respuesta(0, 200, "application/json", "{\"data\":" + data + "}")));
+    }
+
+    /** POST /api/graphql cuyo cuerpo contiene {@code texto} responde 200 con ese cuerpo completo (por ejemplo, errors). */
+    public void responderGraphQlCrudo(String texto, String cuerpo) {
+        graphql.add(Map.entry(texto, new Respuesta(0, 200, "application/json", cuerpo)));
+    }
+
+    /** Cuántos POST /api/graphql llegaron con {@code texto} en el cuerpo. */
+    public long cantidadGraphQl(String texto) {
+        return recibidas.stream()
+                .filter(p -> p.metodo().equals("POST") && p.ruta().equals("/api/graphql") && p.cuerpo().contains(texto))
+                .count();
+    }
+
+    /** Cuerpos de los POST /api/graphql recibidos, en orden. */
+    public java.util.List<String> cuerposGraphQl() {
+        return recibidas.stream()
+                .filter(p -> p.metodo().equals("POST") && p.ruta().equals("/api/graphql"))
+                .map(PeticionRecibida::cuerpo)
+                .toList();
+    }
+
     /** Cuántos pedidos llegaron con ese método y esa ruta (sin la consulta). */
     public long cantidad(String metodo, String ruta) {
         return recibidas.stream().filter(p -> p.metodo().equals(metodo) && p.ruta().equals(ruta)).count();
@@ -78,6 +108,14 @@ public final class ServidorDePrueba implements AutoCloseable {
             recibidas.add(ultima);
 
             Respuesta respuesta = respuestas.getOrDefault(metodo + " " + ruta, new Respuesta(0, 404, null, ""));
+            if (metodo.equals("POST") && ruta.equals("/api/graphql")) {
+                for (Map.Entry<String, Respuesta> r : graphql) {
+                    if (cuerpo.contains(r.getKey())) {
+                        respuesta = r.getValue();
+                        break;
+                    }
+                }
+            }
             if (respuesta.demoraMs() > 0) {
                 try {
                     Thread.sleep(respuesta.demoraMs());

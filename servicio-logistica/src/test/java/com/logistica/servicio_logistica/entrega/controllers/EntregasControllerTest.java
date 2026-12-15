@@ -21,11 +21,14 @@ import com.logistica.servicio_logistica.entrega.dto.FotosEntregaDto;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.models.Estado;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
+import com.logistica.servicio_logistica.ruta.models.Ruta;
+import com.logistica.servicio_logistica.ruta.services.GestorRuta;
 
 class EntregasControllerTest {
 
     private final GestorEntregas gestor = mock(GestorEntregas.class);
-    private final EntregasController controller = new EntregasController(gestor);
+    private final GestorRuta gestorRuta = mock(GestorRuta.class);
+    private final EntregasController controller = new EntregasController(gestor, gestorRuta);
 
     private Entrega entregaEnTraslado() {
         Entrega entrega = new Entrega(List.of(), null, 1);
@@ -161,6 +164,48 @@ class EntregasControllerTest {
         controller.noConfirmarEntrega("e1");
 
         assertFalse(entrega.estaParaEntregar());
+    }
+
+    /** Ruta de hoy con las paradas e0, e1, e2; el chofer pidió {@code pedidas} paradas con «siguiente». */
+    private static Ruta ruta(int pedidas) {
+        Ruta ruta = new Ruta("AA000AA", java.time.LocalDate.now(), List.of("e0", "e1", "e2"));
+        ruta.setProximaEntrega(pedidas);
+        return ruta;
+    }
+
+    @Test
+    void noRecibida_elCamionTodaviaNoPasoPorLaParada_responde409_yNoGuarda() {
+        Entrega entrega = entregaEnTraslado();
+        when(gestor.buscarEntregaPorId("e1")).thenReturn(entrega);
+        when(gestorRuta.rutaDeLaEntrega("e1")).thenReturn(ruta(2)); // va hacia e1: todavía no pasó
+
+        var respuesta = controller.noConfirmarEntrega("e1");
+
+        assertEquals(HttpStatus.CONFLICT, respuesta.getStatusCode());
+        assertTrue(respuesta.getBody().contains("todavía no pasó"));
+        assertEquals(Estado.EN_TRASLADO, entrega.getEstadoActual());
+        verify(gestor, never()).guardarEntrega(any());
+    }
+
+    @Test
+    void noRecibida_elCamionYaSiguioALaProxima_responde200() {
+        Entrega entrega = entregaEnTraslado();
+        when(gestor.buscarEntregaPorId("e1")).thenReturn(entrega);
+        when(gestorRuta.rutaDeLaEntrega("e1")).thenReturn(ruta(3)); // ya va hacia e2
+
+        assertEquals(HttpStatus.OK, controller.noConfirmarEntrega("e1").getStatusCode());
+        assertEquals(Estado.NO_RECIBIDA, entrega.getEstadoActual());
+    }
+
+    @Test
+    void noRecibida_ultimaParadaConElRecorridoTerminado_responde200() {
+        Entrega entrega = entregaEnTraslado();
+        when(gestor.buscarEntregaPorId("e2")).thenReturn(entrega);
+        Ruta ruta = ruta(3);
+        ruta.setFechaFin(java.time.LocalDateTime.now());
+        when(gestorRuta.rutaDeLaEntrega("e2")).thenReturn(ruta);
+
+        assertEquals(HttpStatus.OK, controller.noConfirmarEntrega("e2").getStatusCode());
     }
 
     @Test

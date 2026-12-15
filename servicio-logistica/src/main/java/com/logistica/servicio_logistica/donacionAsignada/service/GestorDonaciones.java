@@ -15,12 +15,14 @@ import com.logistica.servicio_logistica.donacionAsignada.models.DonacionAsignada
 import com.logistica.servicio_logistica.donacionAsignada.models.HistorialDonaciones;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
+import com.logistica.servicio_logistica.conexiones.CoordenadasConocidas;
 import com.logistica.servicio_logistica.conexiones.GeocodeClient;
 import com.logistica.servicio_logistica.conexiones.dtos.RespuestaGeocode;
 
 @Service
 public class GestorDonaciones {
-    // Las donaciones pendientes se guardan en Mongo hasta el job de las 22:00 para no perderlas si el servicio reinicia.
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GestorDonaciones.class);
+    // Las donaciones pendientes se guardan en Mongo hasta el job de las 00:45 para no perderlas si el servicio reinicia.
     private final DonacionPendienteRepository donacionesPendientesRepository;
     private final HistorialDonacionesRepository historialDonacionesRepository;
     private final GestorEntregas gestorEntregas;
@@ -38,12 +40,30 @@ public class GestorDonaciones {
 
     public void agregarDonacion(DonacionAsignada donacion) {
         Direccion direccion = donacion.getDireccion();
-        RespuestaGeocode coordenadas = this.geocodeClient.obtenerCoordenadas(direccion.formatearDireccion());
+        RespuestaGeocode coordenadas = coordenadas(direccion);
         
         direccion.setLatitud(coordenadas.latitud());
         direccion.setLongitud(coordenadas.longitud());
 
         this.donacionesPendientesRepository.save(new DonacionPendiente(donacion));
+    }
+
+    /**
+     * Coordenadas de Google; si el geocoder falla (clave vencida, sin cuota, sin red), las aproximadas de la ciudad
+     * para que la donación igual entre en una ruta. Si la ciudad tampoco se conoce, se propaga el error.
+     */
+    private RespuestaGeocode coordenadas(Direccion direccion) {
+        try {
+            return this.geocodeClient.obtenerCoordenadas(direccion.formatearDireccion());
+        } catch (RuntimeException e) {
+            return CoordenadasConocidas.aproximar(direccion)
+                .map(aproximadas -> {
+                    log.warn("Geocoder no disponible ({}): se usan las coordenadas aproximadas de {}, {}.",
+                        e.getClass().getSimpleName(), direccion.getCiudad(), direccion.getProvincia());
+                    return aproximadas;
+                })
+                .orElseThrow(() -> e);
+        }
     }
 
     public List<Entrega> cargarDonacionesParaEntregar() {

@@ -41,7 +41,9 @@ public class InicioController {
         model.addAttribute("estadisticas", estadisticas());
         model.addAttribute("destacadas", conFallback(() -> donaciones
                 .entregadasDesde(LocalDate.now().minusDays(DIAS_DESTACADAS), MAX_DESTACADAS)));
-        model.addAttribute("top3", conFallback(ranking::top3DelMes));
+        model.addAttribute("top3", conFallback(ranking::top3DelMesAnterior));
+        model.addAttribute("mesTop3", LocalDate.now().minusMonths(1).getMonth()
+                .getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.forLanguageTag("es-AR")));
         model.addAttribute("fotos", conFallback(() -> donaciones.fotosEntregas(FOTOS_VISTA_PREVIA)));
         return "publico/inicio";
     }

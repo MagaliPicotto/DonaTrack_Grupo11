@@ -4,6 +4,7 @@ import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Publi
 import com.donaciones.serviciodonacionesydonantes.autorizacion.models.Rol;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Roles;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.models.UsuarioLogueado;
+import com.donaciones.serviciodonacionesydonantes.autorizacion.services.AlcanceDonaciones;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.services.GestorUsuarioActual;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.services.VerificadorPropiedad;
 import java.util.UUID;
@@ -44,7 +45,6 @@ import com.donaciones.serviciodonacionesydonantes.donaciones.jobs.ConsultorRutas
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.Donacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.DonacionIndependiente;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.EnDeposito;
-import com.donaciones.serviciodonacionesydonantes.donaciones.models.ListoParaEntregar;
 import com.donaciones.serviciodonacionesydonantes.donaciones.models.TipoEstadoDonacion;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionRegistradaResponse;
 import com.donaciones.serviciodonacionesydonantes.donaciones.dto.DonacionResponse;
@@ -80,8 +80,9 @@ public class DonacionesController {
     private final ConsultorRutasListas consultorRutasListas;
     private final FotoService fotoService;
     private final GestorRecepcion gestorRecepcion;
-    private final GestorUsuarioActual usuarioActual;
+    private final AlcanceDonaciones alcanceDonaciones;
     private final VerificadorPropiedad verificadorPropiedad;
+    private final GestorUsuarioActual usuarioActual;
 
     public DonacionesController(
         GestorDonaciones gestorDonaciones,
@@ -91,8 +92,9 @@ public class DonacionesController {
         ConsultorRutasListas consultorRutasListas,
         FotoService fotoService,
         GestorRecepcion gestorRecepcion,
-        GestorUsuarioActual usuarioActual,
-        VerificadorPropiedad verificadorPropiedad
+        AlcanceDonaciones alcanceDonaciones,
+        VerificadorPropiedad verificadorPropiedad,
+        GestorUsuarioActual usuarioActual
     ) {
         this.gestorDonaciones = gestorDonaciones;
         this.donanteService = donanteService;
@@ -101,8 +103,9 @@ public class DonacionesController {
         this.consultorRutasListas = consultorRutasListas;
         this.fotoService = fotoService;
         this.gestorRecepcion = gestorRecepcion;
-        this.usuarioActual = usuarioActual;
+        this.alcanceDonaciones = alcanceDonaciones;
         this.verificadorPropiedad = verificadorPropiedad;
+        this.usuarioActual = usuarioActual;
     }
 
     @Roles(Rol.ADMIN)
@@ -136,6 +139,18 @@ public class DonacionesController {
         }
         Map<Integer, MultipartFile> fotos = fotosDeBienes(multipart, request);
         Donacion donacion = construirDonacion(request);
+        if (request.fecha() != null) {
+            // Solo los servicios internos (el seed de datos de ejemplo) registran donaciones con fecha pasada: así la
+            // fecha queda bien desde el alta y lo que se calcula al registrarla (misiones, inactividad) la usa.
+            UsuarioLogueado usuario = usuarioActual.obtener();
+            if (usuario == null || usuario.getRol() != Rol.SERVICIO) {
+                throw new SolicitudInvalidaException("Solo un servicio interno puede indicar la fecha de la donación.");
+            }
+            if (request.fecha().isAfter(LocalDate.now())) {
+                throw new SolicitudInvalidaException("La fecha de la donación no puede ser futura.");
+            }
+            donacion.setFecha(request.fecha());
+        }
         fotos.forEach((indice, foto) ->
             donacion.getBienes().get(indice).setRutaFoto(fotoService.guardar(TipoFoto.BIENES, foto)));
         donacion.setDonante(donante);
@@ -192,17 +207,15 @@ public class DonacionesController {
         @Parameter(description = "Elementos por página (1 a 100).") @RequestParam(defaultValue = "20") int tamanio
     ) {
         PaginaResponse.validar(pagina, tamanio);
-        // Es público por la landing y el mapa: sin ser admin (u otro servicio) solo se ven las donaciones entregadas.
-        if (!puedeVerTodasLasDonaciones()) {
-            estado = TipoEstadoDonacion.ENTREGADO;
-        }
-        FiltroDonaciones filtro = new FiltroDonaciones(
+        // Es público por la landing y el mapa: AlcanceDonaciones decide qué se ve (si no, solo las entregadas).
+        AlcanceDonaciones.Alcance alcance = alcanceDonaciones.actual();
+        FiltroDonaciones filtro = alcance.acotar(new FiltroDonaciones(
             idDonante, idEntidad, estado, categoria, subcategoria, fechaDesde, fechaHasta, entregadaDesde, entregadaHasta, ids,
-            vencimientoDesde, vencimientoHasta, sinVencimiento, OrdenListado.de(orden, direccion));
-        boolean conDonante = puedeVerTodasLasDonaciones();
+            vencimientoDesde, vencimientoHasta, sinVencimiento, OrdenListado.de(orden, direccion)));
+        boolean conDonante = alcance.veTodo(filtro);
         List<DonacionResponse> contenido = donacionResponseMapper.de(
                 gestorDonaciones.buscarDonacionesIndependientes(filtro, pagina, tamanio)).stream()
-            // El nombre del donante solo lo ven el admin y los servicios (el listado es público para la landing).
+            // El nombre del donante solo lo ven el admin, los servicios y el donante o la entidad de esas donaciones.
             .map(respuesta -> conDonante ? respuesta : respuesta.sinNombreDonante())
             .toList();
         return PaginaResponse.de(contenido, pagina, tamanio, gestorDonaciones.contarDonacionesIndependientes(filtro));
@@ -257,11 +270,6 @@ public class DonacionesController {
         @Parameter(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id
     ) {
         return gestorRecepcion.devolverAlDeposito(id);
-    }
-
-    private boolean puedeVerTodasLasDonaciones() {
-        UsuarioLogueado usuario = usuarioActual.obtener();
-        return usuario != null && (usuario.getRol() == Rol.ADMIN || usuario.getRol() == Rol.SERVICIO);
     }
 
     public record NoRecibidaRequest(@Schema(example = "Tocamos timbre pero nadie respondió") String justificacion) {
@@ -345,14 +353,7 @@ public class DonacionesController {
     @Roles({Rol.ADMIN, Rol.CHOFER})
     @PatchMapping("/donaciones-independientes/en-traslado")
     public ResponseEntity<Void> iniciarTraslado(@RequestBody IdsDonacionesRequest request) {
-        for (UUID id : request.ids()) {
-            DonacionIndependiente donacion = gestorDonaciones.buscarDonacionIndependiente(id);
-
-            if (donacion.estadoActual() instanceof ListoParaEntregar listoParaEntregar) {
-                listoParaEntregar.iniciarTraslado(donacion);
-                gestorDonaciones.guardar(donacion);
-            }
-        }
+        gestorDonaciones.iniciarTraslado(request.ids());
 
         return ResponseEntity.ok().build();
     }
@@ -403,22 +404,9 @@ public class DonacionesController {
         Subcategoria subcategoria = gestorCategoria.buscarSubcategoriaPorNombre(bienRequest.subcategoria());
         validarCantidad(subcategoria, bienRequest.cantidad());
 
-        return switch (bienRequest.tipoBien()) {
-            case PERECEDERO -> new BienPerecedero(
-                subcategoria,
-                bienRequest.descripcion(),
-                bienRequest.cantidad(),
-                null,
-                bienRequest.fechaVencimiento()
-            );
-            case USABLE -> new BienUsable(
-                subcategoria,
-                bienRequest.descripcion(),
-                bienRequest.cantidad(),
-                null,
-                bienRequest.usado()
-            );
-        };
+        // Qué dato pide el bien (vencimiento, estado o ninguno) lo decide su subcategoría, no el tipo que llega.
+        return Bien.para(subcategoria, bienRequest.descripcion(), bienRequest.cantidad(), bienRequest.fechaVencimiento(),
+            bienRequest.usado());
     }
 
     private void validarCantidad(Subcategoria subcategoria, Float cantidad) {

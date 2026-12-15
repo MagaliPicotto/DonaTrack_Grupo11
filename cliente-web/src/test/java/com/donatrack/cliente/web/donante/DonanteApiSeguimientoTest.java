@@ -1,5 +1,10 @@
 package com.donatrack.cliente.web.donante;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import com.donatrack.cliente.seguridad.UsuarioWeb;
+import com.donatrack.cliente.SeguridadDePrueba;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -37,17 +42,26 @@ class DonanteApiSeguimientoTest {
         FabricaClientes fabrica = new FabricaClientes(Duration.ofSeconds(5));
         api = new DonanteApi(new ConexionDonaciones(fabrica, servidor.url()), new ConexionIncentivos(fabrica, servidor.url()),
                 new ConexionBroker(fabrica, servidor.url()));
+        UsuarioWeb donante = SeguridadDePrueba.usuario("DONANTE");
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(donante, null, List.of()));
     }
 
     @AfterEach
     void cerrar() {
+        SecurityContextHolder.clearContext();
         servidor.close();
     }
 
-    private void conHistorialVacio(String... ids) {
+    /** El historial de todas las donaciones en traslado llega en un solo pedido (query DonanteHistoriales). */
+    private void conHistorial(String... ids) {
+        StringBuilder contenido = new StringBuilder();
         for (String id : ids) {
-            servidor.responder("GET", "/api/donaciones-independientes/" + id + "/historial", 200, JSON, "[]");
+            contenido.append(contenido.length() == 0 ? "" : ",").append("{\"id\":\"").append(id)
+                    .append("\",\"historial\":[{\"estado\":\"EN_TRASLADO\",\"fecha\":\"2026-12-01T09:15:00\"}]}");
         }
+        servidor.responderGraphQl("DonanteHistoriales",
+                "{\"donaciones\":{\"totalPaginas\":1,\"contenido\":[" + contenido + "]}}");
     }
 
     private static Donacion enCamino(String id, String codigo) {
@@ -57,7 +71,7 @@ class DonanteApiSeguimientoTest {
 
     @Test
     void dosDonacionesEnElMismoCamionPidenSuUbicacionUnaSolaVez() {
-        conHistorialVacio(D1, D2, D3);
+        conHistorial(D1, D2, D3);
         servidor.responder("GET", "/api/entregas/donaciones/" + D1 + "/seguimiento", 200, JSON, "{\"patenteCamion\":\"AB123CD\"}");
         servidor.responder("GET", "/api/entregas/donaciones/" + D2 + "/seguimiento", 200, JSON, "{\"patenteCamion\":\"AB123CD\"}");
         servidor.responder("GET", "/api/entregas/donaciones/" + D3 + "/seguimiento", 200, JSON, "{\"patenteCamion\":\"CD456EF\"}");
@@ -72,11 +86,16 @@ class DonanteApiSeguimientoTest {
         assertEquals("AB123CD", seguimientos.get(1).patente());
         assertEquals(-34.6, seguimientos.get(1).latitud());
         assertEquals(-34.7, seguimientos.get(2).latitud());
+        // La última actualización sale del historial, pedido una sola vez para las tres (antes, una por donación).
+        assertEquals("01/12/2026 09:15", seguimientos.get(0).ultimaActualizacion());
+        assertEquals(1, servidor.cantidadGraphQl("DonanteHistoriales"));
+        String cuerpo = servidor.cuerposGraphQl().get(0);
+        assertTrue(cuerpo.contains("\"idDonante\":\"" + SeguridadDePrueba.ID_DONANTE + "\""), cuerpo);
     }
 
     @Test
     void unaDonacionTodaviaSinCamionSeListaSinUbicacion() {
-        conHistorialVacio(D1);
+        conHistorial(D1);
         servidor.responder("GET", "/api/entregas/donaciones/" + D1 + "/seguimiento", 404, JSON, "{}");
 
         Seguimiento seguimiento = api.seguimientos(List.of(enCamino(D1, "D-1"))).get(0);

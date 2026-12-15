@@ -31,7 +31,8 @@ public record NecesidadResponse(
     boolean satisfecha,
     String situacion,
     TipoPeriodo tipoPeriodo,
-    PeriodoResponse periodoActual
+    PeriodoResponse periodoActual,
+    java.time.LocalDateTime fechaAlta
 ) {
     public static NecesidadResponse de(Necesidad necesidad) {
         String situacion = null;
@@ -61,7 +62,8 @@ public record NecesidadResponse(
             necesidad.estaSatisfecha(),
             situacion,
             tipoPeriodo,
-            periodoActual
+            periodoActual,
+            necesidad.getFechaAlta()
         );
     }
 }

@@ -198,7 +198,8 @@ public class EntidadApi {
         return new Necesidad(id, "N-" + corto(id), texto(n, "descripcion"), texto(n, "subcategoria"),
                 etiquetaUnidad(texto(n, "unidadMedida")), Math.round(n.path("cantidadSolicitada").floatValue()),
                 Math.round(n.path("cantidadCubierta").floatValue()), recurrente ? "Recurrente" : "Extraordinaria",
-                periodo == null ? "" : periodo, tipoPeriodo, recurrente ? "info" : "orange");
+                periodo == null ? "" : periodo, tipoPeriodo, recurrente ? "info" : "orange",
+                n.hasNonNull("fechaAlta") ? java.time.LocalDateTime.parse(n.get("fechaAlta").asText()) : null);
     }
 
     public static List<Opcion> opcionesPeriodo() {
@@ -213,7 +214,21 @@ public class EntidadApi {
         return tipo.charAt(0) + tipo.substring(1).toLowerCase();
     }
 
-    private static String etiquetaUnidad(String unidad) {
+    /** Unidad de cada subcategoría (nombre → kg, litros, unidades…) en JSON, para mostrarla junto a la cantidad. */
+    public String unidadesSubcategoriasJson() {
+        java.util.Map<String, String> unidades = new java.util.TreeMap<>();
+        try {
+            JsonNode todas = donaciones.sinAviso().getRequest("/subcategorias", null, JsonNode.class);
+            if (todas != null && todas.isArray()) {
+                todas.forEach(s -> unidades.put(s.path("nombre").asText(), etiquetaUnidad(texto(s, "unidadMedida"))));
+            }
+        } catch (com.donatrack.cliente.conexiones.errores.ConexionException e) {
+            // sin unidades: el input muestra «Unidad»
+        }
+        return new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(unidades).toString();
+    }
+
+    static String etiquetaUnidad(String unidad) {
         if (unidad == null) {
             return "unidades";
         }
@@ -230,12 +245,26 @@ public class EntidadApi {
 
     // ---------------------------------------------------------------- donaciones asignadas (R11, R12)
 
+    private static final String CAMPOS_DONACION = "id descripcion categoria subcategoria estado fecha cantidadTotal"
+            + " fotoRecepcion bienes { cantidad unidad usado } asignacion { fecha }";
+    private static final String CAMPOS_HISTORIAL = "historial { estado fecha patenteCamion justificacion }";
+
+    private static String listado(String operacion, String campos) {
+        return "query " + operacion + "($filtro: FiltroDonaciones, $pagina: Int, $tamanio: Int) {"
+                + " donaciones(filtro: $filtro, pagina: $pagina, tamanio: $tamanio) { totalPaginas contenido { "
+                + campos + " } } }";
+    }
+
+    /** Las que se le asignaron. Filtrar por su idEntidad es lo que le deja verlas en cualquier estado. */
+    private static final String Q_DONACIONES = listado("EntidadDonaciones", CAMPOS_DONACION);
+    private static final String Q_CON_HISTORIAL = listado("EntidadDonacionesConHistorial",
+            CAMPOS_DONACION + " " + CAMPOS_HISTORIAL);
+    private static final String Q_HISTORIALES = listado("EntidadHistoriales", "id " + CAMPOS_HISTORIAL);
+
     public List<DonacionAsignada> donaciones() {
-        JsonNode lista = donaciones.getRequest("/entidades/" + idEntidad() + "/donaciones-asignadas", null,
-                JsonNode.class);
         List<DonacionAsignada> resultado = new ArrayList<>();
-        if (lista != null) {
-            lista.forEach(d -> resultado.add(donacion(d)));
+        for (JsonNode d : asignadas(Q_DONACIONES, Map.of())) {
+            resultado.add(donacion(d));
         }
         resultado.sort(Comparator.comparing(DonacionAsignada::fechaOrden, Comparator.nullsLast(Comparator.reverseOrder())));
         return resultado;
@@ -246,14 +275,63 @@ public class EntidadApi {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la donación."));
     }
 
+    /** Donación con su historial (pantalla de detalle), en un solo pedido. */
+    public Detalle detalle(String codigo) {
+        for (JsonNode d : asignadas(Q_CON_HISTORIAL, Map.of())) {
+            DonacionAsignada donacion = donacion(d);
+            if (donacion.codigo().equalsIgnoreCase(codigo)) {
+                return new Detalle(donacion, eventos(d.path("historial")));
+            }
+        }
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la donación.");
+    }
+
+    public record Detalle(DonacionAsignada donacion, List<Evento> historial) {
+    }
+
     /** Cambios de estado de la donación, del más viejo al más nuevo. */
     public List<Evento> historial(DonacionAsignada donacion) {
-        JsonNode lista = donaciones.sinAviso().getRequest("/donaciones-independientes/" + donacion.id() + "/historial",
-                null, JsonNode.class);
-        List<Evento> eventos = new ArrayList<>();
-        if (lista == null) {
-            return eventos;
+        return historiales(List.of(donacion.id())).getOrDefault(donacion.id(), List.of());
+    }
+
+    /** Todas las donaciones asignadas a la entidad que cumplen el filtro, de a 100 por pedido. */
+    private List<JsonNode> asignadas(String query, Map<String, Object> filtro) {
+        Map<String, Object> conEntidad = new LinkedHashMap<>(filtro);
+        conEntidad.put("idEntidad", idEntidad().toString());
+        List<JsonNode> todas = new ArrayList<>();
+        int pagina = 0;
+        int total;
+        do {
+            Map<String, Object> variables = Map.of("filtro", conEntidad, "pagina", pagina, "tamanio", 100);
+            JsonNode r = donaciones.graphqlRequest(query, variables).path("donaciones");
+            r.path("contenido").forEach(todas::add);
+            total = r.path("totalPaginas").asInt(0);
+            pagina++;
+        } while (pagina < total);
+        return todas;
+    }
+
+    /** Historial de varias donaciones asignadas (un pedido cada 100), por id. Si falla, vacío (es informativo). */
+    private Map<String, List<Evento>> historiales(List<String> ids) {
+        Map<String, List<Evento>> porId = new java.util.HashMap<>();
+        String idEntidad = idEntidad().toString();
+        for (int desde = 0; desde < ids.size(); desde += 100) {
+            List<String> lote = ids.subList(desde, Math.min(desde + 100, ids.size()));
+            try {
+                Map<String, Object> filtro = Map.of("idEntidad", idEntidad, "ids", lote);
+                JsonNode r = donaciones.sinAviso().graphqlRequest(Q_HISTORIALES,
+                        Map.of("filtro", filtro, "pagina", 0, "tamanio", 100));
+                r.path("donaciones").path("contenido").forEach(d -> porId.put(d.path("id").asText(),
+                        eventos(d.path("historial"))));
+            } catch (ConexionException e) {
+                // Sin historial: la pantalla se muestra igual.
+            }
         }
+        return porId;
+    }
+
+    private static List<Evento> eventos(JsonNode lista) {
+        List<Evento> eventos = new ArrayList<>();
         for (JsonNode t : lista) {
             Estado estado = Estado.de(t.path("estado").asText());
             String detalle = texto(t, "justificacion");
@@ -291,16 +369,16 @@ public class EntidadApi {
     }
 
     private static DonacionAsignada donacion(JsonNode d) {
-        String id = d.path("idDonacion").asText();
+        String id = d.path("id").asText();
         Estado estado = Estado.de(d.path("estado").asText());
         JsonNode bien = d.path("bienes").path(0);
-        LocalDate asignada = fechaIso(d, "fechaAsignacion");
+        LocalDate asignada = fechaIso(d.path("asignacion"), "fecha");
         LocalDate registrada = fechaIso(d, "fecha");
         LocalDate orden = asignada != null ? asignada : registrada;
         Boolean usado = bien.path("usado").isBoolean() ? bien.path("usado").asBoolean() : null;
         float cantidad = d.path("cantidadTotal").isNumber() ? d.path("cantidadTotal").floatValue()
                 : bien.path("cantidad").floatValue();
-        return new DonacionAsignada(id, "D-" + corto(id), texto(d, "descripcionDonacion"), texto(d, "categoria"),
+        return new DonacionAsignada(id, "D-" + corto(id), texto(d, "descripcion"), texto(d, "categoria"),
                 texto(d, "subcategoria"), orden == null ? "" : orden.format(FECHA), estado.codigo(), estado.etiqueta(),
                 estado.tono(), cantidad == Math.rint(cantidad) ? String.valueOf((int) cantidad) : String.valueOf(cantidad),
                 etiquetaUnidad(texto(bien, "unidad")), usado == null ? "—" : (usado ? "Usado" : "Nuevo"),
@@ -314,10 +392,12 @@ public class EntidadApi {
      * "última actualización" es el último cambio de estado de la donación (logística no informa otra).
      */
     public List<Seguimiento> seguimientos(List<DonacionAsignada> enTraslado) {
-        // Tanda 1, en paralelo: el camión y la última actualización de cada donación.
+        // El historial de todas en un solo pedido (antes, uno por donación).
+        Map<String, List<Evento>> historiales = historiales(enTraslado.stream().map(DonacionAsignada::id).toList());
+        // Tanda 1, en paralelo: el camión de cada donación.
         record Datos(String patente, String ultima) { }
         List<Datos> datos = com.donatrack.cliente.conexiones.EnParalelo.mapear(enTraslado, d -> {
-            List<Evento> historial = historial(d);
+            List<Evento> historial = historiales.getOrDefault(d.id(), List.of());
             return new Datos(patenteDe(d.id()), historial.isEmpty() ? "—" : historial.get(historial.size() - 1).fecha());
         });
         // Tanda 2, en paralelo: la ubicación de cada camión, una sola vez aunque lleve varias donaciones.
@@ -330,6 +410,12 @@ public class EntidadApi {
             resultado.add(new Seguimiento(d.codigo(), d.nombre(), patente, c[0], c[1], datos.get(i).ultima()));
         }
         return resultado;
+    }
+
+    /** Ruta completa de hoy de los camiones que llevan estas entregas (mismo mapa que el admin). */
+    public List<java.util.Map<String, Object>> mapaRutas(List<Seguimiento> seguimientos) {
+        return com.donatrack.cliente.web.MapaRutasCamiones.de(broker,
+                seguimientos.stream().map(Seguimiento::patente).toList());
     }
 
     /** Patente del camión que lleva la donación (broker); null si todavía no está en una entrega. */
@@ -448,8 +534,16 @@ public class EntidadApi {
 
     /** periodo: frecuencia (recurrente) o situación (extraordinaria). tipoPeriodo: SEMANAL, MENSUAL... o null. */
     public record Necesidad(String id, String codigo, String descripcion, String subcategoria, String unidad,
-            int solicitada, int cubierta, String tipo, String periodo, String tipoPeriodo, String tono)
+            int solicitada, int cubierta, String tipo, String periodo, String tipoPeriodo, String tono,
+            java.time.LocalDateTime fechaAlta)
             implements ConCodigo {
+
+        /** Sin fecha de carga (las necesidades cargadas antes de que se guardara). */
+        public Necesidad(String id, String codigo, String descripcion, String subcategoria, String unidad,
+                         int solicitada, int cubierta, String tipo, String periodo, String tipoPeriodo, String tono) {
+            this(id, codigo, descripcion, subcategoria, unidad, solicitada, cubierta, tipo, periodo, tipoPeriodo, tono, null);
+        }
+
         public boolean recurrente() {
             return "Recurrente".equals(tipo);
         }

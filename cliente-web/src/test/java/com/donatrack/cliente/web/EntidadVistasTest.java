@@ -90,9 +90,13 @@ class EntidadVistasTest {
         when(api.donacion("D-11111111")).thenReturn(EN_CAMINO);
         when(api.donacion("D-22222222")).thenReturn(ENTREGADA);
         when(api.donacion("D-33333333")).thenReturn(FALLIDA);
-        when(api.historial(any())).thenReturn(List.of(
+        List<EntidadApi.Evento> historial = List.of(
                 new EntidadApi.Evento("20/10/2026 09:00", "Asignada", null, "neutral"),
-                new EntidadApi.Evento("21/10/2026 15:40", "Entrega fallida", "Nadie respondió en la dirección", "danger")));
+                new EntidadApi.Evento("21/10/2026 15:40", "Entrega fallida", "Nadie respondió en la dirección", "danger"));
+        when(api.historial(any())).thenReturn(historial);
+        when(api.detalle("D-22222222")).thenReturn(new EntidadApi.Detalle(ENTREGADA, historial));
+        when(api.detalle("D-33333333")).thenReturn(new EntidadApi.Detalle(FALLIDA, historial));
+        when(api.detalle("no-existe")).thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "No encontrada"));
         when(api.urlFoto(any())).thenReturn("http://fotos/recepcion/d-2.jpg");
         when(api.donacion("no-existe")).thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "No encontrada"));
         when(api.seguimientos(any())).thenReturn(List.of(
@@ -127,8 +131,37 @@ class EntidadVistasTest {
                 .andExpect(content().string(containsString("Historial de períodos · Abastecimiento de la despensa")))
                 // El alta está en su propia página: el listado solo tiene el botón que lleva ahí.
                 .andExpect(content().string(containsString("href=\"/entidad/necesidades/nueva\"")))
-                .andExpect(content().string(not(containsString("action=\"/entidad/necesidades\""))))
+                .andExpect(content().string(not(containsString("method=\"post\" action=\"/entidad/necesidades\""))))
                 .andExpect(content().string(not(containsString("Camperas de abrigo"))));
+    }
+
+    @Test
+    void misNecesidadesDeA10YElInicioMuestraLasPrimeras10() throws Exception {
+        List<Necesidad> muchas = new java.util.ArrayList<>();
+        for (int i = 1; i <= 12; i++) {
+            muchas.add(new Necesidad("n-" + i, "N-" + i, "Necesidad número " + i, "Arroz", "kg", 10, 0, "Extraordinaria", "", null, "orange"));
+        }
+        when(api.necesidades(true)).thenReturn(muchas);
+        pagina("/entidad/necesidades")
+                .andExpect(content().string(containsString("Página 1 de 2 · 12 resultados")))
+                .andExpect(content().string(containsString("Necesidad número 10<")))
+                .andExpect(content().string(not(containsString("Necesidad número 11<"))));
+        pagina("/entidad/necesidades?pagina=1")
+                .andExpect(content().string(containsString("Necesidad número 12<")));
+        pagina("/entidad")
+                .andExpect(content().string(containsString("Ver todas (12)")))
+                .andExpect(content().string(not(containsString("Necesidad número 11<"))));
+    }
+
+    @Test
+    void necesidadesSeFiltranYOrdenan() throws Exception {
+        pagina("/entidad/necesidades?q=despensa&orden=menos-cubiertas")
+                .andExpect(content().string(containsString("Filtrar y ordenar necesidades")))
+                .andExpect(content().string(containsString("1 de 2 necesidades")))
+                .andExpect(content().string(containsString("Abastecimiento de la despensa")))
+                .andExpect(content().string(containsString("Limpiar filtros")));
+        pagina("/entidad/necesidades?q=nada-que-coincida")
+                .andExpect(content().string(containsString("Ninguna necesidad coincide con el filtro")));
     }
 
     @Test
@@ -144,6 +177,15 @@ class EntidadVistasTest {
                 // Subcategoría: un solo campo donde se escribe para buscar.
                 .andExpect(content().string(containsString("data-dt-con-buscador=\"true\"")))
                 .andExpect(content().string(containsString("Escribí o elegí la subcategoría")));
+    }
+
+    @Test
+    void laCantidadMuestraLaUnidadDeLaSubcategoriaPegadaAlInput() throws Exception {
+        when(api.unidadesSubcategoriasJson()).thenReturn("{\"Arroz\":\"kg\"}");
+        pagina("/entidad/necesidades/nueva")
+                .andExpect(content().string(containsString("class=\"dt-inputwrap__unidad\"")))
+                .andExpect(content().string(containsString("data-dt-unidad-de=\"subcategoria-necesidad\"")))
+                .andExpect(content().string(containsString("data-dt-unidades=\"{&quot;Arroz&quot;:&quot;kg&quot;}\"")));
     }
 
     @Test
@@ -163,7 +205,7 @@ class EntidadVistasTest {
                 .andExpect(content().string(containsString("Camperas de abrigo")))
                 .andExpect(content().string(containsString("Reactivar Camperas de abrigo")))
                 .andExpect(content().string(containsString("action=\"/entidad/necesidades/N-33333333/reactivar\"")))
-                .andExpect(content().string(not(containsString("action=\"/entidad/necesidades\""))))
+                .andExpect(content().string(not(containsString("method=\"post\" action=\"/entidad/necesidades\""))))
                 .andExpect(content().string(not(containsString("Abastecimiento de la despensa"))));
     }
 
@@ -240,7 +282,11 @@ class EntidadVistasTest {
     void recepcionPideFotoYSoloSiEstaEnCamino() throws Exception {
         pagina("/entidad/donaciones/D-11111111/recepcion")
                 .andExpect(content().string(containsString("Adjuntá una foto de recepción")))
-                .andExpect(content().string(containsString("type=\"file\"")));
+                .andExpect(content().string(containsString("type=\"file\"")))
+                // Vista previa al elegir o arrastrar la foto, como en donaciones.
+                .andExpect(content().string(containsString("data-carga-foto=\"true\"")))
+                .andExpect(content().string(containsString("name=\"archivo\"")))
+                .andExpect(content().string(containsString("/js/carga-foto.js")));
         pagina("/entidad/donaciones/D-11111111/recepcion?modo=no-recibida")
                 .andExpect(content().string(containsString("No la recibimos")));
         mockMvc.perform(get("/entidad/donaciones/D-22222222/recepcion").with(como("ENTIDAD_BENEFICIARIA")))

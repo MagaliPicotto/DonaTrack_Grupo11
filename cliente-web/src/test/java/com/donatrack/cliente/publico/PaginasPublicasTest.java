@@ -56,7 +56,7 @@ class PaginasPublicasTest extends PublicoMvcTestBase {
                 .andExpect(content().string(containsString("Nuestro propósito")))
                 .andExpect(content().string(containsString("Donaciones destacadas del último mes")))
                 .andExpect(content().string(containsString("30 sillas escolares")))
-                .andExpect(content().string(containsString("Top 3 del mes")))
+                .andExpect(content().string(containsString("Top 3 de " + java.time.LocalDate.now().minusMonths(1).getMonth().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.forLanguageTag("es-AR")))))
                 .andExpect(content().string(containsString("#1 · Lucía Fernández")))
                 .andExpect(content().string(containsString("Transformador")))
                 .andExpect(content().string(containsString("Ver galería completa")))
@@ -73,6 +73,13 @@ class PaginasPublicasTest extends PublicoMvcTestBase {
                 .andExpect(content().string(matchesRegex("(?s).*class=\"dt-nav__link\"\\s+href=\"/mapa\"\\s*>.*")))
                 .andExpect(content().string(containsString("href=\"/login\"")))
                 .andExpect(content().string(containsString("href=\"/registro\"")));
+    }
+
+    @Test
+    void navbarArrancaConInicioYLoMarcaEnLaLanding() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(content().string(matchesRegex(
+                        "(?s).*class=\"dt-nav__link is-active\"\\s+href=\"/\"\\s+aria-current=\"page\"[^>]*>\\s*Inicio.*Mapa de donaciones.*")));
     }
 
     @Test

@@ -58,4 +58,7 @@ public interface DonacionIndependienteRepository {
 
     /** Todos los cambios de estado de la donación, del más viejo al más nuevo. */
     List<EstadoDonacion> historial(UUID idDonacion);
+
+    /** Historial de varias donaciones en una sola consulta, de la más vieja a la más nueva. Sin estados: no aparece. */
+    java.util.Map<UUID, List<EstadoDonacion>> historiales(java.util.Collection<UUID> idsDonaciones);
 }

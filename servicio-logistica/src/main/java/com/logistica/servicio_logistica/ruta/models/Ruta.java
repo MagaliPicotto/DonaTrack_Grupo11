@@ -67,6 +67,18 @@ public class Ruta {
     public java.time.LocalDateTime getFechaFin() { return fechaFin; }
     public void setFechaFin(java.time.LocalDateTime fechaFin) { this.fechaFin = fechaFin; }
 
+    /**
+     * El camión ya pasó por la parada de esa entrega: el chofer siguió a una parada posterior o terminó el
+     * recorrido. Con «siguiente» el chofer pide la parada a la que va, así que llegar a la i-ésima no alcanza.
+     */
+    public boolean pasoPor(String idEntrega) {
+        if (fechaFin != null) {
+            return true;
+        }
+        int indice = idsEntregas == null ? -1 : idsEntregas.indexOf(idEntrega);
+        return indice >= 0 && proximaEntrega > indice + 1;
+    }
+
     /** El chofer ya pasó por todas las paradas (pidió la última con «siguiente»). */
     public boolean recorrida() {
         return idsEntregas == null || proximaEntrega >= idsEntregas.size();

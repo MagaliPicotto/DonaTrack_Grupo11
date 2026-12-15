@@ -79,7 +79,7 @@ class CicloEstadosDonacionTest {
                 {"nombre":"Alimentos%s"}
                 """.formatted(sufijo)), 201);
         exigir(enviar("POST", DONACIONES + "/categorias/Alimentos" + sufijo + "/subcategorias", """
-                {"nombre":"%s","unidadMedida":"LITRO"}
+                {"nombre":"%s","unidadMedida":"LITRO","datoRequerido":"VENCIMIENTO"}
                 """.formatted(subcategoria)), 201);
 
         Respuesta donante = exigir(enviar("POST", DONACIONES + "/donantes", """
@@ -241,6 +241,8 @@ class CicloEstadosDonacionTest {
         assertEquals("EN_TRASLADO", ultimoEstado(entrega));
         assertTrue(contieneDonacion(entrega, idFallida));
 
+        // Logística acepta «no recibida» recién cuando el camión ya pasó por la parada: era la única, así que termina el recorrido.
+        exigir(enviar("POST", BROKER + "/rutas/finalizar?patente=" + patenteFallida + "&fecha=" + fechaFallida, null), 200);
         exigir(enviar("POST", BROKER + "/entregas/" + entrega.get("id").asText() + "/no-recibida", null), 200);
         exigir(enviar("PATCH", DONACIONES + "/donaciones-independientes/entrega-fallida", """
                 {"ids":["%s"],"justificacion":"Nadie respondio"}

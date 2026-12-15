@@ -38,17 +38,18 @@
                     <article class="dt-card" th:each="donacion : ${porConfirmar}">
                         <div class="dt-card__body stack">
                             <div class="row-between">
-                                <span class="text-caption text-muted" th:text="${donacion.codigo}">DT-2026-033</span>
+                                <span class="text-caption text-muted" th:text="${donacion.categoria + ' · ' + donacion.subcategoria}">Higiene · Kits</span>
                                 <th:block th:replace="~{fragments/badge :: insignia(texto=${donacion.estadoEtiqueta}, tono=${donacion.tono}, estilo='status', punto=true)}"/>
                             </div>
                             <div class="stack-sm">
                                 <h3 class="text-card-title" th:text="${donacion.nombre}">Artículos de higiene personal</h3>
                                 <p class="text-body-sm"><strong>Cantidad:</strong> <span th:text="${donacion.cantidad + ' ' + donacion.unidad}">25 kits</span></p>
+                                <p class="text-caption text-muted" th:text="${'Donación ' + donacion.codigo}">Donación D-1A2B3C4D</p>
                             </div>
                             <div class="row wrap">
                                 <th:block th:replace="~{fragments/button :: boton(texto='Ver seguimiento', variante='outline', tamano='sm', icono='map-pin', href=@{/entidad/seguimiento/{codigo}(codigo=${donacion.codigo})})}"/>
                                 <th:block th:replace="~{fragments/button :: boton(texto='La recibimos', variante='primary', tamano='sm', icono='check', href=@{/entidad/donaciones/{codigo}/recepcion(codigo=${donacion.codigo})})}"/>
-                                <th:block th:replace="~{fragments/button :: boton(texto='No la recibimos', variante='ghost', tamano='sm', href=@{/entidad/donaciones/{codigo}/recepcion(codigo=${donacion.codigo}, modo='no-recibida')})}"/>
+                                <th:block th:replace="~{fragments/button :: boton(texto='No la recibimos', variante='peligro', icono='x', tamano='sm', href=@{/entidad/donaciones/{codigo}/recepcion(codigo=${donacion.codigo}, modo='no-recibida')})}"/>
                             </div>
                         </div>
                     </article>
@@ -60,9 +61,9 @@
                 <h2 class="mt-6">Historial</h2>
                 <ul class="stack" aria-label="Historial de donaciones asignadas">
                     <li th:each="donacion : ${historial}">
-                        <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${donacion.codigo + ' · ' + donacion.cantidad + ' ' + donacion.unidad + ' ' + donacion.nombre},
-                                  meta=${donacion.fecha + ' · ' + donacion.estadoEtiqueta}, peligro=${donacion.estado == 'fallida'},
-                                  accion=~{fragments/button :: boton(texto='Ver detalle', variante='outline', tamano='sm', href=@{/entidad/donaciones/{c}(c=${donacion.codigo})}, ariaLabel=${'Ver detalle de ' + donacion.codigo})})}"/>
+                        <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${donacion.nombre + ' · ' + donacion.cantidad + ' ' + donacion.unidad},
+                                  meta=${donacion.fecha + ' · ' + donacion.estadoEtiqueta + ' · ' + donacion.codigo}, peligro=${donacion.estado == 'fallida'},
+                                  accion=~{fragments/button :: boton(texto='Ver detalle', variante='outline', tamano='sm', href=@{/entidad/donaciones/{c}(c=${donacion.codigo})}, ariaLabel=${'Ver detalle de ' + donacion.nombre})})}"/>
                     </li>
                 </ul>
                 <th:block th:replace="~{fragments/paginacion :: paginacion(p=${paginacion})}"/>

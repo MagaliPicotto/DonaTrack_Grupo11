@@ -38,12 +38,12 @@ class AdminApiRestRutasTest {
                  "idsDonaciones":["d0000000-0000-4000-8000-000000000003"]}]},
              {"patenteCamion":"ZZ999ZZ","fecha":"2026-12-01","latitudCamion":-34.65,"longitudCamion":-58.46,"paradas":[]}]""";
 
+    /** Respuesta de la query AdminEntidadesDeDonaciones (solo el id y la razón social). */
     private static final String ENTIDADES = """
-            {"contenido":[
-              {"idDonacion":"d0000000-0000-4000-8000-000000000001","razonSocialEntidad":"Comedor Los Amigos"},
-              {"idDonacion":"d0000000-0000-4000-8000-000000000002","razonSocialEntidad":"Comedor Los Amigos"},
-              {"idDonacion":"d0000000-0000-4000-8000-000000000003","razonSocialEntidad":"Hogar San José"}],
-             "totalPaginas":1,"totalElementos":3}""";
+            {"donaciones":{"contenido":[
+              {"id":"d0000000-0000-4000-8000-000000000001","asignacion":{"entidad":{"razonSocial":"Comedor Los Amigos"}}},
+              {"id":"d0000000-0000-4000-8000-000000000002","asignacion":{"entidad":{"razonSocial":"Comedor Los Amigos"}}},
+              {"id":"d0000000-0000-4000-8000-000000000003","asignacion":{"entidad":{"razonSocial":"Hogar San José"}}}]}}""";
 
     private ServidorDePrueba servidor;
     private AdminApiRest api;
@@ -64,12 +64,16 @@ class AdminApiRestRutasTest {
     @Test
     void conLaConsultaNuevaSonDosLlamadasSinImportarCuantosCamionesHaya() {
         servidor.responder("GET", "/api/rutas", 200, JSON, RUTAS_DEL_DIA);
-        servidor.responder("GET", "/api/donaciones-independientes", 200, JSON, ENTIDADES);
+        servidor.responderGraphQl("AdminEntidadesDeDonaciones", ENTIDADES);
 
         List<RutaDetalle> rutas = api.rutas(HOY);
 
         assertEquals(1, servidor.cantidad("GET", "/api/rutas"));
-        assertEquals(1, servidor.cantidad("GET", "/api/donaciones-independientes"));
+        assertEquals(1, servidor.cantidadGraphQl("AdminEntidadesDeDonaciones"));
+        String cuerpo = servidor.ultima().cuerpo();
+        assertTrue(cuerpo.contains("\"ids\":[\"d0000000-0000-4000-8000-000000000001\""), cuerpo);
+        // Solo la razón social: ni el donante ni los bienes.
+        assertTrue(!cuerpo.contains("donante") && !cuerpo.contains("bienes"), cuerpo);
         assertEquals(0, servidor.cantidad("GET", "/api/camiones"));
         assertEquals(0, servidor.cantidad("GET", "/api/entregas"));
 
@@ -89,9 +93,26 @@ class AdminApiRestRutasTest {
     }
 
     @Test
+    void traeLaParadaActualYElFinDelRecorridoComoLaHojaDelChofer() {
+        String terminada = RUTAS_DEL_DIA.replace("\"latitudCamion\":-34.61,",
+                "\"latitudCamion\":-34.61,\"idChofer\":\"ch1\",\"fechaInicio\":\"2026-12-01T08:15:00\",\"paradaActual\":2,\"fechaFin\":\"2026-12-01T13:40:00\",");
+        servidor.responder("GET", "/api/rutas", 200, JSON, terminada);
+        servidor.responder("GET", "/api/donaciones-independientes", 200, JSON, ENTIDADES);
+
+        RutaDetalle ruta = api.rutas(HOY).get(0);
+
+        assertEquals(2, ruta.paradaActual());
+        assertEquals("13:40", ruta.horaFin());
+        assertEquals(2, ruta.recorridas());
+        assertEquals(null, ruta.proxima());
+        assertEquals("Pendiente de confirmación de entrega", ruta.etiquetaPara(ruta.paradas().get(1)));
+        assertEquals("warning", ruta.tonoPara(ruta.paradas().get(1)));
+    }
+
+    @Test
     void sinNombresDeEntidadesLasParadasSeMuestranIgual() {
         servidor.responder("GET", "/api/rutas", 200, JSON, RUTAS_DEL_DIA);
-        servidor.responder("GET", "/api/donaciones-independientes", 500, JSON, "{}");
+        servidor.responder("POST", "/api/graphql", 500, JSON, "{}");
 
         RutaDetalle ruta = api.rutas(HOY).get(0);
 

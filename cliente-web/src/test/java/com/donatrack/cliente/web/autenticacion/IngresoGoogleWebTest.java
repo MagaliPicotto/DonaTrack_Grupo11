@@ -49,10 +49,12 @@ import com.donatrack.cliente.seguridad.SeguridadWebConfig;
 import com.donatrack.cliente.seguridad.SesionAutenticacion;
 import com.donatrack.cliente.seguridad.TokensSesion;
 import com.donatrack.cliente.seguridad.UsuarioWeb;
+import com.donatrack.cliente.web.CatalogoUbicaciones;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /** Iniciar sesión con Google y completar el registro la primera vez. */
 @WebMvcTest(controllers = {IngresoGoogleController.class, AutenticacionController.class})
-@Import({ThymeleafAutoConfiguration.class, SeguridadWebConfig.class, IngresoConGoogle.class})
+@Import({ThymeleafAutoConfiguration.class, SeguridadWebConfig.class, IngresoConGoogle.class, CatalogoUbicaciones.class})
 class IngresoGoogleWebTest {
 
     private static final String VUELTA = "http://localhost/login/google/vuelta";
@@ -213,6 +215,31 @@ class IngresoGoogleWebTest {
         MockHttpSession sesion = new MockHttpSession();
         sesion.setAttribute("dt.google.state", state);
         return sesion;
+    }
+
+    @Test
+    void completarElRegistro_ofreceLasProvinciasYCiudadesDelCatalogo() throws Exception {
+        when(donacionesSinAviso.getRequest(eq("/ubicaciones"), isNull(), eq(com.fasterxml.jackson.databind.JsonNode.class)))
+            .thenReturn(new ObjectMapper().readTree("{\"Córdoba\":[\"Río Cuarto\"],\"Mendoza\":[\"Godoy Cruz\"]}"));
+
+        for (String ruta : List.of("/registro/completar/donante", "/registro/completar/entidad")) {
+            mvc.perform(get(ruta).with(pendiente()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<option value=\"Córdoba\">Córdoba</option>")))
+                .andExpect(content().string(containsString("<option value=\"Mendoza\">Mendoza</option>")))
+                .andExpect(content().string(containsString("Río Cuarto")));
+        }
+    }
+
+    @Test
+    void completarElRegistro_elBotonDeUsuarioAbreMiCuentaConCerrarSesion() throws Exception {
+        for (String ruta : List.of("/registro/completar", "/registro/completar/donante", "/registro/completar/entidad")) {
+            mvc.perform(get(ruta).with(pendiente()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-dt-dialog-open=")))
+                .andExpect(content().string(containsString("Registro sin completar")))
+                .andExpect(content().string(containsString("Cerrar sesión")));
+        }
     }
 
     private static org.springframework.test.web.servlet.request.RequestPostProcessor pendiente() {

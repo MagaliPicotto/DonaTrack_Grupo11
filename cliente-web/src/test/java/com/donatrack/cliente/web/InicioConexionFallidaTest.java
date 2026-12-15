@@ -41,7 +41,7 @@ class InicioConexionFallidaTest {
         when(donaciones.entregadasDesde(any())).thenThrow(caido);
         when(donaciones.entregadasDesde(any(), anyInt())).thenThrow(caido);
         when(donaciones.fotosEntregas(anyInt())).thenThrow(caido);
-        when(ranking.top3DelMes()).thenThrow(caido);
+        when(ranking.top3DelMesAnterior()).thenThrow(caido);
 
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())

@@ -49,13 +49,37 @@ class BocetosFaltantesTest {
     }
 
     @Test
-    void adminConservaLaCampanaDeEntregasFallidas() throws Exception {
+    void adminSinCampanaDeNotificaciones() throws Exception {
         pagina(get("/admin").with(como("ADMIN")))
-                .andExpect(content().string(containsString("dt-bell")))
+                .andExpect(content().string(not(containsString("dt-bell"))))
                 .andExpect(content().string(containsString("href=\"/admin/entregas-fallidas\"")));
     }
 
     // ------------------------------------------------------------ admin
+
+    @Test
+    void panelAdmin_losAccesosRapidosVanArribaDePendientesYFallidas() throws Exception {
+        String html = pagina(get("/admin").with(como("ADMIN"))).andReturn().getResponse().getContentAsString();
+        int atajos = html.indexOf("Accesos rápidos");
+        org.junit.jupiter.api.Assertions.assertTrue(atajos > 0 && atajos < html.indexOf("panel-pendientes")
+                && atajos < html.indexOf("panel-fallidas"), "Accesos rápidos tiene que estar antes de Pendientes y Entregas fallidas");
+        String atajosHtml = html.substring(atajos, html.indexOf("</section>", atajos));
+        for (String texto : new String[] {"Agregar donante", "Usuarios internos", "Agregar camión"}) {
+            org.junit.jupiter.api.Assertions.assertTrue(atajosHtml.contains(texto), "Falta el atajo " + texto);
+        }
+        org.junit.jupiter.api.Assertions.assertFalse(atajosHtml.contains("Ranking mensual") || atajosHtml.contains("Importar donantes"));
+    }
+
+    @Test
+    void miCuenta_losTresBotonesVanEnElPopUpAncho() throws Exception {
+        String html = pagina(get("/admin").with(como("ADMIN"))).andReturn().getResponse().getContentAsString();
+        int modal = html.indexOf("dt-modal dt-modal--cuenta");
+        org.junit.jupiter.api.Assertions.assertTrue(modal > 0, "El pop-up de Mi cuenta tiene que usar la versión ancha");
+        String pie = html.substring(html.indexOf("dt-modal__foot", modal), html.indexOf("</dialog>", modal));
+        for (String boton : new String[] {"Ir a mi panel", "Cambiar contraseña", "Cerrar sesión"}) {
+            org.junit.jupiter.api.Assertions.assertTrue(pie.contains(boton), "Falta " + boton);
+        }
+    }
 
     @Test
     void adminRutasDelDia() throws Exception {

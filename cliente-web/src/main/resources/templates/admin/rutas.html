@@ -43,37 +43,12 @@
             </th:block>
 
             <th:block th:if="${hayRutas}">
-                <form method="get" th:action="@{/admin/rutas}" class="row wrap" role="search" aria-label="Filtrar rutas">
-                    <input type="hidden" name="fecha" th:value="${fecha}"/>
-                    <input type="hidden" name="tamanio" th:value="${paginacion.tamanio}"/>
-                    <div>
-                        <label class="text-label" for="q-rutas">Patente</label>
-                        <input class="dt-input" type="search" id="q-rutas" name="q" th:value="${q}" placeholder="Ej.: AB123CD" autocomplete="off"/>
-                    </div>
-                    <div>
-                        <label class="text-label" for="estado-rutas">Estado de la ruta</label>
-                        <th:block th:replace="~{fragments/select :: seleccion(id='estado-rutas', nombre='estado', opciones=${estados}, valor=${estado})}"/>
-                    </div>
-                    <div class="row wrap rutas-filtro__acciones">
-                        <th:block th:replace="~{fragments/button :: boton(texto='Filtrar', tipo='submit', variante='outline', icono='filter')}"/>
-                        <th:block th:if="${q != '' or estado != 'todas'}">
-                            <th:block th:replace="~{fragments/button :: boton(texto='Limpiar', variante='ghost', href=@{/admin/rutas(fecha=${fecha})})}"/>
-                        </th:block>
-                    </div>
-                </form>
-
-                <th:block th:if="${#lists.isEmpty(rutas)}">
-                    <th:block th:replace="~{admin/fragmentos :: vacio(simbolo='search', titulo='Ninguna ruta coincide con el filtro',
-                              texto='Probá con otra patente u otro estado.', accion=${null})}"/>
-                </th:block>
-
                 <th:block th:unless="${#lists.isEmpty(rutas)}">
                 <section class="dt-card" aria-labelledby="mapa-rutas-titulo">
                     <div class="dt-card__body stack">
                         <div class="row-between wrap">
                             <h2 id="mapa-rutas-titulo" class="text-card-title">Mapa de recorridos</h2>
-                            <button type="button" class="dt-btn dt-btn--outline dt-btn--sm" data-rutas-ver-todas="true" hidden="hidden">Ver todas las rutas</button>
-                            <th:block th:replace="~{fragments/tooltip :: ayuda(texto='Cada color es un camión. Los números son el orden de las paradas; las grises ya se cerraron. El camión aparece en la última entrega que cerró (o en el depósito si todavía no cerró ninguna).')}"/>
+                            <th:block th:replace="~{fragments/tooltip :: ayuda(texto='Cada color es un camión. El 0 es el depósito, de donde sale. Los números son el orden de las paradas: llenos los que el camión ya recorrió y transparentes los que faltan. El camión aparece en la última parada por la que pasó. «Ver en el mapa» muestra solo esa ruta; tocalo de nuevo para ver todas.')}"/>
                         </div>
                         <p class="text-body-sm text-muted" data-rutas-filtro="true" role="status" aria-live="polite"></p>
                         <div id="mapa-rutas" class="rutas-mapa" role="region" aria-label="Mapa con el recorrido de cada camión"></div>
@@ -97,11 +72,14 @@
                                     Ver en el mapa
                                 </button>
                             </div>
-                            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta='Avance de la ruta', valor=${ruta.cerradas()}, maximo=${ruta.total()},
-                                      textoValor=${ruta.cerradas() + ' de ' + ruta.total() + ' paradas cerradas'}, textoCompleto=${'Ruta terminada'})}"/>
+                            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta='Avance de la ruta', valor=${ruta.recorridas()}, maximo=${ruta.total()},
+                                      textoValor=${ruta.recorridas() + ' de ' + ruta.total() + ' paradas recorridas'}, textoCompleto=${'Recorrido terminado'})}"/>
+                            <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta='Entregas confirmadas', valor=${ruta.entregadas()}, maximo=${ruta.total()},
+                                      textoValor=${ruta.entregadas() + ' de ' + ruta.total() + ' entregas confirmadas'}, textoCompleto=${'Todas las entregas confirmadas'})}"/>
                             <p class="text-body-sm" th:if="${ruta.iniciada()}"
                                th:text="${'Iniciada por ' + (ruta.idChofer() != null and choferes[ruta.idChofer()] != null ? choferes[ruta.idChofer()].nombre() : (ruta.idChofer() == null ? 'el administrador' : 'un chofer')) + ' a las ' + ruta.horaInicio() + '.'}">Iniciada por Juan Pérez a las 08:15.</p>
                             <p class="text-body-sm text-muted" th:unless="${ruta.iniciada()}">Todavía no se inició.</p>
+                            <p class="text-body-sm" th:if="${ruta.finalizada()}" th:text="${'Recorrido terminado a las ' + ruta.horaFin() + '.'}">Recorrido terminado a las 13:40.</p>
                             <th:block th:with="otros=${reasignables[ruta.patente] ?: {}}">
                                 <form th:if="${ruta.iniciada() and !#lists.isEmpty(otros)}" method="post" th:action="@{/admin/rutas/reasignar}" class="row wrap">
                                     <input type="hidden" name="patente" th:value="${ruta.patente}"/>
@@ -129,8 +107,20 @@
                                         <p class="text-label" th:text="${p.entidad}">Comedor Los Amigos</p>
                                         <p class="text-caption text-muted"
                                            th:text="${p.direccion + ' · ' + p.donaciones + (p.donaciones == 1 ? ' donación' : ' donaciones')}">Av. Siempre Viva 123, CABA · 2 donaciones</p>
+                                        <details class="rutas-parada__donaciones" th:unless="${#lists.isEmpty(p.idsDonaciones)}">
+                                            <summary class="text-caption" th:text="${p.donaciones == 1 ? 'Ver la donación' : 'Ver las ' + p.donaciones + ' donaciones'}">Ver las donaciones</summary>
+                                            <ul>
+                                                <li th:each="id : ${p.idsDonaciones}" th:with="d=${donacionesPorId.get(id)}" class="text-body-sm">
+                                                    <th:block th:if="${d != null}">
+                                                        <a th:href="@{/admin/donaciones/{id}(id=${id})}" th:text="${d.codigo}">D-1234</a>
+                                                        <span th:text="${' · ' + d.categoria + ' › ' + d.subcategoria + ' · ' + d.donante}"> · Alimentos › Arroz · Ana Pérez</span>
+                                                    </th:block>
+                                                    <a th:if="${d == null}" th:href="@{/admin/donaciones/{id}(id=${id})}" th:text="${'Donación ' + #strings.substring(id, 0, 8)}">Donación</a>
+                                                </li>
+                                            </ul>
+                                        </details>
                                     </div>
-                                    <th:block th:replace="~{fragments/badge :: insignia(texto=${p.estadoEtiqueta()}, tono=${p.tono()}, estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
+                                    <th:block th:replace="~{fragments/badge :: insignia(texto=${ruta.etiquetaPara(p)}, tono=${ruta.tonoPara(p)}, estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
                                 </li>
                             </ol>
                         </div>

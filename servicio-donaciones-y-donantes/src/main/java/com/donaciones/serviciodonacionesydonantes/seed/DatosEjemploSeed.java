@@ -1,7 +1,6 @@
 package com.donaciones.serviciodonacionesydonantes.seed;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -11,13 +10,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.HttpClientErrorException;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 
 /**
  * Seed: carga datos de ejemplo para probar el front y para que los endpoints de Swagger se puedan ejecutar con sus
@@ -25,7 +21,8 @@ import jakarta.persistence.PersistenceContext;
  * validaciones que cualquier pedido. Carga solo lo que falta, así que se puede correr en cada arranque.
  *
  * Todas las fechas son relativas al día en que arranca el servicio: las donaciones del historial quedan repartidas en
- * los últimos meses y los vencimientos siempre caen en el futuro.
+ * los últimos meses (la fecha pasada viaja en el alta, que solo la acepta de un servicio interno; el seed no escribe
+ * en la base) y los vencimientos siempre caen en el futuro.
  *
  * Ana Pérez y el Comedor Los Amigos usan los emails de los usuarios de prueba del realm de Keycloak
  * (donante@donatrack.com y entidad@donatrack.com): {@link UsuariosDePruebaSeed} los vincula.
@@ -47,21 +44,16 @@ public class DatosEjemploSeed {
 
     private final ApiLocal api;
     private final UsuariosDePruebaSeed usuariosDePrueba;
-    private final TransactionTemplate transaccion;
-    private final String schema;
     private final boolean habilitado;
+    private final boolean conHistorial;
 
-    @PersistenceContext
-    private EntityManager em;
-
-    public DatosEjemploSeed(ApiLocal api, UsuariosDePruebaSeed usuariosDePrueba, TransactionTemplate transaccion,
-            @Value("${db.schema.donaciones:donaciones}") String schema,
-            @Value("${app.seed.datos-ejemplo:true}") boolean habilitado) {
+    public DatosEjemploSeed(ApiLocal api, UsuariosDePruebaSeed usuariosDePrueba,
+            @Value("${app.seed.datos-ejemplo:true}") boolean habilitado,
+            @Value("${app.seed.historial-ejemplo:true}") boolean conHistorial) {
         this.api = api;
         this.usuariosDePrueba = usuariosDePrueba;
-        this.transaccion = transaccion;
-        this.schema = schema;
         this.habilitado = habilitado;
+        this.conHistorial = conHistorial;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -108,29 +100,35 @@ public class DatosEjemploSeed {
         }));
 
         cargarDonacionesDeSwagger(hoy);
+        if (!conHistorial) {
+            // El seed completo (carpeta seed/ del repo) arma su propio historial desde septiembre.
+            return;
+        }
         historial(hoy).forEach(d -> api.idDonante(d.documentoDonante()).ifPresent(idDonante -> {
             if (!api.tieneDonacion(idDonante, d.subcategoriaClave())) {
-                JsonNode registrada = api.postDonacion(d.json(), idDonante);
-                retrotraer(UUID.fromString(registrada.path("id").asText()), hoy.minusDays(d.diasAtras()));
+                // La fecha pasada viaja en el alta: la API la guarda desde el principio (estado inicial, última
+                // interacción del donante) y lo que se calcula al registrar ya la ve. No se toca la base después.
+                api.postDonacion(conFecha(d.json(), hoy.minusDays(d.diasAtras())), idDonante);
             }
         }));
     }
 
     private void cargarCategorias() {
-        crearCategoria("Alimentos",
+        crearCategoria("Alimentos", "VENCIMIENTO",
             "Leche", "LITRO", "Arroz", "KILOGRAMO", "Fideos", "KILOGRAMO", "Aceite", "LITRO",
             "Harina", "KILOGRAMO", "Yerba", "KILOGRAMO", "Conservas", "UNIDAD");
-        crearCategoria("Indumentaria", "Ropa", "UNIDAD", "Calzado", "UNIDAD", "Frazadas", "UNIDAD");
-        crearCategoria("Higiene", "Jabón", "UNIDAD", "Pañales", "UNIDAD", "Pasta dental", "UNIDAD");
-        crearCategoria("Útiles escolares", "Cuadernos", "UNIDAD", "Lápices", "UNIDAD", "Mochilas", "UNIDAD");
+        crearCategoria("Indumentaria", "ESTADO", "Ropa", "UNIDAD", "Calzado", "UNIDAD", "Frazadas", "UNIDAD");
+        crearCategoria("Higiene", "NINGUNO", "Jabón", "UNIDAD", "Pañales", "UNIDAD", "Pasta dental", "UNIDAD");
+        crearCategoria("Útiles escolares", "NINGUNO", "Cuadernos", "UNIDAD", "Lápices", "UNIDAD");
+        crearCategoria("Útiles escolares", "ESTADO", "Mochilas", "UNIDAD");
     }
 
-    /** Pares nombre / unidad de medida de las subcategorías. */
-    private void crearCategoria(String categoria, String... subcategorias) {
+    /** Pares nombre / unidad de medida de las subcategorías; todas piden el mismo dato al donar (vencimiento, estado o ninguno). */
+    private void crearCategoria(String categoria, String datoRequerido, String... subcategorias) {
         crearSiNoExiste("/categorias", "{\"nombre\":\"%s\"}".formatted(categoria));
         for (int i = 0; i < subcategorias.length; i += 2) {
             crearSiNoExiste("/categorias/{categoria}/subcategorias",
-                "{\"nombre\":\"%s\",\"unidadMedida\":\"%s\"}".formatted(subcategorias[i], subcategorias[i + 1]),
+                "{\"nombre\":\"%s\",\"unidadMedida\":\"%s\",\"datoRequerido\":\"%s\"}".formatted(subcategorias[i], subcategorias[i + 1], datoRequerido),
                 categoria);
         }
     }
@@ -152,26 +150,10 @@ public class DatosEjemploSeed {
         }
     }
 
-    /**
-     * La API registra las donaciones con la fecha de hoy. Para que el historial tenga meses distintos (línea de tiempo,
-     * rachas, filtros por fecha) se corre la fecha de la donación y de su ingreso al depósito.
-     */
-    private void retrotraer(UUID idDonacion, LocalDate fecha) {
-        if (!fecha.isBefore(LocalDate.now())) {
-            return;
-        }
-        transaccion.executeWithoutResult(estado -> {
-            em.createNativeQuery("update " + schema + ".donacion set fecha = :fecha where id_donacion = :id")
-                .setParameter("fecha", fecha).setParameter("id", idDonacion).executeUpdate();
-            em.createNativeQuery("update " + schema + ".donacion_independiente set fecha_ultima_modificacion = :fecha"
-                    + " where id_donacion = :id")
-                .setParameter("fecha", fecha).setParameter("id", idDonacion).executeUpdate();
-            em.createNativeQuery("update " + schema + ".historial_estado_donacion set fecha_cambio = :fecha"
-                    + " where id_donacion_independiente in (select id_donacion_independiente from " + schema
-                    + ".donacion_independiente where id_donacion = :id)")
-                .setParameter("fecha", fecha.atTime(LocalTime.of(10, 30))).setParameter("id", idDonacion)
-                .executeUpdate();
-        });
+    /** Agrega la fecha (solo la acepta un servicio interno) al JSON de la donación. */
+    private static String conFecha(String json, LocalDate fecha) {
+        String sinCierre = json.strip();
+        return sinCierre.substring(0, sinCierre.length() - 1) + ",\"fecha\":\"" + fecha + "\"}";
     }
 
     /** Categorías y subcategorías: la API responde 409 si ya existen. */
@@ -196,42 +178,42 @@ public class DatosEjemploSeed {
         humana("Ana", "Pérez", "1995-04-12", "FEMENINO", DNI_ANA, EMAIL_DONANTE_PRUEBA, "+5491145551234",
             "Av. Corrientes", 1234, "3A", "CABA", "Buenos Aires", "C1043"),
         humana("Martín", "Rodríguez", "1988-11-02", "MASCULINO", "38222333", "martin.rodriguez@example.com",
-            "+5493514442211", "Bv. San Juan", 560, null, "Córdoba", "Córdoba", "X5000"),
+            "+5493514442211", "Av. Cabildo", 2040, null, "CABA", "Buenos Aires", "C1428"),
         humana("Lucía", "Fernández", "1999-07-21", "FEMENINO", "41333444", "lucia.fernandez@example.com",
-            "+5492614556677", "Av. San Martín", 1820, "2B", "Mendoza", "Mendoza", "M5500"),
+            "+5492614556677", "Av. Santa Fe", 3250, "2B", "CABA", "Buenos Aires", "C1425"),
         humana("Joaquín", "Sosa", "1991-03-15", "MASCULINO", "35444555", "joaquin.sosa@example.com",
-            "+5493814123456", "24 de Septiembre", 950, null, "San Miguel de Tucumán", "Tucumán", "T4000"),
+            "+5493814123456", "Av. Mitre", 750, null, "Avellaneda", "Buenos Aires", "B1870"),
         humana("Valentina", "Giménez", "2000-01-30", "FEMENINO", "42555666", "valentina.gimenez@example.com",
-            "+5493874998877", "Caseros", 410, null, "Salta", "Salta", "A4400"),
+            "+5493874998877", "Av. Rivadavia", 17900, null, "Morón", "Buenos Aires", "B1708"),
         humana("Diego", "Romero", "1985-09-09", "MASCULINO", "33666777", "diego.romero@example.com",
-            "+5492994332211", "Av. Argentina", 1200, "5C", "Neuquén", "Neuquén", "Q8300"),
+            "+5492994332211", "Av. Maipú", 1200, "5C", "Vicente López", "Buenos Aires", "B1638"),
         humana("Camila", "Torres", "2001-05-18", "FEMENINO", "43777888", "camila.torres@example.com",
-            "+5493764221100", "Bolívar", 1650, null, "Posadas", "Misiones", "N3300"),
+            "+5493764221100", "Av. Hipólito Yrigoyen", 8500, null, "Lomas de Zamora", "Buenos Aires", "B1832"),
         humana("Federico", "Acosta", "1990-12-01", "MASCULINO", "36888999", "federico.acosta@example.com",
-            "+5493434667788", "Urquiza", 780, null, "Paraná", "Entre Ríos", "E3100"),
+            "+5493434667788", "Av. Centenario", 1500, null, "San Isidro", "Buenos Aires", "B1642"),
         humana("Sofía", "Benítez", "2002-08-25", "FEMENINO", "44999000", "sofia.benitez@example.com",
-            "+5492234889900", "Av. Colón", 2950, "1A", "Mar del Plata", "Buenos Aires", "B7600"),
+            "+5492234889900", "Rivadavia", 350, "1A", "Quilmes", "Buenos Aires", "B1878"),
         humana("Ale", "Ruiz", "1983-02-11", "OTRO", "31234567", "ale.ruiz@example.com",
-            "+5492901445566", "San Martín", 320, null, "Ushuaia", "Tierra del Fuego", "V9410"),
+            "+5492901445566", "Av. 9 de Julio", 1200, null, "Lanús", "Buenos Aires", "B1824"),
         humana("Micaela", "Herrera", "1996-06-06", "FEMENINO", "39876543", "micaela.herrera@example.com",
-            "+5493624112233", "Av. Sarmiento", 1400, null, "Resistencia", "Chaco", "H3500"),
+            "+5493624112233", "Av. Liniers", 1000, null, "Tigre", "Buenos Aires", "B1648"),
         humana("Tomás", "Medina", "1993-10-14", "MASCULINO", "37654321", "tomas.medina@example.com",
-            "+5492944778899", "Mitre", 600, "4D", "San Carlos de Bariloche", "Río Negro", "R8400"),
+            "+5492944778899", "Av. Presidente Perón", 1300, "4D", "San Miguel", "Buenos Aires", "B1663"),
 
         juridica("Alimentos del Sur S.A.", "Luis", "Gómez", "1980-09-03", "MASCULINO", "EMPRESA", "Alimentación",
-            CUIT_ALIMENTOS_DEL_SUR, "contacto@alimentossur.example.com", "Av. San Martín", 450, "Rosario", "Santa Fe",
-            "S2000"),
+            CUIT_ALIMENTOS_DEL_SUR, "contacto@alimentossur.example.com", "Av. Calchaquí", 3950, "Florencio Varela",
+            "Buenos Aires", "B1888"),
         juridica("Textil Norte S.R.L.", "Paula", "Quiroga", "1977-04-22", "FEMENINO", "EMPRESA", "Textil",
-            "30711222333", "ventas@textilnorte.example.com", "Av. Mate de Luna", 2300, "San Miguel de Tucumán",
-            "Tucumán", "T4000"),
+            "30711222333", "ventas@textilnorte.example.com", "Av. Avellaneda", 2300, "CABA",
+            "Buenos Aires", "C1406"),
         juridica("Supermercados Patagonia S.A.", "Hernán", "Castro", "1975-12-19", "MASCULINO", "EMPRESA",
-            "Supermercados", "30722333444", "rse@superpatagonia.example.com", "Av. Olascoaga", 800, "Neuquén",
-            "Neuquén", "Q8300"),
+            "Supermercados", "30722333444", "rse@superpatagonia.example.com", "Av. Ricardo Balbín", 1800,
+            "General San Martín", "Buenos Aires", "B1650"),
         juridica("Fundación Manos Unidas", "Graciela", "Molina", "1968-03-08", "FEMENINO", "ONG", "Filantropía",
-            "30733444555", "info@manosunidas.example.org", "Av. Colón", 1100, "Córdoba", "Córdoba", "X5000"),
-        juridica("Municipalidad de Rafaela", "Jorge", "Peralta", "1972-07-07", "MASCULINO", "GUBERNAMENTAL",
-            "Desarrollo social", "30744555666", "desarrollosocial@rafaela.example.gob.ar", "Moreno", 8, "Rafaela",
-            "Santa Fe", "S2300"),
+            "30733444555", "info@manosunidas.example.org", "Av. Córdoba", 3500, "CABA", "Buenos Aires", "C1188"),
+        juridica("Municipalidad de Hurlingham", "Jorge", "Peralta", "1972-07-07", "MASCULINO", "GUBERNAMENTAL",
+            "Desarrollo social", "30744555666", "desarrollosocial@hurlingham.example.gob.ar", "Av. Vergara", 2200,
+            "Hurlingham", "Buenos Aires", "B1686"),
         juridica("Librería El Estudiante", "Carla", "Navarro", "1986-01-27", "FEMENINO", "EMPRESA", "Librería",
             "30755666777", "hola@elestudiante.example.com", "Calle 50", 742, "La Plata", "Buenos Aires", "B1900")
     );
@@ -242,21 +224,21 @@ public class DatosEjemploSeed {
         entidad("Hogar Esperanza", "ONG", "Hogar de día", CUIT_HOGAR_BAJA, "contacto@hogaresperanza.example.org",
             "Calle 7", 800, "La Plata", "Buenos Aires", "B1900"),
         entidad("Merendero Rayito de Sol", "ONG", "Asistencia alimentaria", "30566666661",
-            "rayitodesol@example.org", "Av. Fuerza Aérea", 3100, "Córdoba", "Córdoba", "X5010"),
+            "rayitodesol@example.org", "Av. Brig. Gral. Juan Manuel de Rosas", 3100, "La Matanza", "Buenos Aires", "B1754"),
         entidad("Escuela Rural N° 45", "INSTITUCION", "Educación", "30566666662", "escuela45@example.edu.ar",
-            "Ruta Nacional 40", 1500, "Cafayate", "Salta", "A4427"),
+            "Av. Tomás Márquez", 1500, "Pilar", "Buenos Aires", "B1629"),
         entidad("Fundación Abrigo Patagónico", "ONG", "Abrigo y vestimenta", "30566666663",
-            "abrigopatagonico@example.org", "Belgrano", 455, "Neuquén", "Neuquén", "Q8300"),
+            "abrigopatagonico@example.org", "Av. Belgrano", 455, "Avellaneda", "Buenos Aires", "B1870"),
         entidad("Hogar de Ancianos San José", "ONG", "Cuidado de adultos mayores", "30566666664",
-            "hogarsanjose@example.org", "Paso de los Andes", 2600, "Godoy Cruz", "Mendoza", "M5501"),
+            "hogarsanjose@example.org", "Av. Mitre", 2600, "Berazategui", "Buenos Aires", "B1884"),
         entidad("Comedor Barrio Norte", "ONG", "Asistencia alimentaria", "30566666665",
-            "comedorbarrionorte@example.org", "Av. Avellaneda", 1300, "San Miguel de Tucumán", "Tucumán", "T4000"),
+            "comedorbarrionorte@example.org", "Av. Pueyrredón", 1300, "CABA", "Buenos Aires", "C1118"),
         entidad("Centro Comunitario El Puente", "ONG", "Desarrollo comunitario", "30566666666",
-            "elpuente@example.org", "Bv. Oroño", 1900, "Rosario", "Santa Fe", "S2000"),
+            "elpuente@example.org", "Av. del Libertador", 1900, "San Fernando", "Buenos Aires", "B1646"),
         entidad("Jardín Maternal Pequeños Pasos", "INSTITUCION", "Primera infancia", "30566666667",
-            "pequenospasos@example.edu.ar", "Av. Uruguay", 2250, "Posadas", "Misiones", "N3300"),
-        entidad("Hospital Regional Ushuaia", "GUBERNAMENTAL", "Salud", "30566666668",
-            "hospitalregional@example.gob.ar", "12 de Octubre", 65, "Ushuaia", "Tierra del Fuego", "V9410")
+            "pequenospasos@example.edu.ar", "Av. Maipú", 2250, "Vicente López", "Buenos Aires", "B1636"),
+        entidad("Hospital Zonal de Tigre", "GUBERNAMENTAL", "Salud", "30566666668",
+            "hospitalregional@example.gob.ar", "Av. Cazón", 1650, "Tigre", "Buenos Aires", "B1648")
     );
 
     /** Las recurrentes arrancan hoy o en los próximos días: la API no acepta inicios pasados. */

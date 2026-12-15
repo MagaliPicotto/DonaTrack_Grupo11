@@ -25,6 +25,8 @@ import com.logistica.servicio_logistica.entrega.dto.SeguimientoDto;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.models.Estado;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
+import com.logistica.servicio_logistica.ruta.models.Ruta;
+import com.logistica.servicio_logistica.ruta.services.GestorRuta;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -38,9 +40,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class EntregasController {
     private static final Logger log = LoggerFactory.getLogger(EntregasController.class);
     private final GestorEntregas gestorEntregas;
+    private final GestorRuta gestorRuta;
 
-    public EntregasController(GestorEntregas gestorEntregas) {
+    public EntregasController(GestorEntregas gestorEntregas, GestorRuta gestorRuta) {
         this.gestorEntregas = gestorEntregas;
+        this.gestorRuta = gestorRuta;
     }
 
     @Operation(summary = "Listar entregas",
@@ -173,7 +177,7 @@ public class EntregasController {
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Entrega marcada como no recibida."),
         @ApiResponse(responseCode = "404", description = "Entrega no encontrada."),
-        @ApiResponse(responseCode = "409", description = "La entrega no está EN_TRASLADO.")
+        @ApiResponse(responseCode = "409", description = "La entrega no está EN_TRASLADO o el camión todavía no pasó por esa parada.")
     })
     @PostMapping("{idEntrega}/no-recibida")
     public ResponseEntity<String> noConfirmarEntrega(
@@ -188,6 +192,15 @@ public class EntregasController {
         if (entrega.getEstadoActual() != Estado.EN_TRASLADO) {
             log.warn("No se puede marcar como no recibida la entrega {}: está en {}, no en traslado.", idEntrega, entrega.getEstadoActual());
             return ResponseEntity.status(HttpStatus.CONFLICT).body("La entrega no está en traslado.");
+        }
+
+        // Solo cuando el camión ya pasó por esa entidad: antes todavía la puede entregar.
+        Ruta ruta = this.gestorRuta.rutaDeLaEntrega(idEntrega);
+        if (ruta != null && !ruta.pasoPor(idEntrega)) {
+            log.warn("No se puede marcar como no recibida la entrega {}: el camión {} todavía no pasó por esa parada.",
+                idEntrega, ruta.getPatenteCamion());
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                "El camión todavía no pasó por esta entidad. Se puede informar cuando el chofer siga a la próxima parada o termine el recorrido.");
         }
 
         entrega.marcarComoNoRecibida();

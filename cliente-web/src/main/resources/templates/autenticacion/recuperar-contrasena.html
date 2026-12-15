@@ -6,11 +6,11 @@
 </head>
 <body>
 <div id="cuerpo">
-    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${null}, invitado=${usuarioActual == null}, usuario=${usuarioActual?.email}, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/})}"/>
-    <main class="container">
-        <section class="dt-auth stack">
+    <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${null}, invitado=${usuarioActual == null}, usuario=${usuarioActual?.email}, cuenta=${cuentaActual}, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/})}"/>
+    <main class="container dt-login">
+        <section class="dt-auth dt-login__tarjeta stack" aria-labelledby="recuperar-titulo">
             <div>
-                <h1 class="text-page-title dt-auth__titulo">Recuperar contraseña</h1>
+                <h1 id="recuperar-titulo" class="text-page-title dt-auth__titulo">Recuperar contraseña</h1>
                 <p class="text-muted">Te enviamos por mail un link para elegir una contraseña nueva. Hasta que la cambies, sigue valiendo la actual.</p>
             </div>
             <div th:if="${exito != null}">
@@ -21,10 +21,12 @@
             </div>
             <form th:action="@{/recuperar-contrasena}" method="post" class="stack" novalidate>
                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo electrónico', paraId='email', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='email', nombre='email', tipo='email', valor=${null}, icono='mail', placeholder='nombre@correo.com', autocomplete='email', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
-                <th:block th:replace="~{fragments/button :: boton(texto='Enviar link', variante='primary', tamano='lg', tipo='submit', href=${null}, bloque=true, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer=${null})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Enviar link', variante='primary', tamano='lg', tipo='submit', href=${null}, bloque=true, deshabilitado=${null}, id=${null}, clase=${null}, ariaLabel=${null}, icono=${null}, iconoDer='arrow-right')}"/>
             </form>
-            <p class="dt-auth__pie text-body-sm"><a th:href="@{/login}">Volver a iniciar sesión</a></p>
+            <p class="dt-auth__pie dt-login__registro text-body-sm"><a th:href="@{/login}">Volver a iniciar sesión</a></p>
         </section>
+
+        <aside th:replace="~{fragments/panel-cuenta :: panel}"></aside>
     </main>
 </div>
 </body>

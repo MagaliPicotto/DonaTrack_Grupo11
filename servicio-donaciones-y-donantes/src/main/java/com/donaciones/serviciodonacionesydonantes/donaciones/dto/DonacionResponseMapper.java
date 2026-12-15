@@ -34,6 +34,11 @@ public class DonacionResponseMapper {
         return de(donacion, gestorAsignacion.buscarRealizada(donacion.getId()).orElse(null));
     }
 
+    /** Sin buscar la asignación: los datos de la entidad vienen null (GraphQL los resuelve aparte, si se piden). */
+    public DonacionResponse sinAsignacion(DonacionIndependiente donacion) {
+        return de(donacion, null);
+    }
+
     private DonacionResponse de(DonacionIndependiente donacion, Asignacion asignacion) {
         Subcategoria subcategoria = donacion.getSubcategoria();
         EntidadBeneficiaria entidad = asignacion == null ? null : asignacion.getEntidad();

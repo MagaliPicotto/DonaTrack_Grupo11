@@ -84,6 +84,59 @@ class GeneradorRutaTest {
         assertTrue(segunda.isEnrutada());
     }
 
+    @Test
+    void generar_noLeDaOtraRutaAlCamionQueYaTieneUnaHoy() {
+        Entrega entrega = entrega(1, 1f, 1f, 1f);
+        when(gestorEntregas.buscarEntregasPendientes()).thenReturn(List.of(entrega));
+        when(gestorCamiones.buscarCamionesDisponibles()).thenReturn(List.of(
+            camion("AA000AA", 100f, 100f, 100f),
+            camion("BB111BB", 100f, 100f, 100f)
+        ));
+        when(gestorRuta.obtenerRuta(org.mockito.ArgumentMatchers.eq("AA000AA"), any()))
+            .thenReturn(new Ruta("AA000AA", java.time.LocalDate.now(), List.of("x")));
+
+        List<Ruta> rutas = generador.generarRuta();
+
+        assertEquals(1, rutas.size());
+        assertEquals("BB111BB", rutas.get(0).getPatenteCamion());
+    }
+
+    @Test
+    void generar_siElOptimizadorFalla_ordenaPorCercania() {
+        when(rutaOptima.obtenerRutaOptima(anyList(), any())).thenThrow(new RuntimeException("403"));
+        Entrega lejos = entregaEn(1, -34.90, -57.95);
+        Entrega cerca = entregaEn(2, -34.63, -58.46);
+        when(gestorEntregas.buscarEntregasPendientes()).thenReturn(List.of(lejos, cerca));
+        when(gestorCamiones.buscarCamionesDisponibles()).thenReturn(List.of(camion("AA000AA", 100f, 100f, 100f)));
+
+        List<Ruta> rutas = generador.generarRuta();
+
+        assertEquals(1, rutas.size());
+        assertEquals(List.of(cerca.getId(), lejos.getId()), rutas.get(0).getIdsEntregas());
+    }
+
+    @Test
+    void generar_dosEntregasALaMismaDireccion_vanLasDos() {
+        Entrega vieja = entregaEn(1, -34.60, -58.41);
+        Entrega nueva = entregaEn(1, -34.60, -58.41);
+        org.springframework.test.util.ReflectionTestUtils.setField(nueva, "id", "e1-nueva");
+        when(gestorEntregas.buscarEntregasPendientes()).thenReturn(List.of(vieja, nueva));
+        when(gestorCamiones.buscarCamionesDisponibles()).thenReturn(List.of(camion("AA000AA", 100f, 100f, 100f)));
+
+        List<Ruta> rutas = generador.generarRuta();
+
+        assertEquals(List.of("e1", "e1-nueva"), rutas.get(0).getIdsEntregas());
+    }
+
+    private static Entrega entregaEn(int numero, double latitud, double longitud) {
+        Direccion direccion = new Direccion("Calle", numero, "CABA", "CABA", "Argentina", "", "1000");
+        direccion.setLatitud(latitud);
+        direccion.setLongitud(longitud);
+        Entrega entrega = new Entrega(List.of(new DonacionAsignada(1f, 1f, 1f, direccion)), direccion, 1);
+        org.springframework.test.util.ReflectionTestUtils.setField(entrega, "id", "e" + numero);
+        return entrega;
+    }
+
     private void assertNoEntra(Entrega entrega) {
         when(gestorEntregas.buscarEntregasPendientes()).thenReturn(List.of(entrega));
         when(gestorCamiones.buscarCamionesDisponibles()).thenReturn(List.of(camion("AA000AA", 10f, 10f, 10f)));

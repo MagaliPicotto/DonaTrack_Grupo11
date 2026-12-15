@@ -83,8 +83,10 @@
                         </p>
                     </section>
 
-                    <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta='Avance de la ruta', valor=${ruta.cerradas()}, maximo=${ruta.total()},
-                              textoValor=${ruta.cerradas() + ' de ' + ruta.total() + ' paradas cerradas'}, textoCompleto=${'Ruta terminada'})}"/>
+                    <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta='Avance de la ruta', valor=${ruta.recorridas()}, maximo=${ruta.total()},
+                              textoValor=${ruta.recorridas() + ' de ' + ruta.total() + ' paradas recorridas'}, textoCompleto=${'Recorrido terminado'})}"/>
+                    <th:block th:replace="~{fragments/progress-bar :: progreso(etiqueta='Entregas confirmadas', valor=${ruta.entregadas()}, maximo=${ruta.total()},
+                              textoValor=${ruta.entregadas() + ' de ' + ruta.total() + ' entregas confirmadas'}, textoCompleto=${'Todas las entregas confirmadas'})}"/>
 
                     <ol class="stack" aria-label="Paradas en orden de entrega">
                         <li th:each="p : ${ruta.paradas()}" class="dt-item"

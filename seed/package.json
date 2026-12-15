@@ -1,0 +1,10 @@
+{
+  "name": "donatrack-seed",
+  "private": true,
+  "type": "module",
+  "description": "Seed completo de DonaTrack: datos como si el sistema hubiera arrancado tres meses atrás.",
+  "dependencies": {
+    "mongodb": "^6.10.0",
+    "pg": "^8.13.0"
+  }
+}

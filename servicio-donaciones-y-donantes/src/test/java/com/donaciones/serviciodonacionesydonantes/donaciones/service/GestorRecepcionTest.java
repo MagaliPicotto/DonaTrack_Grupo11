@@ -40,6 +40,7 @@ class GestorRecepcionTest {
     private GestorDonaciones gestorDonaciones;
     private BrokerLogisticaClient broker;
     private FotoService fotoService;
+    private AvisadorAdministradores avisadorAdministradores;
     private GestorRecepcion gestor;
     private DonacionIndependiente donacion;
 
@@ -48,7 +49,8 @@ class GestorRecepcionTest {
         gestorDonaciones = mock(GestorDonaciones.class);
         broker = mock(BrokerLogisticaClient.class);
         fotoService = mock(FotoService.class);
-        gestor = new GestorRecepcion(gestorDonaciones, broker, fotoService);
+        avisadorAdministradores = mock(AvisadorAdministradores.class);
+        gestor = new GestorRecepcion(gestorDonaciones, broker, fotoService, avisadorAdministradores);
         donacion = mock(DonacionIndependiente.class);
         when(gestorDonaciones.buscarDonacionIndependiente(idDonacion)).thenReturn(donacion);
         when(donacion.estadoActual()).thenReturn(mock(EnTraslado.class));
@@ -104,6 +106,7 @@ class GestorRecepcionTest {
         assertEquals(entrega.idsDonaciones(), afectadas);
         verify(broker).marcarNoRecibida("entrega-1");
         verify(gestorDonaciones).marcarEntregaFallida(entrega.idsDonaciones(), "Nadie respondió");
+        verify(avisadorAdministradores).alFallarEntrega(entrega.idsDonaciones(), "Nadie respondió");
     }
 
     @Test
@@ -126,8 +129,23 @@ class GestorRecepcionTest {
     }
 
     @Test
-    void devolverAlDeposito_entregaQueNoEstaNoRecibida_conflicto() {
+    void devolverAlDeposito_entregaQueSiguioEnTraslado_laMarcaNoRecibidaYLaVuelveAPendiente() {
+        // Entrega fallida que se registró sin avisarle a logística (el camino viejo del admin).
         when(donacion.estadoActual()).thenReturn(mock(EntregaFallida.class));
+        when(gestorDonaciones.devolverAlDeposito(entrega.idsDonaciones())).thenReturn(entrega.idsDonaciones());
+
+        List<UUID> devueltas = gestor.devolverAlDeposito(idDonacion);
+
+        assertEquals(entrega.idsDonaciones(), devueltas);
+        var orden = org.mockito.Mockito.inOrder(broker);
+        orden.verify(broker).marcarNoRecibida("entrega-1");
+        orden.verify(broker).marcarPendiente("entrega-1");
+    }
+
+    @Test
+    void devolverAlDeposito_sinEntregaEnLogistica_conflicto() {
+        when(donacion.estadoActual()).thenReturn(mock(EntregaFallida.class));
+        when(broker.buscarEntregaPorDonacion(idDonacion, "EN_TRASLADO")).thenReturn(Optional.empty());
 
         assertThrows(ConflictoException.class, () -> gestor.devolverAlDeposito(idDonacion));
         verify(broker, never()).marcarPendiente(any());

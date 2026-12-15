@@ -72,14 +72,22 @@ public interface AdminApi {
         return Pagina.de(donaciones().stream().filter(filtro::acepta).toList(), pagina, tamanio);
     }
 
-    /** Todas las donaciones independientes, de cualquier estado (donaciones: GET /donaciones-independientes). */
+    /** Todas las donaciones independientes, de cualquier estado (donaciones: query GraphQL donaciones). */
     List<Donacion> donaciones();
 
-    /** donaciones: GET /donaciones-independientes/{id}; vacío si no existe. */
+    /** donaciones: query GraphQL donacion(id); vacío si no existe. */
     Optional<Donacion> donacion(String id);
 
-    /** donaciones: GET /donaciones-independientes/{id}/historial. */
+    /** Historial de estados de la donación, del más viejo al más nuevo. */
     List<Transicion> historial(String id);
+
+    /** Donación con su historial (pantalla de detalle). Vacío si no existe. */
+    default Optional<DetalleDonacion> detalle(String id) {
+        return donacion(id).map(d -> new DetalleDonacion(d, historial(d.id())));
+    }
+
+    record DetalleDonacion(Donacion donacion, List<Transicion> historial) {
+    }
 
     default List<Donacion> pendientesDeAsignar() {
         return donaciones().stream().filter(Donacion::pendienteDeAsignar).toList();
@@ -104,7 +112,7 @@ public interface AdminApi {
     /** donaciones: PATCH /donaciones-independientes/{id}/vencida. */
     void marcarVencida(String id);
 
-    /** donaciones: PATCH /donaciones-independientes/entrega-fallida. */
+    /** donaciones: POST /donaciones-independientes/{id}/no-recibida (como la entidad: también la marca en logística). */
     void registrarEntregaFallida(String id, String justificacion);
 
     /** donaciones: POST /donaciones-independientes/{id}/devolver-al-deposito. */
@@ -113,10 +121,18 @@ public interface AdminApi {
     /** donaciones: POST /donantes/{idDonante}/donaciones. Devuelve las donaciones independientes (lotes) generadas. */
     List<Map<String, String>> registrarDonacion(String idDonante, NuevaDonacion datos);
 
-    /** Datos del bien del formulario de registro manual de una donación. */
-    record NuevaDonacion(String categoria, String subcategoria, String unidad, String descripcion, float cantidad,
-                         String vencimiento, Boolean usado, String tipoDocumentoRepresentante,
-                         String documentoRepresentante) {
+    /** Una donación del registro manual: descripción general, representante (personas jurídicas) y sus bienes. */
+    record NuevaDonacion(String descripcion, String tipoDocumentoRepresentante, String documentoRepresentante,
+                         List<NuevoBien> bienes) {
+    }
+
+    /** Un bien de la donación. vencimiento y usado solo vienen si su subcategoría los pide; foto es opcional. */
+    record NuevoBien(String categoria, String subcategoria, String unidad, String descripcion, float cantidad,
+                     String vencimiento, Boolean usado, Foto foto) {
+    }
+
+    /** Foto de un bien tal como la subió el admin. */
+    record Foto(String nombre, String tipo, byte[] contenido) {
     }
 
     // ---------------------------------------------------------------- categorías
@@ -127,8 +143,54 @@ public interface AdminApi {
     /** donaciones: POST /categorias. */
     void crearCategoria(String nombre);
 
-    /** donaciones: POST /categorias/{nombre}/subcategorias. */
-    void crearSubcategoria(String categoria, String nombre, String unidadMedida);
+    /** donaciones: POST /categorias/{nombre}/subcategorias. datoRequerido: VENCIMIENTO, ESTADO o NINGUNO. */
+    void crearSubcategoria(String categoria, String nombre, String unidadMedida, String datoRequerido);
+
+    /** donaciones: GET /donaciones-independientes?ids=...; id → donación (las que no existen no vienen). */
+    default Map<String, Donacion> donacionesPorIds(java.util.Collection<String> ids) {
+        return Map.of();
+    }
+
+    /** Un bien de una donación. foto: nombre del archivo en donaciones (GET /fotos/bienes/{nombre}) o null. */
+    record BienDonado(String descripcion, float cantidad, String unidad, LocalDate vencimiento, Boolean usado, String foto) {
+
+        /** Ej.: "20 kg", "1,5 l", "3 unidades". */
+        public String cantidadTexto() {
+            String numero = cantidad == Math.floor(cantidad) ? String.valueOf((long) cantidad) : String.valueOf(cantidad).replace('.', ',');
+            return numero + " " + AdminDatos.unidadEtiqueta(unidad);
+        }
+
+        /** "Vence el 10/12/2026", "Nuevo", "Usado" o null si la subcategoría no pide nada. */
+        public String extraTexto() {
+            if (vencimiento != null) {
+                return "Vence el " + vencimiento.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            }
+            return usado == null ? null : (usado ? "Usado" : "Nuevo");
+        }
+    }
+
+    /**
+     * Los bienes de esta donación independiente (con su foto, si tiene). Todos son de la misma subcategoría: la
+     * donación que registró el admin se separa por subcategoría. Vacía si el servicio no los da.
+     */
+    default List<BienDonado> bienesDeLaDonacion(String id) {
+        return List.of();
+    }
+
+    /** Una subcategoría con lo que pide al donar un bien: VENCIMIENTO, ESTADO o NINGUNO. */
+    record SubcategoriaInfo(String categoria, String nombre, String unidad, String datoRequerido) {
+    }
+
+    /**
+     * Todas las subcategorías con su unidad y el dato que piden al donar. Sin ese dato en el servicio:
+     * alimentos piden vencimiento y el resto, estado.
+     */
+    default List<SubcategoriaInfo> subcategoriasInfo() {
+        return categorias().entrySet().stream()
+                .flatMap(e -> e.getValue().stream().map(s -> new SubcategoriaInfo(e.getKey(), s, "UNIDAD",
+                        "Alimentos".equalsIgnoreCase(e.getKey()) ? "VENCIMIENTO" : "ESTADO")))
+                .toList();
+    }
 
     // ---------------------------------------------------------------- donantes
 
@@ -303,6 +365,11 @@ public interface AdminApi {
 
     /** incentivos: GET /ranking?mes&anio; vacío si todavía no se generó. */
     List<PosicionRanking> ranking(YearMonth periodo);
+
+    /** incentivos: GET /ranking (sin mes). Los meses que tienen ranking generado, del más nuevo al más viejo. */
+    default List<YearMonth> periodosConRanking() {
+        return List.of();
+    }
 
     /** Donaciones registradas por mes, últimos seis meses (incentivos: GET /estadisticas/sistema). */
     List<MesCantidad> donacionesPorMes();

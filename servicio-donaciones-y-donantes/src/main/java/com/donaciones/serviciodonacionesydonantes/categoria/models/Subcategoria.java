@@ -33,6 +33,11 @@ public class Subcategoria {
     @Column(name = "unidad_medida", nullable = false)
     private UnidadMedida unidadMedida;
 
+    // Null en las subcategorías creadas antes de existir la columna: ver getDatoRequerido.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "dato_requerido")
+    private DatoRequerido datoRequerido;
+
     // La fila la asigna el gestor. Al guardar, el repositorio la reengancha a la sesión.
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "id_categoria", nullable = false)
@@ -43,8 +48,22 @@ public class Subcategoria {
     }
 
     public Subcategoria(String nombre, UnidadMedida unidadMedida) {
+        this(nombre, unidadMedida, null);
+    }
+
+    public Subcategoria(String nombre, UnidadMedida unidadMedida, DatoRequerido datoRequerido) {
         this.nombre = nombre;
         this.unidadMedida = unidadMedida;
+        this.datoRequerido = datoRequerido;
+    }
+
+    /** Qué dato extra pide al donar un bien de esta subcategoría: vencimiento, estado o ninguno. */
+    public DatoRequerido getDatoRequerido() {
+        return datoRequerido != null ? datoRequerido : DatoRequerido.porDefecto(getCategoria());
+    }
+
+    public void setDatoRequerido(DatoRequerido datoRequerido) {
+        this.datoRequerido = datoRequerido;
     }
 
     public Integer getId() {

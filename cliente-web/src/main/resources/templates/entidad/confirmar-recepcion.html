@@ -44,7 +44,21 @@
                     <form method="post" th:action="@{/entidad/donaciones/{c}/recepcion(c=${donacion.codigo})}" enctype="multipart/form-data" class="stack">
                         <fieldset class="stack">
                             <legend class="text-label">Foto de recepción *</legend>
-                            <th:block th:replace="~{fragments/dropzone :: zonaCarga(nombre='archivo', id='foto-recepcion', aceptar='image/jpeg,image/png,image/webp', obligatorio=true, titulo='Arrastrá la foto aquí', ayuda='Formatos JPG, PNG o WEBP')}"/>
+                            <!-- Con vista previa, como la foto de los bienes al registrar una donación (js/carga-foto.js). -->
+                            <div class="dt-carga-foto" data-carga-foto="true">
+                                <label class="dt-carga-foto__zona" for="foto-recepcion" data-carga-foto-zona="true">
+                                    <img alt="Vista previa de la foto de recepción" data-carga-foto-vista="true" hidden="hidden"/>
+                                    <span class="dt-carga-foto__texto" data-carga-foto-texto="true">
+                                        <th:block th:replace="~{fragments/icon :: icono(nombre='upload', tamano=28, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                                        <strong>Arrastrá la foto acá</strong>
+                                        <span class="text-caption text-muted">o hacé clic para elegirla (JPG, PNG o WEBP)</span>
+                                    </span>
+                                </label>
+                                <input id="foto-recepcion" name="archivo" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" required="required"/>
+                                <p class="text-caption text-muted" data-carga-foto-nombre="true" hidden="hidden"></p>
+                                <button type="button" class="dt-btn dt-btn--ghost dt-btn--sm" data-carga-foto-quitar="true" hidden="hidden">Quitar foto</button>
+                                <p class="dt-field__error" role="alert" data-carga-foto-error="true" hidden="hidden"></p>
+                            </div>
                         </fieldset>
                         <div class="row wrap">
                             <th:block th:replace="~{fragments/button :: boton(texto='Confirmar recepción', variante='primary', tipo='submit', icono='check')}"/>
@@ -72,6 +86,7 @@
     </main>
 
     <th:block th:replace="~{areas/comunes :: pie}"/>
+    <script th:src="@{/js/carga-foto.js}" defer="defer"></script>
 </div>
 </body>
 </html>

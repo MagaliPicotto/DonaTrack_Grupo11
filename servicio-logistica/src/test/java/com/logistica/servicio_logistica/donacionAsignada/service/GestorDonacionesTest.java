@@ -50,11 +50,27 @@ class GestorDonacionesTest {
 
     @Test
     @SuppressWarnings("null") // any() devuelve null: es un matcher de Mockito
-    void agregar_siElGeocodeFalla_noGuarda() {
+    void agregar_siElGeocodeFallaYLaCiudadNoSeConoce_noGuarda() {
         when(geocode.obtenerCoordenadas(any())).thenThrow(new RuntimeException("sin mapa"));
+        DonacionAsignada lejos = new DonacionAsignada(1f, 1f, 1f,
+            new Direccion("Calle", 1, "Ushuaia", "Tierra del Fuego", "Argentina", "", "9410"));
 
-        assertThrows(RuntimeException.class, () -> gestor.agregarDonacion(donacion(1)));
+        assertThrows(RuntimeException.class, () -> gestor.agregarDonacion(lejos));
         verify(pendientes, never()).save(any());
+    }
+
+    @Test
+    @SuppressWarnings("null") // captor.capture() devuelve null: es un matcher de Mockito
+    void agregar_siElGeocodeFallaEnElAmba_usaLasCoordenadasAproximadas() {
+        when(geocode.obtenerCoordenadas(any())).thenThrow(new RuntimeException("403"));
+
+        gestor.agregarDonacion(donacion(1));
+
+        ArgumentCaptor<DonacionPendiente> captor = ArgumentCaptor.forClass(DonacionPendiente.class);
+        verify(pendientes).save(captor.capture());
+        Direccion direccion = captor.getValue().getDonacion().getDireccion();
+        assertEquals(-34.60, direccion.getLatitud(), 0.01);
+        assertEquals(-58.41, direccion.getLongitud(), 0.01);
     }
 
     @Test

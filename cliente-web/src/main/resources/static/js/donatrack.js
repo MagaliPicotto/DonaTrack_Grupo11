@@ -191,7 +191,8 @@ function dtUbicarFlotante(flotante, ancla, lado, mismoAncho) {
     select.tabIndex = -1;
     select.setAttribute('aria-hidden', 'true');
     contenedor.insertBefore(campo, select);
-    document.body.appendChild(lista);
+    // Dentro de un <dialog> la lista va en el mismo dialog: si no, queda tapada por el modal (capa superior).
+    (select.closest('dialog') || document.body).appendChild(lista);
 
     var items = [];   // <li> visibles
     var valores = []; // valor de cada <li>
@@ -331,6 +332,19 @@ function dtUbicarFlotante(flotante, ancla, lado, mismoAncho) {
   });
 })();
 
+/* Unidad pegada al input (fragments/input con unidad, unidadDe y unidades): cambia según la opción elegida en el select. */
+(function () {
+  document.querySelectorAll('[data-dt-unidad-de]').forEach(function (etiqueta) {
+    var select = document.getElementById(etiqueta.getAttribute('data-dt-unidad-de'));
+    var unidades = JSON.parse(etiqueta.getAttribute('data-dt-unidades') || '{}');
+    if (!select) return;
+    var inicial = etiqueta.textContent;
+    function aplicar() { etiqueta.textContent = unidades[select.value] || inicial; }
+    select.addEventListener('change', aplicar);
+    aplicar();
+  });
+})();
+
 /* Tooltips de ayuda (fragments/tooltip): la burbuja tiene posición fija (no la recorta ninguna tarjeta) y se ubica
    arriba del "?" al pasar el mouse, al enfocarlo o al tocarlo. Tocar el "?" la abre en el celular; Esc o tocar afuera
    la cierra. */
@@ -407,5 +421,26 @@ document.addEventListener('keydown', function (e) {
       toast.addEventListener('focusout', programar);
       programar();
     });
+  });
+})();
+
+// Tablas en el celular (donatrack.css, max-width 760px): cada fila se ve como tarjeta y cada celda lleva el título de
+// su columna (data-label). Las columnas sin título visible (acciones) no llevan etiqueta.
+(function () {
+  document.querySelectorAll("table.dt-table").forEach(function (tabla) {
+    var titulos = Array.prototype.map.call(tabla.querySelectorAll("thead th"), function (th) {
+      var copia = th.cloneNode(true);
+      copia.querySelectorAll(".sr-only, .dt-th-orden__flecha").forEach(function (n) { n.remove(); });
+      return copia.textContent.replace(/\s+/g, " ").trim();
+    });
+    tabla.querySelectorAll("tbody tr").forEach(function (fila) {
+      var col = 0;
+      Array.prototype.forEach.call(fila.children, function (celda) {
+        var titulo = titulos[col];
+        if (celda.colSpan === 1 && titulo && !celda.hasAttribute("data-label")) celda.setAttribute("data-label", titulo);
+        col += celda.colSpan || 1;
+      });
+    });
+    tabla.classList.add("dt-table--tarjetas");
   });
 })();

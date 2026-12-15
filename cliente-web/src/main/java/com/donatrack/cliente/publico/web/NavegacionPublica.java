@@ -34,6 +34,7 @@ public class NavegacionPublica {
         String contexto = request.getContextPath();
         String ruta = request.getRequestURI().substring(contexto.length());
         return List.of(
+                new EnlaceNav("Inicio", contexto + "/", ruta.isEmpty() || "/".equals(ruta)),
                 new EnlaceNav("Mapa de donaciones", contexto + "/mapa", ruta.startsWith("/mapa")),
                 new EnlaceNav("Galería", contexto + "/galeria", ruta.startsWith("/galeria")),
                 new EnlaceNav("Entidades", contexto + "/entidades", ruta.startsWith("/entidades")));

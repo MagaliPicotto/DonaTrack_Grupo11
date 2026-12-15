@@ -35,6 +35,7 @@ public class AdminCamionesController {
     public String listado(@RequestParam(defaultValue = "0") int pagina, @RequestParam(required = false) Integer tamanio,
                           @RequestParam(required = false) String orden, @RequestParam(required = false) String direccion,
                           @RequestParam(defaultValue = "disponibles") String vista,
+                          @RequestParam(required = false) String q,
                           Model model, jakarta.servlet.http.HttpServletRequest pedido) {
         AdminVista.preparar(model, AdminVista.CAMIONES);
         // El broker devuelve la flota completa (no pagina ni ordena): se ordena y recorta acá.
@@ -52,7 +53,11 @@ public class AdminCamionesController {
         }
         List<Camion> flota = api.camiones();
         boolean disponibles = !"no-disponibles".equals(vista);
-        List<Camion> camiones = flota.stream().filter(c -> c.disponible() == disponibles).sorted(comparador).toList();
+        // Búsqueda por patente: sin espacios ni guiones y sin distinguir mayúsculas ("ab 123 cd" encuentra AB123CD).
+        String patente = normalizarPatente(q);
+        List<Camion> camiones = flota.stream().filter(c -> c.disponible() == disponibles)
+                .filter(c -> patente.isEmpty() || normalizarPatente(c.patente()).contains(patente))
+                .sorted(comparador).toList();
         long cantidadDisponibles = flota.stream().filter(Camion::disponible).count();
         model.addAttribute("vista", disponibles ? "disponibles" : "no-disponibles");
         model.addAttribute("pestanasCamiones", List.of(
@@ -60,6 +65,7 @@ public class AdminCamionesController {
                 com.donatrack.cliente.web.Pestanas.pestana(pedido, "vista", "no-disponibles", "No disponibles",
                         flota.size() - cantidadDisponibles, "clock")));
         model.addAttribute("ordenamiento", ordenamiento);
+        model.addAttribute("busqueda", q);
         int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
         model.addAttribute("camiones", com.donatrack.cliente.web.Paginacion.recortar(camiones, pagina, porPagina));
         model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.deLista(camiones, pagina, porPagina, pedido));
@@ -143,6 +149,10 @@ public class AdminCamionesController {
 
     private Camion buscar(String patente) {
         return api.camion(patente).orElseThrow(() -> noEncontrado("No se encontró el camión."));
+    }
+
+    private static String normalizarPatente(String patente) {
+        return patente == null ? "" : patente.replaceAll("[\\s-]", "").toUpperCase();
     }
 
     /** Id → nombre de cada chofer (para mostrar quién maneja cada camión). */

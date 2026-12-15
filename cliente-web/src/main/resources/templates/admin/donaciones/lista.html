@@ -14,7 +14,7 @@
         <th:block th:replace="~{fragments/page-header :: encabezadoPagina(titulo='Donaciones', subtitulo='Todas las donaciones registradas en el depósito.',
                   accion=~{admin/donaciones/lista :: div#acciones-encabezado})}">
             <div id="acciones-encabezado" class="row wrap">
-                <th:block th:replace="~{fragments/button :: boton(texto='Categorías', variante='outline', icono='filter', href=@{/admin/categorias})}"/>
+                <th:block th:replace="~{fragments/button :: boton(texto='Crear categorías', variante='outline', icono='tag', href=@{/admin/categorias})}"/>
                 <th:block th:replace="~{fragments/button :: boton(texto='Entregas fallidas', variante='outline', icono='alert-circle', href=@{/admin/entregas-fallidas})}"/>
                 <th:block th:replace="~{fragments/button :: boton(texto='Registrar donación', icono='plus', href=@{/admin/donaciones/nueva})}"/>
             </div>

@@ -1,8 +1,10 @@
 package com.donaciones.serviciodonacionesydonantes.bien.models;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 import com.donaciones.serviciodonacionesydonantes.categoria.models.Subcategoria;
+import com.donaciones.serviciodonacionesydonantes.excepciones.SolicitudInvalidaException;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorColumn;
@@ -29,6 +31,29 @@ import jakarta.persistence.Table;
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 @DiscriminatorColumn(name = "tipo", discriminatorType = DiscriminatorType.STRING, length = 20)
 public abstract class Bien {
+
+    /**
+     * El bien que corresponde a la subcategoría: lo que pide (vencimiento, estado nuevo/usado o ninguno) lo decide la
+     * subcategoría. Sin el dato que pide, la solicitud es inválida; el dato que no pide se ignora.
+     */
+    public static Bien para(Subcategoria subcategoria, String descripcion, Float cantidad, LocalDate vencimiento, Boolean usado) {
+        return switch (subcategoria.getDatoRequerido()) {
+            case VENCIMIENTO -> {
+                if (vencimiento == null) {
+                    throw new SolicitudInvalidaException("Los bienes de " + subcategoria.getNombre() + " necesitan fecha de vencimiento");
+                }
+                yield new BienPerecedero(subcategoria, descripcion, cantidad, null, vencimiento);
+            }
+            case ESTADO -> {
+                if (usado == null) {
+                    throw new SolicitudInvalidaException("Indicá si los bienes de " + subcategoria.getNombre() + " son nuevos o usados");
+                }
+                yield new BienUsable(subcategoria, descripcion, cantidad, null, usado);
+            }
+            case NINGUNO -> new BienUsable(subcategoria, descripcion, cantidad, null, null);
+        };
+    }
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

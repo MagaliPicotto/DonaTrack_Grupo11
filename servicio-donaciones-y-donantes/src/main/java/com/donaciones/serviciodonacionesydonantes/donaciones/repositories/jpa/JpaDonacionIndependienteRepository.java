@@ -216,6 +216,21 @@ public class JpaDonacionIndependienteRepository implements DonacionIndependiente
             .getResultList();
     }
 
+    @Override
+    public Map<UUID, List<EstadoDonacion>> historiales(java.util.Collection<UUID> idsDonaciones) {
+        if (idsDonaciones == null || idsDonaciones.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, List<EstadoDonacion>> porDonacion = new HashMap<>();
+        em.createQuery(
+                "select e.donacion.id, e from EstadoDonacion e where e.donacion.id in :ids order by e.fechaCambio",
+                Object[].class)
+            .setParameter("ids", idsDonaciones)
+            .getResultList()
+            .forEach(fila -> porDonacion.computeIfAbsent((UUID) fila[0], id -> new ArrayList<>()).add((EstadoDonacion) fila[1]));
+        return porDonacion;
+    }
+
     /** Campos por los que se puede ordenar el listado (parámetro "orden" de la API). */
     private static final Map<String, String> ORDENES = Map.of(
         "fecha", "s.donacion.fecha",

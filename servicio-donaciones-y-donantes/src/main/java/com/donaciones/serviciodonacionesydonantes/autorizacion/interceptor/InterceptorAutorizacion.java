@@ -11,6 +11,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.function.HandlerFunction;
 
 import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Publico;
 import com.donaciones.serviciodonacionesydonantes.autorizacion.anotaciones.Roles;
@@ -33,6 +34,8 @@ import jakarta.servlet.http.HttpServletResponse;
  *   <li>{@link Publico}: pasa. Si trae token se identifica a quien pide, pero un token inválido no lo frena.</li>
  *   <li>{@link Roles}: sin token → 401. Con token, autenticación responde quién es (pasa), 401 o 403.</li>
  *   <li>Ninguna: se rechaza (403). Así, un endpoint al que se le olvidó la anotación no queda abierto.</li>
+ *   <li>GraphQL (/graphql): sin token pasa como anónimo; con token, tiene que ser válido (si no, 401). Qué ve cada
+ *       uno lo decide cada query.</li>
  * </ul>
  * Quien pide queda en {@link GestorUsuarioActual} para el controller.
  */
@@ -55,6 +58,12 @@ public class InterceptorAutorizacion implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest pedido, HttpServletResponse respuesta, Object handler) {
+        if (handler instanceof HandlerFunction<?>) {
+            // Las únicas rutas funcionales son las de GraphQL (/graphql y /graphiql). Cada query decide qué ve quien
+            // pide (por ejemplo, AlcanceDonaciones).
+            usuarioActual.guardar(identificarGraphQl(leerToken(pedido)));
+            return true;
+        }
         if (!(handler instanceof HandlerMethod metodo)) {
             return true;
         }
@@ -107,6 +116,21 @@ public class InterceptorAutorizacion implements HandlerInterceptor {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /**
+     * En GraphQL: sin token es anónimo (la landing y el mapa), pero un token que viene tiene que ser válido. Si no,
+     * 401 (o el error de autenticación), igual que en un endpoint con @Roles: así el front se entera de que la sesión
+     * ya no sirve y no muestra la vista pública como si fuera la del usuario.
+     */
+    private UsuarioLogueado identificarGraphQl(String token) {
+        if (token == null) {
+            return null;
+        }
+        if (esTokenInterno(token)) {
+            return servicio();
+        }
+        return clienteAutenticacion.autorizar(token, List.of());
     }
 
     /** Otro servicio de DonaTrack: no tiene id ni email, solo el rol SERVICIO. */
