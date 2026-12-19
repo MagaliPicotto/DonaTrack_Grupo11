@@ -84,7 +84,7 @@
          vuelven al formulario sin guardar: DonanteForm.accionRepresentantes. -->
     <div th:each="r, st : ${form.representantes}" class="dt-card dt-card--pad-md" role="group"
          th:attr="aria-labelledby=${'rep-titulo-' + st.index}">
-        <div class="stack">
+        <div class="dt-card__body stack">
             <div class="row-between">
                 <h3 th:id="${'rep-titulo-' + st.index}" th:text="${'Representante ' + st.count}">Representante 1</h3>
                 <button type="submit" name="accion" th:value="${'quitar-representante-' + st.index}" formnovalidate="formnovalidate"

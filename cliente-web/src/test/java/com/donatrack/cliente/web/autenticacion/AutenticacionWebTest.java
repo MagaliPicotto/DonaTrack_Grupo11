@@ -248,7 +248,9 @@ class AutenticacionWebTest {
 
         mvc.perform(post("/registro/donante").with(csrf()).param("tipo", "juridica").param("accion", "agregar-representante"))
             .andExpect(content().string(containsString("value=\"quitar-representante-1\"")))
-            .andExpect(content().string(containsString("Representante 2")));
+            .andExpect(content().string(containsString("Representante 2")))
+            // Cada card con su relleno (dt-card__body), como las demás.
+            .andExpect(content().string(containsString("<div class=\"dt-card__body stack\">")));
 
         verify(donacionesSinAviso, never()).postRequest(anyString(), any(), any(), any(Class.class));
     }
