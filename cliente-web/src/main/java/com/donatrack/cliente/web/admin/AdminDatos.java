@@ -77,18 +77,17 @@ public final class AdminDatos {
      * Representante de una persona jurídica. documento: "DNI 28111222" (tipo y número), fechaNacimiento: aaaa-mm-dd,
      * genero: FEMENINO, MASCULINO u OTRO. Todo puede faltar salvo el nombre.
      */
-    public record Representante(String nombre, String apellido, String documento, String correo,
-                                String fechaNacimiento, String genero) {
+    public record Representante(String nombre, String apellido, String documento, String fechaNacimiento,
+                                String genero) {
 
         public String nombreCompleto() {
             return apellido == null || apellido.isBlank() ? nombre : nombre + " " + apellido;
         }
 
-        /** Documento, correo, fecha de nacimiento y género, los que estén cargados, separados por « · ». */
+        /** Documento, fecha de nacimiento y género, los que estén cargados, separados por « · ». */
         public String detalle() {
             List<String> partes = new java.util.ArrayList<>();
             partes.add(documento == null || documento.isBlank() ? "Sin documento cargado" : documento);
-            partes.add(correo == null || correo.isBlank() ? "Sin correo cargado" : correo);
             if (fechaNacimiento != null && fechaNacimiento.matches("\\d{4}-\\d{2}-\\d{2}")) {
                 partes.add("Nació el " + fechaNacimiento.substring(8) + "/" + fechaNacimiento.substring(5, 7) + "/"
                         + fechaNacimiento.substring(0, 4));
@@ -476,6 +475,14 @@ public final class AdminDatos {
         } catch (NumberFormatException e) {
             return valor;
         }
+    }
+
+    /** Opciones de los selects del formulario de donante y de entidad (admin y registro público). */
+    public static void opcionesFormulario(org.springframework.ui.Model model) {
+        model.addAttribute("opcionesTipoDocumento", opcionesTipoDocumento());
+        model.addAttribute("opcionesGenero", opcionesGenero());
+        model.addAttribute("opcionesTipoJuridico", opcionesTipoJuridico());
+        model.addAttribute("opcionesContacto", opcionesContacto());
     }
 
     static List<Opcion> opcionesTipoDocumento() {

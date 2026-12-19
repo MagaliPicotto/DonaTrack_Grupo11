@@ -1,11 +1,14 @@
 package com.donatrack.cliente.web.admin;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Datos del formulario de alta y edición de donante (R3 y R15). Persona humana o jurídica;
- * la jurídica incluye rubro y representantes.
+ * la jurídica incluye rubro y representantes. Lo usan el alta del admin y el registro público (con las mismas
+ * validaciones y el mismo cuerpo para donaciones, ver {@link AdminApiRest#cuerpoDonante}).
  */
 public class DonanteForm {
 
@@ -37,12 +40,62 @@ public class DonanteForm {
         return JURIDICA.equals(tipo);
     }
 
+    /** "juridica" si se eligió esa pestaña; cualquier otro valor es "humana". */
+    public static String tipoValido(String tipo) {
+        return JURIDICA.equalsIgnoreCase(tipo) ? JURIDICA : HUMANA;
+    }
+
+    /** Campos con error (campo → mensaje); vacío si se puede guardar. */
+    public Map<String, String> errores() {
+        Map<String, String> errores = new LinkedHashMap<>();
+        if (esJuridica()) {
+            requerido(errores, "razonSocial", razonSocial, "Ingresá la razón social.");
+            requerido(errores, "tipoJuridico", tipoJuridico, "Elegí el tipo de organización.");
+            requerido(errores, "rubro", rubro, "Ingresá el rubro.");
+            if (!tieneValor(cuit) || !cuit.trim().matches("\\d{2}-?\\d{8}-?\\d")) {
+                errores.put("cuit", "Ingresá un CUIT válido, por ejemplo 30-12345678-9.");
+            }
+            for (int i = 0; i < representantes.size(); i++) {
+                RepresentanteForm r = representantes.get(i);
+                if (!tieneValor(r.getNombre()) || !tieneValor(r.getApellido()) || !tieneValor(r.getDocumento())) {
+                    errores.put("representante" + i, "Completá nombre, apellido y documento del representante.");
+                }
+            }
+        } else {
+            requerido(errores, "nombre", nombre, "Ingresá el nombre.");
+            requerido(errores, "apellido", apellido, "Ingresá el apellido.");
+            requerido(errores, "numeroDocumento", numeroDocumento, "Ingresá el número de documento.");
+        }
+        requerido(errores, "calle", calle, "Ingresá la calle.");
+        requerido(errores, "altura", altura, "Ingresá la altura.");
+        requerido(errores, "ciudad", ciudad, "Ingresá la ciudad.");
+        if (!tieneValor(correo) || !correo.trim().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+            errores.put("correo", "Ingresá un correo válido: es el usuario para ingresar.");
+        }
+        if ("WHATSAPP".equals(contactoPredeterminado) && !tieneValor(whatsapp)) {
+            errores.put("whatsapp", "Para avisar por WhatsApp necesitamos el número.");
+        }
+        if ("SMS".equals(contactoPredeterminado) && !tieneValor(telefono)) {
+            errores.put("telefono", "Para avisar por SMS necesitamos el teléfono.");
+        }
+        return errores;
+    }
+
+    static boolean tieneValor(String valor) {
+        return valor != null && !valor.isBlank();
+    }
+
+    static void requerido(Map<String, String> errores, String campo, String valor, String mensaje) {
+        if (!tieneValor(valor)) {
+            errores.put(campo, mensaje);
+        }
+    }
+
     public static class RepresentanteForm {
         private String nombre;
         private String apellido;
         private String tipoDocumento = "DNI";
         private String documento;
-        private String correo;
         private String fechaNacimiento;
         private String genero;
 
@@ -54,8 +107,6 @@ public class DonanteForm {
         public void setTipoDocumento(String tipoDocumento) { this.tipoDocumento = tipoDocumento; }
         public String getDocumento() { return documento; }
         public void setDocumento(String documento) { this.documento = documento; }
-        public String getCorreo() { return correo; }
-        public void setCorreo(String correo) { this.correo = correo; }
         public String getFechaNacimiento() { return fechaNacimiento; }
         public void setFechaNacimiento(String fechaNacimiento) { this.fechaNacimiento = fechaNacimiento; }
         public String getGenero() { return genero; }

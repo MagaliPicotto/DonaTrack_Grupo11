@@ -459,22 +459,17 @@ public class DonanteService {
                         });
             }
             Direccion direccion = r.direccion() != null ? construirDireccion(r.direccion()) : direccionJuridica;
-            List<Contacto> contactos = new ArrayList<>();
-            if (r.correo() != null && !r.correo().isBlank()) {
-                contactos.add(new Contacto(TipoContacto.MAIL, r.correo().trim(), true));
-            }
             PersonaHumana existente = documento == null ? null : actuales.stream()
                     .filter(actual -> mismoDocumento(actual.getDocumento(), documento))
                     .findFirst().orElse(null);
             if (existente == null) {
-                resultado.add(new PersonaHumana(contactos, direccion, documento, r.nombre(), r.apellido(),
+                resultado.add(new PersonaHumana(new ArrayList<>(), direccion, documento, r.nombre(), r.apellido(),
                         r.fechaNacimiento(), construirGenero(r.genero())));
             } else {
                 existente.setNombre(r.nombre());
                 existente.setApellido(r.apellido());
                 existente.setFechaNacimiento(r.fechaNacimiento());
                 existente.setGenero(construirGenero(r.genero()));
-                existente.setContactos(contactos);
                 existente.setDireccion(direccion);
                 resultado.add(existente);
             }

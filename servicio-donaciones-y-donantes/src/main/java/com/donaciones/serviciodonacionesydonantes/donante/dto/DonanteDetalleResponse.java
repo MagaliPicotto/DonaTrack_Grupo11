@@ -34,13 +34,13 @@ public record DonanteDetalleResponse(
     List<Representante> representantes
 ) {
 
-    /** Representante de una jurídica: nombre, apellido, documento, correo, fecha de nacimiento y género. */
+    /** Representante de una jurídica: nombre, apellido, documento, fecha de nacimiento y género. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Representante(String nombre, String apellido, DocumentoDto documento, String correo,
+    public record Representante(String nombre, String apellido, DocumentoDto documento,
             LocalDate fechaNacimiento, String genero) {
         static Representante de(PersonaHumana humana) {
             return new Representante(humana.getNombre(), humana.getApellido(), DocumentoDto.de(humana.getDocumento()),
-                humana.emailDeContacto(), humana.getFechaNacimiento(),
+                humana.getFechaNacimiento(),
                 humana.getGenero() == null ? null : humana.getGenero().name());
         }
     }

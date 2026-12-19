@@ -216,13 +216,13 @@ class DonanteServiceTest {
     }
 
     @Test
-    void crearJuridica_representanteConDocumentoYCorreo_seGuardan() {
-        servicio.crear(juridicaConRepresentante("30712345679", "28111222", "luis@empresa.com"));
+    void crearJuridica_representanteConDocumento_seGuarda() {
+        servicio.crear(juridicaConRepresentante("30712345679", "28111222", "Luis"));
 
         PersonaHumana representante = ((PersonaJuridica) repositorio.unico().getPersona()).getRepresentantes().get(0);
         assertEquals(TipoDocumento.DNI, representante.getDocumento().getTipo());
         assertEquals("28111222", representante.getDocumento().getDetalle());
-        assertEquals("luis@empresa.com", representante.emailDeContacto());
+        assertEquals("Luis", representante.getNombre());
         assertEquals(LocalDate.of(1980, 5, 5), representante.getFechaNacimiento());
         assertEquals(Genero.MASCULINO, representante.getGenero());
     }
@@ -232,43 +232,43 @@ class DonanteServiceTest {
         servicio.crear(humana("28111222", "Luis", "Gomez", 10));
 
         assertThrows(ConflictoException.class,
-            () -> servicio.crear(juridicaConRepresentante("30712345679", "28111222", null)));
+            () -> servicio.crear(juridicaConRepresentante("30712345679", "28111222", "Luis")));
         assertEquals(1, repositorio.cantidad());
     }
 
     @Test
     void modificarJuridica_representanteConElMismoDocumento_seActualizaSinDuplicarse() {
-        UUID id = servicio.crear(juridicaConRepresentante("30712345679", "28111222", "luis@empresa.com"));
+        UUID id = servicio.crear(juridicaConRepresentante("30712345679", "28111222", "Luis"));
         PersonaHumana antes = ((PersonaJuridica) repositorio.unico().getPersona()).getRepresentantes().get(0);
 
-        servicio.modificar(id, juridicaConRepresentante("30712345679", "28111222", "luis.nuevo@empresa.com"));
+        servicio.modificar(id, juridicaConRepresentante("30712345679", "28111222", "Luis Alberto"));
 
         List<PersonaHumana> representantes = ((PersonaJuridica) repositorio.unico().getPersona()).getRepresentantes();
         assertEquals(1, representantes.size());
         assertSame(antes, representantes.get(0));
-        assertEquals("luis.nuevo@empresa.com", representantes.get(0).emailDeContacto());
+        assertEquals("Luis Alberto", representantes.get(0).getNombre());
     }
 
     @Test
     void modificarJuridica_sacarUnRepresentante_liberaSuDocumento() {
-        UUID id = servicio.crear(juridicaConRepresentante("30712345679", "28111222", null));
+        UUID id = servicio.crear(juridicaConRepresentante("30712345679", "28111222", "Luis"));
         PersonaHumana sacado = ((PersonaJuridica) repositorio.unico().getPersona()).getRepresentantes().get(0);
 
-        servicio.modificar(id, juridicaConRepresentante("30712345679", "33444555", null));
+        servicio.modificar(id, juridicaConRepresentante("30712345679", "33444555", "Luis"));
 
         assertNull(sacado.getDocumento());
         PersonaHumana nuevo = ((PersonaJuridica) repositorio.unico().getPersona()).getRepresentantes().get(0);
         assertEquals("33444555", nuevo.getDocumento().getDetalle());
     }
 
-    private CrearDonanteDTO juridicaConRepresentante(String cuit, String dniRepresentante, String correo) {
+    private CrearDonanteDTO juridicaConRepresentante(String cuit, String dniRepresentante, String nombre) {
         return new CrearDonanteDTO(
             "JURIDICA",
             null,
             new PersonaJuridicaRequestDTO(
                 "Empresa SA",
-                List.of(new PersonaHumanaRequestDTO("Luis", "Gomez", LocalDate.of(1980, 5, 5), Genero.MASCULINO, null,
-                    new DocumentoDto("DNI", dniRepresentante), correo)),
+                List.of(new PersonaHumanaRequestDTO(nombre, "Gomez", LocalDate.of(1980, 5, 5), Genero.MASCULINO, null,
+                    new DocumentoDto("DNI", dniRepresentante))),
                 "EMPRESA",
                 "Alimentos"
             ),

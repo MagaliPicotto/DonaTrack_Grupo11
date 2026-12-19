@@ -1,11 +1,9 @@
 package com.donatrack.cliente.web.admin;
 
 import static com.donatrack.cliente.web.admin.AdminDonacionesController.noEncontrado;
-import static com.donatrack.cliente.web.admin.AdminDonacionesController.tieneValor;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -17,11 +15,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.donatrack.cliente.web.admin.AdminDatos.Entidad;
-import com.donatrack.cliente.web.admin.DonanteForm.RepresentanteForm;
 
 /**
  * Gestión de entidades beneficiarias: listado, alta, detalle, edición y baja (bocetos 49 y 50, R3).
- * No hay registro público: las entidades las da de alta la persona administradora.
+ * Las entidades también se registran solas (registro público, mismo formulario y validaciones).
  */
 @Controller
 public class AdminEntidadesController {
@@ -31,9 +28,6 @@ public class AdminEntidadesController {
     public AdminEntidadesController(AdminApi api) {
         this.api = api;
     }
-
-    private static final Pattern CUIT = Pattern.compile("\\d{2}-?\\d{8}-?\\d");
-    private static final Pattern CORREO = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
 
     @GetMapping("/admin/entidades")
     public String listado(@RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int pagina,
@@ -161,35 +155,13 @@ public class AdminEntidadesController {
         model.addAttribute("opcionesTipoJuridico", AdminDatos.opcionesTipoJuridico());
     }
 
-    /** Campos obligatorios, formato de CUIT y correos, representantes completos y nombre no repetido. */
+    /** Lo del formulario (compartido con el registro público) y que no haya otra entidad con el mismo nombre. */
     private Map<String, String> validar(EntidadForm f, Entidad editada) {
-        Map<String, String> errores = new LinkedHashMap<>();
-        if (!tieneValor(f.getRazonSocial())) {
-            errores.put("razonSocial", "Ingresá la razón social.");
-        } else if (api.entidades(f.getRazonSocial().trim()).stream().anyMatch(e -> e.razonSocial().equalsIgnoreCase(f.getRazonSocial().trim())
-                && (editada == null || !e.id().equals(editada.id())))) {
+        Map<String, String> errores = new LinkedHashMap<>(f.errores());
+        if (!errores.containsKey("razonSocial") && api.entidades(f.getRazonSocial().trim()).stream()
+                .anyMatch(e -> e.razonSocial().equalsIgnoreCase(f.getRazonSocial().trim())
+                        && (editada == null || !e.id().equals(editada.id())))) {
             errores.put("razonSocial", "Ya hay una entidad con ese nombre.");
-        }
-        if (!tieneValor(f.getCuit()) || !CUIT.matcher(f.getCuit().trim()).matches()) {
-            errores.put("cuit", "Ingresá un CUIT válido, por ejemplo 30-12345678-9.");
-        }
-        if (!tieneValor(f.getTipoJuridico())) {
-            errores.put("tipoJuridico", "Elegí el tipo de organización.");
-        }
-        if (!tieneValor(f.getRubro())) {
-            errores.put("rubro", "Contá qué tipo de entidad es, por ejemplo Comedor infantil.");
-        }
-        if (!tieneValor(f.getCalle())) {
-            errores.put("calle", "Ingresá la dirección.");
-        }
-        if (!tieneValor(f.getLocalidad())) {
-            errores.put("localidad", "Ingresá la localidad o barrio.");
-        }
-        if (!tieneValor(f.getTelefono())) {
-            errores.put("telefono", "Ingresá un teléfono de contacto.");
-        }
-        if (!tieneValor(f.getCorreo()) || !CORREO.matcher(f.getCorreo().trim()).matches()) {
-            errores.put("correo", "Ingresá un correo institucional válido: lo usamos para enviar el usuario.");
         }
         return errores;
     }

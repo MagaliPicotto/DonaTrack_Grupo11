@@ -18,45 +18,9 @@
 
         <form method="post" th:action="${accionFormulario}" class="stack-lg">
 
-            <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/entidades/formulario :: div#entidad-datos})}">
-                <div id="entidad-datos" class="stack">
-                    <h2>Datos de la organización</h2>
-                    <div class="grid grid-2">
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Razón social', paraId='razonSocial', requerido=true, error=${errores['razonSocial']},
-                                  control=~{fragments/input :: entrada(id='razonSocial', nombre='razonSocial', valor=${form.razonSocial}, obligatorio=true, autocomplete='organization',
-                                            placeholder='Ej.: Asociación Civil Manos Unidas', invalido=${errores['razonSocial'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='CUIT', paraId='cuit', requerido=true, error=${errores['cuit']}, ayuda='Con o sin guiones.',
-                                  control=~{fragments/input :: entrada(id='cuit', nombre='cuit', valor=${form.cuit}, obligatorio=true, placeholder='30-12345678-9', invalido=${errores['cuit'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de organización', paraId='tipoJuridico', requerido=true, error=${errores['tipoJuridico']},
-                                  control=~{fragments/select :: seleccion(id='tipoJuridico', nombre='tipoJuridico', opciones=${opcionesTipoJuridico}, valor=${form.tipoJuridico}, obligatorio=true,
-                                            placeholder='Elegí el tipo', invalido=${errores['tipoJuridico'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de entidad', paraId='rubro', requerido=true, error=${errores['rubro']},
-                                  ayuda='Qué hace la entidad. Se muestra en el catálogo público.',
-                                  control=~{fragments/input :: entrada(id='rubro', nombre='rubro', valor=${form.rubro}, obligatorio=true,
-                                            placeholder='Ej.: Comedor infantil, Escuela rural, Hogar', invalido=${errores['rubro'] != null})})}"/>
-                    </div>
-                </div>
-            </th:block>
+            <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{formularios/persona :: datosEntidad})}"/>
 
-            <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/entidades/formulario :: div#entidad-ubicacion})}">
-                <div id="entidad-ubicacion" class="stack">
-                    <h2>Dirección y contacto</h2>
-                    <div class="grid grid-2">
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Dirección', paraId='calle', requerido=true, error=${errores['calle']},
-                                  ayuda='Se usa para ubicar la entidad en el mapa y calcular la cercanía al asignar.',
-                                  control=~{fragments/input :: entrada(id='calle', nombre='calle', valor=${form.calle}, obligatorio=true, autocomplete='address-line1',
-                                            placeholder='Calle y número', icono='map-pin', invalido=${errores['calle'] != null})})}"/>
-                        <th:block th:replace="~{fragments/ubicacion :: provinciaCiudad(provincia=${form.provincia}, ciudad=${form.localidad}, nombreCiudad='localidad', etiquetaCiudad='Ciudad', error=${errores['localidad']})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Teléfono', paraId='telefono', requerido=true, error=${errores['telefono']},
-                                  control=~{fragments/input :: entrada(id='telefono', nombre='telefono', tipo='tel', valor=${form.telefono}, obligatorio=true, icono='phone',
-                                            autocomplete='tel', placeholder='+54 11 4555-1234', invalido=${errores['telefono'] != null})})}"/>
-                        <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo institucional', paraId='correo', requerido=true, error=${errores['correo']},
-                                  ayuda='Le enviamos el usuario para ingresar a DonaTrack.',
-                                  control=~{fragments/input :: entrada(id='correo', nombre='correo', tipo='email', valor=${form.correo}, obligatorio=true, icono='mail',
-                                            autocomplete='email', placeholder='contacto@entidad.org.ar', invalido=${errores['correo'] != null})})}"/>
-                    </div>
-                </div>
-            </th:block>
+            <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{formularios/persona :: ubicacionEntidad(ayudaCorreo='Le enviamos el usuario para ingresar a DonaTrack.', correoFijo=false)})}"/>
 
 
             <div class="row wrap">

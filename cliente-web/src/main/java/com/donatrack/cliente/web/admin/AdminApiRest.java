@@ -542,7 +542,7 @@ public class AdminApiRest implements AdminApi {
                         r.path("documento").isObject()
                                 ? (r.path("documento").path("tipo").asText("") + " " + r.path("documento").path("detalle").asText("")).trim()
                                 : null,
-                        texto(r, "correo"), texto(r, "fechaNacimiento"), texto(r, "genero"))).toList(),
+                        texto(r, "fechaNacimiento"), texto(r, "genero"))).toList(),
                 fecha(n, "fechaBaja"));
     }
 
@@ -615,7 +615,6 @@ public class AdminApiRest implements AdminApi {
                     rf.setApellido(texto(r, "apellido"));
                     rf.setTipoDocumento(r.path("documento").path("tipo").asText("DNI"));
                     rf.setDocumento(texto(r.path("documento"), "detalle"));
-                    rf.setCorreo(texto(r, "correo"));
                     rf.setFechaNacimiento(texto(r, "fechaNacimiento"));
                     rf.setGenero(texto(r, "genero"));
                     return rf;
@@ -625,16 +624,13 @@ public class AdminApiRest implements AdminApi {
         });
     }
 
-    /** Representante de una jurídica (PersonaHumanaRequestDTO con documento y correo). Lo vacío no se manda. */
+    /** Representante de una jurídica (PersonaHumanaRequestDTO con documento). Lo vacío no se manda. */
     static ObjectNode representante(String nombre, String apellido, String tipoDocumento, String documento,
-            String correo, String fechaNacimiento, String genero) {
+            String fechaNacimiento, String genero) {
         ObjectNode h = humana(nombre, apellido, fechaNacimiento, genero);
         if (documento != null && !documento.isBlank()) {
             h.putObject("documento").put("tipo", tipoDocumento == null || tipoDocumento.isBlank() ? "DNI" : tipoDocumento)
                     .put("detalle", documento.trim());
-        }
-        if (correo != null && !correo.isBlank()) {
-            h.put("correo", correo.trim());
         }
         return h;
     }
@@ -679,7 +675,7 @@ public class AdminApiRest implements AdminApi {
     }
 
     /** Cuerpo de POST /donantes y PUT /donantes/{id} (CrearDonanteDTO). */
-    private static ObjectNode cuerpoDonante(DonanteForm f) {
+    public static ObjectNode cuerpoDonante(DonanteForm f) {
         ObjectNode cuerpo = JSON.createObjectNode();
         ObjectNode generica = cuerpo.putObject("personaGenerica");
         ArrayNode contactos = generica.putArray("contactos");
@@ -701,7 +697,7 @@ public class AdminApiRest implements AdminApi {
                     continue;
                 }
                 reps.add(representante(r.getNombre().trim(), r.getApellido() == null ? null : r.getApellido().trim(),
-                        r.getTipoDocumento(), r.getDocumento(), r.getCorreo(), r.getFechaNacimiento(), r.getGenero()));
+                        r.getTipoDocumento(), r.getDocumento(), r.getFechaNacimiento(), r.getGenero()));
             }
         } else {
             cuerpo.put("tipoPersona", "HUMANA");
@@ -806,7 +802,8 @@ public class AdminApiRest implements AdminApi {
     }
 
     /** Formato de EntidadBeneficiariaDto del servicio de donaciones (alta y modificación). */
-    private ObjectNode cuerpoEntidad(EntidadForm f) {
+    /** Cuerpo de POST /entidades y PUT /entidades/{id} (EntidadBeneficiariaDto). */
+    public static ObjectNode cuerpoEntidad(EntidadForm f) {
         ObjectNode cuerpo = JSON.createObjectNode();
         cuerpo.put("razonSocial", f.getRazonSocial());
         cuerpo.put("tipoJuridico", f.getTipoJuridico());
