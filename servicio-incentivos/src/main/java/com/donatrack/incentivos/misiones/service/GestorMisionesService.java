@@ -3,9 +3,13 @@ package com.donatrack.incentivos.misiones.service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -34,7 +38,26 @@ public class GestorMisionesService {
     private final ClienteServicioDonaciones clienteDonaciones;
     private final ClienteServicioNotificaciones clienteServicioNotificaciones;
     private final GestorDifusiones gestorDifusiones;
+    private final Executor ejecutorDifusiones;
 
+    @Autowired
+    public GestorMisionesService(
+        CatalogoMisiones catalogoMisiones,
+        GestorPerfilesIncentivoService gestorPerfilesIncentivoService,
+        ClienteServicioDonaciones clienteDonaciones,
+        ClienteServicioNotificaciones clienteServicioNotificaciones,
+        GestorDifusiones gestorDifusiones,
+        @Qualifier("ejecutorDifusiones") Executor ejecutorDifusiones
+    ) {
+        this.catalogoMisiones = catalogoMisiones;
+        this.gestorPerfilesIncentivoService = gestorPerfilesIncentivoService;
+        this.clienteDonaciones = clienteDonaciones;
+        this.clienteServicioNotificaciones = clienteServicioNotificaciones;
+        this.gestorDifusiones = gestorDifusiones;
+        this.ejecutorDifusiones = ejecutorDifusiones;
+    }
+
+    /** Para los tests: difunde el hito en el mismo hilo. */
     public GestorMisionesService(
         CatalogoMisiones catalogoMisiones,
         GestorPerfilesIncentivoService gestorPerfilesIncentivoService,
@@ -42,11 +65,8 @@ public class GestorMisionesService {
         ClienteServicioNotificaciones clienteServicioNotificaciones,
         GestorDifusiones gestorDifusiones
     ) {
-        this.catalogoMisiones = catalogoMisiones;
-        this.gestorPerfilesIncentivoService = gestorPerfilesIncentivoService;
-        this.clienteDonaciones = clienteDonaciones;
-        this.clienteServicioNotificaciones = clienteServicioNotificaciones;
-        this.gestorDifusiones = gestorDifusiones;
+        this(catalogoMisiones, gestorPerfilesIncentivoService, clienteDonaciones, clienteServicioNotificaciones,
+            gestorDifusiones, Runnable::run);
     }
 
     @Scheduled(cron = "${app.progreso.cron}")
@@ -156,8 +176,22 @@ public class GestorMisionesService {
             .orElse(persona.getContactos().get(0));
     }
 
+    // n8n responde al terminar su flujo (~40 s): se manda aparte para no frenar el registro de la donación.
+    // El resultado llega igual por los callbacks de n8n (imagen y publicación); si falla, queda en ERROR.
     private void difundirHito(PerfilIncentivo perfil, Mision mision) {
-        gestorDifusiones.publicarHito(perfil, mision, RedSocial.INSTAGRAM);
+        try {
+            ejecutorDifusiones.execute(() -> {
+                try {
+                    gestorDifusiones.publicarHito(perfil, mision, RedSocial.INSTAGRAM);
+                } catch (RuntimeException e) {
+                    log.error("No se pudo difundir el hito de la misión {} de la persona {}: {}",
+                        mision.getId(), perfil.getIdPersona(), e.getMessage());
+                }
+            });
+        } catch (RejectedExecutionException e) {
+            log.warn("Cola de difusiones llena: el hito de la misión {} de la persona {} no se difunde",
+                mision.getId(), perfil.getIdPersona());
+        }
     }
 
     private EstadoMisionActualResponse construirEstadoMisionActual(MisionAsignada misionAsignada, HistorialDonaciones historial) {
