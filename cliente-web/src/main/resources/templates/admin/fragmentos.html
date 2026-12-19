@@ -9,7 +9,7 @@
     vacio        Estado vacío (fragments/empty-state): vacio(simbolo='search', titulo='Sin resultados', texto='Probá con otros filtros.', accion=~{...})
     estado       Badge de estado de donación: estado(e=${d.estado})
     representantes  Representantes designados de una persona jurídica (form.representantes, errores):
-                 representantes(descripcion='...', correoRequerido=true). Lo usan los formularios de donante y de entidad.
+                 representantes(descripcion='...', correoRequerido=true). Necesita opcionesTipoDocumento y opcionesGenero en el modelo.
 -->
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
@@ -44,16 +44,22 @@
              th:attr="aria-labelledby=${'rep-titulo-' + st.index}">
             <h3 th:id="${'rep-titulo-' + st.index}" th:text="${'Representante ' + st.count}">Representante 1</h3>
             <p class="text-body-sm text-danger" role="alert" th:if="${errores['representante' + st.index] != null}"
-               th:text="${errores['representante' + st.index]}">Completá nombre y documento del representante.</p>
+               th:text="${errores['representante' + st.index]}">Completá nombre, apellido y documento del representante.</p>
             <div class="grid grid-2">
-                <th:block th:replace="~{fragments/field :: campo(etiqueta='Nombre y apellido', paraId=${'rep-nombre-' + st.index}, requerido=true,
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Nombre', paraId=${'rep-nombre-' + st.index}, requerido=true,
                           control=~{fragments/input :: entrada(id=${'rep-nombre-' + st.index}, nombre=${'representantes[' + st.index + '].nombre'}, valor=${r.nombre}, obligatorio=true)})}"/>
-                <th:block th:replace="~{fragments/field :: campo(etiqueta='Documento', paraId=${'rep-documento-' + st.index}, requerido=true,
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Apellido', paraId=${'rep-apellido-' + st.index}, requerido=true,
+                          control=~{fragments/input :: entrada(id=${'rep-apellido-' + st.index}, nombre=${'representantes[' + st.index + '].apellido'}, valor=${r.apellido}, obligatorio=true)})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de documento', paraId=${'rep-tipo-documento-' + st.index}, requerido=true,
+                          control=~{fragments/select :: seleccion(id=${'rep-tipo-documento-' + st.index}, nombre=${'representantes[' + st.index + '].tipoDocumento'}, opciones=${opcionesTipoDocumento}, valor=${r.tipoDocumento}, obligatorio=true)})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Número de documento', paraId=${'rep-documento-' + st.index}, requerido=true,
                           control=~{fragments/input :: entrada(id=${'rep-documento-' + st.index}, nombre=${'representantes[' + st.index + '].documento'}, valor=${r.documento}, obligatorio=true)})}"/>
-                <th:block th:replace="~{fragments/field :: campo(etiqueta='Cargo', paraId=${'rep-cargo-' + st.index},
-                          control=~{fragments/input :: entrada(id=${'rep-cargo-' + st.index}, nombre=${'representantes[' + st.index + '].cargo'}, valor=${r.cargo}, placeholder='Ej.: Responsable de donaciones')})}"/>
                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo electrónico', paraId=${'rep-correo-' + st.index}, requerido=${correoRequerido},
                           control=~{fragments/input :: entrada(id=${'rep-correo-' + st.index}, nombre=${'representantes[' + st.index + '].correo'}, tipo='email', valor=${r.correo}, obligatorio=${correoRequerido})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Fecha de nacimiento', paraId=${'rep-fecha-' + st.index},
+                          control=~{fragments/input :: entrada(id=${'rep-fecha-' + st.index}, nombre=${'representantes[' + st.index + '].fechaNacimiento'}, tipo='date', valor=${r.fechaNacimiento})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Género', paraId=${'rep-genero-' + st.index},
+                          control=~{fragments/select :: seleccion(id=${'rep-genero-' + st.index}, nombre=${'representantes[' + st.index + '].genero'}, opciones=${opcionesGenero}, valor=${r.genero}, placeholder='Elegí una opción')})}"/>
             </div>
         </div>
         <div>

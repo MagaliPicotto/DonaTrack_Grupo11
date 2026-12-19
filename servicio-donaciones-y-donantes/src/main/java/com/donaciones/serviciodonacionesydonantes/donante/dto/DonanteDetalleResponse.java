@@ -13,7 +13,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 /**
  * Detalle de un donante. Según tipoPersona vienen los datos de humana (nombre, apellido, fechaNacimiento,
  * genero) o de jurídica (razonSocial, tipoJuridico, rubro); los del otro tipo no se serializan.
- * fechaBaja: null si está activo.
+ * fechaBaja: null si está activo. representantes: solo en una jurídica.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record DonanteDetalleResponse(
@@ -30,8 +30,21 @@ public record DonanteDetalleResponse(
     DireccionDto direccion,
     List<ContactoDto> contactos,
     LocalDate ultimaInteraccion,
-    LocalDate fechaBaja
+    LocalDate fechaBaja,
+    List<Representante> representantes
 ) {
+
+    /** Representante de una jurídica: nombre, apellido, documento, correo, fecha de nacimiento y género. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Representante(String nombre, String apellido, DocumentoDto documento, String correo,
+            LocalDate fechaNacimiento, String genero) {
+        static Representante de(PersonaHumana humana) {
+            return new Representante(humana.getNombre(), humana.getApellido(), DocumentoDto.de(humana.getDocumento()),
+                humana.emailDeContacto(), humana.getFechaNacimiento(),
+                humana.getGenero() == null ? null : humana.getGenero().name());
+        }
+    }
+
 
     public static DonanteDetalleResponse de(Donante donante) {
         Persona persona = donante.getPersona();
@@ -51,7 +64,8 @@ public record DonanteDetalleResponse(
             DireccionDto.de(persona.getDireccion()),
             ContactoDto.de(persona),
             donante.getUltimaInteraccion(),
-            donante.getFechaBaja()
+            donante.getFechaBaja(),
+            juridica == null ? null : juridica.getRepresentantes().stream().map(Representante::de).toList()
         );
     }
 }

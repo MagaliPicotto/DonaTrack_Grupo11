@@ -40,8 +40,8 @@ public class EntidadForm {
         f.representantes = new ArrayList<>(e.representantes().stream().map(r -> {
             RepresentanteForm rf = new RepresentanteForm();
             rf.setNombre(r.nombre());
+            rf.setApellido(r.apellido());
             rf.setDocumento(r.documento());
-            rf.setCargo(r.cargo());
             rf.setCorreo(r.correo());
             return rf;
         }).toList());

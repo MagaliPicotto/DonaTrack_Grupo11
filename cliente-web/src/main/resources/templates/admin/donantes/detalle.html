@@ -66,7 +66,7 @@
                         <div id="representantes" class="stack">
                             <h2>Representantes</h2>
                             <th:block th:each="r : ${donante.representantes}">
-                                <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${r.nombre + ' · ' + r.cargo}, meta=${r.documento + ' · ' + r.correo}, accion=${null}, peligro=${null})}"/>
+                                <th:block th:replace="~{fragments/list-item :: itemLista(titulo=${r.nombreCompleto()}, meta=${r.detalle()}, accion=${null}, peligro=${null})}"/>
                             </th:block>
                             <p class="text-body-sm text-muted" th:if="${#lists.isEmpty(donante.representantes)}">No tiene representantes cargados.</p>
                         </div>

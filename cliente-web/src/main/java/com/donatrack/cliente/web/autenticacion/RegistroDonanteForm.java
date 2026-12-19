@@ -7,7 +7,8 @@ import java.util.Map;
 
 /**
  * Formulario de registro de una persona donante, humana o jurídica (pestañas, como el alta del admin). Arma los datos
- * con el formato de POST /donantes. tipo: "humana" (por defecto) o "juridica".
+ * con el formato de POST /donantes. tipo: "humana" (por defecto) o "juridica". En la jurídica, nombre, apellido,
+ * documento, fecha de nacimiento y género son los del representante (con su correoRepresentante).
  */
 public record RegistroDonanteForm(
     String nombre,
@@ -29,7 +30,8 @@ public record RegistroDonanteForm(
     String razonSocial,
     String tipoJuridico,
     String rubro,
-    String cuit
+    String cuit,
+    String correoRepresentante
 ) {
 
     public static final String HUMANA = "humana";
@@ -48,7 +50,7 @@ public record RegistroDonanteForm(
     public RegistroDonanteForm conEmail(String emailCuenta) {
         return new RegistroDonanteForm(nombre, apellido, fechaNacimiento, genero, tipoDocumento, documento, emailCuenta,
             telefono, calle, numero, ciudad, provincia, codigoPostal, null, null, tipo, razonSocial, tipoJuridico, rubro,
-            cuit);
+            cuit, correoRepresentante);
     }
 
     /** Lo que falta de la organización (donaciones no lo valida y respondería con un error genérico), o null. */
@@ -65,6 +67,9 @@ public record RegistroDonanteForm(
         if (vacioANulo(cuit) == null) {
             return "Ingresá el CUIT.";
         }
+        if (vacioANulo(nombre) == null || vacioANulo(apellido) == null || vacioANulo(documento) == null) {
+            return "Completá nombre, apellido y documento del representante.";
+        }
         return null;
     }
 
@@ -79,7 +84,7 @@ public record RegistroDonanteForm(
             juridica.put("razonSocial", razonSocial == null ? null : razonSocial.trim());
             juridica.put("tipoJuridico", tipoJuridico);
             juridica.put("rubro", vacioANulo(rubro));
-            juridica.put("representantes", List.of());
+            juridica.put("representantes", List.of(representante()));
             generica.put("documento", Map.of("tipo", "CUIT", "detalle", cuit == null ? "" : cuit.trim()));
             datos.put("tipoPersona", "JURIDICA");
             datos.put("personaHumana", null);
@@ -100,6 +105,23 @@ public record RegistroDonanteForm(
         }
         datos.put("personaGenerica", generica);
         return datos;
+    }
+
+    /** El representante de la jurídica, con el formato de PersonaHumanaRequestDTO (lo vacío no se manda). */
+    private Map<String, Object> representante() {
+        Map<String, Object> r = new HashMap<>();
+        r.put("nombre", nombre == null ? null : nombre.trim());
+        r.put("apellido", apellido == null ? null : apellido.trim());
+        r.put("fechaNacimiento", vacioANulo(fechaNacimiento));
+        r.put("genero", vacioANulo(genero));
+        if (vacioANulo(documento) != null) {
+            r.put("documento", Map.of("tipo", vacioANulo(tipoDocumento) == null ? "DNI" : tipoDocumento,
+                "detalle", documento.trim()));
+        }
+        if (vacioANulo(correoRepresentante) != null) {
+            r.put("correo", correoRepresentante.trim());
+        }
+        return r;
     }
 
     private static String vacioANulo(String texto) {

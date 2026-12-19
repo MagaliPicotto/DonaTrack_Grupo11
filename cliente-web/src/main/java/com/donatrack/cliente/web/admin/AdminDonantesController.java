@@ -232,8 +232,8 @@ public class AdminDonantesController {
             }
             for (int i = 0; i < f.getRepresentantes().size(); i++) {
                 DonanteForm.RepresentanteForm r = f.getRepresentantes().get(i);
-                if (!tieneValor(r.getNombre()) || !tieneValor(r.getDocumento())) {
-                    errores.put("representante" + i, "Completá nombre y documento del representante.");
+                if (!tieneValor(r.getNombre()) || !tieneValor(r.getApellido()) || !tieneValor(r.getDocumento())) {
+                    errores.put("representante" + i, "Completá nombre, apellido y documento del representante.");
                 }
             }
         } else {

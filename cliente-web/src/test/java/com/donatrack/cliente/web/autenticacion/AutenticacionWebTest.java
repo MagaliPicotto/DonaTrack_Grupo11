@@ -175,7 +175,9 @@ class AutenticacionWebTest {
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Datos de la organización")))
             .andExpect(content().string(containsString("name=\"razonSocial\"")))
-            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("name=\"apellido\""))));
+            .andExpect(content().string(containsString("Representante")))
+            .andExpect(content().string(containsString("name=\"correoRepresentante\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Tus datos"))));
     }
 
     @Test
@@ -184,12 +186,20 @@ class AutenticacionWebTest {
                 .param("tipo", "juridica").param("razonSocial", "Alimentos del Sur SA").param("tipoJuridico", "EMPRESA")
                 .param("rubro", "Alimentos").param("cuit", "30-71234567-8").param("email", "contacto@sur.com")
                 .param("calle", "Av. Callao").param("numero", "500").param("ciudad", "CABA").param("provincia", "Buenos Aires")
+                .param("nombre", "Laura").param("apellido", "Gómez").param("tipoDocumento", "DNI").param("documento", "30111222")
+                .param("fechaNacimiento", "1985-04-02").param("correoRepresentante", "laura@sur.com")
                 .param("contrasena", "UnaClave123").param("confirmacion", "UnaClave123"))
             .andExpect(redirectedUrl("/login"));
 
         verify(donacionesSinAviso).postRequest(eq("/registro/donantes"), org.mockito.ArgumentMatchers.isNull(),
             argThat(cuerpo -> cuerpo instanceof java.util.Map<?, ?> m
                 && m.get("datos") instanceof java.util.Map<?, ?> d && "JURIDICA".equals(d.get("tipoPersona"))
+                && d.get("personaJuridica") instanceof java.util.Map<?, ?> jr
+                && jr.get("representantes") instanceof java.util.List<?> reps && reps.size() == 1
+                && reps.get(0) instanceof java.util.Map<?, ?> rep && "Laura".equals(rep.get("nombre"))
+                && "Gómez".equals(rep.get("apellido")) && "laura@sur.com".equals(rep.get("correo"))
+                && "1985-04-02".equals(rep.get("fechaNacimiento")) && !rep.containsKey("cargo")
+                && rep.get("documento") instanceof java.util.Map<?, ?> dr && "30111222".equals(dr.get("detalle"))
                 && d.get("personaJuridica") instanceof java.util.Map<?, ?> j && "Alimentos del Sur SA".equals(j.get("razonSocial"))
                 && "EMPRESA".equals(j.get("tipoJuridico"))
                 && d.get("personaGenerica") instanceof java.util.Map<?, ?> g && g.get("documento") instanceof java.util.Map<?, ?> doc
@@ -205,6 +215,18 @@ class AutenticacionWebTest {
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Elegí el tipo de organización.")))
             .andExpect(content().string(containsString("Datos de la organización")));
+
+        verify(donacionesSinAviso, never()).postRequest(anyString(), any(), any(), any(Class.class));
+    }
+
+    @Test
+    void registroDonanteJuridica_sinRepresentante_muestraElErrorSinLlamarAlServicio() throws Exception {
+        mvc.perform(post("/registro/donante").with(csrf())
+                .param("tipo", "juridica").param("razonSocial", "Alimentos del Sur SA").param("tipoJuridico", "EMPRESA")
+                .param("cuit", "30712345678").param("nombre", "Laura")
+                .param("contrasena", "UnaClave123").param("confirmacion", "UnaClave123"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Completá nombre, apellido y documento del representante.")));
 
         verify(donacionesSinAviso, never()).postRequest(anyString(), any(), any(), any(Class.class));
     }

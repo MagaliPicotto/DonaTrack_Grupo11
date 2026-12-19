@@ -123,7 +123,12 @@ public class DonanteService {
         } else if (persona instanceof PersonaJuridica juridica && tipoSolicitado.equals("JURIDICA")) {
             var datos = request.personaJuridica();
             juridica.setRazonSocial(datos.razonSocial());
-            juridica.setRepresentantes(construirRepresentantes(datos.representantes(), direccion));
+            List<PersonaHumana> anteriores = new ArrayList<>(juridica.getRepresentantes());
+            List<PersonaHumana> nuevos = construirRepresentantes(datos.representantes(), direccion, anteriores, id);
+            // Un representante que se saca deja libre su documento (persona.n_documento es único), para poder
+            // cargarlo de nuevo más adelante, acá o en otra jurídica.
+            anteriores.stream().filter(anterior -> !nuevos.contains(anterior)).forEach(anterior -> anterior.setDocumento(null));
+            juridica.setRepresentantes(nuevos);
             juridica.setTipo(TipoJuridico.valueOf(String.valueOf(datos.tipoJuridico()).toUpperCase()));
             juridica.setRubro(datos.rubro());
         } else {
@@ -420,27 +425,75 @@ public class DonanteService {
                 direccion,
                 documento,
                 request.personaJuridica().razonSocial(),
-                construirRepresentantes(request.personaJuridica().representantes(), direccion),
+                construirRepresentantes(request.personaJuridica().representantes(), direccion, List.of(), null),
                 TipoJuridico.valueOf(String.valueOf(request.personaJuridica().tipoJuridico()).toUpperCase()),
                 request.personaJuridica().rubro());
     }
 
-    /** Cada representante usa su dirección si la trae; si no, la de la persona jurídica (persona.id_direccion es obligatoria). */
+    /**
+     * Representantes de una jurídica: nombre, apellido, documento, correo, fecha de nacimiento y género (todo opcional
+     * salvo el nombre). Cada uno usa su dirección si la trae; si no, la de la jurídica (persona.id_direccion es
+     * obligatoria). Al editar, un representante con el mismo documento que uno de {@code actuales} se actualiza en lugar
+     * de crearse de nuevo (persona.n_documento es único). 409 si el documento ya es de otro donante o de un
+     * representante de otra jurídica; 400 si dos representantes traen el mismo documento.
+     */
     private List<PersonaHumana> construirRepresentantes(List<PersonaHumanaRequestDTO> representantes,
-            Direccion direccionJuridica) {
+            Direccion direccionJuridica, List<PersonaHumana> actuales, UUID idDonante) {
+        List<PersonaHumana> resultado = new ArrayList<>();
         if (representantes == null) {
-            return new ArrayList<>();
+            return resultado;
         }
-        return new ArrayList<>(representantes.stream()
-                .map(r -> new PersonaHumana(
-                        new ArrayList<>(),
-                        r.direccion() != null ? construirDireccion(r.direccion()) : direccionJuridica,
-                        null,
-                        r.nombre(),
-                        r.apellido(),
-                        r.fechaNacimiento(),
-                        construirGenero(r.genero())))
-                .toList());
+        java.util.Set<String> documentos = new java.util.HashSet<>();
+        for (PersonaHumanaRequestDTO r : representantes) {
+            Documento documento = documentoRepresentante(r.documento());
+            if (documento != null) {
+                if (!documentos.add(documento.getTipo() + " " + documento.getDetalle().toLowerCase())) {
+                    throw new SolicitudInvalidaException(
+                            "Hay dos representantes con el documento " + documento.getDetalle() + ".");
+                }
+                donanteRepository.buscarPorDocumento(documento.getTipo(), documento.getDetalle())
+                        .filter(otro -> !otro.getId().equals(idDonante))
+                        .ifPresent(otro -> {
+                            throw new ConflictoException("Ya hay una persona registrada con el documento "
+                                    + documento.getDetalle() + ": no puede ser representante.");
+                        });
+            }
+            Direccion direccion = r.direccion() != null ? construirDireccion(r.direccion()) : direccionJuridica;
+            List<Contacto> contactos = new ArrayList<>();
+            if (r.correo() != null && !r.correo().isBlank()) {
+                contactos.add(new Contacto(TipoContacto.MAIL, r.correo().trim(), true));
+            }
+            PersonaHumana existente = documento == null ? null : actuales.stream()
+                    .filter(actual -> mismoDocumento(actual.getDocumento(), documento))
+                    .findFirst().orElse(null);
+            if (existente == null) {
+                resultado.add(new PersonaHumana(contactos, direccion, documento, r.nombre(), r.apellido(),
+                        r.fechaNacimiento(), construirGenero(r.genero())));
+            } else {
+                existente.setNombre(r.nombre());
+                existente.setApellido(r.apellido());
+                existente.setFechaNacimiento(r.fechaNacimiento());
+                existente.setGenero(construirGenero(r.genero()));
+                existente.setContactos(contactos);
+                existente.setDireccion(direccion);
+                resultado.add(existente);
+            }
+        }
+        return resultado;
+    }
+
+    /** Documento de un representante, o null si no lo trae. Sin tipo, se toma DNI. */
+    private Documento documentoRepresentante(DocumentoDto dto) {
+        if (dto == null || dto.detalle() == null || dto.detalle().isBlank()) {
+            return null;
+        }
+        String tipo = dto.tipo() == null || dto.tipo().isBlank() ? "DNI" : dto.tipo();
+        return new Documento(TipoDocumento.valueOf(tipo.toUpperCase()), dto.detalle().trim());
+    }
+
+    private static boolean mismoDocumento(Documento a, Documento b) {
+        return a != null && b != null && a.getTipo() == b.getTipo() && a.getDetalle() != null
+                && a.getDetalle().equalsIgnoreCase(b.getDetalle());
     }
 
     /** El género es opcional (el front no lo pide para los representantes de una jurídica): null queda null. */
