@@ -5,7 +5,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Formulario de registro de una persona donante humana. Arma los datos con el formato de POST /donantes. */
+/**
+ * Formulario de registro de una persona donante, humana o jurídica (pestañas, como el alta del admin). Arma los datos
+ * con el formato de POST /donantes. tipo: "humana" (por defecto) o "juridica".
+ */
 public record RegistroDonanteForm(
     String nombre,
     String apellido,
@@ -21,31 +24,80 @@ public record RegistroDonanteForm(
     String provincia,
     String codigoPostal,
     String contrasena,
-    String confirmacion
+    String confirmacion,
+    String tipo,
+    String razonSocial,
+    String tipoJuridico,
+    String rubro,
+    String cuit
 ) {
+
+    public static final String HUMANA = "humana";
+    public static final String JURIDICA = "juridica";
+
+    /** "juridica" si se eligió esa pestaña; cualquier otro valor es "humana". */
+    public static String tipoValido(String tipo) {
+        return JURIDICA.equalsIgnoreCase(tipo) ? JURIDICA : HUMANA;
+    }
+
+    public boolean esJuridica() {
+        return JURIDICA.equals(tipoValido(tipo));
+    }
 
     /** El mismo formulario con el email de la cuenta (al completar el registro no se puede cambiar). */
     public RegistroDonanteForm conEmail(String emailCuenta) {
         return new RegistroDonanteForm(nombre, apellido, fechaNacimiento, genero, tipoDocumento, documento, emailCuenta,
-            telefono, calle, numero, ciudad, provincia, codigoPostal, null, null);
+            telefono, calle, numero, ciudad, provincia, codigoPostal, null, null, tipo, razonSocial, tipoJuridico, rubro,
+            cuit);
+    }
+
+    /** Lo que falta de la organización (donaciones no lo valida y respondería con un error genérico), o null. */
+    public String faltanteJuridica() {
+        if (!esJuridica()) {
+            return null;
+        }
+        if (vacioANulo(razonSocial) == null) {
+            return "Ingresá la razón social.";
+        }
+        if (vacioANulo(tipoJuridico) == null) {
+            return "Elegí el tipo de organización.";
+        }
+        if (vacioANulo(cuit) == null) {
+            return "Ingresá el CUIT.";
+        }
+        return null;
     }
 
     public Map<String, Object> datos() {
-        Map<String, Object> humana = new HashMap<>();
-        humana.put("nombre", nombre);
-        humana.put("apellido", apellido);
-        humana.put("fechaNacimiento", vacioANulo(fechaNacimiento));
-        humana.put("genero", genero);
-
         Map<String, Object> generica = new HashMap<>();
         generica.put("contactos", Contactos.de(email, telefono));
         generica.put("direccion", Contactos.direccion(calle, numero, ciudad, provincia, codigoPostal));
-        generica.put("documento", Map.of("tipo", tipoDocumento, "detalle", documento));
 
         Map<String, Object> datos = new HashMap<>();
-        datos.put("tipoPersona", "HUMANA");
-        datos.put("personaHumana", humana);
-        datos.put("personaJuridica", null);
+        if (esJuridica()) {
+            Map<String, Object> juridica = new HashMap<>();
+            juridica.put("razonSocial", razonSocial == null ? null : razonSocial.trim());
+            juridica.put("tipoJuridico", tipoJuridico);
+            juridica.put("rubro", vacioANulo(rubro));
+            juridica.put("representantes", List.of());
+            generica.put("documento", Map.of("tipo", "CUIT", "detalle", cuit == null ? "" : cuit.trim()));
+            datos.put("tipoPersona", "JURIDICA");
+            datos.put("personaHumana", null);
+            datos.put("personaJuridica", juridica);
+        } else {
+            Map<String, Object> humana = new HashMap<>();
+            humana.put("nombre", nombre);
+            humana.put("apellido", apellido);
+            humana.put("fechaNacimiento", vacioANulo(fechaNacimiento));
+            humana.put("genero", genero);
+            Map<String, Object> documentoHumana = new HashMap<>();
+            documentoHumana.put("tipo", tipoDocumento);
+            documentoHumana.put("detalle", documento);
+            generica.put("documento", documentoHumana);
+            datos.put("tipoPersona", "HUMANA");
+            datos.put("personaHumana", humana);
+            datos.put("personaJuridica", null);
+        }
         datos.put("personaGenerica", generica);
         return datos;
     }

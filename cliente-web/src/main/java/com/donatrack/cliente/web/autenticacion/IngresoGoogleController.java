@@ -79,9 +79,9 @@ public class IngresoGoogleController {
     }
 
     @GetMapping("/registro/completar/donante")
-    public String completarDonante(Model model) {
+    public String completarDonante(@RequestParam(required = false) String tipo, Model model) {
         modoCompletar(model);
-        AutenticacionController.opcionesDonante(model);
+        AutenticacionController.opcionesDonante(model, tipo, "/registro/completar/donante");
         return "autenticacion/registro-donante";
     }
 
@@ -89,8 +89,14 @@ public class IngresoGoogleController {
     public String completarDonante(@ModelAttribute RegistroDonanteForm form, Model model, HttpServletRequest pedido,
             HttpServletResponse respuesta, RedirectAttributes redireccion) {
         RegistroDonanteForm datos = form.conEmail(emailCuenta());
+        String faltante = datos.faltanteJuridica();
+        if (faltante != null) {
+            model.addAttribute("error", faltante);
+            model.addAttribute("form", datos);
+            return completarDonante(datos.tipo(), model);
+        }
         return completar("/registro/completar/donante", datos, datos.datos(), model, pedido, respuesta, redireccion,
-            () -> completarDonante(model));
+            () -> completarDonante(datos.tipo(), model));
     }
 
     @GetMapping("/registro/completar/entidad")

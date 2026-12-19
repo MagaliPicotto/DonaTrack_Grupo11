@@ -8,10 +8,15 @@
 <div id="cuerpo">
     <th:block th:replace="~{fragments/navbar :: navbar(enlaces=${null}, invitado=${usuarioActual == null}, usuario=${usuarioActual?.email}, cuenta=${cuentaActual}, loginHref=@{/login}, registroHref=@{/registro}, inicioHref=@{/})}"/>
     <main class="container">
-        <section class="dt-auth dt-auth--ancho stack">
+        <section class="dt-auth dt-auth--ancho stack" th:with="juridica=${tipoDonante == 'juridica'}">
             <div>
                 <h1 class="text-page-title dt-auth__titulo" th:text="${completando == true ? 'Terminá de crear tu cuenta: persona donante' : 'Registro de persona donante'}">Registro de persona donante</h1>
-                <p class="text-muted">Completá tus datos. Tu email va a ser tu usuario para ingresar.</p>
+                <p class="text-muted" th:text="${juridica ? 'Completá los datos de la organización. El email va a ser el usuario para ingresar.' : 'Completá tus datos. Tu email va a ser tu usuario para ingresar.'}">Completá tus datos. Tu email va a ser tu usuario para ingresar.</p>
+            </div>
+            <div class="stack-sm">
+                <p class="text-label">Tipo de persona</p>
+                <th:block th:replace="~{fragments/tabs :: pestanas(items=${tabsTipo}, activo=${tipoDonante}, bloque=true)}"/>
+                <p class="text-caption text-muted">Al cambiar de tipo se vacía el formulario.</p>
             </div>
             <div role="alert" th:if="${error != null}">
                 <th:block th:replace="~{fragments/callout :: aviso(tono='danger', titulo=${null}, texto=${error})}"/>
@@ -19,6 +24,17 @@
             <form th:action="${completando == true} ? @{/registro/completar/donante} : @{/registro/donante}" method="post" class="stack" novalidate>
                 <!-- Al completar el registro tras entrar con Google, el email es el de la cuenta y no se cambia. -->
                 <input type="hidden" name="email" th:if="${completando == true}" th:value="${emailCuenta}"/>
+                <input type="hidden" name="tipo" th:value="${tipoDonante}"/>
+                <th:block th:if="${juridica}">
+                <h2 class="text-card-title">Datos de la organización</h2>
+                <div class="grid grid-2">
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Razón social', paraId='razonSocial', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='razonSocial', nombre='razonSocial', tipo='text', valor=${form?.razonSocial()}, icono=${null}, placeholder=${null}, autocomplete='organization', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='CUIT', tooltip='11 números, con o sin guiones. Identifica a la organización y no puede estar registrado dos veces.', paraId='cuit', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='cuit', nombre='cuit', tipo='text', valor=${form?.cuit()}, icono=${null}, placeholder='30-12345678-9', autocomplete=${null}, obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de organización', tooltip='ONG, institución, organismo gubernamental o empresa.', paraId='tipoJuridico', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/select :: seleccion(id='tipoJuridico', nombre='tipoJuridico', opciones=${tiposJuridicos}, valor=${form?.tipoJuridico()}, placeholder='Seleccioná un tipo', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Rubro', paraId='rubro', requerido=false, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='rubro', nombre='rubro', tipo='text', valor=${form?.rubro()}, icono=${null}, placeholder='Ej.: Alimentos y bebidas', autocomplete=${null}, obligatorio=false, invalido=${null}, deshabilitado=${null})})}"/>
+                </div>
+                </th:block>
+                <th:block th:unless="${juridica}">
                 <h2 class="text-card-title">Tus datos</h2>
                 <div class="grid grid-2">
                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Nombre', paraId='nombre', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='nombre', nombre='nombre', tipo='text', valor=${form?.nombre()}, icono=${null}, placeholder=${null}, autocomplete='given-name', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
@@ -28,6 +44,7 @@
                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de documento', paraId='tipoDocumento', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/select :: seleccion(id='tipoDocumento', nombre='tipoDocumento', opciones=${tiposDocumento}, valor=${form?.tipoDocumento()}, placeholder='Seleccioná un tipo', obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Número de documento', paraId='documento', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='documento', nombre='documento', tipo='text', valor=${form?.documento()}, icono=${null}, placeholder=${null}, autocomplete=${null}, obligatorio=true, invalido=${null}, deshabilitado=${null})})}"/>
                 </div>
+                </th:block>
                 <h2 class="text-card-title mt-4">Contacto</h2>
                 <div class="grid grid-2">
                 <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo electrónico', paraId='email', requerido=true, ayuda=${null}, error=${null}, control=~{fragments/input :: entrada(id='email', nombre='email', tipo='email', valor=${completando == true ? emailCuenta : form?.email()}, icono='mail', placeholder=${null}, autocomplete='email', obligatorio=true, invalido=${null}, deshabilitado=${completando == true})})}"/>

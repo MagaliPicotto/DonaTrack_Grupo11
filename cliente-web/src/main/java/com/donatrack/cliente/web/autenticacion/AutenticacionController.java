@@ -18,6 +18,7 @@ import com.donatrack.cliente.seguridad.ErrorServicioException;
 import com.donatrack.cliente.seguridad.RenovadorTokens;
 import com.donatrack.cliente.seguridad.UsuarioActual;
 import com.donatrack.cliente.seguridad.UsuarioWeb;
+import com.donatrack.cliente.ui.Ui.ItemTab;
 import com.donatrack.cliente.ui.Ui.Opcion;
 
 /**
@@ -70,22 +71,36 @@ public class AutenticacionController {
     }
 
     @GetMapping("/registro/donante")
-    public String registroDonante(Model model) {
-        opcionesDonante(model);
+    public String registroDonante(@RequestParam(required = false) String tipo, Model model) {
+        opcionesDonante(model, tipo, "/registro/donante");
         return "autenticacion/registro-donante";
     }
 
-    /** Opciones de los selects del registro de donante (también al completar el registro tras entrar con Google). */
-    static void opcionesDonante(Model model) {
+    /**
+     * Opciones del registro de donante (también al completar el registro tras entrar con Google): las pestañas de
+     * persona humana o jurídica, que llevan a ruta?tipo=..., y los selects.
+     */
+    static void opcionesDonante(Model model, String tipo, String ruta) {
+        model.addAttribute("tipoDonante", RegistroDonanteForm.tipoValido(tipo));
+        model.addAttribute("tabsTipo", List.of(
+            new ItemTab(RegistroDonanteForm.HUMANA, "Persona humana", "user", ruta + "?tipo=" + RegistroDonanteForm.HUMANA),
+            new ItemTab(RegistroDonanteForm.JURIDICA, "Persona jurídica", "building", ruta + "?tipo=" + RegistroDonanteForm.JURIDICA)));
         model.addAttribute("generos", List.of(new Opcion("FEMENINO", "Femenino"), new Opcion("MASCULINO", "Masculino"),
             new Opcion("OTRO", "Otro")));
         model.addAttribute("tiposDocumento", List.of(new Opcion("DNI", "DNI"), new Opcion("PASAPORTE", "Pasaporte")));
+        opcionesEntidad(model);
     }
 
     @PostMapping("/registro/donante")
     public String registrarDonante(@ModelAttribute RegistroDonanteForm form, Model model, RedirectAttributes redireccion) {
+        String faltante = form.faltanteJuridica();
+        if (faltante != null) {
+            model.addAttribute("error", faltante);
+            model.addAttribute("form", form);
+            return registroDonante(form.tipo(), model);
+        }
         return registrar("DONANTE", form, form.contrasena(), form.confirmacion(), form.datos(), model, redireccion,
-            () -> registroDonante(model));
+            () -> registroDonante(form.tipo(), model));
     }
 
     @GetMapping("/registro/entidad")

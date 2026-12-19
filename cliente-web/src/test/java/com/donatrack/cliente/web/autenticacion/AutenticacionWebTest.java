@@ -165,6 +165,51 @@ class AutenticacionWebTest {
     }
 
     @Test
+    void registroDonante_tienePestanasDePersonaHumanaYJuridica() throws Exception {
+        mvc.perform(get("/registro/donante"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("href=\"/registro/donante?tipo=juridica\"")))
+            .andExpect(content().string(containsString("Tus datos")));
+
+        mvc.perform(get("/registro/donante").param("tipo", "juridica"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Datos de la organización")))
+            .andExpect(content().string(containsString("name=\"razonSocial\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("name=\"apellido\""))));
+    }
+
+    @Test
+    void registroDonanteJuridica_armaLosDatosConCuitYLlamaADonaciones() throws Exception {
+        mvc.perform(post("/registro/donante").with(csrf())
+                .param("tipo", "juridica").param("razonSocial", "Alimentos del Sur SA").param("tipoJuridico", "EMPRESA")
+                .param("rubro", "Alimentos").param("cuit", "30-71234567-8").param("email", "contacto@sur.com")
+                .param("calle", "Av. Callao").param("numero", "500").param("ciudad", "CABA").param("provincia", "Buenos Aires")
+                .param("contrasena", "UnaClave123").param("confirmacion", "UnaClave123"))
+            .andExpect(redirectedUrl("/login"));
+
+        verify(donacionesSinAviso).postRequest(eq("/registro/donantes"), org.mockito.ArgumentMatchers.isNull(),
+            argThat(cuerpo -> cuerpo instanceof java.util.Map<?, ?> m
+                && m.get("datos") instanceof java.util.Map<?, ?> d && "JURIDICA".equals(d.get("tipoPersona"))
+                && d.get("personaJuridica") instanceof java.util.Map<?, ?> j && "Alimentos del Sur SA".equals(j.get("razonSocial"))
+                && "EMPRESA".equals(j.get("tipoJuridico"))
+                && d.get("personaGenerica") instanceof java.util.Map<?, ?> g && g.get("documento") instanceof java.util.Map<?, ?> doc
+                && "CUIT".equals(doc.get("tipo")) && "30-71234567-8".equals(doc.get("detalle"))),
+            eq(Object.class));
+    }
+
+    @Test
+    void registroDonanteJuridica_sinTipoDeOrganizacion_muestraElErrorSinLlamarAlServicio() throws Exception {
+        mvc.perform(post("/registro/donante").with(csrf())
+                .param("tipo", "juridica").param("razonSocial", "Alimentos del Sur SA").param("cuit", "30712345678")
+                .param("contrasena", "UnaClave123").param("confirmacion", "UnaClave123"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Elegí el tipo de organización.")))
+            .andExpect(content().string(containsString("Datos de la organización")));
+
+        verify(donacionesSinAviso, never()).postRequest(anyString(), any(), any(), any(Class.class));
+    }
+
+    @Test
     void registro_contrasenasDistintas_muestraElErrorSinLlamarAlServicio() throws Exception {
         mvc.perform(post("/registro/entidad").with(csrf()).param("razonSocial", "Comedor")
                 .param("contrasena", "UnaClave123").param("confirmacion", "OtraClave123"))
