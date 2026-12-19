@@ -194,6 +194,28 @@ class DonanteServiceTest {
     }
 
     @Test
+    void crearJuridica_representanteSinGeneroNiFechaDeNacimiento_seGuarda() {
+        // Así lo manda el front del admin: del representante solo pide el nombre.
+        CrearDonanteDTO request = new CrearDonanteDTO(
+            "JURIDICA",
+            null,
+            new PersonaJuridicaRequestDTO(
+                "Empresa SA",
+                List.of(new PersonaHumanaRequestDTO("Luis", "Gomez", null, null)),
+                "EMPRESA",
+                "Alimentos"
+            ),
+            persona("CUIT", "30712345678", 100)
+        );
+
+        servicio.crear(request);
+
+        PersonaJuridica persona = (PersonaJuridica) repositorio.unico().getPersona();
+        assertEquals("Luis", persona.getRepresentantes().get(0).getNombre());
+        assertNull(persona.getRepresentantes().get(0).getGenero());
+    }
+
+    @Test
     void crear_siLaBienvenidaFalla_elAltaQueda() {
         doThrow(new RuntimeException("smtp")).when(notificaciones).enviarNotificacion(any(), any());
 

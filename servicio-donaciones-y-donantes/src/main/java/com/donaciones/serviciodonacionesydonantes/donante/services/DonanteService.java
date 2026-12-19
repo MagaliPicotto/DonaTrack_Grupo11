@@ -443,8 +443,9 @@ public class DonanteService {
                 .toList());
     }
 
+    /** El género es opcional (el front no lo pide para los representantes de una jurídica): null queda null. */
     private Genero construirGenero(Genero genero) {
-        return Genero.valueOf(String.valueOf(genero).toUpperCase());
+        return genero;
     }
 
     private List<Contacto> construirContactos(List<ContactoDto> contactosDto) {
