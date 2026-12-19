@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <!--
   Secciones de los formularios de donante y de entidad beneficiaria. Las usan el alta y la edición del admin
-  y el registro público, cada una dentro de una card (fragments/card :: tarjeta(cuerpo=~{formularios/persona :: ...})).
+  y el registro público, cada una dentro de una card (fragments/card :: tarjeta(cuerpo=~{formularios/persona :: ...})),
+  salvo representantes, que ya trae una card por representante.
   Necesitan form (DonanteForm o EntidadForm), errores (campo → mensaje) y las opciones de AdminDatos.opcionesFormulario.
     identificacionDonante                    Datos personales o de la organización (juridica en el contexto).
     direccionDonante                         Calle, altura, provincia y ciudad.
     contactoDonante(ayudaCorreo, correoFijo) Correo, medio de aviso, teléfono y WhatsApp. correoFijo: no se puede cambiar.
-    representantes(descripcion)              Representantes designados de una jurídica, con "Agregar representante".
+    representantes(descripcion)              Representantes de una jurídica, una card cada uno, con "Quitar" y "Agregar representante".
     datosEntidad                             Razón social, CUIT, tipo de organización y tipo de entidad.
     ubicacionEntidad(ayudaCorreo, correoFijo) Dirección, teléfono y correo institucional.
     contrasena                               Contraseña y confirmación (solo el registro público).
@@ -75,30 +76,43 @@
 </div>
 
 <div th:fragment="representantes(descripcion)" id="seccion-representantes" class="stack">
-    <h2>Representantes designados</h2>
-    <p class="text-body-sm text-muted" th:text="${descripcion}">Personas designadas por la organización.</p>
-    <div th:each="r, st : ${form.representantes}" class="stack" role="group"
+    <div class="stack-sm">
+        <h2>Representantes designados</h2>
+        <p class="text-body-sm text-muted" th:text="${descripcion}">Personas designadas por la organización.</p>
+    </div>
+    <!-- Una card por representante. Los botones (propios: el fragmento de botón no admite name/value/formnovalidate)
+         vuelven al formulario sin guardar: DonanteForm.accionRepresentantes. -->
+    <div th:each="r, st : ${form.representantes}" class="dt-card dt-card--pad-md" role="group"
          th:attr="aria-labelledby=${'rep-titulo-' + st.index}">
-        <h3 th:id="${'rep-titulo-' + st.index}" th:text="${'Representante ' + st.count}">Representante 1</h3>
-        <p class="text-body-sm text-danger" role="alert" th:if="${errores['representante' + st.index] != null}"
-           th:text="${errores['representante' + st.index]}">Completá nombre, apellido y documento del representante.</p>
-        <div class="grid grid-2">
-            <th:block th:replace="~{fragments/field :: campo(etiqueta='Nombre', paraId=${'rep-nombre-' + st.index}, requerido=true,
-                      control=~{fragments/input :: entrada(id=${'rep-nombre-' + st.index}, nombre=${'representantes[' + st.index + '].nombre'}, valor=${r.nombre}, obligatorio=true)})}"/>
-            <th:block th:replace="~{fragments/field :: campo(etiqueta='Apellido', paraId=${'rep-apellido-' + st.index}, requerido=true,
-                      control=~{fragments/input :: entrada(id=${'rep-apellido-' + st.index}, nombre=${'representantes[' + st.index + '].apellido'}, valor=${r.apellido}, obligatorio=true)})}"/>
-            <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de documento', paraId=${'rep-tipo-documento-' + st.index}, requerido=true,
-                      control=~{fragments/select :: seleccion(id=${'rep-tipo-documento-' + st.index}, nombre=${'representantes[' + st.index + '].tipoDocumento'}, opciones=${opcionesTipoDocumento}, valor=${r.tipoDocumento}, obligatorio=true)})}"/>
-            <th:block th:replace="~{fragments/field :: campo(etiqueta='Número de documento', paraId=${'rep-documento-' + st.index}, requerido=true,
-                      control=~{fragments/input :: entrada(id=${'rep-documento-' + st.index}, nombre=${'representantes[' + st.index + '].documento'}, valor=${r.documento}, obligatorio=true)})}"/>
-            <th:block th:replace="~{fragments/field :: campo(etiqueta='Fecha de nacimiento', paraId=${'rep-fecha-' + st.index},
-                      control=~{fragments/input :: entrada(id=${'rep-fecha-' + st.index}, nombre=${'representantes[' + st.index + '].fechaNacimiento'}, tipo='date', valor=${r.fechaNacimiento})})}"/>
-            <th:block th:replace="~{fragments/field :: campo(etiqueta='Género', paraId=${'rep-genero-' + st.index},
-                      control=~{fragments/select :: seleccion(id=${'rep-genero-' + st.index}, nombre=${'representantes[' + st.index + '].genero'}, opciones=${opcionesGenero}, valor=${r.genero}, placeholder='Elegí una opción')})}"/>
+        <div class="stack">
+            <div class="row-between">
+                <h3 th:id="${'rep-titulo-' + st.index}" th:text="${'Representante ' + st.count}">Representante 1</h3>
+                <button type="submit" name="accion" th:value="${'quitar-representante-' + st.index}" formnovalidate="formnovalidate"
+                        class="dt-btn dt-btn--ghost dt-btn--sm" th:if="${#lists.size(form.representantes) > 1}"
+                        th:attr="aria-label=${'Quitar representante ' + st.count}">
+                    <th:block th:replace="~{fragments/icon :: icono(nombre='trash', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                    Quitar
+                </button>
+            </div>
+            <p class="text-body-sm text-danger" role="alert" th:if="${errores['representante' + st.index] != null}"
+               th:text="${errores['representante' + st.index]}">Completá nombre, apellido y documento del representante.</p>
+            <div class="grid grid-2">
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Nombre', paraId=${'rep-nombre-' + st.index}, requerido=true,
+                          control=~{fragments/input :: entrada(id=${'rep-nombre-' + st.index}, nombre=${'representantes[' + st.index + '].nombre'}, valor=${r.nombre}, obligatorio=true)})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Apellido', paraId=${'rep-apellido-' + st.index}, requerido=true,
+                          control=~{fragments/input :: entrada(id=${'rep-apellido-' + st.index}, nombre=${'representantes[' + st.index + '].apellido'}, valor=${r.apellido}, obligatorio=true)})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de documento', paraId=${'rep-tipo-documento-' + st.index}, requerido=true,
+                          control=~{fragments/select :: seleccion(id=${'rep-tipo-documento-' + st.index}, nombre=${'representantes[' + st.index + '].tipoDocumento'}, opciones=${opcionesTipoDocumento}, valor=${r.tipoDocumento}, obligatorio=true)})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Número de documento', paraId=${'rep-documento-' + st.index}, requerido=true,
+                          control=~{fragments/input :: entrada(id=${'rep-documento-' + st.index}, nombre=${'representantes[' + st.index + '].documento'}, valor=${r.documento}, obligatorio=true)})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Fecha de nacimiento', paraId=${'rep-fecha-' + st.index},
+                          control=~{fragments/input :: entrada(id=${'rep-fecha-' + st.index}, nombre=${'representantes[' + st.index + '].fechaNacimiento'}, tipo='date', valor=${r.fechaNacimiento})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Género', paraId=${'rep-genero-' + st.index},
+                          control=~{fragments/select :: seleccion(id=${'rep-genero-' + st.index}, nombre=${'representantes[' + st.index + '].genero'}, opciones=${opcionesGenero}, valor=${r.genero}, placeholder='Elegí una opción')})}"/>
+            </div>
         </div>
     </div>
     <div>
-        <!-- Botón propio: el fragmento de botón no admite name/value/formnovalidate. Mismas clases que boton(variante='outline'). -->
         <button type="submit" name="accion" value="agregar-representante" formnovalidate="formnovalidate" class="dt-btn dt-btn--outline dt-btn--md">
             <th:block th:replace="~{fragments/icon :: icono(nombre='plus', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
             Agregar representante

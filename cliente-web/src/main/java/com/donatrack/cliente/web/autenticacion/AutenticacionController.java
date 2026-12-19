@@ -33,7 +33,6 @@ import com.donatrack.cliente.web.admin.EntidadForm;
 public class AutenticacionController {
 
     private static final int MINIMO_CONTRASENA = 8;
-    private static final String AGREGAR_REPRESENTANTE = "agregar-representante";
     private static final String LINK_INVALIDO =
         "El link para restablecer la contraseña es inválido, venció o ya se usó. Pedí uno nuevo.";
 
@@ -85,7 +84,7 @@ public class AutenticacionController {
             @RequestParam(required = false) String contrasena, @RequestParam(required = false) String confirmacion,
             Model model, RedirectAttributes redireccion) {
         form.setTipo(DonanteForm.tipoValido(form.getTipo()));
-        if (agregarRepresentante(form, accion)) {
+        if (form.accionRepresentantes(accion)) {
             return formularioDonante(model, form, "/registro/donante");
         }
         return registrar("/registro/donantes", form.errores(), contrasena, confirmacion, () -> AdminApiRest.cuerpoDonante(form),
@@ -110,15 +109,6 @@ public class AutenticacionController {
         DonanteForm form = new DonanteForm();
         form.setTipo(DonanteForm.tipoValido(tipo));
         return form;
-    }
-
-    /** "Agregar representante" del formulario de jurídica: suma uno vacío y vuelve al formulario sin validar. */
-    static boolean agregarRepresentante(DonanteForm form, String accion) {
-        if (!AGREGAR_REPRESENTANTE.equals(accion)) {
-            return false;
-        }
-        form.getRepresentantes().add(new DonanteForm.RepresentanteForm());
-        return true;
     }
 
     /**

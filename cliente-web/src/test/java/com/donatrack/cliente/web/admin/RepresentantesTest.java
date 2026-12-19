@@ -2,6 +2,7 @@ package com.donatrack.cliente.web.admin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -31,6 +32,26 @@ class RepresentantesTest {
 
         assertEquals("DNI", r.path("documento").path("tipo").asText());
         assertFalse(r.has("fechaNacimiento"));
+    }
+
+    @Test
+    void quitarRepresentante_sacaElElegidoYSiempreQuedaUno() {
+        DonanteForm form = new DonanteForm();
+        form.getRepresentantes().get(0).setNombre("Laura");
+        assertTrue(form.accionRepresentantes("agregar-representante"));
+        form.getRepresentantes().get(1).setNombre("Pablo");
+
+        assertTrue(form.accionRepresentantes("quitar-representante-0"));
+        assertEquals(1, form.getRepresentantes().size());
+        assertEquals("Pablo", form.getRepresentantes().get(0).getNombre());
+
+        assertTrue(form.accionRepresentantes("quitar-representante-0"));
+        assertEquals(1, form.getRepresentantes().size());
+        assertEquals(null, form.getRepresentantes().get(0).getNombre());
+
+        assertTrue(form.accionRepresentantes("quitar-representante-x"));
+        assertFalse(form.accionRepresentantes(null));
+        assertFalse(form.accionRepresentantes("guardar"));
     }
 
     @Test

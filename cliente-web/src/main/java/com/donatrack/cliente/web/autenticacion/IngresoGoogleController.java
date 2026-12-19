@@ -92,7 +92,7 @@ public class IngresoGoogleController {
             Model model, HttpServletRequest pedido, HttpServletResponse respuesta, RedirectAttributes redireccion) {
         form.setTipo(DonanteForm.tipoValido(form.getTipo()));
         form.setCorreo(emailCuenta());
-        if (AutenticacionController.agregarRepresentante(form, accion)
+        if (form.accionRepresentantes(accion)
                 || AutenticacionController.conErrores(form.errores(), model)) {
             return formularioDonante(model, form);
         }

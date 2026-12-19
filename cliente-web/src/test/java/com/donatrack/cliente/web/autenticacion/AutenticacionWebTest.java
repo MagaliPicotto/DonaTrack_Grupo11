@@ -238,6 +238,22 @@ class AutenticacionWebTest {
     }
 
     @Test
+    void registroDonanteJuridica_quitarRepresentante_cadaUnoEnSuCard() throws Exception {
+        mvc.perform(post("/registro/donante").with(csrf()).param("tipo", "juridica").param("accion", "quitar-representante-0")
+                .param("representantes[0].nombre", "Laura").param("representantes[1].nombre", "Pablo"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("value=\"Pablo\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("value=\"Laura\""))))
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("quitar-representante-0"))));
+
+        mvc.perform(post("/registro/donante").with(csrf()).param("tipo", "juridica").param("accion", "agregar-representante"))
+            .andExpect(content().string(containsString("value=\"quitar-representante-1\"")))
+            .andExpect(content().string(containsString("Representante 2")));
+
+        verify(donacionesSinAviso, never()).postRequest(anyString(), any(), any(), any(Class.class));
+    }
+
+    @Test
     void registroDonanteJuridica_conCamposFaltantes_marcaLosErroresSinLlamarAlServicio() throws Exception {
         mvc.perform(post("/registro/donante").with(csrf())
                 .param("tipo", "juridica").param("razonSocial", "Alimentos del Sur SA").param("cuit", "30712345678")

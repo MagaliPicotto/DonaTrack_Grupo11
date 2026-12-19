@@ -31,8 +31,6 @@ public class AdminDonantesController {
         this.api = api;
     }
 
-    private static final String AGREGAR_REPRESENTANTE = "agregar-representante";
-
     @GetMapping("/admin/donantes")
     public String listado(@RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int pagina,
                           @RequestParam(required = false) Integer tamanio,
@@ -90,8 +88,7 @@ public class AdminDonantesController {
                         @RequestParam(required = false) String accion,
                         Model model,
                         RedirectAttributes redirect) {
-        if (AGREGAR_REPRESENTANTE.equals(accion)) {
-            form.getRepresentantes().add(new DonanteForm.RepresentanteForm());
+        if (form.accionRepresentantes(accion)) {
             prepararFormulario(model, form, null);
             return "admin/donantes/formulario";
         }
@@ -137,8 +134,7 @@ public class AdminDonantesController {
         Donante donante = buscar(id);
         // El tipo de persona no se puede cambiar en la edición.
         form.setTipo(donante.juridica() ? DonanteForm.JURIDICA : DonanteForm.HUMANA);
-        if (AGREGAR_REPRESENTANTE.equals(accion)) {
-            form.getRepresentantes().add(new DonanteForm.RepresentanteForm());
+        if (form.accionRepresentantes(accion)) {
             prepararFormulario(model, form, donante);
             return "admin/donantes/formulario";
         }

@@ -31,7 +31,7 @@
                 <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{formularios/persona :: direccionDonante})}"/>
                 <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{formularios/persona :: contactoDonante(ayudaCorreo='Es el usuario para ingresar a DonaTrack.', correoFijo=${completando == true})})}"/>
                 <th:block th:if="${juridica}">
-                    <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{formularios/persona :: representantes(descripcion='Son las personas que pueden entregar donaciones en nombre de la organización.')})}"/>
+                    <th:block th:replace="~{formularios/persona :: representantes(descripcion='Son las personas que pueden entregar donaciones en nombre de la organización.')}"/>
                 </th:block>
                 <th:block th:unless="${completando == true}">
                     <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{formularios/persona :: contrasena})}"/>

@@ -45,6 +45,35 @@ public class DonanteForm {
         return JURIDICA.equalsIgnoreCase(tipo) ? JURIDICA : HUMANA;
     }
 
+    public static final String AGREGAR_REPRESENTANTE = "agregar-representante";
+    public static final String QUITAR_REPRESENTANTE = "quitar-representante-";
+
+    /**
+     * Botones de los representantes (no guardan): "agregar-representante" suma uno vacío y "quitar-representante-N"
+     * saca el N (siempre queda al menos uno). Devuelve false si la acción no es de representantes.
+     */
+    public boolean accionRepresentantes(String accion) {
+        if (AGREGAR_REPRESENTANTE.equals(accion)) {
+            representantes.add(new RepresentanteForm());
+            return true;
+        }
+        if (accion == null || !accion.startsWith(QUITAR_REPRESENTANTE)) {
+            return false;
+        }
+        try {
+            int indice = Integer.parseInt(accion.substring(QUITAR_REPRESENTANTE.length()));
+            if (indice >= 0 && indice < representantes.size()) {
+                representantes.remove(indice);
+            }
+        } catch (NumberFormatException e) {
+            // Índice inválido: se vuelve al formulario sin cambios.
+        }
+        if (representantes.isEmpty()) {
+            representantes.add(new RepresentanteForm());
+        }
+        return true;
+    }
+
     /** Campos con error (campo → mensaje); vacío si se puede guardar. */
     public Map<String, String> errores() {
         Map<String, String> errores = new LinkedHashMap<>();
