@@ -196,8 +196,12 @@ public class EntidadBeneficiariaController {
         gestorEntidadesBeneficiarias.validarDocumentoDisponible(dto.documento().detalle(), id);
 
         PersonaJuridica personaJuridica = entidad.getPersonaJuridica();
+        // Primero los contactos: si cambia el correo y autenticación lo rechaza, no queda nada modificado.
+        gestorEntidadesBeneficiarias.cambiarContactos(personaJuridica, dto.contactos());
         personaJuridica.setRazonSocial(dto.razonSocial());
-        //personaJuridica.setTipo(TipoJuridico.valueOf(dto.tipoJuridico()));
+        if (dto.tipoJuridico() != null) {
+            personaJuridica.setTipo(dto.tipoJuridico());
+        }
         personaJuridica.setRubro(dto.rubro());
         personaJuridica.getDocumento().setTipo(TipoDocumento.valueOf(dto.documento().tipo()));
         personaJuridica.getDocumento().setDetalle(dto.documento().detalle());

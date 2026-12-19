@@ -78,6 +78,43 @@ class GestorEntidadesBeneficiariasTest {
         assertThrows(SolicitudInvalidaException.class, () -> gestor.crear(new EntidadBeneficiaria(persona, null)));
     }
 
+    private static PersonaJuridica conContactos(com.donaciones.serviciodonacionesydonantes.persona.models.Contacto... contactos) {
+        return new PersonaJuridica(new ArrayList<>(List.of(contactos)),
+            new com.donaciones.serviciodonacionesydonantes.persona.models.Direccion("Calle", 1, "CABA", "Buenos Aires", "Argentina", null, null),
+            new Documento(TipoDocumento.CUIT, "30444444444"), "Comedor", new ArrayList<>(), null, "Comedor");
+    }
+
+    @Test
+    void cambiarContactos_reemplazaTelefonoYCorreoYAvisaElCambioDeEmail() {
+        PersonaJuridica persona = conContactos(
+            new com.donaciones.serviciodonacionesydonantes.persona.models.Contacto(
+                com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto.MAIL, "viejo@comedor.org", true));
+
+        gestor.cambiarContactos(persona, List.of(
+            new com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto("MAIL", "nuevo@comedor.org", true),
+            new com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto("SMS", "1144445555", false)));
+
+        assertEquals(2, persona.getContactos().size());
+        assertEquals("nuevo@comedor.org", persona.emailDeContacto());
+        assertEquals("1144445555", persona.getContactos().get(1).getDetalle());
+        verify(gestorPersonas).alCambiarEmail(persona, "viejo@comedor.org", "nuevo@comedor.org");
+    }
+
+    @Test
+    void cambiarContactos_siAutenticacionRechazaElEmail_noCambiaNada() {
+        PersonaJuridica persona = conContactos(
+            new com.donaciones.serviciodonacionesydonantes.persona.models.Contacto(
+                com.donaciones.serviciodonacionesydonantes.persona.models.TipoContacto.MAIL, "viejo@comedor.org", true));
+        doThrow(new ConflictoException("ya existe")).when(gestorPersonas)
+            .alCambiarEmail(persona, "viejo@comedor.org", "otro@comedor.org");
+
+        assertThrows(ConflictoException.class, () -> gestor.cambiarContactos(persona, List.of(
+            new com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto("MAIL", "otro@comedor.org", true))));
+
+        assertEquals("viejo@comedor.org", persona.emailDeContacto());
+        assertEquals(1, persona.getContactos().size());
+    }
+
     @Test
     void crear_idsDistintos() {
         EntidadBeneficiaria primera = gestor.crear(entidad("30111111111"));
