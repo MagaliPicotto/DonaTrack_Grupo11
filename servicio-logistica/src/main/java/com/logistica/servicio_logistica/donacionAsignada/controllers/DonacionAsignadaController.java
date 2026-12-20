@@ -1,5 +1,6 @@
 package com.logistica.servicio_logistica.donacionAsignada.controllers;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -98,18 +99,15 @@ public class DonacionAsignadaController {
         }
 
         // En una ruta y sin entregar (sin salir o en camino): se informa el día de la ruta y, si la entrega todavía no
-        // tiene camión (no salió), el de la ruta.
-        boolean enRuta = entrega.getEstadoActual() == Estado.EN_TRASLADO
-            || (entrega.getEstadoActual() == Estado.PENDIENTE && entrega.isEnrutada());
-        if (enRuta && entrega.getFechaEntrega() == null) {
-            Ruta ruta = gestorRuta.rutaDeLaEntrega(entrega.getId());
-            if (ruta != null) {
-                String patente = entrega.getPatenteCamion() != null ? entrega.getPatenteCamion() : ruta.getPatenteCamion();
-                return ResponseEntity.ok(new SeguimientoDto(idDonacion, entrega.getId(), entrega.getEstadoActual(),
-                    patente, ruta.getFecha()));
-            }
-        }
-        return ResponseEntity.ok(new SeguimientoDto(idDonacion, entrega));
+        // tiene camión (no salió), el de la ruta. En traslado, además, si el camión ya llegó a la parada.
+        boolean enTraslado = entrega.getEstadoActual() == Estado.EN_TRASLADO;
+        boolean enRuta = enTraslado || (entrega.getEstadoActual() == Estado.PENDIENTE && entrega.isEnrutada());
+        Ruta ruta = enRuta ? gestorRuta.rutaDeLaEntrega(entrega.getId()) : null;
+        String patente = entrega.getPatenteCamion() != null || ruta == null ? entrega.getPatenteCamion() : ruta.getPatenteCamion();
+        LocalDate fecha = entrega.getFechaEntrega() != null || ruta == null ? entrega.getFechaEntrega() : ruta.getFecha();
+        Boolean camionLlego = enTraslado ? (ruta == null || ruta.llegoA(entrega.getId())) : null;
+        return ResponseEntity.ok(new SeguimientoDto(idDonacion, entrega.getId(), entrega.getEstadoActual(), patente,
+            fecha, camionLlego));
     }
 
     @Operation(summary = "Consultar qué donaciones ya están listas para entregar",
