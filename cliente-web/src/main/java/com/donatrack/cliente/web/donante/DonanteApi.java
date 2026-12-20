@@ -180,8 +180,8 @@ public class DonanteApi {
     // ---------------------------------------------------------------- seguimiento (R9)
 
     /**
-     * Ruta completa de los camiones que llevan estas donaciones (mismo mapa que el admin): la de hoy de las que van en
-     * camino y la de su día, sin el camión, de las que todavía no salieron.
+     * Ruta completa de los camiones que llevan estas donaciones (mismo mapa que el admin), la del día de cada una: con
+     * el camión las que van en camino y sin él las que todavía no salieron.
      */
     public List<java.util.Map<String, Object>> mapaRutas(List<Seguimiento> seguimientos) {
         return com.donatrack.cliente.web.MapaRutasCamiones.deRutas(broker, seguimientos.stream()
@@ -222,7 +222,7 @@ public class DonanteApi {
             boolean salio = "transito".equals(d.estado());
             Double[] c = !salio || patente == null ? new Double[] {null, null} : ubicacion.get(patente);
             resultado.add(new Seguimiento(d.codigo(), d.nombre(), d.entidad(), patente, c[0], c[1],
-                    datos.get(i).ultima(), salio, salio ? null : datos.get(i).dia()));
+                    datos.get(i).ultima(), salio, datos.get(i).dia()));
         }
         return resultado;
     }
@@ -502,8 +502,8 @@ public class DonanteApi {
     }
 
     /**
-     * enCamino: el camión ya salió (tiene ubicación); si no, diaRuta es el día de la ruta en la que está (null si
-     * logística no lo informa).
+     * enCamino: el camión ya salió (tiene ubicación). diaRuta: el día de la ruta en la que está (null si logística no
+     * lo informa: el mapa usa la de hoy).
      */
     public record Seguimiento(String codigo, String donacion, String entidad, String patente, Double latitud,
             Double longitud, String ultimaActualizacion, boolean enCamino, LocalDate diaRuta) {

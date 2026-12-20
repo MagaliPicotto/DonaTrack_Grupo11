@@ -83,7 +83,7 @@ public class DonacionAsignadaController {
     }
 
     @Operation(summary = "Seguimiento de la entrega de una donación",
-            description = "Devuelve el estado de la entrega que lleva la donación, el camión y la fecha de entrega. Si la entrega ya está en una ruta que todavía no salió, el camión y la fecha son los de esa ruta (la entrega prevista). Si hay varias entregas, informa la de estado más reciente.")
+            description = "Devuelve el estado de la entrega que lleva la donación, el camión y la fecha de entrega. Mientras no se entregó, si ya está en una ruta (sin salir o en camino), la fecha es el día de esa ruta y, si todavía no salió, el camión es el de la ruta. Si hay varias entregas, informa la de estado más reciente.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Seguimiento encontrado."),
         @ApiResponse(responseCode = "404", description = "La donación todavía no tiene una entrega.")
@@ -97,12 +97,16 @@ public class DonacionAsignadaController {
             return ResponseEntity.notFound().build();
         }
 
-        // Enrutada pero sin salir: la entrega todavía no tiene camión; se informan el camión y el día de su ruta.
-        if (entrega.getEstadoActual() == Estado.PENDIENTE && entrega.isEnrutada() && entrega.getPatenteCamion() == null) {
+        // En una ruta y sin entregar (sin salir o en camino): se informa el día de la ruta y, si la entrega todavía no
+        // tiene camión (no salió), el de la ruta.
+        boolean enRuta = entrega.getEstadoActual() == Estado.EN_TRASLADO
+            || (entrega.getEstadoActual() == Estado.PENDIENTE && entrega.isEnrutada());
+        if (enRuta && entrega.getFechaEntrega() == null) {
             Ruta ruta = gestorRuta.rutaDeLaEntrega(entrega.getId());
             if (ruta != null) {
+                String patente = entrega.getPatenteCamion() != null ? entrega.getPatenteCamion() : ruta.getPatenteCamion();
                 return ResponseEntity.ok(new SeguimientoDto(idDonacion, entrega.getId(), entrega.getEstadoActual(),
-                    ruta.getPatenteCamion(), ruta.getFecha()));
+                    patente, ruta.getFecha()));
             }
         }
         return ResponseEntity.ok(new SeguimientoDto(idDonacion, entrega));
