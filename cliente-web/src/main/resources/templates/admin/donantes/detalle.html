@@ -35,27 +35,55 @@
                 <th:block th:replace="~{fragments/stat-card :: estadistica(icono='package', tono='orange', valor=${donante.donaciones}, etiqueta='Donaciones')}"/>
             </div>
 
-            <div th:class="${donante.juridica ? 'grid grid-2' : 'stack'}">
-                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donantes/detalle :: div#datos-contacto})}">
+            <!-- Mismos datos que el formulario de edición (datos = DonanteForm de la edición). -->
+            <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donantes/detalle :: div#datos-contacto})}">
                     <div id="datos-contacto" class="stack">
                         <h2>Datos y contactos</h2>
-                        <div class="grid grid-2">
+                        <div class="grid grid-3">
                             <div class="stack-sm">
-                                <p class="text-caption text-muted">Documento</p>
-                                <p class="text-label" th:text="${donante.documento}">CUIT 30-71234567-8</p>
+                                <p class="text-caption text-muted" th:text="${donante.juridica ? 'CUIT' : 'Documento'}">Documento</p>
+                                <p class="text-label" th:text="${datos.documentoTexto()}">DNI 32145678</p>
+                            </div>
+                            <th:block th:unless="${donante.juridica}">
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Fecha de nacimiento</p>
+                                <p class="text-label" th:text="${datos.fechaNacimientoTexto() != null ? datos.fechaNacimientoTexto() : 'Sin fecha cargada'}" th:classappend="${datos.fechaNacimientoTexto() == null} ? 'text-muted'">12/04/1995</p>
                             </div>
                             <div class="stack-sm">
-                                <p class="text-caption text-muted">Aviso predeterminado</p>
-                                <p class="text-label" th:text="${donante.contactoPredeterminado == 'WHATSAPP' ? 'WhatsApp' : (donante.contactoPredeterminado == 'SMS' ? 'SMS' : 'Mail')}">Mail</p>
+                                <p class="text-caption text-muted">Género</p>
+                                <p class="text-label" th:text="${datos.generoTexto() != null ? datos.generoTexto() : 'Sin género cargado'}" th:classappend="${datos.generoTexto() == null} ? 'text-muted'">Femenino</p>
+                            </div>
+                            </th:block>
+                            <th:block th:if="${donante.juridica}">
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Tipo de organización</p>
+                                <p class="text-label" th:text="${datos.tipoJuridicoTexto() != null ? datos.tipoJuridicoTexto() : 'Sin tipo cargado'}" th:classappend="${datos.tipoJuridicoTexto() == null} ? 'text-muted'">Empresa</p>
+                            </div>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Rubro</p>
+                                <p class="text-label" th:text="${datos.rubro != null ? datos.rubro : 'Sin rubro cargado'}" th:classappend="${datos.rubro == null} ? 'text-muted'">Alimentos y bebidas</p>
+                            </div>
+                            </th:block>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Dirección</p>
+                                <p class="text-label" th:text="${datos.direccionTexto() != null ? datos.direccionTexto() : 'Sin dirección cargada'}" th:classappend="${datos.direccionTexto() == null} ? 'text-muted'">Av. Callao 500, CABA, Buenos Aires</p>
                             </div>
                             <div class="stack-sm">
                                 <p class="text-caption text-muted">Correo</p>
-                                <p class="text-label" th:if="${donante.correo != null}"><a th:href="${'mailto:' + donante.correo}" th:text="${donante.correo}">contacto@arcos.com</a></p>
-                                <p class="text-body-sm text-muted" th:if="${donante.correo == null}">Sin correo cargado</p>
+                                <p class="text-label dt-cortar" th:if="${datos.correo != null}"><a th:href="${'mailto:' + datos.correo}" th:text="${datos.correo}">contacto@arcos.com</a></p>
+                                <p class="text-body-sm text-muted" th:if="${datos.correo == null}">Sin correo cargado</p>
                             </div>
                             <div class="stack-sm">
-                                <p class="text-caption text-muted">Teléfono</p>
-                                <p class="text-label" th:text="${donante.telefono != null ? donante.telefono : 'Sin teléfono cargado'}" th:classappend="${donante.telefono == null} ? 'text-muted'">+54 11 4300-1000</p>
+                                <p class="text-caption text-muted">Medio de aviso predeterminado</p>
+                                <p class="text-label" th:text="${datos.contactoPredeterminadoTexto()}">Mail</p>
+                            </div>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">Teléfono (SMS)</p>
+                                <p class="text-label" th:text="${datos.telefono != null ? datos.telefono : 'Sin teléfono cargado'}" th:classappend="${datos.telefono == null} ? 'text-muted'">+54 11 5555-1234</p>
+                            </div>
+                            <div class="stack-sm">
+                                <p class="text-caption text-muted">WhatsApp</p>
+                                <p class="text-label" th:text="${datos.whatsapp != null ? datos.whatsapp : 'Sin WhatsApp cargado'}" th:classappend="${datos.whatsapp == null} ? 'text-muted'">+54 9 11 5555-1234</p>
                             </div>
                         </div>
                     </div>
@@ -72,7 +100,6 @@
                         </div>
                     </th:block>
                 </th:block>
-            </div>
 
             <section class="stack" aria-labelledby="titulo-historial-donante">
                 <h2 id="titulo-historial-donante">Historial de donaciones</h2>

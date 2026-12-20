@@ -12,10 +12,8 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.Executor;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -191,31 +189,7 @@ class PublicacionInsigniaTest {
         assertEquals(List.of(), perfiles.getInsignias(idPersona));
     }
 
-    @Test
-    void elHitoSeDifundeAparteSinFrenarLaActualizacionDeLaMision() {
-        List<Runnable> pendientes = new ArrayList<>();
-        GestorMisionesService service = crearServicio(donanteQueCompletaLaPrimeraMision, pendientes::add);
-
-        service.actualizarProgresoMisionActual(idPersona);
-
-        // La insignia ya está otorgada y todavía no se habló con n8n.
-        assertEquals(List.of("Manos generosas"), perfiles.getInsignias(idPersona));
-        assertEquals(List.of(), gestorDifusiones.getHitos());
-        assertEquals(1, pendientes.size());
-
-        n8n.expect(requestTo(WEBHOOK_N8N)).andRespond(withSuccess());
-        pendientes.forEach(Runnable::run);
-
-        n8n.verify();
-        assertEquals(EstadoPublicacionHito.ENVIADA_A_N8N,
-            gestorDifusiones.buscarPublicacion(idPrimeraPublicacion()).getEstado());
-    }
-
     private GestorMisionesService crearServicio(ClienteServicioDonaciones clienteDonaciones) {
-        return crearServicio(clienteDonaciones, Runnable::run);
-    }
-
-    private GestorMisionesService crearServicio(ClienteServicioDonaciones clienteDonaciones, Executor ejecutorDifusiones) {
         RestClient.Builder builder = RestClient.builder();
         n8n = MockRestServiceServer.bindTo(builder).build();
 
@@ -233,8 +207,7 @@ class PublicacionInsigniaTest {
             perfiles,
             clienteDonaciones,
             (tipoContacto, detalleContacto, mensaje) -> { },
-            gestorDifusiones,
-            ejecutorDifusiones
+            gestorDifusiones
         );
     }
 

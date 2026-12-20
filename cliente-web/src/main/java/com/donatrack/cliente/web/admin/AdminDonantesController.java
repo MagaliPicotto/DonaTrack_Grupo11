@@ -112,6 +112,8 @@ public class AdminDonantesController {
         AdminVista.preparar(model, AdminVista.DONANTES);
         Donante donante = buscar(id);
         model.addAttribute("donante", donante);
+        // Los datos de la card salen del mismo formulario que carga la edición: se ve exactamente lo que se edita.
+        model.addAttribute("datos", api.formularioDonante(id).orElseGet(DonanteForm::new));
         model.addAttribute("donacionesDonante", api.donacionesDeDonante(id));
         return "admin/donantes/detalle";
     }

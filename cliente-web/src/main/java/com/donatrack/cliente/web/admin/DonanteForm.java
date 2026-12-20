@@ -45,6 +45,48 @@ public class DonanteForm {
         return JURIDICA.equalsIgnoreCase(tipo) ? JURIDICA : HUMANA;
     }
 
+    // ------------------------------------------------------------ para mostrar (detalle del donante)
+    // El detalle muestra este mismo formulario, el que carga la edición: así se ven los mismos datos en los dos.
+
+    public String documentoTexto() {
+        return esJuridica() ? "CUIT " + valorOGuion(cuit) : etiqueta(AdminDatos.opcionesTipoDocumento(), tipoDocumento) + " "
+                + valorOGuion(numeroDocumento);
+    }
+
+    public String fechaNacimientoTexto() {
+        return fechaNacimiento != null && fechaNacimiento.matches("\\d{4}-\\d{2}-\\d{2}")
+                ? fechaNacimiento.substring(8) + "/" + fechaNacimiento.substring(5, 7) + "/" + fechaNacimiento.substring(0, 4)
+                : null;
+    }
+
+    public String generoTexto() {
+        return tieneValor(genero) ? etiqueta(AdminDatos.opcionesGenero(), genero) : null;
+    }
+
+    public String tipoJuridicoTexto() {
+        return tieneValor(tipoJuridico) ? etiqueta(AdminDatos.opcionesTipoJuridico(), tipoJuridico) : null;
+    }
+
+    public String contactoPredeterminadoTexto() {
+        return etiqueta(AdminDatos.opcionesContacto(), tieneValor(contactoPredeterminado) ? contactoPredeterminado : "MAIL");
+    }
+
+    /** Calle y altura, ciudad y provincia (lo que esté cargado). */
+    public String direccionTexto() {
+        String calleYAltura = String.join(" ", java.util.stream.Stream.of(calle, altura).filter(DonanteForm::tieneValor).toList());
+        String texto = String.join(", ", java.util.stream.Stream.of(calleYAltura, ciudad, provincia).filter(DonanteForm::tieneValor).toList());
+        return texto.isEmpty() ? null : texto;
+    }
+
+    private static String etiqueta(List<com.donatrack.cliente.ui.Ui.Opcion> opciones, String valor) {
+        return opciones.stream().filter(o -> o.valor().equals(valor)).map(com.donatrack.cliente.ui.Ui.Opcion::etiqueta)
+                .findFirst().orElse(valor);
+    }
+
+    private static String valorOGuion(String valor) {
+        return tieneValor(valor) ? valor.trim() : "—";
+    }
+
     public static final String AGREGAR_REPRESENTANTE = "agregar-representante";
     public static final String QUITAR_REPRESENTANTE = "quitar-representante-";
 
