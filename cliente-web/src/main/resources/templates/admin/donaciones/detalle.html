@@ -94,7 +94,10 @@
                 </th:block>
             </th:block>
 
-            <section id="entrega-fallida" th:if="${donacion.admiteEntregaFallida()}">
+            <p class="text-body-sm text-muted section" th:if="${donacion.admiteEntregaFallida() and sinLlegada != null and sinLlegada.contains(donacion.id)}">
+                El camión todavía no llegó a la entidad: la entrega fallida se puede registrar cuando el chofer pase a esa parada.
+            </p>
+            <section id="entrega-fallida" th:if="${donacion.admiteEntregaFallida() and (sinLlegada == null or !sinLlegada.contains(donacion.id))}">
                 <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/donaciones/detalle :: div#form-entrega-fallida})}">
                     <div id="form-entrega-fallida">
                         <form method="post" th:action="@{/admin/donaciones/{c}/entrega-fallida(c=${donacion.id})}" class="stack">

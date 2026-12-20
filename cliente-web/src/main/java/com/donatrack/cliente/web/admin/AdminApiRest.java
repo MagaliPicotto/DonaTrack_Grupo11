@@ -296,6 +296,27 @@ public class AdminApiRest implements AdminApi {
     }
 
     @Override
+    public java.util.Set<String> sinLlegadaDelCamion(List<Donacion> donaciones) {
+        List<Donacion> enTraslado = donaciones.stream().filter(Donacion::admiteEntregaFallida).toList();
+        List<Boolean> llegadas = com.donatrack.cliente.conexiones.EnParalelo.mapear(enTraslado, d -> {
+            try {
+                JsonNode s = broker.sinAviso().getRequest("/entregas/donaciones/" + d.id() + "/seguimiento", null,
+                        JsonNode.class);
+                return s == null || !s.path("camionLlego").isBoolean() || s.path("camionLlego").asBoolean();
+            } catch (ConexionException e) {
+                return true;
+            }
+        });
+        java.util.Set<String> sinLlegada = new java.util.HashSet<>();
+        for (int i = 0; i < enTraslado.size(); i++) {
+            if (!llegadas.get(i)) {
+                sinLlegada.add(enTraslado.get(i).id());
+            }
+        }
+        return sinLlegada;
+    }
+
+    @Override
     public Optional<Donacion> donacion(String id) {
         return buscarDonacion(Q_DONACION, id).map(AdminApiRest::donacion);
     }

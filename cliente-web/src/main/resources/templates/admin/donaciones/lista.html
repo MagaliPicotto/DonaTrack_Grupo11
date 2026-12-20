@@ -78,7 +78,8 @@
                                 <th:block th:if="${d.pendienteDeAsignar()}">
                                     <th:block th:replace="~{fragments/button :: boton(texto='Asignar', variante='outline', tamano='sm', href=@{/admin/asignacion(donacion=${d.id})}, ariaLabel=${'Asignar ' + d.codigo})}"/>
                                 </th:block>
-                                <th:block th:if="${d.admiteEntregaFallida()}">
+                                <span class="text-caption text-muted" th:if="${d.admiteEntregaFallida() and sinLlegada.contains(d.id)}">El camión todavía no llegó</span>
+                                <th:block th:if="${d.admiteEntregaFallida() and !sinLlegada.contains(d.id)}">
                                     <th:block th:replace="~{fragments/button :: boton(texto='Entrega fallida', variante='outline', tamano='sm', icono='alert-circle',
                                               href=@{/admin/donaciones/{c}(c=${d.id})} + '#entrega-fallida', ariaLabel=${'Registrar entrega fallida de ' + d.codigo})}"/>
                                 </th:block>
