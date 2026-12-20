@@ -104,10 +104,11 @@ public class EntidadDonacionesController {
         boolean fallida = "fallida".equals(d.estado());
         String camion = null;
         String ultimaSenal = null;
-        if ("transito".equals(d.estado())) {
+        if ("transito".equals(d.estado()) || "lista".equals(d.estado())) {
+            // Lista para entrega: el camión de su ruta, que todavía no salió (sin última señal).
             Seguimiento s = api.seguimientos(List.of(d)).get(0);
             camion = s.patente();
-            ultimaSenal = s.ultimaActualizacion();
+            ultimaSenal = s.enCamino() ? s.ultimaActualizacion() : null;
         } else {
             // Entregada o fallida: el camión figura en el historial ("Camión AB123CD").
             camion = historial.stream().map(Evento::detalle)

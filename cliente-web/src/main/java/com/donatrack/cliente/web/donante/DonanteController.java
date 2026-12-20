@@ -29,6 +29,9 @@ public class DonanteController {
 
     private static final Set<String> ESTADOS_EN_CURSO = Set.of("deposito", "asignada", "lista", "transito");
 
+    /** Con seguimiento: en camino (con el camión) y listas para entrega (recorrido planificado, sin el camión). */
+    private static final Set<String> CON_SEGUIMIENTO = Set.of("transito", "lista");
+
     private final DonanteApi api;
 
     public DonanteController(DonanteApi api) {
@@ -87,6 +90,7 @@ public class DonanteController {
         Donacion donacion = api.donacion(codigo);
         agregarNavegacion(model);
         model.addAttribute("donacion", donacion);
+        model.addAttribute("entregaPrevista", api.entregaPrevista(donacion));
         model.addAttribute("migas", List.of(
                 new EnlaceNav("Inicio", "/donante", false),
                 new EnlaceNav("Mis donaciones", "/donante/donaciones", false),
@@ -94,18 +98,18 @@ public class DonanteController {
         return "donante/detalle-donacion";
     }
 
-    /** Mapa con todas sus donaciones en camino. */
+    /** Mapa con todas sus donaciones en camino y listas para salir. */
     @GetMapping("/seguimiento")
     public String seguimientos(Model model) {
-        List<Donacion> enCamino = api.donaciones(null, null, null).stream()
-                .filter(d -> "transito".equals(d.estado())).toList();
-        return seguimiento(model, enCamino, null);
+        List<Donacion> conRuta = api.donaciones(null, null, null).stream()
+                .filter(d -> CON_SEGUIMIENTO.contains(d.estado())).toList();
+        return seguimiento(model, conRuta, null);
     }
 
     @GetMapping("/seguimiento/{codigo}")
     public String seguimientoDonacion(@PathVariable String codigo, Model model) {
         Donacion donacion = api.donacion(codigo);
-        if (!"transito".equals(donacion.estado())) {
+        if (!CON_SEGUIMIENTO.contains(donacion.estado())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay un seguimiento activo para esta donación");
         }
         return seguimiento(model, List.of(donacion), donacion);
@@ -116,6 +120,8 @@ public class DonanteController {
         model.addAttribute("donacion", donacion);
         List<DonanteApi.Seguimiento> seguimientos = api.seguimientos(enCamino);
         model.addAttribute("seguimientos", seguimientos);
+        model.addAttribute("enCamino", seguimientos.stream().filter(DonanteApi.Seguimiento::enCamino).toList());
+        model.addAttribute("sinSalir", seguimientos.stream().filter(s -> !s.enCamino()).toList());
         model.addAttribute("datosMapa", api.mapaRutas(seguimientos));
         List<EnlaceNav> migas = new ArrayList<>(List.of(
                 new EnlaceNav("Inicio", "/donante", false),

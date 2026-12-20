@@ -23,7 +23,8 @@ class DonacionAsignadaControllerTest {
 
     private final GestorEntregas gestorEntregas = mock(GestorEntregas.class);
     private final DonacionAsignadaController controller = new DonacionAsignadaController(
-        mock(GestorDonaciones.class), gestorEntregas, mock(inicializadorCargaDonaciones.class));
+        mock(GestorDonaciones.class), gestorEntregas, mock(inicializadorCargaDonaciones.class),
+        mock(com.logistica.servicio_logistica.ruta.services.GestorRuta.class));
 
     @Test
     void seguimiento_devuelveEstadoYPatente() {

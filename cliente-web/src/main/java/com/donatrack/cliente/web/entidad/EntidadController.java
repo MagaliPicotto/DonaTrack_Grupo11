@@ -31,6 +31,12 @@ public class EntidadController {
     /** Necesidades por página en «Mis necesidades». */
     static final int TAMANIO_NECESIDADES = 10;
 
+    /** Estados de las donaciones que todavía no salieron hacia la entidad («Próximas entregas»). */
+    private static final java.util.Set<String> PROXIMAS = java.util.Set.of("asignada", "lista");
+
+    /** Con seguimiento: en camino (con el camión) y listas para entrega (recorrido planificado, sin el camión). */
+    private static final java.util.Set<String> CON_SEGUIMIENTO = java.util.Set.of("transito", "lista");
+
     private final EntidadApi api;
 
     public EntidadController(EntidadApi api) {
@@ -94,8 +100,12 @@ public class EntidadController {
                 new EnlaceNav("Inicio", "/entidad", false),
                 new EnlaceNav("Donaciones asignadas", "/entidad/donaciones", true)));
         List<DonacionAsignada> donaciones = api.donaciones();
-        // Las que están en camino van siempre arriba; el historial (el resto) se pagina.
-        List<DonacionAsignada> historial = donaciones.stream().filter(d -> !"transito".equals(d.estado())).toList();
+        // Arriba las que están en camino, después las que todavía no salieron (asignadas y listas para entrega); el
+        // historial (las terminadas) se pagina.
+        List<DonacionAsignada> proximas = donaciones.stream().filter(d -> PROXIMAS.contains(d.estado())).toList();
+        List<DonacionAsignada> historial = donaciones.stream()
+                .filter(d -> !"transito".equals(d.estado()) && !PROXIMAS.contains(d.estado())).toList();
+        model.addAttribute("proximas", api.proximasEntregas(proximas));
         int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
         model.addAttribute("donaciones", donaciones);
         model.addAttribute("porConfirmar", donaciones.stream().filter(d -> "transito".equals(d.estado())).toList());
@@ -122,17 +132,21 @@ public class EntidadController {
         return "entidad/confirmar-recepcion";
     }
 
-    /** Mapa con todas las entregas en camino hacia la entidad. */
+    /** Mapa con todas las entregas en camino y las listas para salir hacia la entidad. */
     @GetMapping("/seguimiento")
     public String seguimientos(Model model) {
-        List<DonacionAsignada> enCamino = api.donaciones().stream().filter(d -> "transito".equals(d.estado())).toList();
-        return seguimiento(model, enCamino, null);
+        List<DonacionAsignada> conRuta = api.donaciones().stream()
+                .filter(d -> CON_SEGUIMIENTO.contains(d.estado())).toList();
+        return seguimiento(model, conRuta, null);
     }
 
-    /** Mapa de la entrega de una donación en camino. */
+    /** Mapa de la entrega de una donación en camino o lista para entrega. */
     @GetMapping("/seguimiento/{codigo}")
     public String seguimiento(@PathVariable String codigo, Model model) {
-        DonacionAsignada donacion = enTraslado(codigo);
+        DonacionAsignada donacion = api.donacion(codigo);
+        if (!CON_SEGUIMIENTO.contains(donacion.estado())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Esta donación todavía no tiene una ruta para seguir.");
+        }
         return seguimiento(model, List.of(donacion), donacion);
     }
 
@@ -142,6 +156,8 @@ public class EntidadController {
         model.addAttribute("entidad", api.datosEntidad());
         List<EntidadApi.Seguimiento> seguimientos = api.seguimientos(enCamino);
         model.addAttribute("seguimientos", seguimientos);
+        model.addAttribute("enCamino", seguimientos.stream().filter(EntidadApi.Seguimiento::enCamino).toList());
+        model.addAttribute("sinSalir", seguimientos.stream().filter(s -> !s.enCamino()).toList());
         model.addAttribute("datosMapa", api.mapaRutas(seguimientos));
         model.addAttribute("pasosSeguimiento", List.of("Asignada", "Lista para entrega", "En tránsito", "Entregada"));
         String ruta = donacion == null ? "/entidad/seguimiento" : "/entidad/seguimiento/" + donacion.codigo();

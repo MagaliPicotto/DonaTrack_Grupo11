@@ -103,6 +103,16 @@ public class Ruta {
         }
     }
 
+    /**
+     * Cierre automático de una ruta de un día anterior que quedó abierta: se da por terminado el recorrido sin
+     * revisar al chofer ni las paradas, así cada entidad (o el admin) puede confirmar o informar que no recibió.
+     */
+    public void cerrarPorDiaVencido() {
+        if (fechaFin == null) {
+            fechaFin = java.time.LocalDateTime.now();
+        }
+    }
+
     /** Una ruta iniciada por un chofer solo la sigue ese chofer (null = sin chofer: la puede seguir cualquiera). */
     public boolean laPuedeSeguir(String otroChofer) {
         return idChofer == null || otroChofer == null || idChofer.equals(otroChofer);
