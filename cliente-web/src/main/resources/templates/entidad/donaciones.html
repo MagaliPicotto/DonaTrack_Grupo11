@@ -58,6 +58,36 @@
                     <th:block th:replace="~{fragments/empty-state :: vacio(icono='truck', titulo='No hay entregas en camino', texto='Te avisamos cuando salga un camión hacia tu entidad.', accion=${null})}"/>
                 </th:block>
 
+                <section class="stack mt-6" aria-labelledby="proximas-titulo" th:unless="${#lists.isEmpty(proximas)}">
+                    <div class="stack-sm">
+                        <h2 id="proximas-titulo">Próximas entregas</h2>
+                        <p class="text-muted">Donaciones asignadas a tu entidad que todavía no salieron. Las rutas se arman cada noche.</p>
+                    </div>
+                    <div class="grid grid-2">
+                        <article class="dt-card" th:each="proxima : ${proximas}" th:with="donacion=${proxima.donacion}">
+                            <div class="dt-card__body stack">
+                                <div class="row-between">
+                                    <span class="text-caption text-muted" th:text="${donacion.categoria + ' · ' + donacion.subcategoria}">Higiene · Kits</span>
+                                    <th:block th:replace="~{fragments/badge :: insignia(texto=${donacion.estadoEtiqueta}, tono=${donacion.tono}, estilo='status', punto=true)}"/>
+                                </div>
+                                <div class="stack-sm">
+                                    <h3 class="text-card-title" th:text="${donacion.nombre}">Artículos de higiene personal</h3>
+                                    <p class="text-body-sm"><strong>Cantidad:</strong> <span th:text="${donacion.cantidad + ' ' + donacion.unidad}">25 kits</span></p>
+                                    <p class="text-body-sm" th:if="${proxima.patente != null}">
+                                        <strong>Camión:</strong> <span th:text="${proxima.patente}">AF456DE</span>
+                                        <th:block th:if="${proxima.fechaEntrega != null}"> · <strong>Entrega prevista:</strong> <span th:text="${proxima.fechaEntrega}">20/12/2026</span></th:block>
+                                    </p>
+                                    <p class="text-body-sm text-muted" th:if="${proxima.patente == null}">Todavía sin ruta: se le asigna camión cuando se armen las próximas rutas.</p>
+                                    <p class="text-caption text-muted" th:text="${'Donación ' + donacion.codigo}">Donación D-1A2B3C4D</p>
+                                </div>
+                                <div class="row wrap">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='Ver detalle', variante='outline', tamano='sm', href=@{/entidad/donaciones/{c}(c=${donacion.codigo})}, ariaLabel=${'Ver detalle de ' + donacion.nombre})}"/>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
                 <h2 class="mt-6">Historial</h2>
                 <ul class="stack" aria-label="Historial de donaciones asignadas">
                     <li th:each="donacion : ${historial}">

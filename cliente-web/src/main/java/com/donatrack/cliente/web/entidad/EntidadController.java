@@ -31,6 +31,9 @@ public class EntidadController {
     /** Necesidades por página en «Mis necesidades». */
     static final int TAMANIO_NECESIDADES = 10;
 
+    /** Estados de las donaciones que todavía no salieron hacia la entidad («Próximas entregas»). */
+    private static final java.util.Set<String> PROXIMAS = java.util.Set.of("asignada", "lista");
+
     private final EntidadApi api;
 
     public EntidadController(EntidadApi api) {
@@ -94,8 +97,12 @@ public class EntidadController {
                 new EnlaceNav("Inicio", "/entidad", false),
                 new EnlaceNav("Donaciones asignadas", "/entidad/donaciones", true)));
         List<DonacionAsignada> donaciones = api.donaciones();
-        // Las que están en camino van siempre arriba; el historial (el resto) se pagina.
-        List<DonacionAsignada> historial = donaciones.stream().filter(d -> !"transito".equals(d.estado())).toList();
+        // Arriba las que están en camino, después las que todavía no salieron (asignadas y listas para entrega); el
+        // historial (las terminadas) se pagina.
+        List<DonacionAsignada> proximas = donaciones.stream().filter(d -> PROXIMAS.contains(d.estado())).toList();
+        List<DonacionAsignada> historial = donaciones.stream()
+                .filter(d -> !"transito".equals(d.estado()) && !PROXIMAS.contains(d.estado())).toList();
+        model.addAttribute("proximas", api.proximasEntregas(proximas));
         int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
         model.addAttribute("donaciones", donaciones);
         model.addAttribute("porConfirmar", donaciones.stream().filter(d -> "transito".equals(d.estado())).toList());

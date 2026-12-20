@@ -412,6 +412,24 @@ public class EntidadApi {
         return resultado;
     }
 
+    /**
+     * Las que todavía no salieron (asignadas y listas para entrega), con el camión y la fecha de entrega prevista de
+     * las que ya están en una ruta. Las asignadas todavía no tienen camión: la ruta se arma de noche.
+     */
+    public List<ProximaEntrega> proximasEntregas(List<DonacionAsignada> pendientes) {
+        return com.donatrack.cliente.conexiones.EnParalelo.mapear(pendientes, d -> {
+            if (!"lista".equals(d.estado())) {
+                return new ProximaEntrega(d, null, null);
+            }
+            JsonNode s = seguimientoDe(d.id());
+            if (s == null) {
+                return new ProximaEntrega(d, null, null);
+            }
+            LocalDate fecha = fechaIso(s, "fechaEntrega");
+            return new ProximaEntrega(d, texto(s, "patenteCamion"), fecha == null ? null : fecha.format(FECHA));
+        });
+    }
+
     /** Ruta completa de hoy de los camiones que llevan estas entregas (mismo mapa que el admin). */
     public List<java.util.Map<String, Object>> mapaRutas(List<Seguimiento> seguimientos) {
         return com.donatrack.cliente.web.MapaRutasCamiones.de(broker,
@@ -420,10 +438,15 @@ public class EntidadApi {
 
     /** Patente del camión que lleva la donación (broker); null si todavía no está en una entrega. */
     private String patenteDe(String idDonacion) {
+        JsonNode s = seguimientoDe(idDonacion);
+        return s == null ? null : texto(s, "patenteCamion");
+    }
+
+    /** Entrega de la donación en logística (estado, camión y fecha); null si todavía no tiene una. */
+    private JsonNode seguimientoDe(String idDonacion) {
         try {
-            JsonNode s = broker.sinAviso().getRequest("/entregas/donaciones/" + idDonacion + "/seguimiento", null,
+            return broker.sinAviso().getRequest("/entregas/donaciones/" + idDonacion + "/seguimiento", null,
                     JsonNode.class);
-            return s == null ? null : texto(s, "patenteCamion");
         } catch (ConexionException e) {
             return null;
         }
@@ -556,6 +579,10 @@ public class EntidadApi {
     public record DonacionAsignada(String id, String codigo, String nombre, String categoria, String subcategoria,
             String fecha, String estado, String estadoEtiqueta, String tono, String cantidad, String unidad,
             String condicion, String fotoRecepcion, LocalDate fechaOrden) implements ConCodigo {
+    }
+
+    /** Donación que todavía no salió; patente y fechaEntrega (dd/MM/yyyy) son null si no está en una ruta. */
+    public record ProximaEntrega(DonacionAsignada donacion, String patente, String fechaEntrega) {
     }
 
     /** fecha: dd/MM/yyyy HH:mm. */
