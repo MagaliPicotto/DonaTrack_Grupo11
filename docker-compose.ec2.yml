@@ -30,18 +30,30 @@ services:
       - donatrack
 
   # Sin puertos hacia afuera (los servicios se hablan por la red de Docker).
+  # Los que tienen Swagger lo publican por nginx en /swagger/<servicio>/: con "framework" respetan las cabeceras
+  # X-Forwarded-* (dominio, https y el prefijo) al armar los links de Swagger.
   servicio-autenticacion:
     ports: !reset []
+    environment:
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
   servicio-notificaciones:
     ports: !reset []
+    environment:
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
   servicio-donaciones:
     ports: !reset []
+    environment:
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
   servicio-logistica:
     ports: !reset []
+    environment:
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
   broker:
     ports: !reset []
   servicio-incentivos:
     ports: !reset []
+    environment:
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
   cliente-web:
     ports: !reset []
   observabilidad:

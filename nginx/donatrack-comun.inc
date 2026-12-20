@@ -23,6 +23,8 @@ proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 proxy_set_header X-Forwarded-Proto $scheme;
 proxy_set_header X-Forwarded-Host $host;
 proxy_set_header X-Forwarded-Port 443;
+# Solo en /swagger/<servicio>/ (en el resto queda vacío y no se manda).
+proxy_set_header X-Forwarded-Prefix $swagger_prefijo;
 proxy_read_timeout 120s;
 # Keycloak manda cabeceras grandes (tokens) en las respuestas.
 proxy_buffer_size 128k;
