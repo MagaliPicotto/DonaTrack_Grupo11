@@ -261,8 +261,8 @@ public final class AdminDatos {
     /** Ruta de un camión para un día, con sus paradas en orden y la ubicación del camión (null si no se conoce). */
     /** idChofer y fechaInicio: quién inició la ruta y cuándo (null si todavía no se inició). */
     /**
-     * paradaActual: número de la parada a la que va el chofer (avanza con «Siguiente parada»); 0 si todavía no salió
-     * hacia ninguna. fechaFin: cuándo terminó el recorrido, null si todavía no. Las dos las guarda logística.
+     * paradaActual: número de la parada en la que está el camión (el chofer la marca con «Llegué a la parada N»); 0 si
+     * todavía no llegó a ninguna (está saliendo del depósito). fechaFin: cuándo terminó el recorrido, null si todavía no. Las dos las guarda logística.
      */
     public record RutaDetalle(String patente, LocalDate fecha, List<ParadaRuta> paradas, Double latitud, Double longitud,
                               String idChofer, java.time.LocalDateTime fechaInicio, int paradaActual,
@@ -302,8 +302,7 @@ public final class AdminDatos {
 
         /** Una parada por la que el chofer ya pasó y que la entidad todavía no confirmó (ni informó que no recibió). */
         public boolean pendienteDeConfirmar(ParadaRuta p) {
-            boolean yaPaso = finalizada() || (iniciada() && p.orden() < paradaActual);
-            return yaPaso && "EN_TRASLADO".equals(p.estado());
+            return llego(p) && "EN_TRASLADO".equals(p.estado());
         }
 
         /**
@@ -311,8 +310,7 @@ public final class AdminDatos {
          * recorrido, no en este.
          */
         public boolean reprogramada(ParadaRuta p) {
-            boolean yaPaso = finalizada() || (iniciada() && p.orden() < paradaActual)
-                    || (fecha != null && fecha.isBefore(LocalDate.now()));
+            boolean yaPaso = llego(p) || (fecha != null && fecha.isBefore(LocalDate.now()));
             return yaPaso && "PENDIENTE".equals(p.estado());
         }
 
@@ -324,14 +322,14 @@ public final class AdminDatos {
             return reprogramada(p) ? "Reprogramada" : p.estadoEtiqueta();
         }
 
-        /** El chofer ya va a la última parada: el botón pasa a ser «Finalizar recorrido». */
+        /** El camión ya está en la última parada: el botón pasa a ser «Finalizar recorrido». */
         public boolean enLaUltima() {
             return paradaActual >= paradas.size();
         }
 
         /**
-         * La parada que se destaca en la hoja del chofer: la primera si todavía no salió hacia ninguna, si no la parada
-         * a la que va. Null si no hay paradas.
+         * La parada que se destaca en la hoja del chofer: la próxima a la que tiene que llegar (la primera si todavía no
+         * llegó a ninguna) o, ya en la última, esa. Null si no hay paradas.
          */
         public ParadaRuta paradaEnFoco() {
             if (paradas.isEmpty()) {
@@ -340,21 +338,26 @@ public final class AdminDatos {
             if (!iniciada() || paradaActual <= 0) {
                 return paradas.get(0);
             }
-            return paradaActual <= paradas.size() ? paradas.get(paradaActual - 1) : null;
+            return paradas.get(Math.min(paradaActual, paradas.size()) - (enLaUltima() ? 1 : 0));
         }
 
-        /** Paradas por las que el camión ya pasó: todas si terminó el recorrido; si no, las anteriores a la que va. */
+        /** El camión ya llegó a la parada: el chofer la marcó (o una posterior) o terminó el recorrido. */
+        public boolean llego(ParadaRuta p) {
+            return finalizada() || (iniciada() && p.orden() <= paradaActual);
+        }
+
+        /** Paradas a las que el camión ya llegó: todas si terminó el recorrido; si no, hasta aquella en la que está. */
         public long recorridas() {
             return paradas.stream().filter(this::recorrida).count();
         }
 
-        /** El camión ya pasó por la parada (el chofer siguió a otra o terminó), o la entidad ya respondió. */
+        /** El camión ya llegó a la parada (o la dejó atrás), o la entidad ya respondió. */
         public boolean recorrida(ParadaRuta p) {
-            return finalizada() || p.cerrada() || (iniciada() && p.orden() < paradaActual);
+            return llego(p) || p.cerrada();
         }
 
         /**
-         * Dónde se dibuja el camión: en la última parada por la que pasó (con coordenadas); si todavía no pasó por
+         * Dónde se dibuja el camión: en la última parada a la que llegó (con coordenadas); si todavía no llegó a
          * ninguna, donde lo ubica logística (el depósito). {latitud, longitud}, o null si no se conoce.
          */
         public double[] posicionCamion() {

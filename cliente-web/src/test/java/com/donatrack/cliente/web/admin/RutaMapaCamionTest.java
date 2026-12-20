@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import com.donatrack.cliente.web.admin.AdminDatos.ParadaRuta;
 import com.donatrack.cliente.web.admin.AdminDatos.RutaDetalle;
 
-/** El camión del mapa avanza con el chofer y las paradas recorridas se marcan, aunque la entidad no haya confirmado. */
+/** El camión del mapa está en la parada a la que llegó el chofer y las recorridas se marcan, aunque la entidad no haya confirmado. */
 class RutaMapaCamionTest {
 
     private static final double DEPOSITO_LAT = -34.63;
@@ -33,8 +33,8 @@ class RutaMapaCamionTest {
     }
 
     @Test
-    void yendoALaPrimeraElCamionSigueEnElDeposito() {
-        Map<String, Object> mapa = AdminRutasController.paraMapa(ruta(1, null));
+    void sinLlegarANingunaElCamionSigueEnElDeposito() {
+        Map<String, Object> mapa = AdminRutasController.paraMapa(ruta(0, null));
         assertEquals(DEPOSITO_LAT, mapa.get("latitud"));
         assertEquals(false, mapa.get("camionEnParada"));
         assertEquals(List.of(false, false, false), recorridas(mapa));
@@ -43,8 +43,8 @@ class RutaMapaCamionTest {
     }
 
     @Test
-    void yendoALaTerceraElCamionEstaEnLaSegunda() {
-        Map<String, Object> mapa = AdminRutasController.paraMapa(ruta(3, null));
+    void enLaSegundaElCamionEstaEnLaSegunda() {
+        Map<String, Object> mapa = AdminRutasController.paraMapa(ruta(2, null));
         assertEquals(-34.59, mapa.get("latitud"));
         assertEquals(-58.64, mapa.get("longitud"));
         assertEquals(true, mapa.get("camionEnParada"));
