@@ -81,6 +81,29 @@ public class GestorRuta {
         log.info("Recorrido finalizado. Camión {}, fecha {}, chofer {}.", ruta.getPatenteCamion(), ruta.getFecha(), idChofer);
     }
 
+    /**
+     * Cierra las rutas de días anteriores que quedaron abiertas con alguna entrega en camino (el chofer no terminó el
+     * recorrido): sin el cierre, el camión «no pasó» por esas paradas y no se puede informar que no se recibieron. Las
+     * entregas no cambian. Las rutas sin entregas en camino (por ejemplo, las que nunca salieron) no se tocan.
+     */
+    public List<Ruta> cerrarRutasDeDiasAnteriores(LocalDate hoy) {
+        List<Ruta> cerradas = rutaRepository.findAll().stream()
+            .filter(ruta -> ruta.getFecha() != null && ruta.getFecha().isBefore(hoy) && ruta.getFechaFin() == null)
+            .filter(this::tieneEntregasEnCamino)
+            .toList();
+        for (Ruta ruta : cerradas) {
+            ruta.cerrarPorDiaVencido();
+            rutaRepository.save(ruta);
+            log.info("Ruta de un día anterior cerrada. Camión {}, fecha {}.", ruta.getPatenteCamion(), ruta.getFecha());
+        }
+        return cerradas;
+    }
+
+    private boolean tieneEntregasEnCamino(Ruta ruta) {
+        return ruta.getIdsEntregas() != null && entregaRepository.findAllById(ruta.getIdsEntregas()).stream()
+            .anyMatch(entrega -> entrega.getEstadoActual() == com.logistica.servicio_logistica.entrega.models.Estado.EN_TRASLADO);
+    }
+
     /** El admin pasa la ruta a otro chofer (por ejemplo, si el que la inició no puede terminarla). */
     public Ruta reasignar(Ruta ruta, String idChofer) {
         String choferAnterior = ruta.getIdChofer();
