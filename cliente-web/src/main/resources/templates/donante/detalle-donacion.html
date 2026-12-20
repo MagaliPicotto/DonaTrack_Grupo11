@@ -60,8 +60,10 @@
             </section>
 
             <div class="row section">
-                <th:block th:if="${donacion.estado == 'transito'}"
-                          th:replace="~{fragments/button :: boton(texto='Ver seguimiento', variante='primary', icono='map-pin', href=@{/donante/seguimiento/{codigo}(codigo=${donacion.codigo})})}"/>
+                <!--/* El th:if va en otro tag: en el mismo, th:replace se aplica antes y el botón salía siempre. */-->
+                <th:block th:if="${donacion.estado == 'transito'}">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Ver seguimiento', variante='primary', icono='map-pin', href=@{/donante/seguimiento/{codigo}(codigo=${donacion.codigo})})}"/>
+                </th:block>
                 <th:block th:replace="~{fragments/button :: boton(texto='Volver a mis donaciones', variante='outline', icono='arrow-left', href=@{/donante/donaciones})}"/>
             </div>
         </div>
