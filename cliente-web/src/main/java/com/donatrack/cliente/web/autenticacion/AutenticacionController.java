@@ -1,5 +1,6 @@
 package com.donatrack.cliente.web.autenticacion;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -18,11 +19,15 @@ import com.donatrack.cliente.seguridad.ErrorServicioException;
 import com.donatrack.cliente.seguridad.RenovadorTokens;
 import com.donatrack.cliente.seguridad.UsuarioActual;
 import com.donatrack.cliente.seguridad.UsuarioWeb;
-import com.donatrack.cliente.ui.Ui.Opcion;
+import com.donatrack.cliente.ui.Ui.ItemTab;
+import com.donatrack.cliente.web.admin.AdminApiRest;
+import com.donatrack.cliente.web.admin.AdminDatos;
+import com.donatrack.cliente.web.admin.DonanteForm;
+import com.donatrack.cliente.web.admin.EntidadForm;
 
 /**
- * Pantallas de acceso: login (el POST lo procesa Spring Security), registro de donantes y entidades, recuperación y
- * cambio de contraseña. Todo pasa por servicio-autenticacion.
+ * Pantallas de acceso: login (el POST lo procesa Spring Security), registro de donantes y entidades (mismos
+ * formularios y validaciones que el alta del admin, más la contraseña), recuperación y cambio de contraseña. Todo pasa por servicio-autenticacion.
  */
 @Controller
 public class AutenticacionController {
@@ -70,59 +75,98 @@ public class AutenticacionController {
     }
 
     @GetMapping("/registro/donante")
-    public String registroDonante(Model model) {
-        opcionesDonante(model);
-        return "autenticacion/registro-donante";
-    }
-
-    /** Opciones de los selects del registro de donante (también al completar el registro tras entrar con Google). */
-    static void opcionesDonante(Model model) {
-        model.addAttribute("generos", List.of(new Opcion("FEMENINO", "Femenino"), new Opcion("MASCULINO", "Masculino"),
-            new Opcion("OTRO", "Otro")));
-        model.addAttribute("tiposDocumento", List.of(new Opcion("DNI", "DNI"), new Opcion("PASAPORTE", "Pasaporte")));
+    public String registroDonante(@RequestParam(required = false) String tipo, Model model) {
+        return formularioDonante(model, nuevoDonante(tipo), "/registro/donante");
     }
 
     @PostMapping("/registro/donante")
-    public String registrarDonante(@ModelAttribute RegistroDonanteForm form, Model model, RedirectAttributes redireccion) {
-        return registrar("DONANTE", form, form.contrasena(), form.confirmacion(), form.datos(), model, redireccion,
-            () -> registroDonante(model));
+    public String registrarDonante(@ModelAttribute("form") DonanteForm form, @RequestParam(required = false) String accion,
+            @RequestParam(required = false) String contrasena, @RequestParam(required = false) String confirmacion,
+            Model model, RedirectAttributes redireccion) {
+        form.setTipo(DonanteForm.tipoValido(form.getTipo()));
+        if (form.accionRepresentantes(accion)) {
+            return formularioDonante(model, form, "/registro/donante");
+        }
+        return registrar("/registro/donantes", form.errores(), contrasena, confirmacion, () -> AdminApiRest.cuerpoDonante(form),
+            model, redireccion, () -> formularioDonante(model, form, "/registro/donante"));
     }
 
     @GetMapping("/registro/entidad")
     public String registroEntidad(Model model) {
-        opcionesEntidad(model);
-        return "autenticacion/registro-entidad";
-    }
-
-    static void opcionesEntidad(Model model) {
-        model.addAttribute("tiposJuridicos", List.of(new Opcion("ONG", "ONG"), new Opcion("INSTITUCION", "Institución"),
-            new Opcion("GUBERNAMENTAL", "Gubernamental"), new Opcion("EMPRESA", "Empresa")));
+        return formularioEntidad(model, new EntidadForm());
     }
 
     @PostMapping("/registro/entidad")
-    public String registrarEntidad(@ModelAttribute RegistroEntidadForm form, Model model, RedirectAttributes redireccion) {
-        return registrar("ENTIDAD_BENEFICIARIA", form, form.contrasena(), form.confirmacion(), form.datos(), model,
-            redireccion, () -> registroEntidad(model));
+    public String registrarEntidad(@ModelAttribute("form") EntidadForm form,
+            @RequestParam(required = false) String contrasena, @RequestParam(required = false) String confirmacion,
+            Model model, RedirectAttributes redireccion) {
+        return registrar("/registro/entidades", form.errores(), contrasena, confirmacion, () -> AdminApiRest.cuerpoEntidad(form),
+            model, redireccion, () -> formularioEntidad(model, form));
+    }
+
+    /** Donante nuevo de la pestaña elegida ("humana" si no se eligió). */
+    static DonanteForm nuevoDonante(String tipo) {
+        DonanteForm form = new DonanteForm();
+        form.setTipo(DonanteForm.tipoValido(tipo));
+        return form;
+    }
+
+    /**
+     * El formulario de donante (también al completar el registro tras entrar con Google): las pestañas de persona
+     * humana o jurídica, que llevan a ruta?tipo=..., y los selects, los mismos que en el alta del admin.
+     */
+    static String formularioDonante(Model model, DonanteForm form, String ruta) {
+        model.addAttribute("form", form);
+        model.addAttribute("tabsTipo", List.of(
+            new ItemTab(DonanteForm.HUMANA, "Persona humana", "user", ruta + "?tipo=" + DonanteForm.HUMANA),
+            new ItemTab(DonanteForm.JURIDICA, "Persona jurídica", "building", ruta + "?tipo=" + DonanteForm.JURIDICA)));
+        AdminDatos.opcionesFormulario(model);
+        if (!model.containsAttribute("errores")) {
+            model.addAttribute("errores", Map.of());
+        }
+        return "autenticacion/registro-donante";
+    }
+
+    static String formularioEntidad(Model model, EntidadForm form) {
+        model.addAttribute("form", form);
+        AdminDatos.opcionesFormulario(model);
+        if (!model.containsAttribute("errores")) {
+            model.addAttribute("errores", Map.of());
+        }
+        return "autenticacion/registro-entidad";
+    }
+
+    /** Errores de los campos en la misma pantalla ("Revisá los campos marcados."); con ellos no se llama al servicio. */
+    static boolean conErrores(Map<String, String> errores, Model model) {
+        if (errores.isEmpty()) {
+            return false;
+        }
+        model.addAttribute("errores", errores);
+        model.addAttribute("error", "Revisá los campos marcados.");
+        return true;
     }
 
     /** Si algo falla vuelve al formulario con el error y los datos cargados (sin las contraseñas). */
-    private String registrar(String tipo, Object form, String contrasena, String confirmacion, Map<String, Object> datos,
-            Model model, RedirectAttributes redireccion, java.util.function.Supplier<String> volverAlFormulario) {
-        String problema = validarContrasena(contrasena, confirmacion);
-        if (problema == null) {
-            // El registro lo hace donaciones (dueño de donantes y entidades), que le pide el usuario a autenticación.
-            String ruta = "DONANTE".equals(tipo) ? "/registro/donantes" : "/registro/entidades";
-            try {
-                donaciones.sinAviso().postRequest(ruta, null, Map.of("contrasena", contrasena, "datos", datos), Object.class);
-                redireccion.addFlashAttribute("exito", "¡Listo! Tu cuenta quedó creada. Ya podés iniciar sesión.");
-                return "redirect:/login";
-            } catch (ConexionException e) {
-                problema = e.getMessage();
-            }
+    private String registrar(String ruta, Map<String, String> erroresFormulario, String contrasena, String confirmacion,
+            java.util.function.Supplier<Object> datos, Model model, RedirectAttributes redireccion,
+            java.util.function.Supplier<String> volverAlFormulario) {
+        Map<String, String> errores = new LinkedHashMap<>(erroresFormulario);
+        String problemaContrasena = validarContrasena(contrasena, confirmacion);
+        if (problemaContrasena != null) {
+            errores.put("contrasena", problemaContrasena);
         }
-        model.addAttribute("error", problema);
-        model.addAttribute("form", form);
-        return volverAlFormulario.get();
+        if (conErrores(errores, model)) {
+            return volverAlFormulario.get();
+        }
+        // El registro lo hace donaciones (dueño de donantes y entidades), que le pide el usuario a autenticación.
+        try {
+            donaciones.sinAviso().postRequest(ruta, null, Map.of("contrasena", contrasena, "datos", datos.get()), Object.class);
+            redireccion.addFlashAttribute("exito", "¡Listo! Tu cuenta quedó creada. Ya podés iniciar sesión.");
+            return "redirect:/login";
+        } catch (ConexionException e) {
+            model.addAttribute("error", e.getMessage());
+            return volverAlFormulario.get();
+        }
     }
 
     @GetMapping("/recuperar-contrasena")

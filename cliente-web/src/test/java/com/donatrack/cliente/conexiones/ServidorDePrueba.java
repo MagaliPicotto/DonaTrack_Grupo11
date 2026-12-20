@@ -103,9 +103,11 @@ public final class ServidorDePrueba implements AutoCloseable {
             String ruta = intercambio.getRequestURI().getPath();
             String consulta = intercambio.getRequestURI().getRawQuery();
             String cuerpo = new String(intercambio.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            ultima = new PeticionRecibida(metodo, ruta, consulta == null ? "" : consulta,
+            // Variable local: con pedidos en paralelo, otro hilo puede pisar «ultima» antes de agregarla a la lista.
+            PeticionRecibida peticion = new PeticionRecibida(metodo, ruta, consulta == null ? "" : consulta,
                     intercambio.getRequestHeaders().getFirst("Content-Type"), cuerpo);
-            recibidas.add(ultima);
+            ultima = peticion;
+            recibidas.add(peticion);
 
             Respuesta respuesta = respuestas.getOrDefault(metodo + " " + ruta, new Respuesta(0, 404, null, ""));
             if (metodo.equals("POST") && ruta.equals("/api/graphql")) {

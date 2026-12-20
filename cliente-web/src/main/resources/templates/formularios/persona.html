@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<!--
+  Secciones de los formularios de donante y de entidad beneficiaria. Las usan el alta y la edición del admin
+  y el registro público, cada una dentro de una card (fragments/card :: tarjeta(cuerpo=~{formularios/persona :: ...})),
+  salvo representantes, que ya trae una card por representante.
+  Necesitan form (DonanteForm o EntidadForm), errores (campo → mensaje) y las opciones de AdminDatos.opcionesFormulario.
+    identificacionDonante                    Datos personales o de la organización (juridica en el contexto).
+    direccionDonante                         Calle, altura, provincia y ciudad.
+    contactoDonante(ayudaCorreo, correoFijo) Correo, medio de aviso, teléfono y WhatsApp. correoFijo: no se puede cambiar.
+    representantes(descripcion)              Representantes de una jurídica, una card cada uno, con "Quitar" y "Agregar representante".
+    datosEntidad                             Razón social, CUIT, tipo de organización y tipo de entidad.
+    ubicacionEntidad(ayudaCorreo, correoFijo) Dirección, teléfono y correo institucional.
+    contrasena                               Contraseña y confirmación (solo el registro público).
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="identificacionDonante" id="seccion-identificacion" class="stack">
+    <h2 th:text="${juridica ? 'Datos de la organización' : 'Datos personales'}">Datos personales</h2>
+    <div class="grid grid-2" th:unless="${juridica}">
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Nombre', paraId='nombre', requerido=true, error=${errores['nombre']},
+                  control=~{fragments/input :: entrada(id='nombre', nombre='nombre', valor=${form.nombre}, obligatorio=true, autocomplete='given-name', invalido=${errores['nombre'] != null})})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Apellido', paraId='apellido', requerido=true, error=${errores['apellido']},
+                  control=~{fragments/input :: entrada(id='apellido', nombre='apellido', valor=${form.apellido}, obligatorio=true, autocomplete='family-name', invalido=${errores['apellido'] != null})})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de documento', paraId='tipoDocumento', requerido=true,
+                  control=~{fragments/select :: seleccion(id='tipoDocumento', nombre='tipoDocumento', opciones=${opcionesTipoDocumento}, valor=${form.tipoDocumento}, obligatorio=true)})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Número de documento', paraId='numeroDocumento', requerido=true, error=${errores['numeroDocumento']},
+                  ayuda='Sin puntos ni espacios.',
+                  control=~{fragments/input :: entrada(id='numeroDocumento', nombre='numeroDocumento', valor=${form.numeroDocumento}, obligatorio=true, placeholder='Ej.: 32145678', invalido=${errores['numeroDocumento'] != null})})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Fecha de nacimiento', paraId='fechaNacimiento',
+                  control=~{fragments/input :: entrada(id='fechaNacimiento', nombre='fechaNacimiento', tipo='date', valor=${form.fechaNacimiento}, autocomplete='bday')})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Género', paraId='genero',
+                  control=~{fragments/select :: seleccion(id='genero', nombre='genero', opciones=${opcionesGenero}, valor=${form.genero}, placeholder='Elegí una opción')})}"/>
+    </div>
+    <div class="grid grid-2" th:if="${juridica}">
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Razón social', paraId='razonSocial', requerido=true, error=${errores['razonSocial']},
+                  control=~{fragments/input :: entrada(id='razonSocial', nombre='razonSocial', valor=${form.razonSocial}, obligatorio=true, autocomplete='organization', invalido=${errores['razonSocial'] != null})})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='CUIT', paraId='cuit', requerido=true, error=${errores['cuit']}, ayuda='Con o sin guiones.',
+                  control=~{fragments/input :: entrada(id='cuit', nombre='cuit', valor=${form.cuit}, obligatorio=true, placeholder='30-12345678-9', invalido=${errores['cuit'] != null})})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de organización', paraId='tipoJuridico', requerido=true, error=${errores['tipoJuridico']},
+                  control=~{fragments/select :: seleccion(id='tipoJuridico', nombre='tipoJuridico', opciones=${opcionesTipoJuridico}, valor=${form.tipoJuridico}, obligatorio=true,
+                            placeholder='Elegí el tipo', invalido=${errores['tipoJuridico'] != null})})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Rubro', paraId='rubro', requerido=true, error=${errores['rubro']},
+                  control=~{fragments/input :: entrada(id='rubro', nombre='rubro', valor=${form.rubro}, obligatorio=true, placeholder='Ej.: Alimentos y bebidas', invalido=${errores['rubro'] != null})})}"/>
+    </div>
+</div>
+
+<div th:fragment="direccionDonante" id="seccion-direccion" class="stack">
+    <h2>Dirección</h2>
+    <div class="grid grid-2">
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Calle', paraId='calle', requerido=true, error=${errores['calle']},
+                  control=~{fragments/input :: entrada(id='calle', nombre='calle', valor=${form.calle}, obligatorio=true, autocomplete='address-line1', invalido=${errores['calle'] != null})})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Altura', paraId='altura', requerido=true, error=${errores['altura']},
+                  control=~{fragments/input :: entrada(id='altura', nombre='altura', valor=${form.altura}, obligatorio=true, invalido=${errores['altura'] != null})})}"/>
+        <th:block th:replace="~{fragments/ubicacion :: provinciaCiudad(provincia=${form.provincia}, ciudad=${form.ciudad}, nombreCiudad='ciudad', etiquetaCiudad='Ciudad', error=${errores['ciudad']})}"/>
+    </div>
+</div>
+
+<div th:fragment="contactoDonante(ayudaCorreo, correoFijo)" id="seccion-contacto" class="stack">
+    <h2>Medios de contacto</h2>
+    <div class="grid grid-2">
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo electrónico', paraId='correo', requerido=true, error=${errores['correo']},
+                  ayuda=${ayudaCorreo},
+                  control=~{fragments/input :: entrada(id='correo', nombre='correo', tipo='email', valor=${form.correo}, obligatorio=true, icono='mail', deshabilitado=${correoFijo},
+                            autocomplete='email', placeholder='nombre@correo.com', invalido=${errores['correo'] != null})})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Medio de aviso predeterminado', tooltip='Por ese medio llegan los avisos: asignación de la donación, misiones cumplidas y entrega.', paraId='contactoPredeterminado', requerido=true,
+                  ayuda='Por acá avisamos asignaciones, entregas y logros.',
+                  control=~{fragments/select :: seleccion(id='contactoPredeterminado', nombre='contactoPredeterminado', opciones=${opcionesContacto}, valor=${form.contactoPredeterminado}, obligatorio=true)})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Teléfono', paraId='telefono', error=${errores['telefono']}, ayuda='Opcional. Necesario para avisos por SMS.',
+                  control=~{fragments/input :: entrada(id='telefono', nombre='telefono', tipo='tel', valor=${form.telefono}, icono='phone', autocomplete='tel',
+                            placeholder='+54 11 5555-1234', invalido=${errores['telefono'] != null})})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='WhatsApp', paraId='whatsapp', error=${errores['whatsapp']}, ayuda='Opcional. Necesario para avisos por WhatsApp.',
+                  control=~{fragments/input :: entrada(id='whatsapp', nombre='whatsapp', tipo='tel', valor=${form.whatsapp}, icono='phone',
+                            placeholder='+54 9 11 5555-1234', invalido=${errores['whatsapp'] != null})})}"/>
+    </div>
+</div>
+
+<div th:fragment="representantes(descripcion)" id="seccion-representantes" class="stack">
+    <div class="stack-sm">
+        <h2>Representantes designados</h2>
+        <p class="text-body-sm text-muted" th:text="${descripcion}">Personas designadas por la organización.</p>
+    </div>
+    <!-- Una card por representante. Los botones (propios: el fragmento de botón no admite name/value/formnovalidate)
+         vuelven al formulario sin guardar: DonanteForm.accionRepresentantes. -->
+    <div th:each="r, st : ${form.representantes}" class="dt-card dt-card--pad-md" role="group"
+         th:attr="aria-labelledby=${'rep-titulo-' + st.index}">
+        <div class="dt-card__body stack">
+            <div class="row-between">
+                <h3 th:id="${'rep-titulo-' + st.index}" th:text="${'Representante ' + st.count}">Representante 1</h3>
+                <button type="submit" name="accion" th:value="${'quitar-representante-' + st.index}" formnovalidate="formnovalidate"
+                        class="dt-btn dt-btn--ghost dt-btn--sm" th:if="${#lists.size(form.representantes) > 1}"
+                        th:attr="aria-label=${'Quitar representante ' + st.count}">
+                    <th:block th:replace="~{fragments/icon :: icono(nombre='trash', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                    Quitar
+                </button>
+            </div>
+            <p class="text-body-sm text-danger" role="alert" th:if="${errores['representante' + st.index] != null}"
+               th:text="${errores['representante' + st.index]}">Completá nombre, apellido y documento del representante.</p>
+            <div class="grid grid-2">
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Nombre', paraId=${'rep-nombre-' + st.index}, requerido=true,
+                          control=~{fragments/input :: entrada(id=${'rep-nombre-' + st.index}, nombre=${'representantes[' + st.index + '].nombre'}, valor=${r.nombre}, obligatorio=true)})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Apellido', paraId=${'rep-apellido-' + st.index}, requerido=true,
+                          control=~{fragments/input :: entrada(id=${'rep-apellido-' + st.index}, nombre=${'representantes[' + st.index + '].apellido'}, valor=${r.apellido}, obligatorio=true)})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de documento', paraId=${'rep-tipo-documento-' + st.index}, requerido=true,
+                          control=~{fragments/select :: seleccion(id=${'rep-tipo-documento-' + st.index}, nombre=${'representantes[' + st.index + '].tipoDocumento'}, opciones=${opcionesTipoDocumento}, valor=${r.tipoDocumento}, obligatorio=true)})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Número de documento', paraId=${'rep-documento-' + st.index}, requerido=true,
+                          control=~{fragments/input :: entrada(id=${'rep-documento-' + st.index}, nombre=${'representantes[' + st.index + '].documento'}, valor=${r.documento}, obligatorio=true)})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Fecha de nacimiento', paraId=${'rep-fecha-' + st.index},
+                          control=~{fragments/input :: entrada(id=${'rep-fecha-' + st.index}, nombre=${'representantes[' + st.index + '].fechaNacimiento'}, tipo='date', valor=${r.fechaNacimiento})})}"/>
+                <th:block th:replace="~{fragments/field :: campo(etiqueta='Género', paraId=${'rep-genero-' + st.index},
+                          control=~{fragments/select :: seleccion(id=${'rep-genero-' + st.index}, nombre=${'representantes[' + st.index + '].genero'}, opciones=${opcionesGenero}, valor=${r.genero}, placeholder='Elegí una opción')})}"/>
+            </div>
+        </div>
+    </div>
+    <div>
+        <button type="submit" name="accion" value="agregar-representante" formnovalidate="formnovalidate" class="dt-btn dt-btn--outline dt-btn--md">
+            <th:block th:replace="~{fragments/icon :: icono(nombre='plus', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
+            Agregar representante
+        </button>
+    </div>
+</div>
+
+<div th:fragment="datosEntidad" id="entidad-datos" class="stack">
+    <h2>Datos de la organización</h2>
+    <div class="grid grid-2">
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Razón social', paraId='razonSocial', requerido=true, error=${errores['razonSocial']},
+                  control=~{fragments/input :: entrada(id='razonSocial', nombre='razonSocial', valor=${form.razonSocial}, obligatorio=true, autocomplete='organization',
+                            placeholder='Ej.: Asociación Civil Manos Unidas', invalido=${errores['razonSocial'] != null})})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='CUIT', paraId='cuit', requerido=true, error=${errores['cuit']}, ayuda='Con o sin guiones.',
+                  control=~{fragments/input :: entrada(id='cuit', nombre='cuit', valor=${form.cuit}, obligatorio=true, placeholder='30-12345678-9', invalido=${errores['cuit'] != null})})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de organización', paraId='tipoJuridico', requerido=true, error=${errores['tipoJuridico']},
+                  control=~{fragments/select :: seleccion(id='tipoJuridico', nombre='tipoJuridico', opciones=${opcionesTipoJuridico}, valor=${form.tipoJuridico}, obligatorio=true,
+                            placeholder='Elegí el tipo', invalido=${errores['tipoJuridico'] != null})})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Tipo de entidad', paraId='rubro', requerido=true, error=${errores['rubro']},
+                  ayuda='Qué hace la entidad. Se muestra en el catálogo público.',
+                  control=~{fragments/input :: entrada(id='rubro', nombre='rubro', valor=${form.rubro}, obligatorio=true,
+                            placeholder='Ej.: Comedor infantil, Escuela rural, Hogar', invalido=${errores['rubro'] != null})})}"/>
+    </div>
+</div>
+
+<div th:fragment="ubicacionEntidad(ayudaCorreo, correoFijo)" id="entidad-ubicacion" class="stack">
+    <h2>Dirección y contacto</h2>
+    <div class="grid grid-2">
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Dirección', paraId='calle', requerido=true, error=${errores['calle']},
+                  ayuda='Se usa para ubicar la entidad en el mapa y calcular la cercanía al asignar.',
+                  control=~{fragments/input :: entrada(id='calle', nombre='calle', valor=${form.calle}, obligatorio=true, autocomplete='address-line1',
+                            placeholder='Calle y número', icono='map-pin', invalido=${errores['calle'] != null})})}"/>
+        <th:block th:replace="~{fragments/ubicacion :: provinciaCiudad(provincia=${form.provincia}, ciudad=${form.localidad}, nombreCiudad='localidad', etiquetaCiudad='Ciudad', error=${errores['localidad']})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Teléfono', paraId='telefono', requerido=true, error=${errores['telefono']},
+                  control=~{fragments/input :: entrada(id='telefono', nombre='telefono', tipo='tel', valor=${form.telefono}, obligatorio=true, icono='phone',
+                            autocomplete='tel', placeholder='+54 11 4555-1234', invalido=${errores['telefono'] != null})})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo institucional', paraId='correo', requerido=true, error=${errores['correo']},
+                  ayuda=${ayudaCorreo},
+                  control=~{fragments/input :: entrada(id='correo', nombre='correo', tipo='email', valor=${form.correo}, obligatorio=true, icono='mail', deshabilitado=${correoFijo},
+                            autocomplete='email', placeholder='contacto@entidad.org.ar', invalido=${errores['correo'] != null})})}"/>
+    </div>
+</div>
+
+<div th:fragment="contrasena" id="seccion-contrasena" class="stack">
+    <h2>Contraseña</h2>
+    <div class="grid grid-2">
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Contraseña', tooltip='Al menos 8 caracteres. Te recomendamos combinar letras y números.', paraId='contrasena', requerido=true, ayuda='Al menos 8 caracteres.', error=${errores['contrasena']},
+                  control=~{fragments/input :: entradaPassword(id='contrasena', nombre='contrasena', valor=${null}, icono='lock', placeholder=${null}, autocomplete='new-password', obligatorio=true, invalido=${errores['contrasena'] != null}, deshabilitado=${null})})}"/>
+        <th:block th:replace="~{fragments/field :: campo(etiqueta='Repetí la contraseña', paraId='confirmacion', requerido=true, ayuda=${null}, error=${null},
+                  control=~{fragments/input :: entradaPassword(id='confirmacion', nombre='confirmacion', valor=${null}, icono='lock', placeholder=${null}, autocomplete='new-password', obligatorio=true, invalido=${errores['contrasena'] != null}, deshabilitado=${null})})}"/>
+    </div>
+</div>
+
+</body>
+</html>

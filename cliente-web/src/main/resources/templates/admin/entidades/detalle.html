@@ -37,11 +37,10 @@
                 <th:block th:replace="~{fragments/stat-card :: estadistica(icono='heart', tono='info', valor=${#lists.size(entidad.necesidades)}, etiqueta='Necesidades vigentes')}"/>
             </div>
 
-            <div class="grid grid-2">
-                <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/entidades/detalle :: div#datos-entidad})}">
+            <th:block th:replace="~{fragments/card :: tarjeta(cuerpo=~{admin/entidades/detalle :: div#datos-entidad})}">
                     <div id="datos-entidad" class="stack">
                         <h2>Datos y contactos</h2>
-                        <div class="grid grid-2">
+                        <div class="grid grid-3">
                             <div class="stack-sm">
                                 <p class="text-caption text-muted">CUIT</p>
                                 <p class="text-label" th:text="${entidad.cuit}">30-71234567-1</p>
@@ -51,8 +50,13 @@
                                 <p class="text-label" th:text="${entidad.tipoJuridicoEtiqueta()}">Institución</p>
                             </div>
                             <div class="stack-sm">
+                                <p class="text-caption text-muted">Tipo de entidad</p>
+                                <p class="text-label" th:text="${entidad.rubro != null and !#strings.isEmpty(entidad.rubro) ? entidad.rubro : 'Sin tipo cargado'}"
+                                   th:classappend="${entidad.rubro == null or #strings.isEmpty(entidad.rubro)} ? 'text-muted'">Comedor infantil</p>
+                            </div>
+                            <div class="stack-sm">
                                 <p class="text-caption text-muted">Correo institucional</p>
-                                <p class="text-label" th:if="${entidad.correo != null}"><a th:href="${'mailto:' + entidad.correo}" th:text="${entidad.correo}">contacto@entidad.org</a></p>
+                                <p class="text-label dt-cortar" th:if="${entidad.correo != null}"><a th:href="${'mailto:' + entidad.correo}" th:text="${entidad.correo}">contacto@entidad.org</a></p>
                                 <p class="text-body-sm text-muted" th:if="${entidad.correo == null}">Sin correo cargado</p>
                             </div>
                             <div class="stack-sm">
@@ -67,7 +71,6 @@
                         </div>
                     </div>
                 </th:block>
-            </div>
 
             <section class="stack" aria-labelledby="titulo-necesidades-entidad">
                 <h2 id="titulo-necesidades-entidad" th:text="${'Necesidades vigentes (' + #lists.size(entidad.necesidades) + ')'}">Necesidades vigentes</h2>

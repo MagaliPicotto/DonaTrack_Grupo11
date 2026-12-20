@@ -1,5 +1,7 @@
 package com.donatrack.cliente.web.autenticacion;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
@@ -149,19 +151,33 @@ class AutenticacionWebTest {
             .andExpect(status().isForbidden());
     }
 
+    /** El cuerpo que se le mandó a donaciones, como JSON (los datos van como los arma el admin). */
+    private com.fasterxml.jackson.databind.JsonNode enviado(String ruta) {
+        org.mockito.ArgumentCaptor<Object> cuerpo = org.mockito.ArgumentCaptor.forClass(Object.class);
+        verify(donacionesSinAviso).postRequest(eq(ruta), org.mockito.ArgumentMatchers.isNull(), cuerpo.capture(), eq(Object.class));
+        return new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(cuerpo.getValue());
+    }
+
     @Test
-    void registroDonante_armaLosDatosYLlamaADonaciones() throws Exception {
+    void registroDonante_armaLosDatosComoElAdminYLlamaADonaciones() throws Exception {
         mvc.perform(post("/registro/donante").with(csrf())
                 .param("nombre", "Ana").param("apellido", "Pérez").param("genero", "FEMENINO")
-                .param("tipoDocumento", "DNI").param("documento", "40111222").param("email", "ana@mail.com")
-                .param("calle", "Av. Callao").param("numero", "500").param("ciudad", "CABA").param("provincia", "Buenos Aires")
+                .param("tipoDocumento", "DNI").param("numeroDocumento", "40111222").param("correo", "ana@mail.com")
+                .param("contactoPredeterminado", "WHATSAPP").param("telefono", "1144445555").param("whatsapp", "1155556666")
+                .param("calle", "Av. Callao").param("altura", "500").param("ciudad", "CABA").param("provincia", "Buenos Aires")
                 .param("contrasena", "UnaClave123").param("confirmacion", "UnaClave123"))
             .andExpect(redirectedUrl("/login"));
 
-        verify(donacionesSinAviso).postRequest(eq("/registro/donantes"), org.mockito.ArgumentMatchers.isNull(),
-            argThat(cuerpo -> cuerpo instanceof java.util.Map<?, ?> m && "UnaClave123".equals(m.get("contrasena"))
-                && m.get("datos") instanceof java.util.Map<?, ?> d && "HUMANA".equals(d.get("tipoPersona")) && d.containsKey("personaGenerica")),
-            eq(Object.class));
+        com.fasterxml.jackson.databind.JsonNode cuerpo = enviado("/registro/donantes");
+        assertEquals("UnaClave123", cuerpo.path("contrasena").asText());
+        com.fasterxml.jackson.databind.JsonNode datos = cuerpo.path("datos");
+        assertEquals("HUMANA", datos.path("tipoPersona").asText());
+        assertEquals("40111222", datos.path("personaGenerica").path("documento").path("detalle").asText());
+        assertEquals(500, datos.path("personaGenerica").path("direccion").path("numero").asInt());
+        // Mail, SMS y WhatsApp, cada uno con su tipo; el predeterminado es el elegido.
+        assertEquals("[MAIL, SMS, WHATSAPP]", java.util.stream.StreamSupport.stream(
+            datos.path("personaGenerica").path("contactos").spliterator(), false).map(n -> n.path("tipo").asText()).toList().toString());
+        assertTrue(datos.path("personaGenerica").path("contactos").get(2).path("esPredeterminado").asBoolean());
     }
 
     @Test
@@ -169,7 +185,8 @@ class AutenticacionWebTest {
         mvc.perform(post("/registro/entidad").with(csrf()).param("razonSocial", "Comedor")
                 .param("contrasena", "UnaClave123").param("confirmacion", "OtraClave123"))
             .andExpect(status().isOk())
-            .andExpect(content().string(containsString("Las contraseñas no coinciden.")));
+            .andExpect(content().string(containsString("Las contraseñas no coinciden.")))
+            .andExpect(content().string(containsString("Ingresá un teléfono de contacto.")));
 
         verify(donacionesSinAviso, never()).postRequest(anyString(), any(), any(), any(Class.class));
     }
@@ -179,10 +196,13 @@ class AutenticacionWebTest {
         when(donacionesSinAviso.postRequest(anyString(), any(), any(), any(Class.class)))
             .thenThrow(new ConexionException("donaciones", 409, "Ya existe un usuario con el email ana@mail.com", null));
 
-        mvc.perform(post("/registro/entidad").with(csrf()).param("razonSocial", "Comedor").param("email", "ana@mail.com")
+        mvc.perform(post("/registro/entidad").with(csrf()).param("razonSocial", "Comedor").param("cuit", "30712345678")
+                .param("tipoJuridico", "ONG").param("rubro", "Comedor").param("calle", "Corrientes 100").param("localidad", "CABA")
+                .param("telefono", "1144445555").param("correo", "ana@mail.com")
                 .param("contrasena", "UnaClave123").param("confirmacion", "UnaClave123"))
             .andExpect(status().isOk())
-            .andExpect(content().string(containsString("Ya existe un usuario con el email ana@mail.com")));
+            .andExpect(content().string(containsString("Ya existe un usuario con el email ana@mail.com")))
+            .andExpect(content().string(containsString("value=\"Comedor\"")));
     }
 
     @Test

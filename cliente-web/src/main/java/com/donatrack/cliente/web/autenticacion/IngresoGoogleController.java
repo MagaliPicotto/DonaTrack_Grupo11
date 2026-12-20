@@ -1,6 +1,5 @@
 package com.donatrack.cliente.web.autenticacion;
 
-import java.util.Map;
 import java.util.function.Supplier;
 
 import org.springframework.security.authentication.AuthenticationServiceException;
@@ -21,6 +20,9 @@ import com.donatrack.cliente.seguridad.UsuarioActual;
 import com.donatrack.cliente.seguridad.UsuarioWeb;
 import com.donatrack.cliente.web.Avisos;
 import com.donatrack.cliente.web.PanelesPorRol;
+import com.donatrack.cliente.web.admin.AdminApiRest;
+import com.donatrack.cliente.web.admin.DonanteForm;
+import com.donatrack.cliente.web.admin.EntidadForm;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -79,46 +81,63 @@ public class IngresoGoogleController {
     }
 
     @GetMapping("/registro/completar/donante")
-    public String completarDonante(Model model) {
-        modoCompletar(model);
-        AutenticacionController.opcionesDonante(model);
-        return "autenticacion/registro-donante";
+    public String completarDonante(@RequestParam(required = false) String tipo, Model model) {
+        DonanteForm form = AutenticacionController.nuevoDonante(tipo);
+        form.setCorreo(emailCuenta());
+        return formularioDonante(model, form);
     }
 
     @PostMapping("/registro/completar/donante")
-    public String completarDonante(@ModelAttribute RegistroDonanteForm form, Model model, HttpServletRequest pedido,
-            HttpServletResponse respuesta, RedirectAttributes redireccion) {
-        RegistroDonanteForm datos = form.conEmail(emailCuenta());
-        return completar("/registro/completar/donante", datos, datos.datos(), model, pedido, respuesta, redireccion,
-            () -> completarDonante(model));
+    public String completarDonante(@ModelAttribute("form") DonanteForm form, @RequestParam(required = false) String accion,
+            Model model, HttpServletRequest pedido, HttpServletResponse respuesta, RedirectAttributes redireccion) {
+        form.setTipo(DonanteForm.tipoValido(form.getTipo()));
+        form.setCorreo(emailCuenta());
+        if (form.accionRepresentantes(accion)
+                || AutenticacionController.conErrores(form.errores(), model)) {
+            return formularioDonante(model, form);
+        }
+        return completar("/registro/completar/donante", AdminApiRest.cuerpoDonante(form), model, pedido, respuesta,
+            redireccion, () -> formularioDonante(model, form));
     }
 
     @GetMapping("/registro/completar/entidad")
     public String completarEntidad(Model model) {
-        modoCompletar(model);
-        AutenticacionController.opcionesEntidad(model);
-        return "autenticacion/registro-entidad";
+        EntidadForm form = new EntidadForm();
+        form.setCorreo(emailCuenta());
+        return formularioEntidad(model, form);
     }
 
     @PostMapping("/registro/completar/entidad")
-    public String completarEntidad(@ModelAttribute RegistroEntidadForm form, Model model, HttpServletRequest pedido,
+    public String completarEntidad(@ModelAttribute("form") EntidadForm form, Model model, HttpServletRequest pedido,
             HttpServletResponse respuesta, RedirectAttributes redireccion) {
-        RegistroEntidadForm datos = form.conEmail(emailCuenta());
-        return completar("/registro/completar/entidad", datos, datos.datos(), model, pedido, respuesta, redireccion,
-            () -> completarEntidad(model));
+        form.setCorreo(emailCuenta());
+        if (AutenticacionController.conErrores(form.errores(), model)) {
+            return formularioEntidad(model, form);
+        }
+        return completar("/registro/completar/entidad", AdminApiRest.cuerpoEntidad(form), model, pedido, respuesta,
+            redireccion, () -> formularioEntidad(model, form));
+    }
+
+    private static String formularioDonante(Model model, DonanteForm form) {
+        modoCompletar(model);
+        return AutenticacionController.formularioDonante(model, form, "/registro/completar/donante");
+    }
+
+    private static String formularioEntidad(Model model, EntidadForm form) {
+        modoCompletar(model);
+        return AutenticacionController.formularioEntidad(model, form);
     }
 
     /**
      * Donaciones crea la persona y le pide a autenticación el rol. Después se renuevan los tokens (los nuevos ya traen
      * el rol) y entra a su área. Si algo falla vuelve al formulario con el error y los datos cargados.
      */
-    private String completar(String ruta, Object form, Map<String, Object> datos, Model model, HttpServletRequest pedido,
+    private String completar(String ruta, Object datos, Model model, HttpServletRequest pedido,
             HttpServletResponse respuesta, RedirectAttributes redireccion, Supplier<String> volverAlFormulario) {
         try {
             donaciones.sinAviso().postRequest(ruta, null, datos, Object.class);
         } catch (ConexionException e) {
             model.addAttribute("error", e.getMessage());
-            model.addAttribute("form", form);
             return volverAlFormulario.get();
         }
         try {

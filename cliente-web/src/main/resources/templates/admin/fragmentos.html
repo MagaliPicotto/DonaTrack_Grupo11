@@ -8,8 +8,6 @@
     pie          Pie de página compartido (footerEnlaces lo agrega NavegacionAreas).
     vacio        Estado vacío (fragments/empty-state): vacio(simbolo='search', titulo='Sin resultados', texto='Probá con otros filtros.', accion=~{...})
     estado       Badge de estado de donación: estado(e=${d.estado})
-    representantes  Representantes designados de una persona jurídica (form.representantes, errores):
-                 representantes(descripcion='...', correoRequerido=true). Lo usan los formularios de donante y de entidad.
 -->
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
@@ -36,34 +34,6 @@
 <th:block th:fragment="estado">
     <th:block th:replace="~{fragments/badge :: insignia(texto=${e.etiqueta}, tono=${e.tono}, estilo='soft', icono=${null}, punto=${null}, clase=${null})}"/>
 </th:block>
-
-    <div th:fragment="representantes" id="seccion-representantes" class="stack">
-        <h2>Representantes designados</h2>
-        <p class="text-body-sm text-muted" th:text="${descripcion}">Personas designadas por la organización.</p>
-        <div th:each="r, st : ${form.representantes}" class="stack" role="group"
-             th:attr="aria-labelledby=${'rep-titulo-' + st.index}">
-            <h3 th:id="${'rep-titulo-' + st.index}" th:text="${'Representante ' + st.count}">Representante 1</h3>
-            <p class="text-body-sm text-danger" role="alert" th:if="${errores['representante' + st.index] != null}"
-               th:text="${errores['representante' + st.index]}">Completá nombre y documento del representante.</p>
-            <div class="grid grid-2">
-                <th:block th:replace="~{fragments/field :: campo(etiqueta='Nombre y apellido', paraId=${'rep-nombre-' + st.index}, requerido=true,
-                          control=~{fragments/input :: entrada(id=${'rep-nombre-' + st.index}, nombre=${'representantes[' + st.index + '].nombre'}, valor=${r.nombre}, obligatorio=true)})}"/>
-                <th:block th:replace="~{fragments/field :: campo(etiqueta='Documento', paraId=${'rep-documento-' + st.index}, requerido=true,
-                          control=~{fragments/input :: entrada(id=${'rep-documento-' + st.index}, nombre=${'representantes[' + st.index + '].documento'}, valor=${r.documento}, obligatorio=true)})}"/>
-                <th:block th:replace="~{fragments/field :: campo(etiqueta='Cargo', paraId=${'rep-cargo-' + st.index},
-                          control=~{fragments/input :: entrada(id=${'rep-cargo-' + st.index}, nombre=${'representantes[' + st.index + '].cargo'}, valor=${r.cargo}, placeholder='Ej.: Responsable de donaciones')})}"/>
-                <th:block th:replace="~{fragments/field :: campo(etiqueta='Correo electrónico', paraId=${'rep-correo-' + st.index}, requerido=${correoRequerido},
-                          control=~{fragments/input :: entrada(id=${'rep-correo-' + st.index}, nombre=${'representantes[' + st.index + '].correo'}, tipo='email', valor=${r.correo}, obligatorio=${correoRequerido})})}"/>
-            </div>
-        </div>
-        <div>
-            <!-- Botón propio: el fragmento de botón no admite name/value/formnovalidate. Mismas clases que boton(variante='outline'). -->
-            <button type="submit" name="accion" value="agregar-representante" formnovalidate="formnovalidate" class="dt-btn dt-btn--outline dt-btn--md">
-                <th:block th:replace="~{fragments/icon :: icono(nombre='plus', tamano=16, grosor=${null}, titulo=${null}, clase=${null})}"/>
-                Agregar representante
-            </button>
-        </div>
-    </div>
 
 </body>
 </html>
