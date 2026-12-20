@@ -424,6 +424,26 @@ public class EntidadApi {
     }
 
     /**
+     * Códigos de las donaciones en traslado a cuya parada el camión todavía no llegó (logística: el chofer todavía no
+     * pasó a esa parada con «siguiente» ni terminó el recorrido). Hasta entonces no se puede confirmar la recepción ni
+     * informar que no se recibió. Si logística no responde, no se bloquea (logística igual lo valida al confirmar).
+     */
+    public java.util.Set<String> sinPasoDelCamion(List<DonacionAsignada> donaciones) {
+        List<DonacionAsignada> enTraslado = donaciones.stream().filter(d -> "transito".equals(d.estado())).toList();
+        List<Boolean> pasos = com.donatrack.cliente.conexiones.EnParalelo.mapear(enTraslado, d -> {
+            JsonNode s = seguimientoDe(d.id());
+            return s == null || !s.path("camionLlego").isBoolean() || s.path("camionLlego").asBoolean();
+        });
+        java.util.Set<String> sinPaso = new java.util.HashSet<>();
+        for (int i = 0; i < enTraslado.size(); i++) {
+            if (!pasos.get(i)) {
+                sinPaso.add(enTraslado.get(i).codigo());
+            }
+        }
+        return sinPaso;
+    }
+
+    /**
      * Las que todavía no salieron (asignadas y listas para entrega), con el camión y la fecha de entrega prevista de
      * las que ya están en una ruta. Las asignadas todavía no tienen camión: la ruta se arma de noche.
      */

@@ -174,15 +174,15 @@ class EntregasControllerTest {
     }
 
     @Test
-    void noRecibida_elCamionTodaviaNoPasoPorLaParada_responde409_yNoGuarda() {
+    void noRecibida_elCamionTodaviaNoLlegoALaParada_responde409_yNoGuarda() {
         Entrega entrega = entregaEnTraslado();
         when(gestor.buscarEntregaPorId("e1")).thenReturn(entrega);
-        when(gestorRuta.rutaDeLaEntrega("e1")).thenReturn(ruta(2)); // va hacia e1: todavía no pasó
+        when(gestorRuta.rutaDeLaEntrega("e1")).thenReturn(ruta(1)); // va hacia e0: todavía no llegó a e1
 
         var respuesta = controller.noConfirmarEntrega("e1");
 
         assertEquals(HttpStatus.CONFLICT, respuesta.getStatusCode());
-        assertTrue(respuesta.getBody().contains("todavía no pasó"));
+        assertTrue(respuesta.getBody().contains("todavía no llegó"));
         assertEquals(Estado.EN_TRASLADO, entrega.getEstadoActual());
         verify(gestor, never()).guardarEntrega(any());
     }

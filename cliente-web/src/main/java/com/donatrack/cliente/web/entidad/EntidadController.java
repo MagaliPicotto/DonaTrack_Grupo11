@@ -108,7 +108,9 @@ public class EntidadController {
         model.addAttribute("proximas", api.proximasEntregas(proximas));
         int porPagina = com.donatrack.cliente.web.Paginacion.tamanioValido(tamanio);
         model.addAttribute("donaciones", donaciones);
-        model.addAttribute("porConfirmar", donaciones.stream().filter(d -> "transito".equals(d.estado())).toList());
+        List<DonacionAsignada> porConfirmar = donaciones.stream().filter(d -> "transito".equals(d.estado())).toList();
+        model.addAttribute("porConfirmar", porConfirmar);
+        model.addAttribute("sinPaso", api.sinPasoDelCamion(porConfirmar));
         model.addAttribute("historial", com.donatrack.cliente.web.Paginacion.recortar(historial, pagina, porPagina));
         model.addAttribute("paginacion", com.donatrack.cliente.web.Paginacion.deLista(historial, pagina, porPagina, pedido));
         model.addAttribute("nombreEntidad", api.datosEntidad().razonSocial());
@@ -117,8 +119,13 @@ public class EntidadController {
 
     @GetMapping("/donaciones/{codigo}/recepcion")
     public String confirmarRecepcion(@PathVariable String codigo, @RequestParam(defaultValue = "recibida") String modo,
-                                     Model model) {
+                                     Model model, org.springframework.web.servlet.mvc.support.RedirectAttributes redirect) {
         DonacionAsignada donacion = enTraslado(codigo);
+        if (api.sinPasoDelCamion(List.of(donacion)).contains(donacion.codigo())) {
+            com.donatrack.cliente.web.Avisos.avisar(redirect, "info", "El camión todavía no llegó a tu entidad.",
+                    "Vas a poder confirmar la recepción o informar que no llegó cuando el camión llegue a tu entidad.");
+            return "redirect:/entidad/donaciones/" + donacion.codigo();
+        }
         model.addAttribute("modo", "no-recibida".equals(modo) ? "no-recibida" : "recibida");
         model.addAttribute("tabsRecepcion", List.of(
                 new ItemTab("recibida", "La recibimos", "check", "/entidad/donaciones/" + codigo + "/recepcion"),
@@ -157,6 +164,7 @@ public class EntidadController {
         List<EntidadApi.Seguimiento> seguimientos = api.seguimientos(enCamino);
         model.addAttribute("seguimientos", seguimientos);
         model.addAttribute("enCamino", seguimientos.stream().filter(EntidadApi.Seguimiento::enCamino).toList());
+        model.addAttribute("sinPaso", api.sinPasoDelCamion(enCamino));
         model.addAttribute("sinSalir", seguimientos.stream().filter(s -> !s.enCamino()).toList());
         model.addAttribute("datosMapa", api.mapaRutas(seguimientos));
         model.addAttribute("pasosSeguimiento", List.of("Asignada", "Lista para entrega", "En tránsito", "Entregada"));

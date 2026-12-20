@@ -53,7 +53,8 @@
                                 <p class="text-body-sm" th:text="${'Camión: ' + (s.patente != null ? s.patente : 'sin asignar')}">Camión: AB123CD</p>
                                 <div class="row"><p class="text-body-sm" th:text="${'Última actualización: ' + s.ultimaActualizacion}">Última actualización: 2026-11-13 10:20</p><th:block th:replace="~{fragments/tooltip :: ayuda(texto='Es el último cambio de estado de la donación. La ubicación del camión es la de la última entrega que cerró en su ruta de hoy.')}"/></div>
                                 <p class="text-body-sm text-muted" th:if="${s.latitud == null}">Sin ubicación por ahora.</p>
-                                <div class="row wrap">
+                                <p class="text-body-sm text-muted" th:if="${sinPaso.contains(s.codigo)}">Vas a poder confirmar la recepción cuando el camión llegue a tu entidad.</p>
+                                <div class="row wrap" th:unless="${sinPaso.contains(s.codigo)}">
                                     <th:block th:replace="~{fragments/button :: boton(texto='La recibimos', variante='primary', tamano='sm', icono='check',
                                               href=@{/entidad/donaciones/{c}/recepcion(c=${s.codigo})})}"/>
                                     <th:block th:replace="~{fragments/button :: boton(texto='No la recibimos', variante='peligro', icono='x', tamano='sm',

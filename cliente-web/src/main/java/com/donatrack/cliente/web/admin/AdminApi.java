@@ -78,6 +78,14 @@ public interface AdminApi {
     /** donaciones: query GraphQL donacion(id); vacío si no existe. */
     Optional<Donacion> donacion(String id);
 
+    /**
+     * broker: ids de las donaciones en traslado a cuya parada el camión todavía no llegó. Hasta entonces logística no
+     * deja registrar la entrega fallida. Por defecto ninguna (no se bloquea: logística igual lo valida).
+     */
+    default java.util.Set<String> sinLlegadaDelCamion(List<Donacion> donaciones) {
+        return java.util.Set.of();
+    }
+
     /** Historial de estados de la donación, del más viejo al más nuevo. */
     List<Transicion> historial(String id);
 

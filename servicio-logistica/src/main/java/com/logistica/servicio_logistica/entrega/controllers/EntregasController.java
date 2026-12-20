@@ -109,7 +109,7 @@ public class EntregasController {
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Recepción confirmada."),
         @ApiResponse(responseCode = "404", description = "Entrega no encontrada."),
-        @ApiResponse(responseCode = "409", description = "La entrega no está EN_TRASLADO.")
+        @ApiResponse(responseCode = "409", description = "La entrega no está EN_TRASLADO o el camión todavía no llegó a esa parada.")
     })
     @PostMapping("{idEntrega}/recibida")
     public ResponseEntity<String> confirmarEntrega(
@@ -125,6 +125,15 @@ public class EntregasController {
         if (entrega.getEstadoActual() != Estado.EN_TRASLADO) {
             log.warn("No se puede confirmar la entrega {}: está en {}, no en traslado.", idEntrega, entrega.getEstadoActual());
             return ResponseEntity.status(HttpStatus.CONFLICT).body("La entrega no está en traslado.");
+        }
+
+        // Igual que la no recibida: solo cuando el camión ya llegó a esa entidad (el chofer pasó a esa parada o terminó).
+        Ruta ruta = this.gestorRuta.rutaDeLaEntrega(idEntrega);
+        if (ruta != null && !ruta.llegoA(idEntrega)) {
+            log.warn("No se puede confirmar la entrega {}: el camión {} todavía no llegó a esa parada.",
+                idEntrega, ruta.getPatenteCamion());
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                "El camión todavía no llegó a esta entidad. Se puede confirmar cuando el chofer pase a esta parada.");
         }
 
         entrega.confirmarRecepcion();
@@ -177,7 +186,7 @@ public class EntregasController {
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Entrega marcada como no recibida."),
         @ApiResponse(responseCode = "404", description = "Entrega no encontrada."),
-        @ApiResponse(responseCode = "409", description = "La entrega no está EN_TRASLADO o el camión todavía no pasó por esa parada.")
+        @ApiResponse(responseCode = "409", description = "La entrega no está EN_TRASLADO o el camión todavía no llegó a esa parada.")
     })
     @PostMapping("{idEntrega}/no-recibida")
     public ResponseEntity<String> noConfirmarEntrega(
@@ -194,13 +203,13 @@ public class EntregasController {
             return ResponseEntity.status(HttpStatus.CONFLICT).body("La entrega no está en traslado.");
         }
 
-        // Solo cuando el camión ya pasó por esa entidad: antes todavía la puede entregar.
+        // Solo cuando el camión ya llegó a esa entidad (el chofer pasó a esa parada o terminó): antes todavía no fue.
         Ruta ruta = this.gestorRuta.rutaDeLaEntrega(idEntrega);
-        if (ruta != null && !ruta.pasoPor(idEntrega)) {
-            log.warn("No se puede marcar como no recibida la entrega {}: el camión {} todavía no pasó por esa parada.",
+        if (ruta != null && !ruta.llegoA(idEntrega)) {
+            log.warn("No se puede marcar como no recibida la entrega {}: el camión {} todavía no llegó a esa parada.",
                 idEntrega, ruta.getPatenteCamion());
             return ResponseEntity.status(HttpStatus.CONFLICT).body(
-                "El camión todavía no pasó por esta entidad. Se puede informar cuando el chofer siga a la próxima parada o termine el recorrido.");
+                "El camión todavía no llegó a esta entidad. Se puede informar cuando el chofer pase a esta parada.");
         }
 
         entrega.marcarComoNoRecibida();

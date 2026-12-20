@@ -46,10 +46,13 @@
                                 <p class="text-body-sm"><strong>Cantidad:</strong> <span th:text="${donacion.cantidad + ' ' + donacion.unidad}">25 kits</span></p>
                                 <p class="text-caption text-muted" th:text="${'Donación ' + donacion.codigo}">Donación D-1A2B3C4D</p>
                             </div>
+                            <p class="text-body-sm text-muted" th:if="${sinPaso.contains(donacion.codigo)}">Vas a poder confirmar la recepción cuando el camión llegue a tu entidad.</p>
                             <div class="row wrap">
                                 <th:block th:replace="~{fragments/button :: boton(texto='Ver seguimiento', variante='outline', tamano='sm', icono='map-pin', href=@{/entidad/seguimiento/{codigo}(codigo=${donacion.codigo})})}"/>
-                                <th:block th:replace="~{fragments/button :: boton(texto='La recibimos', variante='primary', tamano='sm', icono='check', href=@{/entidad/donaciones/{codigo}/recepcion(codigo=${donacion.codigo})})}"/>
-                                <th:block th:replace="~{fragments/button :: boton(texto='No la recibimos', variante='peligro', icono='x', tamano='sm', href=@{/entidad/donaciones/{codigo}/recepcion(codigo=${donacion.codigo}, modo='no-recibida')})}"/>
+                                <th:block th:unless="${sinPaso.contains(donacion.codigo)}">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='La recibimos', variante='primary', tamano='sm', icono='check', href=@{/entidad/donaciones/{codigo}/recepcion(codigo=${donacion.codigo})})}"/>
+                                    <th:block th:replace="~{fragments/button :: boton(texto='No la recibimos', variante='peligro', icono='x', tamano='sm', href=@{/entidad/donaciones/{codigo}/recepcion(codigo=${donacion.codigo}, modo='no-recibida')})}"/>
+                                </th:block>
                             </div>
                         </div>
                     </article>

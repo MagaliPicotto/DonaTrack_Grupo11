@@ -70,6 +70,7 @@ public class AdminDonacionesController {
         model.addAttribute("ordenamiento", ordenamiento);
 
         model.addAttribute("donaciones", resultado.contenido());
+        model.addAttribute("sinLlegada", api.sinLlegadaDelCamion(resultado.contenido()));
         model.addAttribute("totalDonaciones", resultado.totalElementos());
         model.addAttribute("paginacion", Paginacion.de(pagina, resultado.totalPaginas(), resultado.totalElementos(),
                 porPagina, pedido));
@@ -320,6 +321,7 @@ public class AdminDonacionesController {
         AdminApi.DetalleDonacion detalle = api.detalle(codigo).orElseThrow(() -> noEncontrado("No se encontró la donación."));
         model.addAttribute("donacion", detalle.donacion());
         model.addAttribute("historial", detalle.historial());
+        model.addAttribute("sinLlegada", api.sinLlegadaDelCamion(List.of(detalle.donacion())));
         bienes(model, detalle.donacion().id());
         return "admin/donaciones/detalle";
     }

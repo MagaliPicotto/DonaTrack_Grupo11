@@ -48,6 +48,7 @@ public class EntidadDonacionesController {
                 new EnlaceNav(donacion.nombre(), "/entidad/donaciones/" + donacion.codigo(), true)));
         model.addAttribute("donacion", donacion);
         model.addAttribute("entrega", entrega(donacion, historial));
+        model.addAttribute("sinPaso", api.sinPasoDelCamion(List.of(donacion)));
         model.addAttribute("pasos", pasos(donacion));
         model.addAttribute("historial", historial);
         return "entidad/donacion-detalle";
