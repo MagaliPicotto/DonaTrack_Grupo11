@@ -19,6 +19,8 @@ import com.logistica.servicio_logistica.entrega.dto.EntregaGeneradaDto;
 import com.logistica.servicio_logistica.entrega.dto.SeguimientoDto;
 import com.logistica.servicio_logistica.entrega.models.Entrega;
 import com.logistica.servicio_logistica.entrega.services.GestorEntregas;
+import com.logistica.servicio_logistica.ruta.models.Ruta;
+import com.logistica.servicio_logistica.ruta.services.GestorRuta;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -34,15 +36,18 @@ public class DonacionAsignadaController {
     private final GestorDonaciones gestorDonaciones;
     private final GestorEntregas gestorEntregas;
     private final inicializadorCargaDonaciones inicializadorCargaDonaciones;
+    private final GestorRuta gestorRuta;
 
     public DonacionAsignadaController(
         GestorDonaciones gestorDonaciones,
         GestorEntregas gestorEntregas,
-        inicializadorCargaDonaciones inicializadorCargaDonaciones
+        inicializadorCargaDonaciones inicializadorCargaDonaciones,
+        GestorRuta gestorRuta
     ) {
         this.gestorDonaciones = gestorDonaciones;
         this.gestorEntregas = gestorEntregas;
         this.inicializadorCargaDonaciones = inicializadorCargaDonaciones;
+        this.gestorRuta = gestorRuta;
     }
 
     @Operation(summary = "Generar entregas",
@@ -78,7 +83,7 @@ public class DonacionAsignadaController {
     }
 
     @Operation(summary = "Seguimiento de la entrega de una donación",
-            description = "Devuelve el estado de la entrega que lleva la donación, el camión asignado (si ya salió la ruta) y la fecha de entrega. Si hay varias entregas, informa la de estado más reciente.")
+            description = "Devuelve el estado de la entrega que lleva la donación, el camión y la fecha de entrega. Si la entrega ya está en una ruta que todavía no salió, el camión y la fecha son los de esa ruta (la entrega prevista). Si hay varias entregas, informa la de estado más reciente.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Seguimiento encontrado."),
         @ApiResponse(responseCode = "404", description = "La donación todavía no tiene una entrega.")
@@ -92,6 +97,14 @@ public class DonacionAsignadaController {
             return ResponseEntity.notFound().build();
         }
 
+        // Enrutada pero sin salir: la entrega todavía no tiene camión; se informan el camión y el día de su ruta.
+        if (entrega.getEstadoActual() == Estado.PENDIENTE && entrega.isEnrutada() && entrega.getPatenteCamion() == null) {
+            Ruta ruta = gestorRuta.rutaDeLaEntrega(entrega.getId());
+            if (ruta != null) {
+                return ResponseEntity.ok(new SeguimientoDto(idDonacion, entrega.getId(), entrega.getEstadoActual(),
+                    ruta.getPatenteCamion(), ruta.getFecha()));
+            }
+        }
         return ResponseEntity.ok(new SeguimientoDto(idDonacion, entrega));
     }
 
