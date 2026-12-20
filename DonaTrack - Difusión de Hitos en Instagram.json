@@ -180,9 +180,9 @@
         "resource": "image",
         "modelId": {
           "__rl": true,
-          "value": "gpt-image-1-mini",
+          "value": "gpt-image-2",
           "mode": "list",
-          "cachedResultName": "GPT-IMAGE-1-MINI"
+          "cachedResultName": "GPT-IMAGE-2"
         },
         "prompt": "={{ $json.body.textoPromptImagen }}",
         "options": {}
