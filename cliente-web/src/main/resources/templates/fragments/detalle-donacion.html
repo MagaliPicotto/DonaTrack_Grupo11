@@ -40,7 +40,7 @@
 <th:block th:fragment="camposEntrega">
     <div class="grid grid-2">
         <div class="stack-sm"><p class="text-caption text-muted">Camión</p><p class="text-label" th:text="${entrega.camion ?: '—'}">AB321CD</p></div>
-        <div class="stack-sm" th:if="${conChofer}"><p class="text-caption text-muted">Chofer</p><p class="text-label" th:text="${entrega.chofer ?: 'Sin iniciar'}">Silvina Ortiz</p></div>
+        <div class="stack-sm" th:if="${conChofer}"><p class="text-caption text-muted">Chofer</p><p class="text-label" th:text="${entrega.chofer ?: '—'}">Silvina Ortiz</p></div>
         <div class="stack-sm" th:if="${entrega.fechaTexto() != null}"><p class="text-caption text-muted">Entrega prevista</p><p class="text-label" th:text="${entrega.fechaTexto()}">20/12/2026</p></div>
         <div class="stack-sm" th:if="${entrega.direccion != null}"><p class="text-caption text-muted">Dirección de entrega</p><p class="text-label" th:text="${entrega.direccion}">Av. Calchaquí 3500, Quilmes</p></div>
         <div class="stack-sm" th:if="${entrega.recorridoTexto(destino) != null}"><p class="text-caption text-muted">Recorrido</p><p class="text-label" th:text="${entrega.recorridoTexto(destino)}">Sin iniciar</p></div>

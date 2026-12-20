@@ -88,7 +88,7 @@ public record DatosEntrega(String camion, String idChofer, String chofer, LocalD
             case "SIN_INICIAR" -> "Sin iniciar: el camión todavía no salió";
             case "EN_CAMINO" -> "En camino a otra parada: todavía no llegó a " + destino;
             case "LLEGO" -> "Llegó a " + destino;
-            case "FINALIZADO" -> "Recorrido finalizado";
+            case "FINALIZADO" -> "Finalizado: el chofer terminó la ruta";
             default -> null;
         };
     }
