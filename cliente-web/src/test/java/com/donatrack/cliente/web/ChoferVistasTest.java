@@ -59,7 +59,7 @@ class ChoferVistasTest {
                 -34.6, -58.4, idChofer, inicio);
     }
 
-    /** Ruta iniciada por mí, yendo a la parada {@code actual}; {@code fin} = cuándo terminé el recorrido. */
+    /** Ruta iniciada por mí, en la parada {@code actual}; {@code fin} = cuándo terminé el recorrido. */
     private static RutaDetalle enCurso(int actual, LocalDateTime fin) {
         RutaDetalle r = ruta(YO, LocalDateTime.of(2026, 12, 2, 8, 15));
         return new RutaDetalle(r.patente(), r.fecha(), r.paradas(), r.latitud(), r.longitud(), r.idChofer(), r.fechaInicio(),
@@ -137,17 +137,18 @@ class ChoferVistasTest {
     }
 
     @Test
-    void enCursoMuestraLaParadaActualConMostrarDestinosSiguienteYElRecorrido() throws Exception {
-        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(enCurso(2, null)));
+    void enCursoMuestraLaParadaActualLaProximaConMostrarDestinosLlegueYElRecorrido() throws Exception {
+        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(enCurso(1, null)));
         pagina("/chofer/hoja-de-ruta", new MockHttpSession())
-                .andExpect(content().string(containsString("Parada 2 de 3")))
+                .andExpect(content().string(containsString("Estás en la parada 1 · próxima: parada 2 de 3")))
                 .andExpect(content().string(not(containsString("Pendiente de confirmación de entrega"))))
-                .andExpect(content().string(containsString("Estás yendo acá")))
+                .andExpect(content().string(containsString("Estás acá")))
+                .andExpect(content().string(containsString("Próxima parada")))
                 .andExpect(content().string(containsString("Mostrar destinos")))
                 .andExpect(content().string(not(containsString("google.com/maps"))))
                 .andExpect(content().string(containsString("action=\"/chofer/hoja-de-ruta/siguiente\"")))
-                .andExpect(content().string(containsString("name=\"desde\" value=\"2\"")))
-                .andExpect(content().string(containsString(">Siguiente parada<")))
+                .andExpect(content().string(containsString("name=\"desde\" value=\"1\"")))
+                .andExpect(content().string(containsString(">Llegué a la parada 2<")))
                 .andExpect(content().string(containsString("id=\"mapa-rutas\"")))
                 .andExpect(content().string(containsString("\"patente\":\"AB123CD\"")))
                 .andExpect(content().string(containsString("/js/admin/rutas.js")));
@@ -157,7 +158,7 @@ class ChoferVistasTest {
     void enLaUltimaParadaElBotonEsFinalizarRecorrido() throws Exception {
         when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(enCurso(3, null)));
         pagina("/chofer/hoja-de-ruta", new MockHttpSession())
-                .andExpect(content().string(containsString("Parada 3 de 3")))
+                .andExpect(content().string(containsString("Estás en la última parada (3 de 3)")))
                 .andExpect(content().string(containsString("Pendiente de confirmación de entrega")))
                 .andExpect(content().string(containsString("action=\"/chofer/hoja-de-ruta/finalizar\"")))
                 .andExpect(content().string(containsString("Finalizar recorrido")))
@@ -165,10 +166,11 @@ class ChoferVistasTest {
     }
 
     @Test
-    void iniciadaSinParadaActualOfreceIrALaPrimera() throws Exception {
+    void iniciadaSinLlegarANingunaOfreceLlegarALaPrimera() throws Exception {
         when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(ruta(YO, LocalDateTime.of(2026, 12, 2, 8, 15))));
         pagina("/chofer/hoja-de-ruta", new MockHttpSession())
-                .andExpect(content().string(containsString("Ir a la primera parada")))
+                .andExpect(content().string(containsString("Saliste del depósito · próxima: parada 1 de 3")))
+                .andExpect(content().string(containsString(">Llegué a la parada 1<")))
                 .andExpect(content().string(containsString("name=\"desde\" value=\"0\"")));
     }
 
@@ -180,12 +182,12 @@ class ChoferVistasTest {
                 .andExpect(content().string(containsString("3 de 3 paradas recorridas")))
                 .andExpect(content().string(containsString("1 de 3 entregas confirmadas")))
                 .andExpect(content().string(not(containsString("action=\"/chofer/hoja-de-ruta/finalizar\""))))
-                .andExpect(content().string(not(containsString("Estás yendo acá"))));
+                .andExpect(content().string(not(containsString("Estás acá"))));
     }
 
     @Test
-    void enCursoLasParadasAnterioresCuentanComoRecorridasAunqueNoEstenConfirmadas() throws Exception {
-        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(enCurso(3, null)));
+    void enCursoLasParadasALasQueLlegoCuentanComoRecorridasAunqueNoEstenConfirmadas() throws Exception {
+        when(api.rutaDeHoy("AB123CD")).thenReturn(Optional.of(enCurso(2, null)));
         pagina("/chofer/hoja-de-ruta", new MockHttpSession())
                 .andExpect(content().string(containsString("2 de 3 paradas recorridas")))
                 .andExpect(content().string(containsString("1 de 3 entregas confirmadas")));
@@ -200,12 +202,12 @@ class ChoferVistasTest {
     }
 
     @Test
-    void iniciarLaRutaSaleHaciaLaPrimeraParada() throws Exception {
+    void iniciarLaRutaSaleDelDepositoSinLlegarALaPrimera() throws Exception {
         mockMvc.perform(post("/chofer/hoja-de-ruta/iniciar").with(como("CHOFER")))
                 .andExpect(redirectedUrl("/chofer/hoja-de-ruta"))
                 .andExpect(flash().attribute("avisoTitulo", "Ruta del camión AB123CD iniciada."));
         verify(api).iniciar("AB123CD");
-        verify(api).siguiente("AB123CD");
+        verify(api, never()).siguiente("AB123CD");
     }
 
     @Test

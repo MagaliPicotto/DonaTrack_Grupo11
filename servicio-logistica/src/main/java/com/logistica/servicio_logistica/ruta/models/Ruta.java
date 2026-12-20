@@ -68,8 +68,8 @@ public class Ruta {
     public void setFechaFin(java.time.LocalDateTime fechaFin) { this.fechaFin = fechaFin; }
 
     /**
-     * El camión ya está en la parada de esa entrega o la dejó atrás: el chofer la pidió con «siguiente» (va hacia ella
-     * o ya llegó) o terminó el recorrido. Desde ahí la entidad puede confirmar la recepción o informar que no llegó.
+     * El camión ya está en la parada de esa entrega o la dejó atrás: el chofer marcó que llegó («siguiente», que en la
+     * hoja es «Llegué a la parada N») o terminó el recorrido. Desde ahí la entidad puede confirmar la recepción o informar que no llegó.
      */
     public boolean llegoA(String idEntrega) {
         if (fechaFin != null) {
@@ -93,7 +93,7 @@ public class Ruta {
         return llegoA(idEntrega) ? "LLEGO" : "EN_CAMINO";
     }
 
-    /** El chofer ya pasó por todas las paradas (pidió la última con «siguiente»). */
+    /** El chofer ya llegó a todas las paradas (marcó la última con «siguiente»). */
     public boolean recorrida() {
         return idsEntregas == null || proximaEntrega >= idsEntregas.size();
     }

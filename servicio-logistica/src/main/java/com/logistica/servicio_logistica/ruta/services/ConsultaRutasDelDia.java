@@ -74,7 +74,7 @@ public class ConsultaRutasDelDia {
             enOrden.add(entrega);
             paradas.add(parada(i + 1, ids.get(i), entrega));
         }
-        UbicacionCamionDto ubicacion = gestorUbicacion.ubicarEn(enOrden);
+        UbicacionCamionDto ubicacion = gestorUbicacion.ubicarEn(ruta, enOrden);
         return new RutaDelDiaDto(ruta.getPatenteCamion(), ruta.getFecha(), ubicacion.latitud(), ubicacion.longitud(),
             paradas, ruta.getIdChofer(), ruta.getFechaInicio(), Math.min(ruta.getProximaEntrega(), ids.size()),
             ruta.getFechaFin());
