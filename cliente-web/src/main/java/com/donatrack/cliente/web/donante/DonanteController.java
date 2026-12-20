@@ -87,6 +87,7 @@ public class DonanteController {
         Donacion donacion = api.donacion(codigo);
         agregarNavegacion(model);
         model.addAttribute("donacion", donacion);
+        model.addAttribute("entregaPrevista", api.entregaPrevista(donacion));
         model.addAttribute("migas", List.of(
                 new EnlaceNav("Inicio", "/donante", false),
                 new EnlaceNav("Mis donaciones", "/donante/donaciones", false),

@@ -39,6 +39,10 @@
                             <p class="text-muted" th:if="${donacion.estado == 'deposito'}">Todavía no se asignó una entidad beneficiaria.</p>
                             <p class="text-muted" th:if="${donacion.estado != 'deposito' and donacion.estado != 'vencida'}">La entidad fue seleccionada para recibir este aporte.</p>
                             <p class="text-muted" th:if="${donacion.estado == 'vencida'}">Esta donación no llegó a asignarse antes de su vencimiento.</p>
+                            <p class="text-body-sm" th:if="${entregaPrevista != null}">
+                                <strong>Camión:</strong> <span th:text="${entregaPrevista.patente}">AF456DE</span>
+                                <th:block th:if="${entregaPrevista.fecha != null}"> · <strong>Entrega prevista:</strong> <span th:text="${entregaPrevista.fecha}">20/12/2026</span></th:block>
+                            </p>
                         </div>
                         <div class="row">
                             <th:block th:replace="~{fragments/badge :: insignia(texto=${donacion.estadoEtiqueta}, tono=${donacion.tono}, estilo='status', punto=true)}"/>

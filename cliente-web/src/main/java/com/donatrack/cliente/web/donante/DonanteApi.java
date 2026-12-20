@@ -214,10 +214,32 @@ public class DonanteApi {
 
     /** Patente del camión que lleva la donación (broker); null si todavía no está en una entrega. */
     private String patenteDe(String idDonacion) {
+        JsonNode s = seguimientoDe(idDonacion);
+        return s == null ? null : texto(s, "patenteCamion");
+    }
+
+    /**
+     * Camión y fecha de la ruta de una donación lista para entrega (ya está en una ruta, el camión todavía no salió);
+     * null si no está lista o logística no la tiene en una ruta.
+     */
+    public EntregaPrevista entregaPrevista(Donacion donacion) {
+        if (!"lista".equals(donacion.estado())) {
+            return null;
+        }
+        JsonNode s = seguimientoDe(donacion.id());
+        String patente = s == null ? null : texto(s, "patenteCamion");
+        if (patente == null) {
+            return null;
+        }
+        LocalDate fecha = fechaIso(s, "fechaEntrega");
+        return new EntregaPrevista(patente, fecha == null ? null : fecha.format(FECHA));
+    }
+
+    /** Entrega de la donación en logística (estado, camión y fecha); null si todavía no tiene una. */
+    private JsonNode seguimientoDe(String idDonacion) {
         try {
-            JsonNode s = broker.sinAviso().getRequest("/entregas/donaciones/" + idDonacion + "/seguimiento", null,
+            return broker.sinAviso().getRequest("/entregas/donaciones/" + idDonacion + "/seguimiento", null,
                     JsonNode.class);
-            return s == null ? null : texto(s, "patenteCamion");
         } catch (ConexionException e) {
             return null;
         }
@@ -457,6 +479,10 @@ public class DonanteApi {
     }
 
     // ---------------------------------------------------------------- datos de las pantallas
+
+    /** fecha: dd/MM/yyyy, o null si logística no la informa. */
+    public record EntregaPrevista(String patente, String fecha) {
+    }
 
     public record Donacion(String id, String codigo, String nombre, String categoria, String subcategoria, String fecha,
             String estado, String estadoEtiqueta, String tono, String entidad, String cantidad, String unidad,
