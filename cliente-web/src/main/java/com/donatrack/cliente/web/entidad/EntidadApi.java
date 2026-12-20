@@ -447,7 +447,7 @@ public class EntidadApi {
      */
     public List<java.util.Map<String, Object>> mapaRutas(List<Seguimiento> seguimientos) {
         return com.donatrack.cliente.web.MapaRutasCamiones.deRutas(broker, seguimientos.stream()
-                .map(s -> new com.donatrack.cliente.web.MapaRutasCamiones.RutaBuscada(s.patente(), s.diaRuta()))
+                .map(s -> new com.donatrack.cliente.web.MapaRutasCamiones.RutaBuscada(s.patente(), s.diaRuta(), s.codigo()))
                 .toList());
     }
 

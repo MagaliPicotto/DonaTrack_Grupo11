@@ -1,17 +1,18 @@
 package com.donatrack.cliente.web;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
 
 import com.donatrack.cliente.conexiones.ConexionBroker;
 import com.donatrack.cliente.conexiones.errores.ConexionException;
 import com.donatrack.cliente.web.admin.AdminApiRest;
+import com.donatrack.cliente.web.admin.AdminDatos.RutaDetalle;
 import com.donatrack.cliente.web.admin.AdminRutasController;
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -45,8 +46,15 @@ public final class MapaRutasCamiones {
         }
     }
 
-    /** Ruta de un camión en un día; fecha null es hoy. */
-    public record RutaBuscada(String patente, LocalDate fecha) {
+    /**
+     * Ruta de un camión en un día (fecha null es hoy). codigo: la donación que lleva («D-» y los 8 primeros del id),
+     * para quedarse con su ruta si el camión tiene más de una ese día; null, todas las del camión.
+     */
+    public record RutaBuscada(String patente, LocalDate fecha, String codigo) {
+
+        public RutaBuscada(String patente, LocalDate fecha) {
+            this(patente, fecha, null);
+        }
     }
 
     /** Rutas de hoy de esos camiones. */
@@ -54,30 +62,59 @@ public final class MapaRutasCamiones {
         return deRutas(broker, patentes.stream().map(p -> new RutaBuscada(p, null)).toList());
     }
 
-    /** Rutas de esos camiones en esos días: un pedido por día. */
+    private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM");
+
+    /**
+     * Rutas de esos camiones en esos días (un pedido por día), cada una una sola vez. Las de otro día que hoy van con la
+     * fecha en la patente («AB123CD · ruta del 05/12»): así se distinguen de la de hoy del mismo camión en el mapa.
+     */
     public static List<Map<String, Object>> deRutas(ConexionBroker broker, Collection<RutaBuscada> rutas) {
         LocalDate hoy = LocalDate.now();
-        Map<LocalDate, Set<String>> porDia = new TreeMap<>();
+        Map<LocalDate, List<RutaBuscada>> porDia = new TreeMap<>();
         for (RutaBuscada r : rutas) {
             if (r.patente() != null) {
-                porDia.computeIfAbsent(r.fecha() == null ? hoy : r.fecha(), f -> new LinkedHashSet<>()).add(r.patente());
+                porDia.computeIfAbsent(r.fecha() == null ? hoy : r.fecha(), f -> new ArrayList<>()).add(r);
             }
         }
         List<Map<String, Object>> resultado = new ArrayList<>();
-        for (Map.Entry<LocalDate, Set<String>> dia : porDia.entrySet()) {
+        for (Map.Entry<LocalDate, List<RutaBuscada>> dia : porDia.entrySet()) {
             try {
                 JsonNode lista = broker.sinAviso().getRequest("/rutas", Map.of("fecha", dia.getKey().toString()),
                         JsonNode.class);
-                AdminApiRest.rutasDeLista(lista, dia.getKey(), Map.of()).stream()
-                        .filter(r -> dia.getValue().contains(r.patente()))
-                        .map(AdminRutasController::paraMapa)
-                        .peek(MapaRutasCamiones::nombrarParadas)
-                        .peek(MapaRutasCamiones::sinCamionSiNoSalio)
-                        .forEach(resultado::add);
+                for (RutaDetalle ruta : elegidas(AdminApiRest.rutasDeLista(lista, dia.getKey(), Map.of()), dia.getValue())) {
+                    Map<String, Object> datos = AdminRutasController.paraMapa(ruta);
+                    nombrarParadas(datos);
+                    sinCamionSiNoSalio(datos);
+                    if (!dia.getKey().equals(hoy)) {
+                        datos.put("patente", ruta.patente() + " · ruta del " + dia.getKey().format(DIA));
+                    }
+                    resultado.add(datos);
+                }
             } catch (ConexionException e) {
                 // sin el mapa de ese día: la página muestra igual las entregas
             }
         }
         return resultado;
+    }
+
+    /**
+     * De las rutas de un día, la de cada donación buscada (la que tiene una parada con ella); si no se la encuentra o
+     * no se busca una donación, todas las del camión. Cada ruta una sola vez.
+     */
+    private static List<RutaDetalle> elegidas(List<RutaDetalle> delDia, List<RutaBuscada> buscadas) {
+        Map<RutaDetalle, Boolean> elegidas = new LinkedHashMap<>();
+        for (RutaBuscada b : buscadas) {
+            List<RutaDetalle> delCamion = delDia.stream().filter(r -> b.patente().equals(r.patente())).toList();
+            List<RutaDetalle> conLaDonacion = b.codigo() == null ? List.of()
+                    : delCamion.stream().filter(r -> lleva(r, b.codigo())).toList();
+            (conLaDonacion.isEmpty() ? delCamion : conLaDonacion).forEach(r -> elegidas.put(r, true));
+        }
+        return new ArrayList<>(elegidas.keySet());
+    }
+
+    private static boolean lleva(RutaDetalle ruta, String codigo) {
+        String prefijo = codigo.startsWith("D-") ? codigo.substring(2).toLowerCase() : codigo.toLowerCase();
+        return ruta.paradas().stream().anyMatch(p -> p.idsDonaciones() != null
+                && p.idsDonaciones().stream().anyMatch(id -> id != null && id.toLowerCase().startsWith(prefijo)));
     }
 }
