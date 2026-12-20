@@ -32,35 +32,33 @@ public class GestorUbicacionCamion {
         this.longitudDeposito = longitudDeposito;
     }
 
-    // Ubicación para el mapa: la última entrega ya cerrada (ENTREGADA o NO_RECIBIDA) de la ruta del camión en esa fecha,
-    // según el orden de la ruta; si no hay ninguna, el depósito.
+    // Ubicación para el mapa: la última parada de la ruta del camión en esa fecha a la que llegó (el chofer marcó
+    // «Llegué» o terminó el recorrido) o cuya entrega ya se cerró (ENTREGADA o NO_RECIBIDA); si no hay ninguna, el depósito.
     public UbicacionCamionDto ubicar(String patente, LocalDate fecha) {
         Ruta ruta = gestorRuta.obtenerRuta(patente, fecha);
 
-        if (ruta != null) {
-            List<String> idsEntregas = ruta.getIdsEntregas();
-
-            for (int i = idsEntregas.size() - 1; i >= 0; i--) {
-                Entrega entrega = gestorEntregas.buscarEntregaPorId(idsEntregas.get(i));
-
-                if (entrega != null && estaCerrada(entrega) && tieneCoordenadas(entrega)) {
-                    Direccion direccion = entrega.getDireccionEntrega();
-                    return new UbicacionCamionDto(direccion.getLatitud(), direccion.getLongitud());
-                }
-            }
+        if (ruta != null && ruta.getIdsEntregas() != null) {
+            List<Entrega> enOrden = ruta.getIdsEntregas().stream().map(gestorEntregas::buscarEntregaPorId).toList();
+            return ubicarEn(ruta, enOrden);
         }
 
         return new UbicacionCamionDto(latitudDeposito, longitudDeposito);
+    }
+
+    /** Solo por las entregas cerradas (sin ruta que diga a qué paradas llegó el camión). */
+    public UbicacionCamionDto ubicarEn(List<Entrega> entregasEnOrden) {
+        return ubicarEn(null, entregasEnOrden);
     }
 
     /**
      * Misma regla que {@link #ubicar}, con las entregas de la ruta ya cargadas y en el orden de la ruta (sin volver a
      * consultar la base). La usa la consulta de las rutas del día.
      */
-    public UbicacionCamionDto ubicarEn(List<Entrega> entregasEnOrden) {
+    public UbicacionCamionDto ubicarEn(Ruta ruta, List<Entrega> entregasEnOrden) {
         for (int i = entregasEnOrden.size() - 1; i >= 0; i--) {
             Entrega entrega = entregasEnOrden.get(i);
-            if (entrega != null && estaCerrada(entrega) && tieneCoordenadas(entrega)) {
+            boolean llego = ruta != null && entrega != null && ruta.getFechaInicio() != null && ruta.llegoA(entrega.getId());
+            if (entrega != null && (llego || estaCerrada(entrega)) && tieneCoordenadas(entrega)) {
                 Direccion direccion = entrega.getDireccionEntrega();
                 return new UbicacionCamionDto(direccion.getLatitud(), direccion.getLongitud());
             }

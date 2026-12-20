@@ -100,19 +100,15 @@ public class ChoferController {
             }
             return HOJA;
         }
-        try {
-            api.siguiente(patente);   // sale hacia la primera parada
-        } catch (ConexionException e) {
-            // Queda iniciada sin parada actual: la hoja ofrece «Ir a la primera parada».
-        }
+        // Sale del depósito sin estar en ninguna parada: llega a cada una con «Llegué a la parada N».
         Avisos.avisar(redirect, "success", "Ruta del camión " + patente + " iniciada.",
-                "Las entidades ya ven que el camión está en camino. Ellas confirman cada entrega con una foto.");
+                "Las entidades ya ven que el camión está en camino. Tocá «Llegué» en cada parada: recién ahí esa entidad puede confirmar la recepción.");
         return HOJA;
     }
 
     /**
-     * Pasa a la siguiente parada. {@code desde} es la parada que mostraba la hoja: si ya no coincide (doble clic, otra
-     * pestaña, volver atrás) no avanza, para no saltear paradas.
+     * El camión llegó a la siguiente parada («Llegué a la parada N»). {@code desde} es la parada en la que estaba según
+     * la hoja: si ya no coincide (doble clic, otra pestaña, volver atrás) no avanza, para no saltear paradas.
      */
     @PostMapping("/chofer/hoja-de-ruta/siguiente")
     public String siguiente(@RequestParam(defaultValue = "-1") int desde, HttpSession sesion, RedirectAttributes redirect) {
@@ -131,7 +127,7 @@ public class ChoferController {
                 Avisos.avisar(redirect, "warning", "Esta ruta la sigue otro chofer.",
                         "Si tenés que seguirla vos, pedile al administrador que te la pase.");
             } else {
-                Avisos.avisar(redirect, "danger", "No se pudo pasar a la siguiente parada.", e.getMessage());
+                Avisos.avisar(redirect, "danger", "No se pudo marcar la llegada a la parada.", e.getMessage());
             }
         }
         return HOJA;

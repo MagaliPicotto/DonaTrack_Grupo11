@@ -16,18 +16,23 @@
 
             <div class="grid grid-2">
                 <div class="stack-lg">
-                    <section class="dt-card" aria-labelledby="bienes-titulo">
+                    <section class="dt-card" aria-labelledby="datos-titulo">
                         <div class="dt-card__body stack">
-                            <h2 id="bienes-titulo">Bienes y cantidades</h2>
+                            <h2 id="datos-titulo">Datos de la donación</h2>
                             <div class="grid grid-2">
-                                <div class="stack-sm"><p class="text-caption text-muted">Categoría</p><p class="text-label" th:text="${donacion.categoria + ' · ' + donacion.subcategoria}">Mobiliario · Sillas</p></div>
-                                <div class="stack-sm"><p class="text-caption text-muted">Cantidad</p><p class="text-label" th:text="${donacion.cantidad + ' ' + donacion.unidad}">6 unidades</p></div>
+                                <div class="stack-sm"><p class="text-caption text-muted">Categoría</p><p class="text-label" th:text="${donacion.categoria + ' › ' + donacion.subcategoria}">Mobiliario › Sillas</p></div>
+                                <div class="stack-sm"><p class="text-caption text-muted">Cantidad</p><p class="text-label" th:text="${donacion.cantidad + ' ' + donacion.unidad + (#lists.size(bienes) > 1 ? ' (total)' : '')}">6 unidades</p></div>
                                 <div class="stack-sm"><p class="text-caption text-muted">Fecha de registro</p><p class="text-label" th:text="${donacion.fecha}">28/10/2026</p></div>
-                                <div class="stack-sm"><p class="text-caption text-muted">Condición</p><p class="text-label" th:text="${entrega.condicion}">Usado</p></div>
                                 <div class="stack-sm"><p class="text-caption text-muted">Asignada el</p><p class="text-label" th:text="${entrega.asignada}">22/10/2026</p></div>
+                                <!--/* Sin los bienes (donaciones no respondió), la condición del primero. */-->
+                                <div class="stack-sm" th:if="${#lists.isEmpty(bienes)}"><p class="text-caption text-muted">Condición</p><p class="text-label" th:text="${entrega.condicion}">Usado</p></div>
                             </div>
                         </div>
                     </section>
+
+                    <th:block th:if="${!#lists.isEmpty(bienes)}">
+                        <th:block th:replace="~{fragments/detalle-donacion :: tarjetaBienes(bienes=${bienes}, subtitulo=${donacion.categoria + ' › ' + donacion.subcategoria}, urlFotos=${urlFotosBienes})}"/>
+                    </th:block>
 
                     <section class="dt-card" th:if="${entrega.foto != null}" aria-labelledby="fotos-titulo">
                         <div class="dt-card__body stack">
@@ -46,18 +51,20 @@
                         </div>
                     </section>
 
-                    <section class="dt-card" th:if="${entrega.camion != null}" aria-labelledby="camion-titulo">
+                    <section class="dt-card" th:if="${datosEntrega != null}" aria-labelledby="camion-titulo">
                         <div class="dt-card__body stack">
                             <h2 id="camion-titulo">Camión y datos de entrega</h2>
-                            <div class="grid grid-2">
-                                <div class="stack-sm"><p class="text-caption text-muted">Camión</p><p class="text-label" th:text="${entrega.camion}">AB 123 CD</p></div>
-                                <div class="stack-sm"><p class="text-caption text-muted">Dirección de entrega</p><p class="text-label" th:text="${entrega.direccion}">Ruta 6 km 82, Zárate</p></div>
-                                <div class="stack-sm" th:if="${entrega.ultimaSenal != null}"><p class="text-caption text-muted">Última señal del camión</p><p class="text-label" th:text="${entrega.ultimaSenal}">Hace 2 min</p></div>
-                            </div>
+                            <th:block th:replace="~{fragments/detalle-donacion :: camposEntrega(entrega=${datosEntrega}, destino='tu entidad', conChofer=false)}"/>
+                            <p class="text-body-sm text-muted" th:if="${sinPaso.contains(donacion.codigo)}">Vas a poder confirmar la recepción cuando el camión llegue a tu entidad.</p>
                             <div class="row wrap" th:if="${donacion.estado == 'transito'}">
                                 <th:block th:replace="~{fragments/button :: boton(texto='Ver seguimiento', variante='outline', icono='map-pin', href=@{/entidad/seguimiento/{c}(c=${donacion.codigo})})}"/>
-                                <th:block th:replace="~{fragments/button :: boton(texto='La recibimos', icono='check', href=@{/entidad/donaciones/{c}/recepcion(c=${donacion.codigo})})}"/>
-                                <th:block th:replace="~{fragments/button :: boton(texto='No la recibimos', variante='peligro', icono='x', href=@{/entidad/donaciones/{c}/recepcion(c=${donacion.codigo}, modo='no-recibida')})}"/>
+                                <th:block th:unless="${sinPaso.contains(donacion.codigo)}">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='La recibimos', icono='check', href=@{/entidad/donaciones/{c}/recepcion(c=${donacion.codigo})})}"/>
+                                    <th:block th:replace="~{fragments/button :: boton(texto='No la recibimos', variante='peligro', icono='x', href=@{/entidad/donaciones/{c}/recepcion(c=${donacion.codigo}, modo='no-recibida')})}"/>
+                                </th:block>
+                            </div>
+                            <div class="row wrap" th:if="${donacion.estado == 'lista'}">
+                                <th:block th:replace="~{fragments/button :: boton(texto='Ver recorrido', variante='outline', icono='map-pin', href=@{/entidad/seguimiento/{c}(c=${donacion.codigo})})}"/>
                             </div>
                         </div>
                     </section>

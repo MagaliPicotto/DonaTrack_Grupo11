@@ -70,6 +70,7 @@ public class AdminDonacionesController {
         model.addAttribute("ordenamiento", ordenamiento);
 
         model.addAttribute("donaciones", resultado.contenido());
+        model.addAttribute("sinLlegada", api.sinLlegadaDelCamion(resultado.contenido()));
         model.addAttribute("totalDonaciones", resultado.totalElementos());
         model.addAttribute("paginacion", Paginacion.de(pagina, resultado.totalPaginas(), resultado.totalElementos(),
                 porPagina, pedido));
@@ -321,6 +322,9 @@ public class AdminDonacionesController {
         model.addAttribute("donacion", detalle.donacion());
         model.addAttribute("historial", detalle.historial());
         bienes(model, detalle.donacion().id());
+        model.addAttribute("entrega", api.datosEntrega(detalle.donacion()));
+        String foto = detalle.donacion().estado() == EstadoDonacion.ENTREGADO ? api.fotoRecepcion(detalle.donacion().id()) : null;
+        model.addAttribute("fotoRecepcion", foto == null ? null : urlPublicaDonaciones + "/fotos/recepcion/" + foto);
         return "admin/donaciones/detalle";
     }
 

@@ -184,17 +184,14 @@ class IngresoGoogleWebTest {
 
         mvc.perform(post("/registro/completar/donante").with(pendiente())
                 .param("nombre", "Ana").param("apellido", "Pérez").param("genero", "FEMENINO").param("tipoDocumento", "DNI")
-                .param("documento", "40111222").param("email", "otra@mail.com").param("calle", "Corrientes")
-                .param("numero", "100").param("ciudad", "c-1").param("provincia", "p-1"))
+                .param("numeroDocumento", "40111222").param("correo", "otra@mail.com").param("calle", "Corrientes")
+                .param("altura", "100").param("ciudad", "c-1").param("provincia", "p-1"))
             .andExpect(redirectedUrl("/donante"));
 
-        verify(donacionesSinAviso).postRequest(eq("/registro/completar/donante"), isNull(), argThat(datos -> {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> generica = (Map<String, Object>) ((Map<String, Object>) datos).get("personaGenerica");
-            @SuppressWarnings("unchecked")
-            List<Map<String, Object>> contactos = (List<Map<String, Object>>) generica.get("contactos");
-            return "ana@gmail.com".equals(contactos.get(0).get("detalle"));
-        }), eq(Object.class));
+        // El correo es siempre el de la cuenta de Google, aunque manden otro.
+        verify(donacionesSinAviso).postRequest(eq("/registro/completar/donante"), isNull(), argThat(datos ->
+            "ana@gmail.com".equals(new ObjectMapper().valueToTree(datos).path("personaGenerica").path("contactos").get(0)
+                .path("detalle").asText())), eq(Object.class));
     }
 
     @Test
@@ -202,7 +199,9 @@ class IngresoGoogleWebTest {
         when(donacionesSinAviso.postRequest(anyString(), any(), any(), any(Class.class)))
             .thenThrow(new ConexionException("donaciones", 409, "Ya hay una entidad registrada con ese CUIT.", null));
 
-        mvc.perform(post("/registro/completar/entidad").with(pendiente()).param("razonSocial", "Comedor").param("cuit", "30111111111"))
+        mvc.perform(post("/registro/completar/entidad").with(pendiente()).param("razonSocial", "Comedor").param("cuit", "30111111111")
+                .param("tipoJuridico", "ONG").param("rubro", "Comedor").param("calle", "Corrientes 100").param("localidad", "CABA")
+                .param("telefono", "1144445555"))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Ya hay una entidad registrada con ese CUIT.")))
             .andExpect(content().string(containsString("value=\"Comedor\"")));

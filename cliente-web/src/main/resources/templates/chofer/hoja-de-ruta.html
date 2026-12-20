@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   Hoja de ruta del chofer (ChoferController): las paradas de hoy en orden, con dirección y estado, «Iniciar ruta», la
-  parada a la que va con «Siguiente parada» (en la última, «Finalizar recorrido») y el mapa del recorrido.
+  próxima parada con «Llegué a la parada N» (ya en la última, «Finalizar recorrido») y el mapa del recorrido.
   Las entregas las confirma la entidad al recibir (con una foto) o informa que no recibió; el chofer avanza igual.
 -->
 <html xmlns:th="http://www.thymeleaf.org"
@@ -48,16 +48,19 @@
                         <th:block th:replace="~{fragments/callout :: aviso(tono='success', titulo='Ruta terminada.', texto='Todas las paradas están cerradas. ¡Buen viaje de regreso al depósito!')}"/>
                     </th:block>
 
-                    <!-- Dónde va el chofer (logística guarda el avance): la parada actual con «Mostrar destinos» (baja al mapa) y el botón para pasar
-                         a la siguiente; en la última, «Finalizar recorrido». Las entidades confirman aparte, cuando quieran. -->
+                    <!-- Dónde está el chofer (logística guarda el avance): la próxima parada con «Mostrar destinos» (baja al mapa) y
+                         «Llegué a la parada N»; ya en la última, «Finalizar recorrido». Cada entidad confirma recién cuando el camión llegó. -->
                     <th:block th:if="${!deOtroChofer and ruta.finalizada()}">
                         <th:block th:replace="~{fragments/callout :: aviso(tono='success', titulo=${'Recorrido terminado a las ' + ruta.horaFin() + '.'}, texto='Las entidades que todavía no respondieron pueden confirmar la entrega o avisar que no la recibieron.')}"/>
                     </th:block>
                     <section class="chofer-siguiente" th:if="${!deOtroChofer and !ruta.finalizada() and ruta.paradaEnFoco() != null}"
-                             th:with="sig=${ruta.paradaEnFoco()}, saliendo=${ruta.iniciada() and ruta.paradaActual() > 0}"
+                             th:with="sig=${ruta.paradaEnFoco()}"
                              aria-labelledby="siguiente-titulo">
                         <p id="siguiente-titulo" class="text-label"
-                           th:text="${saliendo ? 'Parada ' + sig.orden() + ' de ' + ruta.total() : 'Primera parada'}">Parada 2 de 5</p>
+                           th:text="${!ruta.iniciada() ? 'Primera parada'
+                                   : (ruta.enLaUltima() ? 'Estás en la última parada (' + sig.orden() + ' de ' + ruta.total() + ')'
+                                   : (ruta.paradaActual() == 0 ? 'Saliste del depósito · próxima: parada ' + sig.orden() + ' de ' + ruta.total()
+                                   : 'Estás en la parada ' + ruta.paradaActual() + ' · próxima: parada ' + sig.orden() + ' de ' + ruta.total()))}">Próxima: parada 2 de 5</p>
                         <div class="row">
                             <span class="chofer-siguiente__numero" aria-hidden="true" th:text="${sig.orden()}">1</span>
                             <div>
@@ -68,10 +71,10 @@
                         <div class="row wrap">
                             <a class="dt-btn dt-btn--ghost" href="#recorrido-titulo" data-rutas-mostrar-destinos="true">Mostrar destinos</a>
                             <form th:if="${ruta.iniciada() and !ruta.enLaUltima()}" method="post" th:action="@{/chofer/hoja-de-ruta/siguiente}"
-                                  data-dt-cargando-texto="Pasando a la siguiente parada…">
+                                  data-dt-cargando-texto="Marcando la llegada…">
                                 <input type="hidden" name="desde" th:value="${ruta.paradaActual()}">
                                 <button class="dt-btn dt-btn--primary" type="submit"
-                                        th:text="${saliendo ? 'Siguiente parada' : 'Ir a la primera parada'}">Siguiente parada</button>
+                                        th:text="${'Llegué a la parada ' + sig.orden()}">Llegué a la parada 2</button>
                             </form>
                             <form th:if="${ruta.iniciada() and ruta.enLaUltima()}" method="post" th:action="@{/chofer/hoja-de-ruta/finalizar}"
                                   data-dt-cargando-texto="Finalizando el recorrido…">
@@ -79,7 +82,7 @@
                             </form>
                         </div>
                         <p class="text-body-sm text-muted" th:if="${ruta.iniciada()}">
-                            Pasá a la siguiente cuando termines en esta, aunque la entidad todavía no haya confirmado.
+                            Tocá «Llegué» cuando estés en la puerta: recién ahí la entidad puede confirmar la recepción. Seguí aunque todavía no haya confirmado.
                         </p>
                     </section>
 
@@ -90,13 +93,14 @@
 
                     <ol class="stack" aria-label="Paradas en orden de entrega">
                         <li th:each="p : ${ruta.paradas()}" class="dt-item"
-                            th:classappend="${ruta.iniciada() and !ruta.finalizada() and ruta.paradaActual() == p.orden()} ? 'is-proxima'">
+                            th:classappend="${ruta.iniciada() and !ruta.finalizada() and ruta.paradaEnFoco() == p} ? 'is-proxima'">
                             <div class="row">
                                 <span class="dt-stat__icon dt-stat__icon--success text-label" aria-hidden="true" th:text="${p.orden()}">1</span>
                                 <div class="dt-item__text">
                                     <div class="dt-item__title" th:text="${p.direccion()}">Av. Sarmiento 1450, CABA</div>
                                     <div class="dt-item__meta" th:text="${p.donaciones() + (p.donaciones() == 1 ? ' donación' : ' donaciones')}">2 donaciones</div>
-                                    <div class="dt-item__meta text-label" th:if="${ruta.iniciada() and !ruta.finalizada() and ruta.paradaActual() == p.orden()}">Estás yendo acá</div>
+                                    <div class="dt-item__meta text-label" th:if="${ruta.iniciada() and !ruta.finalizada() and ruta.paradaActual() == p.orden()}">Estás acá</div>
+                                    <div class="dt-item__meta text-label" th:if="${ruta.iniciada() and !ruta.finalizada() and !ruta.enLaUltima() and ruta.paradaEnFoco() == p}">Próxima parada</div>
                                 </div>
                             </div>
                             <div class="dt-item__action">

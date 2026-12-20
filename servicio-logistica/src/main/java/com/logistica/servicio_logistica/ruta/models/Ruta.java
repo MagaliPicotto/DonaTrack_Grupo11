@@ -68,18 +68,32 @@ public class Ruta {
     public void setFechaFin(java.time.LocalDateTime fechaFin) { this.fechaFin = fechaFin; }
 
     /**
-     * El camión ya pasó por la parada de esa entrega: el chofer siguió a una parada posterior o terminó el
-     * recorrido. Con «siguiente» el chofer pide la parada a la que va, así que llegar a la i-ésima no alcanza.
+     * El camión ya está en la parada de esa entrega o la dejó atrás: el chofer marcó que llegó («siguiente», que en la
+     * hoja es «Llegué a la parada N») o terminó el recorrido. Desde ahí la entidad puede confirmar la recepción o informar que no llegó.
      */
-    public boolean pasoPor(String idEntrega) {
+    public boolean llegoA(String idEntrega) {
         if (fechaFin != null) {
             return true;
         }
         int indice = idsEntregas == null ? -1 : idsEntregas.indexOf(idEntrega);
-        return indice >= 0 && proximaEntrega > indice + 1;
+        return indice >= 0 && proximaEntrega > indice;
     }
 
-    /** El chofer ya pasó por todas las paradas (pidió la última con «siguiente»). */
+    /**
+     * Cómo va la ruta respecto de esa parada: SIN_INICIAR (el chofer no la inició), EN_CAMINO (salió y todavía no
+     * llegó a esa parada), LLEGO (está en ella o ya la dejó atrás) o FINALIZADO (terminó o se cerró por el día).
+     */
+    public String recorridoPara(String idEntrega) {
+        if (fechaFin != null) {
+            return "FINALIZADO";
+        }
+        if (fechaInicio == null) {
+            return "SIN_INICIAR";
+        }
+        return llegoA(idEntrega) ? "LLEGO" : "EN_CAMINO";
+    }
+
+    /** El chofer ya llegó a todas las paradas (marcó la última con «siguiente»). */
     public boolean recorrida() {
         return idsEntregas == null || proximaEntrega >= idsEntregas.size();
     }
@@ -98,6 +112,16 @@ public class Ruta {
         if (!recorrida()) {
             throw new IllegalStateException("Todavía quedan paradas por recorrer.");
         }
+        if (fechaFin == null) {
+            fechaFin = java.time.LocalDateTime.now();
+        }
+    }
+
+    /**
+     * Cierre automático de una ruta de un día anterior que quedó abierta: se da por terminado el recorrido sin
+     * revisar al chofer ni las paradas, así cada entidad (o el admin) puede confirmar o informar que no recibió.
+     */
+    public void cerrarPorDiaVencido() {
         if (fechaFin == null) {
             fechaFin = java.time.LocalDateTime.now();
         }

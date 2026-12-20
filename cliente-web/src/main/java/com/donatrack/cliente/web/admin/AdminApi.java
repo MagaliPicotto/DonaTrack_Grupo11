@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.donatrack.cliente.web.BienDonado;
+import com.donatrack.cliente.web.DatosEntrega;
 import com.donatrack.cliente.web.admin.AdminDatos.Camion;
 import com.donatrack.cliente.web.admin.AdminDatos.Donacion;
 import com.donatrack.cliente.web.admin.AdminDatos.Donante;
@@ -77,6 +79,14 @@ public interface AdminApi {
 
     /** donaciones: query GraphQL donacion(id); vacío si no existe. */
     Optional<Donacion> donacion(String id);
+
+    /**
+     * broker: ids de las donaciones en traslado a cuya parada el camión todavía no llegó. Hasta entonces logística no
+     * deja registrar la entrega fallida. Por defecto ninguna (no se bloquea: logística igual lo valida).
+     */
+    default java.util.Set<String> sinLlegadaDelCamion(List<Donacion> donaciones) {
+        return java.util.Set.of();
+    }
 
     /** Historial de estados de la donación, del más viejo al más nuevo. */
     List<Transicion> historial(String id);
@@ -151,30 +161,25 @@ public interface AdminApi {
         return Map.of();
     }
 
-    /** Un bien de una donación. foto: nombre del archivo en donaciones (GET /fotos/bienes/{nombre}) o null. */
-    record BienDonado(String descripcion, float cantidad, String unidad, LocalDate vencimiento, Boolean usado, String foto) {
-
-        /** Ej.: "20 kg", "1,5 l", "3 unidades". */
-        public String cantidadTexto() {
-            String numero = cantidad == Math.floor(cantidad) ? String.valueOf((long) cantidad) : String.valueOf(cantidad).replace('.', ',');
-            return numero + " " + AdminDatos.unidadEtiqueta(unidad);
-        }
-
-        /** "Vence el 10/12/2026", "Nuevo", "Usado" o null si la subcategoría no pide nada. */
-        public String extraTexto() {
-            if (vencimiento != null) {
-                return "Vence el " + vencimiento.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            }
-            return usado == null ? null : (usado ? "Usado" : "Nuevo");
-        }
-    }
-
     /**
      * Los bienes de esta donación independiente (con su foto, si tiene). Todos son de la misma subcategoría: la
      * donación que registró el admin se separa por subcategoría. Vacía si el servicio no los da.
      */
     default List<BienDonado> bienesDeLaDonacion(String id) {
         return List.of();
+    }
+
+    /** Nombre de la foto que cargó la entidad al recibirla (GET /fotos/recepcion/{nombre}), o null. */
+    default String fotoRecepcion(String id) {
+        return null;
+    }
+
+    /**
+     * Camión y datos de entrega (logística, por el broker), con el nombre del chofer que sigue la ruta; null si la
+     * donación todavía no tiene una entrega o no está lista, en traslado, entregada ni fallida.
+     */
+    default DatosEntrega datosEntrega(Donacion donacion) {
+        return null;
     }
 
     /** Una subcategoría con lo que pide al donar un bien: VENCIMIENTO, ESTADO o NINGUNO. */

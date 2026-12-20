@@ -44,6 +44,7 @@ public class EntidadInicioController {
         model.addAttribute("necesidadesActivas", activas.stream().limit(MAX_NECESIDADES_INICIO).toList());
         model.addAttribute("totalNecesidadesActivas", activas.size());
         model.addAttribute("entregasEnCamino", enCamino);
+        model.addAttribute("sinPaso", api.sinPasoDelCamion(enCamino));
         return "entidad/inicio";
     }
 

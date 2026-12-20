@@ -229,6 +229,8 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 /* Card */
 .dt-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-card); overflow: hidden; }
 .dt-card__body { padding: 24px; }
+/* Textos largos sin espacios (correos, links): cortan la línea en vez de pisar la columna de al lado. */
+.dt-cortar { overflow-wrap: anywhere; }
 .dt-card--pad-sm .dt-card__body { padding: 16px; }
 .dt-card--pad-none .dt-card__body { padding: 0; }
 .dt-card__banner { background: var(--surface-tint); padding: 20px 24px; }

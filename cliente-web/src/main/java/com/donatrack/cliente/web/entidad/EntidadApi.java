@@ -388,42 +388,112 @@ public class EntidadApi {
     // ---------------------------------------------------------------- seguimiento (R14)
 
     /**
-     * Seguimiento de las donaciones en traslado: camión de la entrega (broker → logística) y su ubicación. La
-     * "última actualización" es el último cambio de estado de la donación (logística no informa otra).
+     * Seguimiento de las donaciones en traslado y de las listas para entrega: camión de la entrega (broker →
+     * logística) y, si ya salió, su ubicación; si todavía no salió, el día de su ruta. La "última actualización" es el
+     * último cambio de estado de la donación (logística no informa otra).
      */
-    public List<Seguimiento> seguimientos(List<DonacionAsignada> enTraslado) {
+    public List<Seguimiento> seguimientos(List<DonacionAsignada> donaciones) {
         // El historial de todas en un solo pedido (antes, uno por donación).
-        Map<String, List<Evento>> historiales = historiales(enTraslado.stream().map(DonacionAsignada::id).toList());
-        // Tanda 1, en paralelo: el camión de cada donación.
-        record Datos(String patente, String ultima) { }
-        List<Datos> datos = com.donatrack.cliente.conexiones.EnParalelo.mapear(enTraslado, d -> {
+        Map<String, List<Evento>> historiales = historiales(donaciones.stream().map(DonacionAsignada::id).toList());
+        // Tanda 1, en paralelo: la entrega de cada donación (camión y día de la ruta).
+        record Datos(String patente, LocalDate dia, String ultima) { }
+        List<Datos> datos = com.donatrack.cliente.conexiones.EnParalelo.mapear(donaciones, d -> {
             List<Evento> historial = historiales.getOrDefault(d.id(), List.of());
-            return new Datos(patenteDe(d.id()), historial.isEmpty() ? "—" : historial.get(historial.size() - 1).fecha());
+            JsonNode s = seguimientoDe(d.id());
+            return new Datos(s == null ? null : texto(s, "patenteCamion"), s == null ? null : fechaIso(s, "fechaEntrega"),
+                    historial.isEmpty() ? "—" : historial.get(historial.size() - 1).fecha());
         });
-        // Tanda 2, en paralelo: la ubicación de cada camión, una sola vez aunque lleve varias donaciones.
-        Map<String, Double[]> ubicacion = ubicaciones(datos.stream().map(Datos::patente).toList());
+        // Tanda 2, en paralelo: la ubicación de cada camión que ya salió, una sola vez aunque lleve varias donaciones.
+        List<String> enCamino = new ArrayList<>();
+        for (int i = 0; i < donaciones.size(); i++) {
+            if ("transito".equals(donaciones.get(i).estado())) {
+                enCamino.add(datos.get(i).patente());
+            }
+        }
+        Map<String, Double[]> ubicacion = ubicaciones(enCamino);
         List<Seguimiento> resultado = new ArrayList<>();
-        for (int i = 0; i < enTraslado.size(); i++) {
-            DonacionAsignada d = enTraslado.get(i);
+        for (int i = 0; i < donaciones.size(); i++) {
+            DonacionAsignada d = donaciones.get(i);
             String patente = datos.get(i).patente();
-            Double[] c = patente == null ? new Double[] {null, null} : ubicacion.get(patente);
-            resultado.add(new Seguimiento(d.codigo(), d.nombre(), patente, c[0], c[1], datos.get(i).ultima()));
+            boolean salio = "transito".equals(d.estado());
+            Double[] c = !salio || patente == null ? new Double[] {null, null} : ubicacion.get(patente);
+            resultado.add(new Seguimiento(d.codigo(), d.nombre(), patente, c[0], c[1], datos.get(i).ultima(), salio,
+                    datos.get(i).dia()));
         }
         return resultado;
     }
 
-    /** Ruta completa de hoy de los camiones que llevan estas entregas (mismo mapa que el admin). */
-    public List<java.util.Map<String, Object>> mapaRutas(List<Seguimiento> seguimientos) {
-        return com.donatrack.cliente.web.MapaRutasCamiones.de(broker,
-                seguimientos.stream().map(Seguimiento::patente).toList());
+    /**
+     * Códigos de las donaciones en traslado a cuya parada el camión todavía no llegó (logística: el chofer todavía no
+     * pasó a esa parada con «siguiente» ni terminó el recorrido). Hasta entonces no se puede confirmar la recepción ni
+     * informar que no se recibió. Si logística no responde, no se bloquea (logística igual lo valida al confirmar).
+     */
+    public java.util.Set<String> sinPasoDelCamion(List<DonacionAsignada> donaciones) {
+        List<DonacionAsignada> enTraslado = donaciones.stream().filter(d -> "transito".equals(d.estado())).toList();
+        List<Boolean> pasos = com.donatrack.cliente.conexiones.EnParalelo.mapear(enTraslado, d -> {
+            JsonNode s = seguimientoDe(d.id());
+            return s == null || !s.path("camionLlego").isBoolean() || s.path("camionLlego").asBoolean();
+        });
+        java.util.Set<String> sinPaso = new java.util.HashSet<>();
+        for (int i = 0; i < enTraslado.size(); i++) {
+            if (!pasos.get(i)) {
+                sinPaso.add(enTraslado.get(i).codigo());
+            }
+        }
+        return sinPaso;
     }
 
-    /** Patente del camión que lleva la donación (broker); null si todavía no está en una entrega. */
-    private String patenteDe(String idDonacion) {
+    /**
+     * Las que todavía no salieron (asignadas y listas para entrega), con el camión y la fecha de entrega prevista de
+     * las que ya están en una ruta. Las asignadas todavía no tienen camión: la ruta se arma de noche.
+     */
+    public List<ProximaEntrega> proximasEntregas(List<DonacionAsignada> pendientes) {
+        return com.donatrack.cliente.conexiones.EnParalelo.mapear(pendientes, d -> {
+            if (!"lista".equals(d.estado())) {
+                return new ProximaEntrega(d, null, null);
+            }
+            JsonNode s = seguimientoDe(d.id());
+            if (s == null) {
+                return new ProximaEntrega(d, null, null);
+            }
+            LocalDate fecha = fechaIso(s, "fechaEntrega");
+            return new ProximaEntrega(d, texto(s, "patenteCamion"), fecha == null ? null : fecha.format(FECHA));
+        });
+    }
+
+    /**
+     * Ruta completa de los camiones que llevan estas entregas (mismo mapa que el admin), la del día de cada una: con
+     * el camión las que van en camino y sin él las que todavía no salieron.
+     */
+    public List<java.util.Map<String, Object>> mapaRutas(List<Seguimiento> seguimientos) {
+        return com.donatrack.cliente.web.MapaRutasCamiones.deRutas(broker, seguimientos.stream()
+                .map(s -> new com.donatrack.cliente.web.MapaRutasCamiones.RutaBuscada(s.patente(), s.diaRuta(), s.codigo()))
+                .toList());
+    }
+
+    /** Los bienes de la donación, con su foto (GET /donaciones-independientes/{id}); vacía si donaciones no responde. */
+    public List<com.donatrack.cliente.web.BienDonado> bienes(DonacionAsignada donacion) {
         try {
-            JsonNode s = broker.sinAviso().getRequest("/entregas/donaciones/" + idDonacion + "/seguimiento", null,
+            return com.donatrack.cliente.web.BienDonado.de(donaciones.sinAviso().getRequest(
+                    "/donaciones-independientes/" + donacion.id(), null, JsonNode.class));
+        } catch (ConexionException e) {
+            return List.of();
+        }
+    }
+
+    /**
+     * Camión, entrega prevista, dirección y cómo va el recorrido, según logística; null si la donación todavía no
+     * tiene entrega.
+     */
+    public com.donatrack.cliente.web.DatosEntrega datosEntrega(DonacionAsignada donacion) {
+        return com.donatrack.cliente.web.DatosEntrega.de(seguimientoDe(donacion.id()));
+    }
+
+    /** Entrega de la donación en logística (estado, camión y fecha); null si todavía no tiene una. */
+    private JsonNode seguimientoDe(String idDonacion) {
+        try {
+            return broker.sinAviso().getRequest("/entregas/donaciones/" + idDonacion + "/seguimiento", null,
                     JsonNode.class);
-            return s == null ? null : texto(s, "patenteCamion");
         } catch (ConexionException e) {
             return null;
         }
@@ -558,6 +628,10 @@ public class EntidadApi {
             String condicion, String fotoRecepcion, LocalDate fechaOrden) implements ConCodigo {
     }
 
+    /** Donación que todavía no salió; patente y fechaEntrega (dd/MM/yyyy) son null si no está en una ruta. */
+    public record ProximaEntrega(DonacionAsignada donacion, String patente, String fechaEntrega) {
+    }
+
     /** fecha: dd/MM/yyyy HH:mm. */
     public record Evento(String fecha, String estado, String detalle, String tono) {
 
@@ -567,7 +641,21 @@ public class EntidadApi {
         }
     }
 
+    /**
+     * enCamino: el camión ya salió (tiene ubicación). diaRuta: el día de la ruta en la que está (null si logística no
+     * lo informa: el mapa usa la de hoy).
+     */
     public record Seguimiento(String codigo, String donacion, String patente, Double latitud, Double longitud,
-            String ultimaActualizacion) {
+            String ultimaActualizacion, boolean enCamino, LocalDate diaRuta) {
+
+        public Seguimiento(String codigo, String donacion, String patente, Double latitud, Double longitud,
+                String ultimaActualizacion) {
+            this(codigo, donacion, patente, latitud, longitud, ultimaActualizacion, true, null);
+        }
+
+        /** dd/MM/yyyy, o null. */
+        public String fechaRuta() {
+            return diaRuta == null ? null : diaRuta.format(FECHA);
+        }
     }
 }

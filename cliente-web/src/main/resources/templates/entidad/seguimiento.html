@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <!--
-  Seguimiento de entregas en camino (R14). Sin donación: todas las entregas en camino de la entidad; con donación:
-  solo la suya. Cada camión sale del broker (seguimiento + ubicación); la ubicación es la última entrega que cerró
-  en su ruta de hoy (o el depósito) y la "última actualización" el último cambio de estado de la donación.
+  Seguimiento de entregas (R14). Sin donación: todas las entregas en camino y listas para salir de la entidad; con
+  donación: solo la suya. Cada camión sale del broker (seguimiento + ubicación); la ubicación es la última entrega que
+  cerró en su ruta de hoy (o el depósito) y la "última actualización" el último cambio de estado de la donación. De las
+  que todavía no salieron se muestra el recorrido planificado, sin el camión.
 -->
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: pagina(~{::title}, ~{::#contenido})}">
@@ -23,7 +24,7 @@
 
             <th:block th:if="${#lists.isEmpty(seguimientos)}">
                 <th:block th:replace="~{fragments/empty-state :: vacio(icono='truck', titulo='No hay entregas en camino',
-                          texto='Cuando un camión salga hacia tu entidad, lo vas a poder seguir acá.', accion=${null})}"/>
+                          texto='Cuando una donación tenga ruta asignada, vas a ver su recorrido acá.', accion=${null})}"/>
             </th:block>
 
             <th:block th:unless="${#lists.isEmpty(seguimientos)}">
@@ -31,7 +32,7 @@
                     <article class="dt-card">
                         <div class="dt-card__body stack">
                             <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='map-pin', tono='info', titulo='Recorrido del camión',
-                                      subtitulo='Recorrido de hoy de cada camión: el 0 es el depósito y los números, las paradas en orden (llenas las que ya pasó). El camión está en la última por la que pasó.')}"/>
+                                      subtitulo='El 0 es el depósito y los números, las paradas en orden (llenas las que ya pasó). El camión está en la última por la que pasó; si la ruta todavía no salió, se ve solo el recorrido planificado.')}"/>
                             <div id="mapa-rutas" class="rutas-mapa" role="region"
                                  aria-label="Mapa con el recorrido de hoy de los camiones"></div>
                             <p class="text-body-sm text-muted" data-rutas-sin-mapa="true" hidden="hidden">
@@ -42,21 +43,43 @@
                     </article>
                 </section>
 
-                <section class="section stack" aria-labelledby="camiones-titulo">
+                <section class="section stack" aria-labelledby="camiones-titulo" th:unless="${#lists.isEmpty(enCamino)}">
                     <h2 id="camiones-titulo">Entregas en camino</h2>
                     <div class="grid grid-2">
-                        <article class="dt-card" th:each="s : ${seguimientos}">
+                        <article class="dt-card" th:each="s : ${enCamino}">
                             <div class="dt-card__body stack-sm">
                                 <span class="text-caption text-muted" th:text="${s.codigo}">D-1A2B3C4D</span>
                                 <h3 class="text-card-title" th:text="${s.donacion}">Alimentos secos</h3>
                                 <p class="text-body-sm" th:text="${'Camión: ' + (s.patente != null ? s.patente : 'sin asignar')}">Camión: AB123CD</p>
                                 <div class="row"><p class="text-body-sm" th:text="${'Última actualización: ' + s.ultimaActualizacion}">Última actualización: 2026-11-13 10:20</p><th:block th:replace="~{fragments/tooltip :: ayuda(texto='Es el último cambio de estado de la donación. La ubicación del camión es la de la última entrega que cerró en su ruta de hoy.')}"/></div>
                                 <p class="text-body-sm text-muted" th:if="${s.latitud == null}">Sin ubicación por ahora.</p>
-                                <div class="row wrap">
+                                <p class="text-body-sm text-muted" th:if="${sinPaso.contains(s.codigo)}">Vas a poder confirmar la recepción cuando el camión llegue a tu entidad.</p>
+                                <div class="row wrap" th:unless="${sinPaso.contains(s.codigo)}">
                                     <th:block th:replace="~{fragments/button :: boton(texto='La recibimos', variante='primary', tamano='sm', icono='check',
                                               href=@{/entidad/donaciones/{c}/recepcion(c=${s.codigo})})}"/>
                                     <th:block th:replace="~{fragments/button :: boton(texto='No la recibimos', variante='peligro', icono='x', tamano='sm',
                                               href=@{/entidad/donaciones/{c}/recepcion(c=${s.codigo}, modo='no-recibida')})}"/>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <section class="section stack" aria-labelledby="sin-salir-titulo" th:unless="${#lists.isEmpty(sinSalir)}">
+                    <div class="stack-sm">
+                        <h2 id="sin-salir-titulo">Listas para salir</h2>
+                        <p class="text-muted">Ya tienen camión y ruta; el camión todavía no salió.</p>
+                    </div>
+                    <div class="grid grid-2">
+                        <article class="dt-card" th:each="s : ${sinSalir}">
+                            <div class="dt-card__body stack-sm">
+                                <span class="text-caption text-muted" th:text="${s.codigo}">D-1A2B3C4D</span>
+                                <h3 class="text-card-title" th:text="${s.donacion}">Alimentos secos</h3>
+                                <p class="text-body-sm" th:text="${'Camión: ' + (s.patente != null ? s.patente : 'sin asignar')}">Camión: AB123CD</p>
+                                <p class="text-body-sm" th:if="${s.fechaRuta != null}" th:text="${'Entrega prevista: ' + s.fechaRuta}">Entrega prevista: 20/12/2026</p>
+                                <div class="row wrap">
+                                    <th:block th:replace="~{fragments/button :: boton(texto='Ver detalle', variante='outline', tamano='sm', icono='package',
+                                              href=@{/entidad/donaciones/{c}(c=${s.codigo})})}"/>
                                 </div>
                             </div>
                         </article>

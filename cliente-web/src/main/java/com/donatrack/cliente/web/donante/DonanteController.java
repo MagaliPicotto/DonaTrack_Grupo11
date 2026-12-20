@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.donatrack.cliente.ui.Ui.EnlaceNav;
 import com.donatrack.cliente.ui.Ui.Opcion;
+import com.donatrack.cliente.web.DatosEntrega;
 import com.donatrack.cliente.web.NavegacionAreas;
 import com.donatrack.cliente.web.donante.DonanteApi.Donacion;
 
@@ -29,7 +31,14 @@ public class DonanteController {
 
     private static final Set<String> ESTADOS_EN_CURSO = Set.of("deposito", "asignada", "lista", "transito");
 
+    /** Con seguimiento: en camino (con el camión) y listas para entrega (recorrido planificado, sin el camión). */
+    private static final Set<String> CON_SEGUIMIENTO = Set.of("transito", "lista");
+
     private final DonanteApi api;
+
+    /** Base pública de donaciones: fotos de los bienes en {base}/fotos/bienes/ y de recepción en {base}/fotos/recepcion/. */
+    @Value("${app.donaciones.public-url}")
+    private String urlPublicaDonaciones;
 
     public DonanteController(DonanteApi api) {
         this.api = api;
@@ -82,11 +91,48 @@ public class DonanteController {
         return "donante/mis-donaciones";
     }
 
+    /** Estados con camión: lista para entrega (ruta sin salir), en traslado, entregada o fallida. */
+    private static final Set<String> CON_CAMION = Set.of("lista", "transito", "entregada", "fallida");
+
+    /**
+     * Camión, entrega prevista, dirección y cómo va el recorrido según logística; en traslado, también la última señal.
+     * Sin datos de logística, el camión del historial ("Camión AB123CD"); null si no tiene camión.
+     */
+    private DatosEntrega datosEntrega(Donacion donacion) {
+        if (!CON_CAMION.contains(donacion.estado())) {
+            return null;
+        }
+        String camionHistorial = donacion.historial() == null ? null : donacion.historial().stream()
+                .map(DonanteApi.EventoHistorial::detalle).filter(x -> x != null && x.startsWith("Camión "))
+                .map(x -> x.substring(7)).reduce((a, b) -> b).orElse(null);
+        DatosEntrega datos = api.datosEntrega(donacion);
+        if (datos == null) {
+            return camionHistorial == null ? null : DatosEntrega.soloCamion(camionHistorial);
+        }
+        if (datos.camion() == null && camionHistorial != null) {
+            datos = datos.conCamion(camionHistorial);
+        }
+        if ("transito".equals(donacion.estado())) {
+            List<DonanteApi.Seguimiento> seguimientos = api.seguimientos(List.of(donacion));
+            if (seguimientos != null && !seguimientos.isEmpty() && seguimientos.get(0).enCamino()) {
+                datos = datos.conUltimaSenal(seguimientos.get(0).ultimaActualizacion());
+            }
+        }
+        return datos;
+    }
+
     @GetMapping("/donaciones/{codigo}")
     public String detalleDonacion(@PathVariable String codigo, Model model) {
         Donacion donacion = api.donacion(codigo);
         agregarNavegacion(model);
         model.addAttribute("donacion", donacion);
+        DonanteApi.Extras extras = api.extras(donacion);
+        model.addAttribute("bienes", extras == null || extras.bienes() == null ? List.of() : extras.bienes());
+        model.addAttribute("extras", extras);
+        model.addAttribute("urlFotosBienes", urlPublicaDonaciones + "/fotos/bienes/");
+        model.addAttribute("fotoRecepcion", extras == null || extras.fotoRecepcion() == null ? null
+                : urlPublicaDonaciones + "/fotos/recepcion/" + extras.fotoRecepcion());
+        model.addAttribute("datosEntrega", datosEntrega(donacion));
         model.addAttribute("migas", List.of(
                 new EnlaceNav("Inicio", "/donante", false),
                 new EnlaceNav("Mis donaciones", "/donante/donaciones", false),
@@ -94,18 +140,18 @@ public class DonanteController {
         return "donante/detalle-donacion";
     }
 
-    /** Mapa con todas sus donaciones en camino. */
+    /** Mapa con todas sus donaciones en camino y listas para salir. */
     @GetMapping("/seguimiento")
     public String seguimientos(Model model) {
-        List<Donacion> enCamino = api.donaciones(null, null, null).stream()
-                .filter(d -> "transito".equals(d.estado())).toList();
-        return seguimiento(model, enCamino, null);
+        List<Donacion> conRuta = api.donaciones(null, null, null).stream()
+                .filter(d -> CON_SEGUIMIENTO.contains(d.estado())).toList();
+        return seguimiento(model, conRuta, null);
     }
 
     @GetMapping("/seguimiento/{codigo}")
     public String seguimientoDonacion(@PathVariable String codigo, Model model) {
         Donacion donacion = api.donacion(codigo);
-        if (!"transito".equals(donacion.estado())) {
+        if (!CON_SEGUIMIENTO.contains(donacion.estado())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay un seguimiento activo para esta donación");
         }
         return seguimiento(model, List.of(donacion), donacion);
@@ -116,6 +162,8 @@ public class DonanteController {
         model.addAttribute("donacion", donacion);
         List<DonanteApi.Seguimiento> seguimientos = api.seguimientos(enCamino);
         model.addAttribute("seguimientos", seguimientos);
+        model.addAttribute("enCamino", seguimientos.stream().filter(DonanteApi.Seguimiento::enCamino).toList());
+        model.addAttribute("sinSalir", seguimientos.stream().filter(s -> !s.enCamino()).toList());
         model.addAttribute("datosMapa", api.mapaRutas(seguimientos));
         List<EnlaceNav> migas = new ArrayList<>(List.of(
                 new EnlaceNav("Inicio", "/donante", false),

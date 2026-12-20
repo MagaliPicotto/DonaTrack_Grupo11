@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import com.donaciones.serviciodonacionesydonantes.donante.dto.ContactoDto;
 import com.donaciones.serviciodonacionesydonantes.donante.dto.DireccionDto;
 import com.donaciones.serviciodonacionesydonantes.entidad.dto.EntidadBeneficiariaDto;
 import com.donaciones.serviciodonacionesydonantes.entidad.models.EntidadBeneficiaria;
@@ -148,11 +149,32 @@ public class GestorEntidadesBeneficiarias {
         return entidad.getPersonaJuridica().getDocumento().getDetalle();
     }
 
+    /**
+     * Reemplaza los contactos de la entidad por los de la edición. El MAIL es el email de ingreso: si cambió, se
+     * cambia primero en autenticación (si falla, los contactos quedan como estaban). Sin contactos no se toca nada.
+     */
+    public void cambiarContactos(PersonaJuridica persona, List<ContactoDto> contactosDto) {
+        if (contactosDto == null) {
+            return;
+        }
+        List<Contacto> contactos = contactos(contactosDto);
+        String emailNuevo = contactos.stream()
+            .filter(c -> c.getTipo() == TipoContacto.MAIL)
+            .map(Contacto::getDetalle)
+            .findFirst().orElse(null);
+        gestorPersonas.alCambiarEmail(persona, persona.emailDeContacto(), emailNuevo);
+        persona.setContactos(contactos);
+    }
+
+    private static List<Contacto> contactos(List<ContactoDto> contactosDto) {
+        return new ArrayList<>(contactosDto.stream()
+            .map(c -> new Contacto(TipoContacto.valueOf(c.tipo()), c.detalle(), c.esPredeterminado()))
+            .toList());
+    }
+
     /** Arma la entidad (todavía sin guardar ni usuario) con los datos del alta. */
     public EntidadBeneficiaria desde(EntidadBeneficiariaDto dto) {
-        List<Contacto> contactos = dto.contactos() == null ? List.of() : dto.contactos().stream()
-            .map(c -> new Contacto(TipoContacto.valueOf(c.tipo()), c.detalle(), c.esPredeterminado()))
-            .toList();
+        List<Contacto> contactos = dto.contactos() == null ? List.of() : contactos(dto.contactos());
         DireccionDto d = dto.direccion();
         Direccion direccion = d == null
             ? new Direccion(null, 0, null, null, null, null, null)

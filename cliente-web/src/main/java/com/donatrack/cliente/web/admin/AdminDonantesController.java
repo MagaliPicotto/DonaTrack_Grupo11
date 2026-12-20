@@ -1,9 +1,7 @@
 package com.donatrack.cliente.web.admin;
 
 import static com.donatrack.cliente.web.admin.AdminDonacionesController.noEncontrado;
-import static com.donatrack.cliente.web.admin.AdminDonacionesController.tieneValor;
 
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -32,8 +30,6 @@ public class AdminDonantesController {
     public AdminDonantesController(AdminApi api) {
         this.api = api;
     }
-
-    private static final String AGREGAR_REPRESENTANTE = "agregar-representante";
 
     @GetMapping("/admin/donantes")
     public String listado(@RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int pagina,
@@ -92,12 +88,11 @@ public class AdminDonantesController {
                         @RequestParam(required = false) String accion,
                         Model model,
                         RedirectAttributes redirect) {
-        if (AGREGAR_REPRESENTANTE.equals(accion)) {
-            form.getRepresentantes().add(new DonanteForm.RepresentanteForm());
+        if (form.accionRepresentantes(accion)) {
             prepararFormulario(model, form, null);
             return "admin/donantes/formulario";
         }
-        Map<String, String> errores = validar(form);
+        Map<String, String> errores = form.errores();
         if (!errores.isEmpty()) {
             prepararFormulario(model, form, null);
             model.addAttribute("errores", errores);
@@ -117,6 +112,8 @@ public class AdminDonantesController {
         AdminVista.preparar(model, AdminVista.DONANTES);
         Donante donante = buscar(id);
         model.addAttribute("donante", donante);
+        // Los datos de la card salen del mismo formulario que carga la edición: se ve exactamente lo que se edita.
+        model.addAttribute("datos", api.formularioDonante(id).orElseGet(DonanteForm::new));
         model.addAttribute("donacionesDonante", api.donacionesDeDonante(id));
         return "admin/donantes/detalle";
     }
@@ -139,12 +136,11 @@ public class AdminDonantesController {
         Donante donante = buscar(id);
         // El tipo de persona no se puede cambiar en la edición.
         form.setTipo(donante.juridica() ? DonanteForm.JURIDICA : DonanteForm.HUMANA);
-        if (AGREGAR_REPRESENTANTE.equals(accion)) {
-            form.getRepresentantes().add(new DonanteForm.RepresentanteForm());
+        if (form.accionRepresentantes(accion)) {
             prepararFormulario(model, form, donante);
             return "admin/donantes/formulario";
         }
-        Map<String, String> errores = validar(form);
+        Map<String, String> errores = form.errores();
         if (!errores.isEmpty()) {
             prepararFormulario(model, form, donante);
             model.addAttribute("errores", errores);
@@ -215,51 +211,7 @@ public class AdminDonantesController {
         model.addAttribute("tabsTipo", List.of(
                 new ItemTab(DonanteForm.HUMANA, "Persona humana", "user", "/admin/donantes/nuevo?tipo=humana"),
                 new ItemTab(DonanteForm.JURIDICA, "Persona jurídica", "building", "/admin/donantes/nuevo?tipo=juridica")));
-        model.addAttribute("opcionesTipoDocumento", AdminDatos.opcionesTipoDocumento());
-        model.addAttribute("opcionesGenero", AdminDatos.opcionesGenero());
-        model.addAttribute("opcionesTipoJuridico", AdminDatos.opcionesTipoJuridico());
-        model.addAttribute("opcionesContacto", AdminDatos.opcionesContacto());
-    }
-
-    private Map<String, String> validar(DonanteForm f) {
-        Map<String, String> errores = new LinkedHashMap<>();
-        if (f.esJuridica()) {
-            requerido(errores, "razonSocial", f.getRazonSocial(), "Ingresá la razón social.");
-            requerido(errores, "tipoJuridico", f.getTipoJuridico(), "Elegí el tipo de organización.");
-            requerido(errores, "rubro", f.getRubro(), "Ingresá el rubro.");
-            if (!tieneValor(f.getCuit()) || !f.getCuit().matches("\\d{2}-?\\d{8}-?\\d")) {
-                errores.put("cuit", "Ingresá un CUIT válido, por ejemplo 30-12345678-9.");
-            }
-            for (int i = 0; i < f.getRepresentantes().size(); i++) {
-                DonanteForm.RepresentanteForm r = f.getRepresentantes().get(i);
-                if (!tieneValor(r.getNombre()) || !tieneValor(r.getDocumento())) {
-                    errores.put("representante" + i, "Completá nombre y documento del representante.");
-                }
-            }
-        } else {
-            requerido(errores, "nombre", f.getNombre(), "Ingresá el nombre.");
-            requerido(errores, "apellido", f.getApellido(), "Ingresá el apellido.");
-            requerido(errores, "numeroDocumento", f.getNumeroDocumento(), "Ingresá el número de documento.");
-        }
-        requerido(errores, "calle", f.getCalle(), "Ingresá la calle.");
-        requerido(errores, "altura", f.getAltura(), "Ingresá la altura.");
-        requerido(errores, "ciudad", f.getCiudad(), "Ingresá la ciudad.");
-        if (!tieneValor(f.getCorreo()) || !f.getCorreo().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
-            errores.put("correo", "Ingresá un correo válido: lo usamos para enviar el usuario.");
-        }
-        if ("WHATSAPP".equals(f.getContactoPredeterminado()) && !tieneValor(f.getWhatsapp())) {
-            errores.put("whatsapp", "Para avisar por WhatsApp necesitamos el número.");
-        }
-        if ("SMS".equals(f.getContactoPredeterminado()) && !tieneValor(f.getTelefono())) {
-            errores.put("telefono", "Para avisar por SMS necesitamos el teléfono.");
-        }
-        return errores;
-    }
-
-    private static void requerido(Map<String, String> errores, String campo, String valor, String mensaje) {
-        if (!tieneValor(valor)) {
-            errores.put(campo, mensaje);
-        }
+        AdminDatos.opcionesFormulario(model);
     }
 
 }
