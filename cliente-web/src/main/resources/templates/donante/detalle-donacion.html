@@ -64,6 +64,9 @@
                 <th:block th:if="${donacion.estado == 'transito'}">
                     <th:block th:replace="~{fragments/button :: boton(texto='Ver seguimiento', variante='primary', icono='map-pin', href=@{/donante/seguimiento/{codigo}(codigo=${donacion.codigo})})}"/>
                 </th:block>
+                <th:block th:if="${donacion.estado == 'lista' and entregaPrevista != null}">
+                    <th:block th:replace="~{fragments/button :: boton(texto='Ver recorrido', variante='primary', icono='map-pin', href=@{/donante/seguimiento/{codigo}(codigo=${donacion.codigo})})}"/>
+                </th:block>
                 <th:block th:replace="~{fragments/button :: boton(texto='Volver a mis donaciones', variante='outline', icono='arrow-left', href=@{/donante/donaciones})}"/>
             </div>
         </div>

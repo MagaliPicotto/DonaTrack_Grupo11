@@ -34,6 +34,9 @@ public class EntidadController {
     /** Estados de las donaciones que todavía no salieron hacia la entidad («Próximas entregas»). */
     private static final java.util.Set<String> PROXIMAS = java.util.Set.of("asignada", "lista");
 
+    /** Con seguimiento: en camino (con el camión) y listas para entrega (recorrido planificado, sin el camión). */
+    private static final java.util.Set<String> CON_SEGUIMIENTO = java.util.Set.of("transito", "lista");
+
     private final EntidadApi api;
 
     public EntidadController(EntidadApi api) {
@@ -129,17 +132,21 @@ public class EntidadController {
         return "entidad/confirmar-recepcion";
     }
 
-    /** Mapa con todas las entregas en camino hacia la entidad. */
+    /** Mapa con todas las entregas en camino y las listas para salir hacia la entidad. */
     @GetMapping("/seguimiento")
     public String seguimientos(Model model) {
-        List<DonacionAsignada> enCamino = api.donaciones().stream().filter(d -> "transito".equals(d.estado())).toList();
-        return seguimiento(model, enCamino, null);
+        List<DonacionAsignada> conRuta = api.donaciones().stream()
+                .filter(d -> CON_SEGUIMIENTO.contains(d.estado())).toList();
+        return seguimiento(model, conRuta, null);
     }
 
-    /** Mapa de la entrega de una donación en camino. */
+    /** Mapa de la entrega de una donación en camino o lista para entrega. */
     @GetMapping("/seguimiento/{codigo}")
     public String seguimiento(@PathVariable String codigo, Model model) {
-        DonacionAsignada donacion = enTraslado(codigo);
+        DonacionAsignada donacion = api.donacion(codigo);
+        if (!CON_SEGUIMIENTO.contains(donacion.estado())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Esta donación todavía no tiene una ruta para seguir.");
+        }
         return seguimiento(model, List.of(donacion), donacion);
     }
 
@@ -149,6 +156,8 @@ public class EntidadController {
         model.addAttribute("entidad", api.datosEntidad());
         List<EntidadApi.Seguimiento> seguimientos = api.seguimientos(enCamino);
         model.addAttribute("seguimientos", seguimientos);
+        model.addAttribute("enCamino", seguimientos.stream().filter(EntidadApi.Seguimiento::enCamino).toList());
+        model.addAttribute("sinSalir", seguimientos.stream().filter(s -> !s.enCamino()).toList());
         model.addAttribute("datosMapa", api.mapaRutas(seguimientos));
         model.addAttribute("pasosSeguimiento", List.of("Asignada", "Lista para entrega", "En tránsito", "Entregada"));
         String ruta = donacion == null ? "/entidad/seguimiento" : "/entidad/seguimiento/" + donacion.codigo();

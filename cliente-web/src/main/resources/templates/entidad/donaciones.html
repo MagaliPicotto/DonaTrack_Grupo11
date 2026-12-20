@@ -81,6 +81,9 @@
                                     <p class="text-caption text-muted" th:text="${'Donación ' + donacion.codigo}">Donación D-1A2B3C4D</p>
                                 </div>
                                 <div class="row wrap">
+                                    <th:block th:if="${proxima.patente != null}">
+                                        <th:block th:replace="~{fragments/button :: boton(texto='Ver recorrido', variante='outline', tamano='sm', icono='map-pin', href=@{/entidad/seguimiento/{c}(c=${donacion.codigo})}, ariaLabel=${'Ver recorrido de ' + donacion.nombre})}"/>
+                                    </th:block>
                                     <th:block th:replace="~{fragments/button :: boton(texto='Ver detalle', variante='outline', tamano='sm', href=@{/entidad/donaciones/{c}(c=${donacion.codigo})}, ariaLabel=${'Ver detalle de ' + donacion.nombre})}"/>
                                 </div>
                             </div>
