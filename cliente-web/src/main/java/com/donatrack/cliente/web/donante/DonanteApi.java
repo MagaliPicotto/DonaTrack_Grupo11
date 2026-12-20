@@ -228,20 +228,31 @@ public class DonanteApi {
     }
 
     /**
-     * Camión y fecha de la ruta de una donación lista para entrega (ya está en una ruta, el camión todavía no salió);
-     * null si no está lista o logística no la tiene en una ruta.
+     * Lo que el detalle muestra además del listado (GET /donaciones-independientes/{id}): los bienes con su foto, el
+     * vencimiento, la fecha de asignación, la foto de recepción y el motivo si la entidad no la recibió. null si
+     * donaciones no responde.
      */
-    public EntregaPrevista entregaPrevista(Donacion donacion) {
-        if (!"lista".equals(donacion.estado())) {
+    public Extras extras(Donacion donacion) {
+        try {
+            JsonNode n = donaciones.sinAviso().getRequest("/donaciones-independientes/" + donacion.id(), null, JsonNode.class);
+            if (n == null) {
+                return null;
+            }
+            LocalDate vence = fechaIso(n, "fechaVencimiento");
+            LocalDate asignada = fechaIso(n, "fechaAsignacion");
+            return new Extras(com.donatrack.cliente.web.BienDonado.de(n), vence == null ? null : vence.format(FECHA),
+                    asignada == null ? null : asignada.format(FECHA), texto(n, "fotoRecepcion"), texto(n, "motivoEntregaFallida"));
+        } catch (ConexionException e) {
             return null;
         }
-        JsonNode s = seguimientoDe(donacion.id());
-        String patente = s == null ? null : texto(s, "patenteCamion");
-        if (patente == null) {
-            return null;
-        }
-        LocalDate fecha = fechaIso(s, "fechaEntrega");
-        return new EntregaPrevista(patente, fecha == null ? null : fecha.format(FECHA));
+    }
+
+    /**
+     * Camión, entrega prevista, dirección y cómo va el recorrido, según logística; null si la donación todavía no
+     * tiene entrega.
+     */
+    public com.donatrack.cliente.web.DatosEntrega datosEntrega(Donacion donacion) {
+        return com.donatrack.cliente.web.DatosEntrega.de(seguimientoDe(donacion.id()));
     }
 
     /** Entrega de la donación en logística (estado, camión y fecha); null si todavía no tiene una. */
@@ -489,8 +500,9 @@ public class DonanteApi {
 
     // ---------------------------------------------------------------- datos de las pantallas
 
-    /** fecha: dd/MM/yyyy, o null si logística no la informa. */
-    public record EntregaPrevista(String patente, String fecha) {
+    /** Fechas dd/MM/yyyy o null; fotoRecepcion: nombre del archivo (GET /fotos/recepcion/{nombre}) o null. */
+    public record Extras(List<com.donatrack.cliente.web.BienDonado> bienes, String vencimiento, String asignada,
+            String fotoRecepcion, String motivo) {
     }
 
     public record Donacion(String id, String codigo, String nombre, String categoria, String subcategoria, String fecha,

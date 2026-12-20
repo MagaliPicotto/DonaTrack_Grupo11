@@ -10,6 +10,7 @@ import java.util.Optional;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Primary;
 
+import com.donatrack.cliente.web.BienDonado;
 import com.donatrack.cliente.web.admin.AdminDatos.Camion;
 import com.donatrack.cliente.web.admin.AdminDatos.Donacion;
 import com.donatrack.cliente.web.admin.AdminDatos.Donante;

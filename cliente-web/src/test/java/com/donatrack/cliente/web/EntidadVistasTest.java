@@ -307,7 +307,7 @@ class EntidadVistasTest {
     @Test
     void detalleDeUnaDonacionEntregadaYDeUnaFallida() throws Exception {
         pagina("/entidad/donaciones/D-22222222")
-                .andExpect(content().string(containsString("Bienes y cantidades")))
+                .andExpect(content().string(containsString("Datos de la donación")))
                 .andExpect(content().string(containsString("Comprobante de recepción")))
                 .andExpect(content().string(containsString("Historial de estados")));
         pagina("/entidad/donaciones/D-33333333")
