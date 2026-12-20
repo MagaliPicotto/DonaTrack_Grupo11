@@ -24,6 +24,8 @@ import com.donatrack.cliente.conexiones.ConexionDonaciones;
 import com.donatrack.cliente.conexiones.ConexionIncentivos;
 import com.donatrack.cliente.conexiones.errores.AvisosConexion;
 import com.donatrack.cliente.conexiones.errores.ConexionException;
+import com.donatrack.cliente.web.BienDonado;
+import com.donatrack.cliente.web.DatosEntrega;
 import com.donatrack.cliente.web.admin.AdminDatos.Camion;
 import com.donatrack.cliente.web.admin.AdminDatos.Donacion;
 import com.donatrack.cliente.web.admin.AdminDatos.Donante;
@@ -329,12 +331,39 @@ public class AdminApiRest implements AdminApi {
 
     @Override
     public List<BienDonado> bienesDeLaDonacion(String id) {
-        List<BienDonado> bienes = new ArrayList<>();
-        buscar("/donaciones-independientes/" + id).ifPresent(n -> n.path("bienes").forEach(b -> bienes.add(
-                new BienDonado(texto(b, "descripcion"), (float) b.path("cantidad").asDouble(0), texto(b, "unidad"),
-                        fecha(b, "fechaVencimiento"), b.path("usado").isBoolean() ? b.path("usado").asBoolean() : null,
-                        texto(b, "rutaFoto")))));
-        return bienes;
+        return buscar("/donaciones-independientes/" + id).map(BienDonado::de).orElseGet(ArrayList::new);
+    }
+
+    @Override
+    public String fotoRecepcion(String id) {
+        return buscar("/donaciones-independientes/" + id).map(n -> texto(n, "fotoRecepcion")).orElse(null);
+    }
+
+    @Override
+    public DatosEntrega datosEntrega(Donacion donacion) {
+        if (!java.util.EnumSet.of(EstadoDonacion.LISTO_PARA_ENTREGAR, EstadoDonacion.EN_TRASLADO, EstadoDonacion.ENTREGADO,
+                EstadoDonacion.ENTREGA_FALLIDA).contains(donacion.estado())) {
+            return null;
+        }
+        DatosEntrega datos;
+        try {
+            datos = DatosEntrega.de(broker.sinAviso().getRequest("/entregas/donaciones/" + donacion.id() + "/seguimiento",
+                    null, JsonNode.class));
+        } catch (ConexionException e) {
+            datos = null;
+        }
+        if (datos == null) {
+            return donacion.camion() == null ? null : DatosEntrega.soloCamion(donacion.camion());
+        }
+        if (datos.camion() == null && donacion.camion() != null) {
+            datos = datos.conCamion(donacion.camion());
+        }
+        if (datos.idChofer() != null) {
+            String id = datos.idChofer();
+            datos = datos.conChofer(choferes().stream().filter(c -> c.id().equals(id)).map(AdminDatos.Chofer::nombre)
+                    .findFirst().orElse(null));
+        }
+        return datos;
     }
 
     @Override

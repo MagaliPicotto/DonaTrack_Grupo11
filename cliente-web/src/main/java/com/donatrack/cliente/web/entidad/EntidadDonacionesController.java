@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,6 +17,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.donatrack.cliente.conexiones.errores.ConexionException;
 import com.donatrack.cliente.ui.Ui.EnlaceNav;
 import com.donatrack.cliente.web.Avisos;
+import com.donatrack.cliente.web.DatosEntrega;
 import com.donatrack.cliente.web.NavegacionAreas;
 import com.donatrack.cliente.web.entidad.EntidadApi.DonacionAsignada;
 import com.donatrack.cliente.web.entidad.EntidadApi.Evento;
@@ -29,8 +31,14 @@ import com.donatrack.cliente.web.entidad.EntidadApi.Seguimiento;
 public class EntidadDonacionesController {
 
     private static final List<String> RECORRIDO = List.of("asignada", "lista", "transito");
+    /** Estados con camión: lista para entrega (ruta sin salir), en traslado, entregada o fallida. */
+    private static final List<String> CON_CAMION = List.of("lista", "transito", "entregada", "fallida");
 
     private final EntidadApi api;
+
+    /** Base pública de donaciones: las fotos de los bienes se ven en {base}/fotos/bienes/{nombre}. */
+    @Value("${app.donaciones.public-url}")
+    private String urlPublicaDonaciones;
 
     public EntidadDonacionesController(EntidadApi api) {
         this.api = api;
@@ -48,6 +56,9 @@ public class EntidadDonacionesController {
                 new EnlaceNav(donacion.nombre(), "/entidad/donaciones/" + donacion.codigo(), true)));
         model.addAttribute("donacion", donacion);
         model.addAttribute("entrega", entrega(donacion, historial));
+        model.addAttribute("datosEntrega", datosEntrega(donacion, historial));
+        model.addAttribute("bienes", api.bienes(donacion));
+        model.addAttribute("urlFotosBienes", urlPublicaDonaciones + "/fotos/bienes/");
         model.addAttribute("sinPaso", api.sinPasoDelCamion(List.of(donacion)));
         model.addAttribute("pasos", pasos(donacion));
         model.addAttribute("historial", historial);
@@ -100,27 +111,47 @@ public class EntidadDonacionesController {
 
     // ------------------------------------------------------------ armado del detalle
 
+    /**
+     * Camión, entrega prevista, dirección (la de logística o la de la entidad) y cómo va el recorrido; en traslado,
+     * también la última señal. Entregada o fallida sin datos de logística: el camión del historial ("Camión AB123CD").
+     */
+    private DatosEntrega datosEntrega(DonacionAsignada d, List<Evento> historial) {
+        if (!CON_CAMION.contains(d.estado())) {
+            return null;
+        }
+        String camionHistorial = historial.stream().map(Evento::detalle)
+                .filter(x -> x != null && x.startsWith("Camión ")).map(x -> x.substring(7)).reduce((a, b) -> b)
+                .orElse(null);
+        DatosEntrega datos = api.datosEntrega(d);
+        if (datos == null) {
+            if (camionHistorial == null) {
+                return null;
+            }
+            datos = DatosEntrega.soloCamion(camionHistorial);
+        }
+        if (datos.camion() == null && camionHistorial != null) {
+            datos = datos.conCamion(camionHistorial);
+        }
+        if (datos.direccion() == null) {
+            datos = datos.conDireccion(api.datosEntidad().direccion());
+        }
+        if ("transito".equals(d.estado())) {
+            List<Seguimiento> seguimientos = api.seguimientos(List.of(d));
+            if (!seguimientos.isEmpty() && seguimientos.get(0).enCamino()) {
+                datos = datos.conUltimaSenal(seguimientos.get(0).ultimaActualizacion());
+            }
+        }
+        return datos;
+    }
+
     private Entrega entrega(DonacionAsignada d, List<Evento> historial) {
         boolean entregada = "entregada".equals(d.estado());
         boolean fallida = "fallida".equals(d.estado());
-        String camion = null;
-        String ultimaSenal = null;
-        if ("transito".equals(d.estado()) || "lista".equals(d.estado())) {
-            // Lista para entrega: el camión de su ruta, que todavía no salió (sin última señal).
-            Seguimiento s = api.seguimientos(List.of(d)).get(0);
-            camion = s.patente();
-            ultimaSenal = s.enCamino() ? s.ultimaActualizacion() : null;
-        } else {
-            // Entregada o fallida: el camión figura en el historial ("Camión AB123CD").
-            camion = historial.stream().map(Evento::detalle)
-                    .filter(x -> x != null && x.startsWith("Camión ")).map(x -> x.substring(7)).reduce((a, b) -> b)
-                    .orElse(null);
-        }
         String justificacion = fallida
                 ? historial.stream().filter(e -> "Entrega fallida".equals(e.estado())).map(Evento::detalle)
                         .reduce((a, b) -> b).orElse(null)
                 : null;
-        return new Entrega(d.fecha(), d.condicion(), camion, api.datosEntidad().direccion(), ultimaSenal,
+        return new Entrega(d.fecha(), d.condicion(),
                 entregada ? api.urlFoto(d) : null,
                 entregada ? "La entidad confirmó la recepción" + (d.fotoRecepcion() != null ? " con una foto como constancia." : ".") : null,
                 justificacion);
@@ -139,8 +170,7 @@ public class EntidadDonacionesController {
     }
 
     /** asignada: fecha de asignación (el donante no se muestra: la entidad no tiene acceso a sus datos). */
-    public record Entrega(String asignada, String condicion, String camion, String direccion, String ultimaSenal,
-                          String foto, String comprobante, String justificacion) {
+    public record Entrega(String asignada, String condicion, String foto, String comprobante, String justificacion) {
     }
 
     public record Paso(String nombre, boolean completo, boolean actual) {

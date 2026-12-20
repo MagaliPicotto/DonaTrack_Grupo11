@@ -321,8 +321,10 @@ public class AdminDonacionesController {
         AdminApi.DetalleDonacion detalle = api.detalle(codigo).orElseThrow(() -> noEncontrado("No se encontró la donación."));
         model.addAttribute("donacion", detalle.donacion());
         model.addAttribute("historial", detalle.historial());
-        model.addAttribute("sinLlegada", api.sinLlegadaDelCamion(List.of(detalle.donacion())));
         bienes(model, detalle.donacion().id());
+        model.addAttribute("entrega", api.datosEntrega(detalle.donacion()));
+        String foto = detalle.donacion().estado() == EstadoDonacion.ENTREGADO ? api.fotoRecepcion(detalle.donacion().id()) : null;
+        model.addAttribute("fotoRecepcion", foto == null ? null : urlPublicaDonaciones + "/fotos/recepcion/" + foto);
         return "admin/donaciones/detalle";
     }
 

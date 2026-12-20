@@ -303,9 +303,9 @@ class AdminApiRestLlamadasTest {
                 "{\"descripcion\":\"Arroz largo\",\"cantidad\":20,\"unidad\":\"KILOGRAMO\",\"fechaVencimiento\":\"2027-01-10\",\"rutaFoto\":\"a.jpg\"},"
                 + "{\"descripcion\":\"Arroz integral\",\"cantidad\":1.5,\"unidad\":\"KILOGRAMO\",\"fechaVencimiento\":\"2027-01-10\"}"));
 
-        List<AdminApi.BienDonado> bienes = api.bienesDeLaDonacion(id);
+        List<com.donatrack.cliente.web.BienDonado> bienes = api.bienesDeLaDonacion(id);
 
-        assertEquals(List.of("Arroz largo", "Arroz integral"), bienes.stream().map(AdminApi.BienDonado::descripcion).toList());
+        assertEquals(List.of("Arroz largo", "Arroz integral"), bienes.stream().map(com.donatrack.cliente.web.BienDonado::descripcion).toList());
         assertEquals("20 kg", bienes.get(0).cantidadTexto());
         assertEquals("Vence el 10/01/2027", bienes.get(0).extraTexto());
         assertEquals("a.jpg", bienes.get(0).foto());

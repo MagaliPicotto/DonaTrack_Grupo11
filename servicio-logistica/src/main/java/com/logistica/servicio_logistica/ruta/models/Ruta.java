@@ -79,6 +79,20 @@ public class Ruta {
         return indice >= 0 && proximaEntrega > indice;
     }
 
+    /**
+     * Cómo va la ruta respecto de esa parada: SIN_INICIAR (el chofer no la inició), EN_CAMINO (salió y todavía no
+     * llegó a esa parada), LLEGO (está en ella o ya la dejó atrás) o FINALIZADO (terminó o se cerró por el día).
+     */
+    public String recorridoPara(String idEntrega) {
+        if (fechaFin != null) {
+            return "FINALIZADO";
+        }
+        if (fechaInicio == null) {
+            return "SIN_INICIAR";
+        }
+        return llegoA(idEntrega) ? "LLEGO" : "EN_CAMINO";
+    }
+
     /** El chofer ya pasó por todas las paradas (pidió la última con «siguiente»). */
     public boolean recorrida() {
         return idsEntregas == null || proximaEntrega >= idsEntregas.size();

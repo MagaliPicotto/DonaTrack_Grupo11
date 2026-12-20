@@ -471,6 +471,24 @@ public class EntidadApi {
                 .toList());
     }
 
+    /** Los bienes de la donación, con su foto (GET /donaciones-independientes/{id}); vacía si donaciones no responde. */
+    public List<com.donatrack.cliente.web.BienDonado> bienes(DonacionAsignada donacion) {
+        try {
+            return com.donatrack.cliente.web.BienDonado.de(donaciones.sinAviso().getRequest(
+                    "/donaciones-independientes/" + donacion.id(), null, JsonNode.class));
+        } catch (ConexionException e) {
+            return List.of();
+        }
+    }
+
+    /**
+     * Camión, entrega prevista, dirección y cómo va el recorrido, según logística; null si la donación todavía no
+     * tiene entrega.
+     */
+    public com.donatrack.cliente.web.DatosEntrega datosEntrega(DonacionAsignada donacion) {
+        return com.donatrack.cliente.web.DatosEntrega.de(seguimientoDe(donacion.id()));
+    }
+
     /** Entrega de la donación en logística (estado, camión y fecha); null si todavía no tiene una. */
     private JsonNode seguimientoDe(String idDonacion) {
         try {

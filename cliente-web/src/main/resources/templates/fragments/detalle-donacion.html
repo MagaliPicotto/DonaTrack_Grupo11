@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!--
+  Partes comunes del detalle de una donación (admin, entidad y donante).
+
+  tarjetaBienes(bienes, subtitulo, urlFotos)
+    Los bienes de la donación independiente (todos de la misma subcategoría), con su foto, descripción, cantidad y
+    vencimiento o estado (usado/nuevo). bienes: lista de BienDonado; urlFotos: base pública de /fotos/bienes/.
+
+  camposEntrega(entrega, destino, conChofer)
+    Camión, chofer (solo si conChofer), entrega prevista, dirección, cómo va el recorrido y la última señal.
+    entrega: DatosEntrega; destino: cómo se nombra a la entidad para quien mira ('tu entidad', 'la entidad').
+    Los botones de cada rol van después, en la plantilla.
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<section th:fragment="tarjetaBienes" class="dt-card" aria-labelledby="bienes-donacion-titulo">
+    <div class="dt-card__body stack" id="bienes-donacion">
+        <th:block th:replace="~{fragments/card-header :: encabezadoTarjeta(icono='package', tono='success', titulo=${#lists.size(bienes) == 1 ? 'Bien de la donación' : 'Bienes de la donación'},
+                  subtitulo=${subtitulo}, contador=${#lists.size(bienes)}, tonoContador='success')}"/>
+        <ul class="dt-segmento__bienes">
+            <li class="dt-segmento__bien" th:each="b : ${bienes}">
+                <a class="dt-segmento__foto" th:if="${b.foto != null}" th:href="${urlFotos + b.foto}" target="_blank" rel="noopener">
+                    <img th:src="${urlFotos + b.foto}" th:alt="${'Foto de ' + (b.descripcion ?: 'el bien')}" loading="lazy"/>
+                </a>
+                <span class="dt-segmento__foto dt-segmento__sin-foto" th:if="${b.foto == null}" aria-hidden="true">
+                    <th:block th:replace="~{fragments/icon :: icono(nombre='image', tamano=20, grosor=${null}, titulo=${null}, clase=${null})}"/>
+                </span>
+                <div class="grow">
+                    <p class="text-label" th:text="${b.descripcion ?: 'Sin descripción'}">Arroz largo fino</p>
+                    <p class="text-body-sm text-muted">
+                        <span th:text="${b.cantidadTexto()}">20 kg</span><span th:if="${b.extraTexto() != null}" th:text="${' · ' + b.extraTexto()}"> · Vence el 10/12/2026</span>
+                    </p>
+                </div>
+            </li>
+        </ul>
+    </div>
+</section>
+
+<th:block th:fragment="camposEntrega">
+    <div class="grid grid-2">
+        <div class="stack-sm"><p class="text-caption text-muted">Camión</p><p class="text-label" th:text="${entrega.camion ?: '—'}">AB321CD</p></div>
+        <div class="stack-sm" th:if="${conChofer}"><p class="text-caption text-muted">Chofer</p><p class="text-label" th:text="${entrega.chofer ?: 'Sin iniciar'}">Silvina Ortiz</p></div>
+        <div class="stack-sm" th:if="${entrega.fechaTexto() != null}"><p class="text-caption text-muted">Entrega prevista</p><p class="text-label" th:text="${entrega.fechaTexto()}">20/12/2026</p></div>
+        <div class="stack-sm" th:if="${entrega.direccion != null}"><p class="text-caption text-muted">Dirección de entrega</p><p class="text-label" th:text="${entrega.direccion}">Av. Calchaquí 3500, Quilmes</p></div>
+        <div class="stack-sm" th:if="${entrega.recorridoTexto(destino) != null}"><p class="text-caption text-muted">Recorrido</p><p class="text-label" th:text="${entrega.recorridoTexto(destino)}">Sin iniciar</p></div>
+        <div class="stack-sm" th:if="${entrega.ultimaSenal != null}"><p class="text-caption text-muted">Última señal del camión</p><p class="text-label" th:text="${entrega.ultimaSenal}">Hace 2 min</p></div>
+    </div>
+</th:block>
+
+</body>
+</html>
